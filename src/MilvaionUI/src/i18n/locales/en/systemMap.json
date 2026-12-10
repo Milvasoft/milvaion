@@ -136,5 +136,17 @@
     "gateway": "gateway",
     "status": "status and logs",
     "attention": "needs attention"
+  },
+  "view": {
+    "region": "System map. Drag to move, Ctrl or ⌘ + wheel or the + and − keys to zoom, 0 to reset.",
+    "controls": "Map view",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomLevel": "Zoom {{value}}%",
+    "fit": "Fit",
+    "fitTitle": "Fit the whole map into view",
+    "reset": "100%",
+    "resetTitle": "Reset the zoom to 100%",
+    "hint": "Drag to move · Ctrl/⌘ + wheel or pinch to zoom"
   }
 }

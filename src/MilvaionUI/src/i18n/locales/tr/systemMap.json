@@ -136,5 +136,17 @@
     "gateway": "gateway",
     "status": "durum ve loglar",
     "attention": "dikkat"
+  },
+  "view": {
+    "region": "Sistem haritası. Taşımak için sürükleyin; yakınlaştırmak için Ctrl veya ⌘ + tekerlek ya da + ve − tuşları, sıfırlamak için 0.",
+    "controls": "Harita görünümü",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır",
+    "zoomLevel": "Yakınlaştırma %{{value}}",
+    "fit": "Sığdır",
+    "fitTitle": "Haritanın tamamını görünüme sığdır",
+    "reset": "%100",
+    "resetTitle": "Yakınlaştırmayı %100'e döndür",
+    "hint": "Taşımak için sürükleyin · Yakınlaştırmak için Ctrl/⌘ + tekerlek ya da iki parmak"
   }
 }

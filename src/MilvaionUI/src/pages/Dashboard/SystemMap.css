@@ -1,14 +1,26 @@
 /*
  * Live system map on the dashboard. Prefixed `sm-`. Status classes are `sm-is-*`, never the
  * global `tone-*`, which JobDetail.css paints a background onto.
+ *
+ * Colours come from the theme variables in index.css, so the map follows the light and dark
+ * themes. The gateway purple has no theme variable; it is set here per theme.
  */
 
 .sm-card {
+  --sm-gw: #a78bfa;
+  --sm-gw-rgb: 167, 139, 250;
+
   border: 1px solid var(--border-color);
   border-radius: 12px;
-  background: rgba(255, 255, 255, .02);
+  background: var(--bg-card);
   min-width: 0;
   text-align: left;
+  overflow: hidden;
+}
+
+[data-theme="light"] .sm-card {
+  --sm-gw: #7c3aed;
+  --sm-gw-rgb: 124, 58, 237;
 }
 
 /* ── Header ──────────────────────────────────────────────────────────────── */
@@ -32,7 +44,7 @@
   color: var(--text-primary);
 }
 
-.sm-head h2 > .icon { color: var(--accent-text, #93CADF); }
+.sm-head h2 > .icon { color: var(--accent-text); }
 
 .sm-live {
   display: inline-flex;
@@ -42,16 +54,16 @@
   border-radius: 999px;
   font-size: .7rem;
   font-weight: 500;
-  color: #4ade80;
-  background: rgba(34, 197, 94, .1);
-  border: 1px solid rgba(34, 197, 94, .25);
+  color: var(--success-color);
+  background: rgba(var(--success-color-rgb), .1);
+  border: 1px solid rgba(var(--success-color-rgb), .25);
 }
 
 .sm-live.is-paused,
 .sm-live.is-hidden {
   color: var(--text-secondary);
-  background: rgba(113, 113, 122, .1);
-  border-color: rgba(113, 113, 122, .25);
+  background: rgba(var(--text-muted-rgb), .1);
+  border-color: rgba(var(--text-muted-rgb), .25);
 }
 
 .sm-live-dot {
@@ -99,7 +111,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.sm-head-figures > .is-bad b { color: #f87171; }
+.sm-head-figures > .is-bad b { color: var(--error-color); }
 
 .sm-pause {
   display: inline-flex !important;
@@ -111,24 +123,55 @@
 
 /* ── Map surface ─────────────────────────────────────────────────────────── */
 
-/* Below the map's minimum width it scrolls sideways rather than squeezing the nodes. */
-.sm-scroll {
-  overflow-x: auto;
-  overflow-y: hidden;
+/* The viewport is a fixed window onto the map (resizable vertically); the map layer inside it is
+   moved with translate + scale by SystemMap.jsx. The dot grid is the viewport's background and is
+   shifted and scaled with the layer, so it moves along when panning and zooming. */
+.sm-viewport {
+  position: relative;
+  height: 560px;
+  min-height: 240px;
+  max-height: 2400px;
+  resize: vertical;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  outline: none;
+  background-color: var(--bg-primary);
+  background-image: radial-gradient(rgba(var(--text-muted-rgb), .22) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
+.sm-viewport:focus-visible { box-shadow: inset 0 0 0 2px rgba(var(--accent-color-rgb), .55); }
+
+.sm-viewport.is-panning,
+.sm-viewport.is-panning .sm-node,
+.sm-viewport.is-panning .sm-api-head { cursor: grabbing; }
+
+.sm-viewport.is-panning .sm-node:hover { transform: none; }
+
+/* Fit, reset, the zoom buttons and the arrow keys glide; dragging and wheel zoom follow at once. */
+.sm-viewport.sm-anim { transition: background-position .24s ease, background-size .24s ease; }
+.sm-viewport.sm-anim > .sm-map { transition: transform .24s ease; }
+
+/* The layer lays out at its natural size, unaffected by the transform. The worker track grows by
+   one 210 px column (plus gap) for every column the worker list wraps into. */
 .sm-map {
-  position: relative;
+  --sm-wtrack: calc(var(--sm-wcols, 1) * 224px - 14px);
+
+  position: absolute;
+  top: 0;
+  left: 0;
   display: grid;
-  grid-template-columns: minmax(190px, 0.9fr) minmax(330px, 1.5fr) minmax(190px, 0.95fr) minmax(210px, 1.05fr);
+  grid-template-columns: minmax(190px, 0.9fr) minmax(330px, 1.5fr) minmax(190px, 0.95fr) minmax(var(--sm-wtrack), 1.05fr);
   column-gap: 48px;
   align-items: center;
-  min-width: 1000px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: max(1000px, calc(890px + var(--sm-wtrack)));
   padding: 38px 18px 18px;
-  background-color: #0b0b0b;
-  background-image: radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px);
-  background-size: 20px 20px;
-  contain: layout paint;
+  transform-origin: 0 0;
 }
 
 .sm-wires {
@@ -173,7 +216,15 @@
 }
 
 /* The workers column can be the tallest; it starts at the top instead of centring. */
-.sm-col-workers { align-self: start; }
+.sm-col-workers {
+  align-self: start;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(var(--sm-wcols, 1), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--sm-wrows, 1), auto);
+  gap: 10px 14px;
+  align-content: start;
+}
 
 .sm-note {
   margin: 0;
@@ -193,9 +244,9 @@
   width: 100%;
   min-width: 0;
   padding: 9px 11px;
-  border: 1px solid var(--border-light, rgba(255, 255, 255, .16));
+  border: 1px solid var(--border-light);
   border-radius: 10px;
-  background: rgba(17, 17, 17, .96);
+  background: var(--bg-secondary);
   color: var(--text-primary);
   font: inherit;
   font-size: .72rem;
@@ -205,14 +256,14 @@
 }
 
 .sm-node:hover {
-  border-color: var(--accent-color, #6BA3BE);
+  border-color: var(--accent-color);
   transform: translateY(-1px);
 }
 
 .sm-node:focus-visible {
   outline: none;
-  border-color: var(--accent-color, #6BA3BE);
-  box-shadow: 0 0 0 3px rgba(107, 163, 190, .2);
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px rgba(var(--accent-color-rgb), .22);
 }
 
 .sm-node-t {
@@ -224,7 +275,7 @@
   font-weight: 600;
 }
 
-.sm-node-t > .icon { flex: none; color: var(--accent-text, #93CADF); }
+.sm-node-t > .icon { flex: none; color: var(--accent-text); }
 
 .sm-node-name {
   min-width: 0;
@@ -245,28 +296,28 @@
   height: 7px;
   margin-left: auto;
   border-radius: 50%;
-  background: var(--accent-color, #6BA3BE);
+  background: var(--accent-color);
 }
 
 .sm-dot.sm-pulse { animation: sm-blink 1.2s ease-in-out infinite; }
 
-.sm-is-ok .sm-dot { background: #22c55e; box-shadow: 0 0 6px rgba(34, 197, 94, .6); }
-.sm-is-warn { border-color: rgba(245, 158, 11, .55); }
-.sm-is-warn .sm-dot { background: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, .6); }
-.sm-is-bad { border-color: rgba(239, 68, 68, .6); }
-.sm-is-bad .sm-dot { background: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, .6); }
+.sm-is-ok .sm-dot { background: var(--success-color); box-shadow: 0 0 6px rgba(var(--success-color-rgb), .6); }
+.sm-is-warn { border-color: rgba(var(--warning-color-rgb), .6); }
+.sm-is-warn .sm-dot { background: var(--warning-color); box-shadow: 0 0 6px rgba(var(--warning-color-rgb), .6); }
+.sm-is-bad { border-color: rgba(var(--error-color-rgb), .6); }
+.sm-is-bad .sm-dot { background: var(--error-color); box-shadow: 0 0 6px rgba(var(--error-color-rgb), .6); }
 .sm-is-idle { opacity: .7; border-style: dashed; }
-.sm-is-idle .sm-dot { background: #52525b; }
+.sm-is-idle .sm-dot { background: var(--text-muted); }
 
-.sm-gw .sm-node-t > .icon { color: #c4b5fd; }
+.sm-gw .sm-node-t > .icon { color: var(--sm-gw); }
 
 /* ── API box ─────────────────────────────────────────────────────────────── */
 
 .sm-api {
   padding: 12px;
-  border: 1px solid rgba(107, 163, 190, .45);
+  border: 1px solid rgba(var(--accent-color-rgb), .45);
   border-radius: 14px;
-  background: linear-gradient(180deg, rgba(69, 104, 130, .14), rgba(69, 104, 130, .03));
+  background: linear-gradient(180deg, rgba(var(--accent-color-rgb), .14), rgba(var(--accent-color-rgb), .03)), var(--bg-secondary);
 }
 
 .sm-api-head {
@@ -285,8 +336,8 @@
   cursor: pointer;
 }
 
-.sm-api-head:hover .sm-api-text b { color: var(--accent-text, #93CADF); }
-.sm-api-head:focus-visible { outline: 2px solid rgba(107, 163, 190, .5); }
+.sm-api-head:hover .sm-api-text b { color: var(--accent-text); }
+.sm-api-head:focus-visible { outline: 2px solid rgba(var(--accent-color-rgb), .5); }
 
 .sm-logo {
   flex: none;
@@ -294,9 +345,9 @@
   height: 26px;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 50% 50%, #93CADF 0 3px, transparent 4px),
-    conic-gradient(from 200deg, #1e3a4f, #6BA3BE, #1e3a4f);
-  box-shadow: 0 0 14px rgba(107, 163, 190, .45);
+    radial-gradient(circle at 50% 50%, var(--accent-light) 0 3px, transparent 4px),
+    conic-gradient(from 200deg, var(--accent-hover), var(--accent-color), var(--accent-hover));
+  box-shadow: 0 0 14px rgba(var(--accent-color-rgb), .45);
 }
 
 .sm-api-text { flex: 1; min-width: 0; }
@@ -313,7 +364,7 @@
   padding: 7px 9px;
   border-color: var(--border-color);
   border-radius: 8px;
-  background: rgba(10, 10, 10, .9);
+  background: var(--bg-card);
   font-size: .68rem;
 }
 
@@ -343,8 +394,8 @@
   width: 11px;
   height: 11px;
   border-radius: 3px;
-  background: rgba(34, 197, 94, .2);
-  border: 1px solid rgba(34, 197, 94, .55);
+  background: rgba(var(--success-color-rgb), .2);
+  border: 1px solid rgba(var(--success-color-rgb), .6);
 }
 
 .sm-inst i.is-busy::after {
@@ -355,11 +406,11 @@
   bottom: 2px;
   height: 3px;
   border-radius: 1px;
-  background: #22c55e;
+  background: var(--success-color);
 }
 
-.sm-inst i.is-stale { background: rgba(245, 158, 11, .18); border-color: rgba(245, 158, 11, .7); }
-.sm-inst i.is-off { background: transparent; border: 1px dashed #52525b; }
+.sm-inst i.is-stale { background: rgba(var(--warning-color-rgb), .18); border-color: rgba(var(--warning-color-rgb), .7); }
+.sm-inst i.is-off { background: transparent; border: 1px dashed var(--text-muted); }
 .sm-inst em { font-style: normal; font-size: .64rem; color: var(--text-muted); }
 
 /* CPU load of the worker. */
@@ -368,7 +419,7 @@
   min-width: 30px;
   height: 4px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, .07);
+  background: rgba(var(--text-muted-rgb), .18);
   overflow: hidden;
 }
 
@@ -376,24 +427,24 @@
   display: block;
   height: 100%;
   border-radius: 2px;
-  background: var(--accent-color, #6BA3BE);
+  background: var(--accent-color);
   transition: width .4s ease;
 }
 
-.sm-load > span.is-high { background: #f59e0b; }
+.sm-load > span.is-high { background: var(--warning-color); }
 
 /* ── Wires ───────────────────────────────────────────────────────────────── */
 
 .sm-wire {
   fill: none;
   stroke-width: 1.4;
-  stroke: rgba(255, 255, 255, .13);
+  stroke: rgba(var(--text-muted-rgb), .35);
 }
 
-.sm-k-hot .sm-wire { stroke: rgba(107, 163, 190, .42); }
-.sm-k-gw .sm-wire { stroke: rgba(167, 139, 250, .42); }
-.sm-k-status .sm-wire { stroke: rgba(16, 185, 129, .3); }
-.sm-k-warn .sm-wire { stroke: rgba(245, 158, 11, .5); stroke-dasharray: 3 4; }
+.sm-k-hot .sm-wire { stroke: rgba(var(--accent-color-rgb), .5); }
+.sm-k-gw .sm-wire { stroke: rgba(var(--sm-gw-rgb), .45); }
+.sm-k-status .sm-wire { stroke: rgba(var(--success-color-rgb), .4); }
+.sm-k-warn .sm-wire { stroke: rgba(var(--warning-color-rgb), .55); stroke-dasharray: 3 4; }
 
 /* Moving dashes along an active connection: one cheap property animated on the compositor
    path of the SVG, no per-message drawing. */
@@ -402,15 +453,15 @@
   stroke-width: 2.6;
   stroke-linecap: round;
   stroke-dasharray: 1 17;
-  stroke: #6BA3BE;
+  stroke: var(--accent-color);
   animation: sm-flow 1.5s linear infinite;
 }
 
 .sm-flow.is-reverse { animation-direction: reverse; }
 
-.sm-k-gw .sm-flow { stroke: #a78bfa; }
-.sm-k-status .sm-flow { stroke: #10b981; }
-.sm-k-warn .sm-flow { stroke: #f59e0b; }
+.sm-k-gw .sm-flow { stroke: var(--sm-gw); }
+.sm-k-status .sm-flow { stroke: var(--success-color); }
+.sm-k-warn .sm-flow { stroke: var(--warning-color); }
 
 .sm-still .sm-flow,
 .sm-still .sm-dot.sm-pulse { animation-play-state: paused; }
@@ -438,17 +489,71 @@
 }
 
 .sm-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.sm-legend i { display: inline-block; width: 16px; height: 2px; background: rgba(255, 255, 255, .3); }
-.sm-legend i.sm-k-hot { background: #6BA3BE; }
-.sm-legend i.sm-k-gw { background: #a78bfa; }
-.sm-legend i.sm-k-status { background: #10b981; }
-.sm-legend i.sm-k-warn { background: #f59e0b; }
+.sm-legend i { display: inline-block; width: 16px; height: 2px; background: rgba(var(--text-muted-rgb), .5); }
+.sm-legend i.sm-k-hot { background: var(--accent-color); }
+.sm-legend i.sm-k-gw { background: var(--sm-gw); }
+.sm-legend i.sm-k-status { background: var(--success-color); }
+.sm-legend i.sm-k-warn { background: var(--warning-color); }
+
+.sm-legend .sm-legend-hint { margin-left: auto; color: var(--text-muted); }
+
+/* ── Zoom controls ───────────────────────────────────────────────────────── */
+
+/* Bottom right, clear of the viewport's resize grip. */
+.sm-zoom {
+  position: absolute;
+  right: 22px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--bg-secondary);
+  box-shadow: var(--shadow-md);
+  cursor: default;
+}
+
+.sm-zoom button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: .72rem;
+  cursor: pointer;
+}
+
+.sm-zoom button:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); }
+.sm-zoom button:focus-visible { outline: 2px solid rgba(var(--accent-color-rgb), .55); outline-offset: -2px; }
+.sm-zoom button:disabled { opacity: .4; cursor: default; }
+.sm-zoom .sm-zoom-text { padding: 0 8px; border-left: 1px solid var(--border-color); border-radius: 0 6px 6px 0; }
+
+.sm-zoom-pct {
+  min-width: 42px;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .72rem;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
 
 /* ── Narrow screens ──────────────────────────────────────────────────────── */
 
 @media (max-width: 700px) {
   .sm-head-figures { margin-left: 0; width: 100%; order: 3; }
   .sm-pause { margin-left: auto; }
+  .sm-viewport { height: 440px; }
+  .sm-legend .sm-legend-hint { margin-left: 0; width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -456,6 +561,8 @@
   .sm-dot.sm-pulse,
   .sm-live-dot { animation: none; }
   .sm-node,
-  .sm-load > span { transition: none; }
+  .sm-load > span,
+  .sm-viewport.sm-anim,
+  .sm-viewport.sm-anim > .sm-map { transition: none; }
   .sm-node:hover { transform: none; }
 }

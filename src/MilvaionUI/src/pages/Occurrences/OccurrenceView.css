@@ -28,8 +28,8 @@
 /* Header */
 .ov-header { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
 .ov-back { color: var(--text-secondary); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; margin-top: 4px; flex: none; }
-.ov-back:hover { background: rgba(255,255,255,.06); color: var(--text-primary); }
-.ov-ico { width: 44px; height: 44px; border-radius: 11px; display: grid; place-items: center; flex: none; border: 1px solid var(--border-color); background: rgba(255,255,255,.03); color: var(--text-secondary); }
+.ov-back:hover { background: rgba(var(--overlay-rgb),.06); color: var(--text-primary); }
+.ov-ico { width: 44px; height: 44px; border-radius: 11px; display: grid; place-items: center; flex: none; border: 1px solid var(--border-color); background: rgba(var(--overlay-rgb),.03); color: var(--text-secondary); }
 .ov-ico.is-success { color: var(--ov-good); border-color: rgba(34,197,94,.3); background: rgba(34,197,94,.08); }
 .ov-ico.is-danger { color: var(--ov-bad); border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.08); }
 .ov-ico.is-warning { color: var(--ov-warn); border-color: rgba(245,158,11,.35); background: rgba(245,158,11,.08); }
@@ -53,7 +53,7 @@
 .ov-dot.is-danger { color: #ef4444; }
 .ov-dot.is-warning { color: #f59e0b; }
 .ov-dot.is-active { color: var(--ov-accent); }
-.ov-dot.is-idle { color: #52525b; }
+.ov-dot.is-idle { color: var(--text-muted); }
 .ov-dot.is-pulse { animation: ov-pulse 1.6s infinite; }
 @keyframes ov-pulse {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 50%, transparent); }
@@ -69,7 +69,7 @@
 
 /* Phase strip: queued -> started -> finished */
 .ov-phase { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ov-phase-cell { position: relative; padding: 10px 12px 10px 16px; border: 1px solid var(--border-color); border-right: 0; background: rgba(255,255,255,.02); min-width: 0; }
+.ov-phase-cell { position: relative; padding: 10px 12px 10px 16px; border: 1px solid var(--border-color); border-right: 0; background: rgba(var(--overlay-rgb),.02); min-width: 0; }
 .ov-phase-cell:first-child { border-radius: 12px 0 0 12px; }
 .ov-phase-cell:last-child { border-right: 1px solid var(--border-color); border-radius: 0 12px 12px 0; }
 .ov-phase-cell::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #22c55e; }
@@ -96,7 +96,7 @@
 .ov-col { display: grid; gap: 16px; min-width: 0; align-content: start; }
 
 /* Cards */
-.ov-card { border: 1px solid var(--border-color); border-radius: 12px; background: rgba(255,255,255,.02); min-width: 0; overflow: hidden; }
+.ov-card { border: 1px solid var(--border-color); border-radius: 12px; background: rgba(var(--overlay-rgb),.02); min-width: 0; overflow: hidden; }
 .ov-card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border-color); }
 .ov-card-h h3 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: .85rem; font-weight: 600; min-width: 0; }
 .ov-card-h h3 > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -120,13 +120,13 @@
 .ov-tabs > button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-secondary); padding: 10px 14px; font: inherit; font-size: .85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; margin-bottom: -1px; }
 .ov-tabs > button:hover { color: var(--text-primary); }
 .ov-tabs > button.on { color: var(--text-primary); border-bottom-color: var(--ov-accent); }
-.ov-n { font-size: .68rem; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--text-secondary); }
+.ov-n { font-size: .68rem; padding: 1px 7px; border-radius: 999px; background: rgba(var(--overlay-rgb),.07); color: var(--text-secondary); }
 
 /* Segmented control */
-.ov-seg { display: inline-flex; flex-wrap: wrap; background: rgba(255,255,255,.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 2px; }
+.ov-seg { display: inline-flex; flex-wrap: wrap; background: rgba(var(--overlay-rgb),.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 2px; }
 .ov-seg > button { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; padding: 4px 10px; border-radius: 6px; border: 0; background: none; font: inherit; font-size: .74rem; font-weight: 500; color: var(--text-muted); cursor: pointer; }
 .ov-seg > button:hover { color: var(--text-primary); }
-.ov-seg > button.on { background: var(--bg-tertiary, #1a1a1a); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--border-light, rgba(255,255,255,.16)); }
+.ov-seg > button.on { background: var(--bg-tertiary, #1a1a1a); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--border-light, rgba(var(--overlay-rgb),.16)); }
 .ov-seg > button.lvl-warning.on { color: var(--ov-warn); }
 .ov-seg > button.lvl-error.on { color: var(--ov-bad); }
 
@@ -138,7 +138,7 @@
 .ov-search button { background: none; border: 0; color: var(--text-muted); cursor: pointer; display: grid; place-items: center; padding: 2px; }
 .ov-toggle { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; padding: 4px 2px; font: inherit; font-size: .74rem; color: var(--text-secondary); cursor: pointer; }
 .ov-toggle:hover { color: var(--text-primary); }
-.ov-switch { position: relative; width: 28px; height: 16px; border-radius: 9px; background: var(--bg-tertiary, #1a1a1a); border: 1px solid var(--border-light, rgba(255,255,255,.16)); flex: none; transition: background .15s; }
+.ov-switch { position: relative; width: 28px; height: 16px; border-radius: 9px; background: var(--bg-tertiary, #1a1a1a); border: 1px solid var(--border-light, rgba(var(--overlay-rgb),.16)); flex: none; transition: background .15s; }
 .ov-switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #71717a; transition: transform .15s, background .15s; }
 .ov-toggle.on .ov-switch { background: var(--accent-hover, #456882); border-color: transparent; }
 .ov-toggle.on .ov-switch::after { transform: translateX(12px); background: #fff; }
@@ -148,8 +148,8 @@
 .ov-console.ov-empty { font-family: inherit; }
 .ov-day { position: sticky; top: 0; z-index: 2; background: var(--bg-secondary, #111); padding: 5px 12px; font-family: Inter, system-ui, sans-serif; font-size: .72rem; font-weight: 600; color: var(--text-secondary); border-bottom: 1px solid var(--border-color); }
 .ov-ln { display: flex; gap: 10px; padding: 2px 12px; border-left: 2px solid transparent; line-height: 1.6; }
-.ov-ln:hover { background: rgba(255,255,255,.04); }
-.ov-ln-t { color: #52525b; flex: none; min-width: 7.5em; font-variant-numeric: tabular-nums; }
+.ov-ln:hover { background: rgba(var(--overlay-rgb),.04); }
+.ov-ln-t { color: var(--text-muted); flex: none; min-width: 7.5em; font-variant-numeric: tabular-nums; }
 .ov-ln-lv { flex: none; width: 30px; font-weight: 500; color: #60a5fa; }
 .ov-ln-m { color: #d4d4d8; min-width: 0; flex: 1; overflow-wrap: anywhere; white-space: pre-wrap; }
 .ov-ln-cat { color: #71717a; margin-right: 6px; }
@@ -192,13 +192,13 @@
 .ov-kv a:hover { text-decoration: underline; }
 .ov-copyrow { display: flex; align-items: center; gap: 4px; }
 .ov-copy { background: none; border: 0; padding: 2px; color: var(--text-muted); cursor: pointer; display: grid; place-items: center; border-radius: 4px; }
-.ov-copy:hover { color: var(--text-primary); background: rgba(255,255,255,.06); }
+.ov-copy:hover { color: var(--text-primary); background: rgba(var(--overlay-rgb),.06); }
 
 /* Status history */
 .ov-history { list-style: none; margin: 0; padding: 6px 16px; }
 .ov-hist { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border-color); font-size: .78rem; }
 .ov-hist:last-child { border-bottom: 0; }
-.ov-hist-ico { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; flex: none; background: rgba(255,255,255,.05); color: var(--text-secondary); }
+.ov-hist-ico { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; flex: none; background: rgba(var(--overlay-rgb),.05); color: var(--text-secondary); }
 .ov-hist-ico.is-success { background: rgba(34,197,94,.12); color: var(--ov-good); }
 .ov-hist-ico.is-danger { background: rgba(239,68,68,.12); color: var(--ov-bad); }
 .ov-hist-ico.is-warning { background: rgba(245,158,11,.12); color: var(--ov-warn); }
@@ -216,10 +216,10 @@
 .ov-bar.is-danger { background: #ef4444; }
 .ov-bar.is-warning { background: #f59e0b; }
 .ov-bar.is-active { background: var(--ov-accent); }
-.ov-bar.is-this { height: 100%; opacity: 1; box-shadow: 0 0 0 1px rgba(255,255,255,.55); }
+.ov-bar.is-this { height: 100%; opacity: 1; box-shadow: 0 0 0 1px rgba(var(--overlay-rgb),.55); }
 .ov-runs { border-top: 1px solid var(--border-color); padding: 4px 0; }
 .ov-run { display: flex; align-items: center; gap: 10px; padding: 7px 16px; font-size: .78rem; color: var(--text-secondary); text-decoration: none; }
-.ov-run:hover { background: rgba(255,255,255,.03); color: var(--text-primary); }
+.ov-run:hover { background: rgba(var(--overlay-rgb),.03); color: var(--text-primary); }
 .ov-run.is-current { color: var(--text-primary); background: rgba(107,163,190,.06); }
 .ov-run-when { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ov-run-dur { font-variant-numeric: tabular-nums; }

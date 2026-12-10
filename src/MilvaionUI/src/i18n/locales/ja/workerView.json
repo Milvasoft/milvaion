@@ -50,18 +50,20 @@
     "healthy": "正常",
     "problem": "要確認",
     "offline": "オフライン",
-    "instancesHealthy": "{{online}}/{{total}} インスタンス正常"
+    "instancesHealthy": "{{online}}/{{total}} インスタンス正常",
+    "statusLabel": "ワーカーの状態: {{status}}"
   },
   "card": {
     "noInstances": "インスタンスなし",
-    "instanceTitle": "{{id}} · {{state}}",
     "capacity": "容量",
     "ofSlots": "/ {{max}} スロット",
     "online": "{{online}}/{{total}} オンライン",
     "more": "+{{count}}",
     "running_other": "{{count}} 件のジョブを実行中",
     "silentFooter_other": "{{count}} 件のインスタンスが応答なし · {{age}}",
-    "lastHeartbeat": "最終ハートビート {{time}}"
+    "lastHeartbeat": "最終ハートビート {{time}}",
+    "instancesLabel": "インスタンス",
+    "instanceTooltip": "{{id}} · {{state}} · 最終ハートビート {{time}}"
   },
   "state": {
     "ok": "オンライン",
@@ -116,5 +118,10 @@
     "registered": "登録日時",
     "externalScheduler": "外部スケジューラー",
     "project": "プロジェクト"
+  },
+  "stale": {
+    "paused": "自動更新は一時停止中です。以下の状態は {{time}} 時点のもので、最新ではない可能性があります。",
+    "failed": "ページを更新できませんでした。以下の状態は {{time}} 時点のもので、最新ではない可能性があります。",
+    "old": "以下の状態は {{time}} 時点のもので、最新ではない可能性があります。"
   }
 }

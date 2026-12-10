@@ -125,7 +125,6 @@ public class JobOccurrenceDetailDto : MilvaionBaseDto<Guid>
         Result = r.Result,
         Exception = r.Exception,
         CreatedAt = r.CreatedAt,
-        Logs = r.Logs.OrderByDescending(l => l.Timestamp).Take(MaxLogsInDetail).ToList(),
         StatusChangeLogs = r.StatusChangeLogs,
         LastHeartbeat = r.LastHeartbeat,
         JobVersion = r.JobVersion,

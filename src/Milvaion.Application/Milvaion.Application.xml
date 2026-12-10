@@ -5994,6 +5994,12 @@
             Timestamp when this occurrence record was created (UTC).
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.ScheduledJobDtos.JobOccurrenceListDto.ScheduledAt">
+            <summary>
+            When the workflow run of this step is scheduled to start, while that run has not started yet. Such a step is
+            Queued because its run waits for this time, not because a worker is late. Null otherwise.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.ScheduledJobDtos.JobOccurrenceListDto.Projection">
             <summary>
             Projection expression for mapping ScheduledJob scheduledjob to ScheduledJobListDto.
@@ -14718,13 +14724,25 @@
             <summary>
             Handles the job occurrence detail operation.
             </summary>
+            <remarks>
+            The logs are read in a query of their own. Inside the projection, "the latest N logs of this occurrence" is translated
+            to ROW_NUMBER() over every row of JobOccurrenceLogs before the join filters it down to one occurrence, which on a large
+            log table took seconds. Filtered by OccurrenceId first, the index answers it.
+            </remarks>
             <param name="jobOccurrenceRepository"></param>
+            <param name="dbContextAccessor"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.ScheduledJobs.GetJobOccurenceDetail.GetJobOccurrenceDetailQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence})">
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.GetJobOccurenceDetail.GetJobOccurrenceDetailQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IMilvaionDbContextAccessor)">
             <summary>
             Handles the job occurrence detail operation.
             </summary>
+            <remarks>
+            The logs are read in a query of their own. Inside the projection, "the latest N logs of this occurrence" is translated
+            to ROW_NUMBER() over every row of JobOccurrenceLogs before the join filters it down to one occurrence, which on a large
+            log table took seconds. Filtered by OccurrenceId first, the index answers it.
+            </remarks>
             <param name="jobOccurrenceRepository"></param>
+            <param name="dbContextAccessor"></param>
         </member>
         <member name="M:Milvaion.Application.Features.ScheduledJobs.GetJobOccurenceDetail.GetJobOccurrenceDetailQueryHandler.Handle(Milvaion.Application.Features.ScheduledJobs.GetJobOccurenceDetail.GetJobOccurrenceDetailQuery,System.Threading.CancellationToken)">
             <inheritdoc/>

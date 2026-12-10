@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslation, Trans } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import workerService from '../../services/workerService'
@@ -14,8 +14,9 @@ import { t as translate } from '../../i18n'
 import { useProjects } from '../../contexts/ProjectContext'
 import { userCan } from '../../utils/permissions'
 import { canSeeAllWorkers } from './workerProjects'
-import { workerHealth, routingPatternList, formatBytes, formatCpu } from './workerHealth'
-import { InstanceSquares, CapacityBar, HealthBadge, ConnectionBadge } from './WorkerParts'
+import { workerHealth, routingPatternList, formatBytes, formatCpu, responseTime, isDataStale, REFRESH_SECONDS } from './workerHealth'
+import { InstanceSquares, InstanceStrip, CapacityBar, HealthBadge, ConnectionBadge, StatusDot, StaleNote } from './WorkerParts'
+import { useLiveRefresh, useClock } from './useLiveRefresh'
 import './WorkerList.css'
 
 const MAX_ATTENTION = 3
@@ -43,7 +44,12 @@ function WorkerList() {
   const [workers, setWorkers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [now, setNow] = useState(() => new Date())
+  const now = useClock()
+  // When the server answered (its Date header, else the browser's clock): the workers' states are judged then.
+  const [asOf, setAsOf] = useState(null)
+  const [refreshing, setRefreshing] = useState(false)
+  const [refreshFailed, setRefreshFailed] = useState(false)
+  const loadedRef = useRef(false)
   const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(() => readStored('workers_autoRefresh', 'true') === 'true')
   const [lastRefreshTime, setLastRefreshTime] = useState(null)
   const [search, setSearch] = useState('')
@@ -56,8 +62,8 @@ function WorkerList() {
   const listAll = showAllToggle && allProjects
 
   const loadWorkers = useCallback(async () => {
+    setRefreshing(true)
     try {
-      setError(null)
       const response = await workerService.getAll(listAll ? { allProjects: true } : {})
 
       let workerData = []
@@ -67,35 +73,37 @@ function WorkerList() {
         workerData = response.data
       }
 
+      const fetchedAt = new Date()
       setWorkers(workerData)
-      setLastRefreshTime(new Date())
-      setNow(new Date())
+      setAsOf(responseTime(response, fetchedAt))
+      setLastRefreshTime(fetchedAt)
+      setError(null)
+      setRefreshFailed(false)
+      loadedRef.current = true
     } catch (err) {
-      setError(getApiErrorMessage(err, translate('workers:errors.load')))
       console.error(err)
+      // Once the list is on screen, a failed refresh keeps it; the page says so when the data grows stale.
+      if (loadedRef.current) setRefreshFailed(true)
+      else setError(getApiErrorMessage(err, translate('workers:errors.load')))
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
   }, [listAll])
 
   useEffect(() => {
     loadWorkers()
+  }, [loadWorkers])
 
-    // Auto-refresh workers every 30 seconds
-    const refreshInterval = setInterval(() => {
-      if (autoRefreshEnabled) loadWorkers()
-    }, 30000)
+  useLiveRefresh(loadWorkers, autoRefreshEnabled)
 
-    // Heartbeat ages and silent instances move with the clock, not only with a refresh.
-    const timeInterval = setInterval(() => setNow(new Date()), 1000)
-
-    return () => {
-      clearInterval(refreshInterval)
-      clearInterval(timeInterval)
-    }
-  }, [loadWorkers, autoRefreshEnabled])
-
-  const rows = useMemo(() => workers.map(worker => ({ worker, health: workerHealth(worker, now) })), [workers, now])
+  // States are judged as of the fetch; the seconds since then only move the "silent for" texts.
+  const elapsedSeconds = lastRefreshTime ? Math.max(0, (now.getTime() - lastRefreshTime.getTime()) / 1000) : 0
+  const rows = useMemo(
+    () => workers.map(worker => ({ worker, health: workerHealth(worker, asOf ?? new Date(), elapsedSeconds) })),
+    [workers, asOf, elapsedSeconds]
+  )
+  const stale = !refreshing && isDataStale(lastRefreshTime, now)
 
   const summary = useMemo(() => {
     const instances = rows.flatMap(r => r.health.instances)
@@ -202,7 +210,7 @@ function WorkerList() {
             </button>
           </div>
         )}
-        <button onClick={loadWorkers} className="btn btn-secondary">
+        <button onClick={loadWorkers} className="btn btn-secondary" disabled={refreshing}>
           <Icon name="refresh" size={18} />
           {t('common:actions.refresh')}
         </button>
@@ -223,6 +231,8 @@ function WorkerList() {
   return (
     <div className="page worker-list-page wk-page">
       {header}
+
+      {stale && <StaleNote since={lastRefreshTime} paused={!autoRefreshEnabled} failed={refreshFailed} onRefresh={loadWorkers} />}
 
       {workers.length > 0 && (
         <div className="wk-stats">
@@ -350,11 +360,11 @@ function WorkerList() {
           {visible.length === 0 ? (
             <div className="empty-state"><p>{t('toolbar.noMatch')}</p></div>
           ) : view === 'cards' ? (
-            <div className="wk-grid">
+            <div className={`wk-grid${stale ? ' is-stale' : ''}`}>
               {visible.map(({ worker, health }) => <WorkerCard key={worker.workerId} worker={worker} health={health} />)}
             </div>
           ) : (
-            <div className="table-container mv-table-wrap wk-table-wrap">
+            <div className={`table-container mv-table-wrap wk-table-wrap${stale ? ' is-stale' : ''}`}>
               <table className="mv-table">
                 <thead>
                   <tr>
@@ -372,6 +382,7 @@ function WorkerList() {
                   {visible.map(({ worker, health }) => (
                     <tr key={worker.workerId} className="mv-table-row is-clickable" onClick={() => navigate(workerPath(worker.workerId))}>
                       <td>
+                        <StatusDot health={health} />
                         <Link to={workerPath(worker.workerId)} className="wk-row-link" onClick={e => e.stopPropagation()}>{worker.workerId}</Link>
                         <span className="mv-table-muted">{[worker.version, t('list.jobTypes', { count: worker.jobNames?.length ?? 0 })].filter(Boolean).join(' · ')}</span>
                       </td>
@@ -403,7 +414,7 @@ function WorkerList() {
           store('workers_autoRefresh', newValue.toString())
         }}
         lastRefreshTime={lastRefreshTime}
-        intervalSeconds={30}
+        intervalSeconds={REFRESH_SECONDS}
       />
     </div>
   )
@@ -471,25 +482,17 @@ function WorkerCard({ worker, health }) {
 
   return (
     <Link to={workerPath(worker.workerId)} className={`wk-card${tone}`}>
+      <StatusDot health={health} corner />
       <div className="wk-card-h">
         <span className="wk-card-ico"><Icon name={isExternal ? 'cloud_sync' : 'dns'} size={18} /></span>
         <div className="wk-card-title">
-          <div className="wk-card-name">{worker.workerId}</div>
-          <div className="wk-card-sub">{subtitle}</div>
+          <div className="wk-card-name" title={worker.workerId}>{worker.workerId}</div>
+          <div className="wk-card-sub" title={subtitle}>{subtitle}</div>
         </div>
-        {isExternal && (
-          <span className="wk-badge is-accent" title={t('workers:card.externalScheduler', { name: health.metadata?.externalScheduler || health.metadata?.ExternalScheduler || t('common:state.unknown') })}>
-            <Icon name="cloud_sync" size={13} />{t('workers:card.external')}
-          </span>
-        )}
-        <ConnectionBadge worker={worker} />
       </div>
 
       <div className="wk-card-b">
-        <div className="wk-row-between">
-          <InstanceSquares instances={health.instances} />
-          <span className="wk-muted">{t('card.online', { online: health.online, total: health.total })}</span>
-        </div>
+        <InstanceStrip health={health} />
 
         {health.capacity
           ? <CapacityBar capacity={health.capacity} />
@@ -511,6 +514,17 @@ function WorkerCard({ worker, health }) {
           <div className="wk-patterns" title={patterns.join(', ')}>
             <Icon name="alt_route" size={14} />
             <span className="wk-mono">{patterns.slice(0, MAX_CHIPS).join(' · ')}{patterns.length > MAX_CHIPS ? ' …' : ''}</span>
+          </div>
+        )}
+
+        {(worker.connectsThrough || isExternal) && (
+          <div className="wk-card-tags">
+            <ConnectionBadge worker={worker} />
+            {isExternal && (
+              <span className="wk-badge is-accent" title={t('workers:card.externalScheduler', { name: health.metadata?.externalScheduler || health.metadata?.ExternalScheduler || t('common:state.unknown') })}>
+                <Icon name="cloud_sync" size={13} />{t('workers:card.external')}
+              </span>
+            )}
           </div>
         )}
       </div>

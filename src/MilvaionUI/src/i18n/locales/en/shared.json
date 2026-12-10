@@ -8,7 +8,9 @@
     "timedOut": "Timed Out",
     "unknown": "Unknown",
     "skipped": "Skipped",
-    "waiting": "Waiting"
+    "waiting": "Waiting",
+    "scheduled": "Scheduled",
+    "startsAt": "Starts {{time}}"
   },
   "failureTypes": {
     "unknown": "Unknown",

@@ -39,8 +39,16 @@ export const WAITING_STEP = status('waiting', 'idle', 'hourglass_empty')
  * The status of a row of the occurrence list. A workflow step is created as Queued with its run, long before it is
  * dispatched; until then (step status Pending 0 or Delayed 6) it is shown as waiting, not as queued for a worker.
  */
-export const occurrenceStatusOf = (occurrence) =>
-  occurrence?.status === 0 && (occurrence.stepStatus === 0 || occurrence.stepStatus === 6) ? WAITING_STEP : statusOf(occurrence?.status)
+/** A workflow step whose run is scheduled for later: nothing is late, the run starts at `scheduledAt`. */
+export const SCHEDULED_STEP = status('scheduled', 'idle', 'event')
+
+export const occurrenceStatusOf = (occurrence, now = Date.now()) => {
+  if (occurrence?.status !== 0) return statusOf(occurrence?.status)
+
+  if (occurrence.scheduledAt && new Date(occurrence.scheduledAt).getTime() > now) return SCHEDULED_STEP
+
+  return occurrence.stepStatus === 0 || occurrence.stepStatus === 6 ? WAITING_STEP : statusOf(0)
+}
 
 /**
  * The statuses worth putting in a segmented filter, in the order people reach for them.

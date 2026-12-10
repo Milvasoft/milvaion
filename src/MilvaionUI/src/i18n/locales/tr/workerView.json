@@ -59,11 +59,11 @@
     "healthy": "Sağlıklı",
     "problem": "Sorunlu",
     "offline": "Çevrimdışı",
-    "instancesHealthy": "{{online}}/{{total}} örnek sağlıklı"
+    "instancesHealthy": "{{online}}/{{total}} örnek sağlıklı",
+    "statusLabel": "Worker durumu: {{status}}"
   },
   "card": {
     "noInstances": "Örnek yok",
-    "instanceTitle": "{{id}} · {{state}}",
     "capacity": "Kapasite",
     "ofSlots": "/ {{max}} slot",
     "online": "{{online}}/{{total}} çevrimiçi",
@@ -72,7 +72,9 @@
     "running_other": "{{count}} iş çalışıyor",
     "silentFooter_one": "{{count}} örnek sessiz · {{age}}",
     "silentFooter_other": "{{count}} örnek sessiz · {{age}}",
-    "lastHeartbeat": "son sinyal {{time}}"
+    "lastHeartbeat": "son sinyal {{time}}",
+    "instancesLabel": "Örnekler",
+    "instanceTooltip": "{{id}} · {{state}} · son sinyal {{time}}"
   },
   "state": {
     "ok": "Çevrimiçi",
@@ -132,5 +134,10 @@
     "registered": "Kayıt",
     "externalScheduler": "Harici zamanlayıcı",
     "project": "Proje"
+  },
+  "stale": {
+    "paused": "Otomatik yenileme duraklatıldı. Aşağıdaki durumlar {{time}} alındı, güncel olmayabilir.",
+    "failed": "Sayfa yenilenemedi. Aşağıdaki durumlar {{time}} alındı, güncel olmayabilir.",
+    "old": "Aşağıdaki durumlar {{time}} alındı, güncel olmayabilir."
   }
 }

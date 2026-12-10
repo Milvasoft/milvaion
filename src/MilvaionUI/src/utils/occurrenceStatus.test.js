@@ -16,4 +16,10 @@ describe('occurrenceStatusOf', () => {
   it('names skipped steps', () => {
     expect(occurrenceStatusOf({ status: 7, stepStatus: 4 }).label).toBe('Skipped')
   })
+
+  it('shows a step of a run scheduled for later as scheduled', () => {
+    const now = Date.parse('2026-12-10T12:00:00Z')
+    expect(occurrenceStatusOf({ status: 0, stepStatus: 0, scheduledAt: '2026-12-11T09:00:00Z' }, now).label).toBe('Scheduled')
+    expect(occurrenceStatusOf({ status: 0, stepStatus: 0, scheduledAt: '2026-12-10T11:00:00Z' }, now).label).toBe('Waiting')
+  })
 })

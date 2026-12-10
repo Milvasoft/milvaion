@@ -80,6 +80,12 @@ public class JobOccurrenceListDto : MilvaionBaseDto<Guid>
     public DateTime CreatedAt { get; set; }
 
     /// <summary>
+    /// When the workflow run of this step is scheduled to start, while that run has not started yet. Such a step is
+    /// Queued because its run waits for this time, not because a worker is late. Null otherwise.
+    /// </summary>
+    public DateTime? ScheduledAt { get; set; }
+
+    /// <summary>
     /// Projection expression for mapping ScheduledJob scheduledjob to ScheduledJobListDto.
     /// </summary>
     [JsonIgnore]
@@ -98,6 +104,7 @@ public class JobOccurrenceListDto : MilvaionBaseDto<Guid>
         StartTime = r.StartTime,
         EndTime = r.EndTime,
         DurationMs = r.DurationMs,
-        CreatedAt = r.CreatedAt
+        CreatedAt = r.CreatedAt,
+        ScheduledAt = r.WorkflowRun != null && r.WorkflowRun.Status == WorkflowStatus.Pending ? r.WorkflowRun.ScheduledAt : null
     };
 }

@@ -145,5 +145,17 @@
     "gateway": "passerelle",
     "status": "statuts et logs",
     "attention": "à surveiller"
+  },
+  "view": {
+    "region": "Carte du système. Faites glisser pour la déplacer, Ctrl ou ⌘ + molette ou les touches + et − pour zoomer, 0 pour réinitialiser.",
+    "controls": "Vue de la carte",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "zoomLevel": "Zoom {{value}} %",
+    "fit": "Ajuster",
+    "fitTitle": "Afficher toute la carte",
+    "reset": "100 %",
+    "resetTitle": "Revenir à un zoom de 100 %",
+    "hint": "Glisser pour déplacer · Ctrl/⌘ + molette ou pincer pour zoomer"
   }
 }

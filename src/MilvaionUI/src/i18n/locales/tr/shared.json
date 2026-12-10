@@ -8,7 +8,9 @@
     "timedOut": "Zaman aşımı",
     "unknown": "Bilinmiyor",
     "skipped": "Atlandı",
-    "waiting": "Bekliyor"
+    "waiting": "Bekliyor",
+    "scheduled": "Planlandı",
+    "startsAt": "Başlangıç: {{time}}"
   },
   "failureTypes": {
     "unknown": "Bilinmiyor",

@@ -50,18 +50,20 @@
     "healthy": "正常",
     "problem": "需关注",
     "offline": "离线",
-    "instancesHealthy": "{{online}}/{{total}} 个实例正常"
+    "instancesHealthy": "{{online}}/{{total}} 个实例正常",
+    "statusLabel": "Worker 状态：{{status}}"
   },
   "card": {
     "noInstances": "无实例",
-    "instanceTitle": "{{id}} · {{state}}",
     "capacity": "容量",
     "ofSlots": "/ {{max}} 个槽位",
     "online": "{{online}}/{{total}} 在线",
     "more": "+{{count}}",
     "running_other": "{{count}} 个任务运行中",
     "silentFooter_other": "{{count}} 个实例无响应 · {{age}}",
-    "lastHeartbeat": "最后心跳 {{time}}"
+    "lastHeartbeat": "最后心跳 {{time}}",
+    "instancesLabel": "实例",
+    "instanceTooltip": "{{id}} · {{state}} · 最后心跳 {{time}}"
   },
   "state": {
     "ok": "在线",
@@ -116,5 +118,10 @@
     "registered": "注册时间",
     "externalScheduler": "外部调度器",
     "project": "项目"
+  },
+  "stale": {
+    "paused": "自动刷新已暂停。以下状态是 {{time}}获取的，可能已过时。",
+    "failed": "页面无法刷新。以下状态是 {{time}}获取的，可能已过时。",
+    "old": "以下状态是 {{time}}获取的，可能已过时。"
   }
 }

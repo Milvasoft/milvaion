@@ -7,9 +7,20 @@ import { formatPercent } from '../../i18n/format'
  * The API drops an instance that has sent no heartbeat for three heartbeat intervals (60 seconds when the
  * worker reports no interval), see WorkerAutoDiscoveryService. An instance counts as silent here from two
  * missed intervals on, so it shows up before it disappears.
+ *
+ * Heartbeat ages are judged at the moment the list was fetched (asOf), not against the ticking clock of the
+ * page: between two refreshes the data does not change, so measuring it against "now" would turn every
+ * instance silent a few seconds after each fetch. When the data itself grows old (the page could not refresh),
+ * the page says so instead of flagging the workers, see isDataStale.
  */
 
 const DEFAULT_TIMEOUT_SECONDS = 60
+
+/** How often the worker pages refresh while visible. */
+export const REFRESH_SECONDS = 10
+
+/** Missed refreshes after which the page calls its data stale. */
+export const STALE_AFTER_REFRESHES = 3
 
 /** Reads a metadata field that may arrive camelCase or PascalCase. */
 export function metaField(metadata, camel) {
@@ -64,14 +75,30 @@ export function secondsSince(value, now = new Date()) {
 }
 
 /**
- * State of one instance:
+ * The time the server answered, from the response's Date header, so heartbeat ages do not depend on the
+ * browser's clock. Falls back to the browser's clock when the header is missing or unreadable.
+ */
+export function responseTime(response, fallback = new Date()) {
+  const header = response?.headers?.date ?? response?.headers?.Date
+  const date = header ? new Date(header) : null
+  return date && !Number.isNaN(date.getTime()) ? date : fallback
+}
+
+/** True when the data on the page is older than STALE_AFTER_REFRESHES refresh periods. */
+export function isDataStale(fetchedAt, now = new Date(), refreshSeconds = REFRESH_SECONDS) {
+  if (!fetchedAt) return false
+  return now.getTime() - new Date(fetchedAt).getTime() > refreshSeconds * STALE_AFTER_REFRESHES * 1000
+}
+
+/**
+ * State of one instance as of the moment the data was fetched:
  * 'busy' (online and running jobs), 'ok' (online, idle), 'silent' (no recent heartbeat), 'off' (inactive or zombie).
  */
-export function instanceState(instance, metadata, now = new Date()) {
+export function instanceState(instance, metadata, asOf = new Date()) {
   const status = statusKey(instance?.status)
   if (status === 'inactive' || status === 'zombie') return 'off'
 
-  const age = secondsSince(instance?.lastHeartbeat, now)
+  const age = secondsSince(instance?.lastHeartbeat, asOf)
   if (age !== null && age > silentAfterSeconds(metadata)) return 'silent'
 
   return (instance?.currentJobs ?? 0) > 0 ? 'busy' : 'ok'
@@ -86,14 +113,20 @@ export function maxParallelJobs(worker) {
 /**
  * Everything the list and the detail page show about a worker's health.
  * tone: 'healthy' | 'problem' | 'offline'.
+ *
+ * asOf: when the data was fetched (server time when known); states are judged then.
+ * elapsedSeconds: time since that fetch, only added to heartbeatAge for display.
  */
-export function workerHealth(worker, now = new Date()) {
+export function workerHealth(worker, asOf = new Date(), elapsedSeconds = 0) {
   const metadata = parseMetadata(worker?.metadata)
-  const instances = (worker?.instances ?? []).map(instance => ({
-    ...instance,
-    state: instanceState(instance, metadata, now),
-    heartbeatAge: secondsSince(instance.lastHeartbeat, now),
-  }))
+  const instances = (worker?.instances ?? []).map(instance => {
+    const age = secondsSince(instance.lastHeartbeat, asOf)
+    return {
+      ...instance,
+      state: instanceState(instance, metadata, asOf),
+      heartbeatAge: age === null ? null : age + Math.max(0, Math.round(elapsedSeconds)),
+    }
+  })
 
   const online = instances.filter(i => i.state === 'ok' || i.state === 'busy').length
   const silent = instances.filter(i => i.state === 'silent')

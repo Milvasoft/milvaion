@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useTranslation, Trans } from 'react-i18next'
 import workerService from '../../services/workerService'
@@ -14,8 +14,9 @@ import { getWorkerLanguage } from '../../utils/workerLanguage'
 import { userCan } from '../../utils/permissions'
 import { formatDateTimeIntl, formatNumber } from '../../i18n/format'
 import { t as translate } from '../../i18n'
-import { workerHealth, metaField, routingPatternList, formatBytes, formatCpu } from './workerHealth'
-import { InstanceSquares, CapacityBar, HealthBadge, ConnectionBadge } from './WorkerParts'
+import { workerHealth, metaField, routingPatternList, formatBytes, formatCpu, responseTime, isDataStale, REFRESH_SECONDS } from './workerHealth'
+import { InstanceSquares, CapacityBar, HealthBadge, ConnectionBadge, StaleNote } from './WorkerParts'
+import { useLiveRefresh, useClock } from './useLiveRefresh'
 import { workerConnectionLabel } from './workerProjects'
 import './WorkerList.css'
 import './WorkerDetail.css'
@@ -41,7 +42,12 @@ function WorkerDetail() {
   // undefined while loading, null when the jobs could not be read.
   const [jobs, setJobs] = useState(undefined)
   const [jobTotal, setJobTotal] = useState(0)
-  const [now, setNow] = useState(() => new Date())
+  const now = useClock()
+  // When the server answered: the worker's state is judged then, not against the ticking clock.
+  const [asOf, setAsOf] = useState(null)
+  const [refreshing, setRefreshing] = useState(false)
+  const [refreshFailed, setRefreshFailed] = useState(false)
+  const loadedRef = useRef(false)
   const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(readAutoRefresh)
   const [lastRefreshTime, setLastRefreshTime] = useState(null)
   const [deleting, setDeleting] = useState(false)
@@ -50,18 +56,25 @@ function WorkerDetail() {
   const canDelete = userCan('WorkerManagement.Delete')
 
   const loadWorker = useCallback(async () => {
+    setRefreshing(true)
     try {
-      setError(null)
       const response = await workerService.getById(id)
       const data = response?.data && typeof response.data === 'object' && 'workerId' in response.data ? response.data : response?.data?.data ?? null
+      const fetchedAt = new Date()
       setWorker(data)
-      setLastRefreshTime(new Date())
-      setNow(new Date())
+      setAsOf(responseTime(response, fetchedAt))
+      setLastRefreshTime(fetchedAt)
+      setError(null)
+      setRefreshFailed(false)
+      loadedRef.current = true
     } catch (err) {
-      setError(getApiErrorMessage(err, translate('workerView:detail.loadFailed')))
       console.error(err)
+      // Once the worker is on screen, a failed refresh keeps it; the page says so when the data grows stale.
+      if (loadedRef.current) setRefreshFailed(true)
+      else setError(getApiErrorMessage(err, translate('workerView:detail.loadFailed')))
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
   }, [id])
 
@@ -83,23 +96,20 @@ function WorkerDetail() {
 
   useEffect(() => {
     setLoading(true)
+    loadedRef.current = false
     loadWorker()
     loadJobs()
   }, [loadWorker, loadJobs])
 
-  useEffect(() => {
-    const refreshInterval = setInterval(() => {
-      if (autoRefreshEnabled) loadWorker()
-    }, 30000)
-    const timeInterval = setInterval(() => setNow(new Date()), 1000)
+  useLiveRefresh(loadWorker, autoRefreshEnabled)
 
-    return () => {
-      clearInterval(refreshInterval)
-      clearInterval(timeInterval)
-    }
-  }, [loadWorker, autoRefreshEnabled])
-
-  const health = useMemo(() => (worker ? workerHealth(worker, now) : null), [worker, now])
+  // States are judged as of the fetch; the seconds since then only move the "silent for" texts.
+  const elapsedSeconds = lastRefreshTime ? Math.max(0, (now.getTime() - lastRefreshTime.getTime()) / 1000) : 0
+  const health = useMemo(
+    () => (worker ? workerHealth(worker, asOf ?? new Date(), elapsedSeconds) : null),
+    [worker, asOf, elapsedSeconds]
+  )
+  const stale = !refreshing && isDataStale(lastRefreshTime, now)
 
   const jobsByType = useMemo(() => {
     const map = new Map()
@@ -198,7 +208,7 @@ function WorkerDetail() {
               <Icon name="work" size={17} /> {t('detail.openJobs')}
             </Link>
           )}
-          <button type="button" onClick={refresh} className="dtl-btn dtl-btn--secondary">
+          <button type="button" onClick={refresh} className="dtl-btn dtl-btn--secondary" disabled={refreshing}>
             <Icon name="refresh" size={17} /> {t('common:actions.refresh')}
           </button>
           {canDelete && (
@@ -209,6 +219,8 @@ function WorkerDetail() {
           )}
         </div>
       </div>
+
+      {stale && <StaleNote since={lastRefreshTime} paused={!autoRefreshEnabled} failed={refreshFailed} onRefresh={refresh} />}
 
       <div className="wk-stats">
         <div className={`wk-stat${health.saturated ? ' wk-stat--warn' : ''}`}>
@@ -452,7 +464,7 @@ function WorkerDetail() {
           try { localStorage.setItem('workers_autoRefresh', newValue.toString()) } catch { /* ignore */ }
         }}
         lastRefreshTime={lastRefreshTime}
-        intervalSeconds={30}
+        intervalSeconds={REFRESH_SECONDS}
       />
     </div>
   )

@@ -68,11 +68,11 @@
     "healthy": "Sain",
     "problem": "À surveiller",
     "offline": "Hors ligne",
-    "instancesHealthy": "{{online}}/{{total}} instances saines"
+    "instancesHealthy": "{{online}}/{{total}} instances saines",
+    "statusLabel": "État du worker : {{status}}"
   },
   "card": {
     "noInstances": "Aucune instance",
-    "instanceTitle": "{{id}} · {{state}}",
     "capacity": "Capacité",
     "ofSlots": "/ {{max}} emplacements",
     "online": "{{online}}/{{total}} en ligne",
@@ -83,7 +83,9 @@
     "silentFooter_one": "{{count}} instance silencieuse · {{age}}",
     "silentFooter_many": "{{count}} instances silencieuses · {{age}}",
     "silentFooter_other": "{{count}} instances silencieuses · {{age}}",
-    "lastHeartbeat": "dernier signal {{time}}"
+    "lastHeartbeat": "dernier signal {{time}}",
+    "instancesLabel": "Instances",
+    "instanceTooltip": "{{id}} · {{state}} · dernier signal {{time}}"
   },
   "state": {
     "ok": "En ligne",
@@ -148,5 +150,10 @@
     "registered": "Enregistré",
     "externalScheduler": "Planificateur externe",
     "project": "Projet"
+  },
+  "stale": {
+    "paused": "Le rafraîchissement automatique est en pause. Les états ci-dessous ont été lus {{time}} et peuvent ne plus être à jour.",
+    "failed": "La page n’a pas pu se rafraîchir. Les états ci-dessous ont été lus {{time}} et peuvent ne plus être à jour.",
+    "old": "Les états ci-dessous ont été lus {{time}} et peuvent ne plus être à jour."
   }
 }

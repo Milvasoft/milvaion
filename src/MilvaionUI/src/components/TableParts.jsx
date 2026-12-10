@@ -145,12 +145,13 @@ export function TimeCell({ value, placeholder = '—' }) {
  *
  * @param {{label: string, tone: string, icon: string}} status
  * @param {boolean} spinning For states that are still changing while you look at them.
+ * @param {string} [title] A tooltip, such as when a scheduled run starts.
  */
-export function StatusCell({ status, spinning = false }) {
+export function StatusCell({ status, spinning = false, title }) {
   if (!status) return <span className="mv-table-dim">—</span>
 
   return (
-    <span className={`mv-status tone-${status.tone}` + (spinning ? ' is-spinning' : '')}>
+    <span className={`mv-status tone-${status.tone}` + (spinning ? ' is-spinning' : '')} title={title}>
       <Icon name={status.icon} size={14} />
       {status.label}
     </span>

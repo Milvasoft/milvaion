@@ -8,7 +8,9 @@
     "timedOut": "已超时",
     "unknown": "未知",
     "skipped": "已跳过",
-    "waiting": "等待中"
+    "waiting": "等待中",
+    "scheduled": "已计划",
+    "startsAt": "开始时间：{{time}}"
   },
   "failureTypes": {
     "unknown": "未知",

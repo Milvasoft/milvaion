@@ -98,6 +98,7 @@
 
 /* Dark Theme */
 [data-theme="dark"] {
+  --overlay-rgb: 255, 255, 255;
   --bg-primary: #0a0a0a;
   --bg-secondary: #111111;
   --bg-tertiary: #1a1a1a;
@@ -149,6 +150,7 @@
 
 /* Light Theme */
 [data-theme="light"] {
+  --overlay-rgb: 0, 0, 0;
   --bg-primary: #f4f4f5;
   --bg-secondary: #ffffff;
   --bg-tertiary: #ececed;

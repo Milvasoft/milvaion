@@ -127,5 +127,17 @@
     "gateway": "网关",
     "status": "状态与日志",
     "attention": "需关注"
+  },
+  "view": {
+    "region": "系统地图。拖动以移动，按住 Ctrl 或 ⌘ 滚动滚轮或按 + 和 − 键缩放，按 0 重置。",
+    "controls": "地图视图",
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
+    "zoomLevel": "缩放 {{value}}%",
+    "fit": "适应",
+    "fitTitle": "显示整张地图",
+    "reset": "100%",
+    "resetTitle": "将缩放重置为 100%",
+    "hint": "拖动以移动 · Ctrl/⌘ + 滚轮或双指缩放"
   }
 }

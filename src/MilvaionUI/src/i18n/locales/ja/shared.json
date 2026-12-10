@@ -8,7 +8,9 @@
     "timedOut": "タイムアウト",
     "unknown": "不明",
     "skipped": "スキップ",
-    "waiting": "待機中"
+    "waiting": "待機中",
+    "scheduled": "予定済み",
+    "startsAt": "開始: {{time}}"
   },
   "failureTypes": {
     "unknown": "不明",

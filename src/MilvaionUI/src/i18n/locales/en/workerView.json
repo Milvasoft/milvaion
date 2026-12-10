@@ -59,11 +59,11 @@
     "healthy": "Healthy",
     "problem": "Needs attention",
     "offline": "Offline",
-    "instancesHealthy": "{{online}}/{{total}} instances healthy"
+    "instancesHealthy": "{{online}}/{{total}} instances healthy",
+    "statusLabel": "Worker status: {{status}}"
   },
   "card": {
     "noInstances": "No instance",
-    "instanceTitle": "{{id}} · {{state}}",
     "capacity": "Capacity",
     "ofSlots": "/ {{max}} slots",
     "online": "{{online}}/{{total}} online",
@@ -72,7 +72,9 @@
     "running_other": "{{count}} jobs running",
     "silentFooter_one": "{{count}} instance silent · {{age}}",
     "silentFooter_other": "{{count}} instances silent · {{age}}",
-    "lastHeartbeat": "last heartbeat {{time}}"
+    "lastHeartbeat": "last heartbeat {{time}}",
+    "instancesLabel": "Instances",
+    "instanceTooltip": "{{id}} · {{state}} · last heartbeat {{time}}"
   },
   "state": {
     "ok": "Online",
@@ -132,5 +134,10 @@
     "registered": "Registered",
     "externalScheduler": "External scheduler",
     "project": "Project"
+  },
+  "stale": {
+    "paused": "Auto-refresh is paused. The states below are from {{time}} and may be out of date.",
+    "failed": "The page could not refresh. The states below are from {{time}} and may be out of date.",
+    "old": "The states below are from {{time}} and may be out of date."
   }
 }

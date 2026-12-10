@@ -14,7 +14,8 @@ import {
   TableFooter,
 } from '../../components/TableParts'
 import { formatDurationMs } from '../../utils/dateUtils'
-import { occurrenceStatusOf, occurrenceDurationMs, OCCURRENCE_STATUS_FILTERS } from '../../utils/occurrenceStatus'
+import { occurrenceStatusOf, SCHEDULED_STEP, occurrenceDurationMs, OCCURRENCE_STATUS_FILTERS } from '../../utils/occurrenceStatus'
+import { formatDateTimeIntl } from '../../i18n/format'
 import { useTranslation } from 'react-i18next'
 import { useWorkerCoverage } from '../../hooks/useWorkerCoverage'
 import { unservedReason } from '../../utils/workerCoverage'
@@ -184,7 +185,7 @@ function ExecutionsTable({
                   </td>
 
                   <td className="mv-col-tight">
-                    <StatusCell status={status} spinning={occurrence.status === 1} />
+                    <StatusCell status={status} spinning={occurrence.status === 1} title={status === SCHEDULED_STEP ? t('shared:occurrenceStatus.startsAt', { time: formatDateTimeIntl(occurrence.scheduledAt) }) : undefined} />
                     {(occurrence.status === 0 || (occurrence.status === 3 && !occurrence.startTime)) && <UnservedWorkerBadge item={unservedReason(unserved, occurrence.workerId)} />}
                   </td>
 

@@ -1,24 +1,61 @@
 import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 import { formatNumber } from '../../i18n/format'
+import { formatTimeSince } from '../../utils/dateUtils'
 import { workerConnectionLabel } from './workerProjects'
 
-/** One square per instance, coloured by its state. */
+/** One square per instance, coloured by its state. Squares are instances; the round dot is the worker. */
 export function InstanceSquares({ instances, small = false }) {
   const { t } = useTranslation('workerView')
 
   if (!instances.length) return <span className="wk-inst-none">{t('card.noInstances')}</span>
 
   return (
-    <div className={`wk-inst${small ? ' wk-inst--sm' : ''}`}>
-      {instances.map(instance => (
-        <i
-          key={instance.instanceId}
-          className={`is-${instance.state}`}
-          title={t('card.instanceTitle', { id: instance.instanceId, state: t(`state.${instance.state}`) })}
-        />
-      ))}
+    <div className={`wk-inst${small ? ' wk-inst--sm' : ''}`} role="list" aria-label={t('card.instancesLabel')}>
+      {instances.map(instance => {
+        const label = t('card.instanceTooltip', {
+          id: instance.instanceId,
+          state: t(`state.${instance.state}`),
+          time: formatTimeSince(instance.lastHeartbeat),
+        })
+        return <i key={instance.instanceId} className={`is-${instance.state}`} role="listitem" title={label} aria-label={label} />
+      })}
     </div>
+  )
+}
+
+/** "Instances  2/3 online" above the squares, so they read as instances and not as the worker's status. */
+export function InstanceStrip({ health }) {
+  const { t } = useTranslation('workerView')
+
+  return (
+    <div className="wk-inst-block">
+      <div className="wk-inst-head">
+        <span>{t('card.instancesLabel')}</span>
+        <span className="wk-muted">{t('card.online', { online: health.online, total: health.total })}</span>
+      </div>
+      <InstanceSquares instances={health.instances} />
+    </div>
+  )
+}
+
+/** The text of a worker's overall health. */
+function healthText(t, health) {
+  return health.tone === 'problem' && health.online < health.total
+    ? t('health.instancesHealthy', { online: health.online, total: health.total })
+    : t(`health.${health.tone}`)
+}
+
+/**
+ * The worker's overall status as a round dot. On a card it sits on the top-left corner (wk-status-dot--corner),
+ * in a table row it sits inline before the name.
+ */
+export function StatusDot({ health, corner = false }) {
+  const { t } = useTranslation('workerView')
+  const label = t('health.statusLabel', { status: healthText(t, health) })
+
+  return (
+    <span className={`wk-status-dot is-${health.tone}${corner ? ' wk-status-dot--corner' : ''}`} role="img" aria-label={label} title={label} />
   )
 }
 
@@ -52,9 +89,7 @@ export function HealthBadge({ health }) {
   return (
     <span className={`wk-badge ${tone}`}>
       <span className="wk-dot" />
-      {health.tone === 'problem' && health.online < health.total
-        ? t('health.instancesHealthy', { online: health.online, total: health.total })
-        : t(`health.${health.tone}`)}
+      {healthText(t, health)}
     </span>
   )
 }
@@ -70,5 +105,23 @@ export function ConnectionBadge({ worker }) {
       <Icon name={gateway ? 'vpn_key' : 'hub'} size={13} />
       {label}
     </span>
+  )
+}
+
+/**
+ * Shown when the data on the page is older than a few refresh periods. The worker states stay as they were
+ * when the data was fetched; this line says they may be out of date instead of flagging the workers.
+ */
+export function StaleNote({ since, paused, failed, onRefresh }) {
+  const { t } = useTranslation('workerView')
+  const time = formatTimeSince(since)
+  const text = paused ? t('stale.paused', { time }) : failed ? t('stale.failed', { time }) : t('stale.old', { time })
+
+  return (
+    <div className="wk-attn wk-stale" role="status">
+      <Icon name="history" size={18} />
+      <span>{text}</span>
+      <button type="button" className="dtl-btn dtl-btn--secondary wk-sm" onClick={onRefresh}>{t('common:actions.refresh')}</button>
+    </div>
   )
 }

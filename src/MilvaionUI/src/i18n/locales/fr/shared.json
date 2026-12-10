@@ -8,7 +8,9 @@
     "timedOut": "Délai dépassé",
     "unknown": "Inconnu",
     "skipped": "Ignorée",
-    "waiting": "En attente"
+    "waiting": "En attente",
+    "scheduled": "Planifié",
+    "startsAt": "Début : {{time}}"
   },
   "failureTypes": {
     "unknown": "Inconnu",

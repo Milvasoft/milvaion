@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { instanceState, routingPatternList, silentAfterSeconds, statusKey, workerHealth } from './workerHealth'
+import { instanceState, isDataStale, responseTime, routingPatternList, silentAfterSeconds, statusKey, workerHealth, REFRESH_SECONDS } from './workerHealth'
 
 const now = new Date('2026-12-10T12:00:00Z')
 const ago = (seconds) => new Date(now.getTime() - seconds * 1000).toISOString()
@@ -44,6 +44,36 @@ describe('workerHealth', () => {
     const saturated = workerHealth({ ...base, maxParallelJobs: 1, instances: [{ status: 'Active', lastHeartbeat: ago(1), currentJobs: 1 }] }, now)
     expect(saturated.saturated).toBe(true)
     expect(saturated.tone).toBe('problem')
+  })
+
+  it('judges heartbeats at the time of the fetch, not against the ticking clock', () => {
+    const worker = { status: 'Active', metadata: { heartbeatInterval: 5 }, instances: [{ instanceId: 'a', status: 'Active', lastHeartbeat: ago(2) }] }
+
+    // Fetched now, looked at 25 seconds later: still healthy, only the shown age moves on.
+    const later = workerHealth(worker, now, 25)
+    expect(later.tone).toBe('healthy')
+    expect(later.instances[0].state).toBe('ok')
+    expect(later.instances[0].heartbeatAge).toBe(27)
+
+    // An instance that was already silent when fetched stays silent.
+    const silent = workerHealth({ ...worker, instances: [{ instanceId: 'b', status: 'Active', lastHeartbeat: ago(15) }] }, now, 0)
+    expect(silent.tone).toBe('offline')
+    expect(silent.silent).toHaveLength(1)
+  })
+
+  it('calls data stale only after three missed refreshes', () => {
+    const fetchedAt = new Date(now.getTime() - REFRESH_SECONDS * 1000)
+    expect(isDataStale(fetchedAt, now)).toBe(false)
+    expect(isDataStale(new Date(now.getTime() - REFRESH_SECONDS * 3000), now)).toBe(false)
+    expect(isDataStale(new Date(now.getTime() - REFRESH_SECONDS * 3000 - 1000), now)).toBe(true)
+    expect(isDataStale(null, now)).toBe(false)
+  })
+
+  it('takes the fetch time from the Date header when there is one', () => {
+    const fallback = new Date('2026-12-10T12:00:05Z')
+    expect(responseTime({ headers: { date: 'Thu, 10 Dec 2026 12:00:00 GMT' } }, fallback).toISOString()).toBe('2026-12-10T12:00:00.000Z')
+    expect(responseTime({ headers: {} }, fallback)).toBe(fallback)
+    expect(responseTime({ headers: { date: 'nonsense' } }, fallback)).toBe(fallback)
   })
 
   it('flattens routing patterns of both shapes', () => {

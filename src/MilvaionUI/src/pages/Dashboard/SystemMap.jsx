@@ -19,10 +19,68 @@ import './SystemMap.css'
  * Cost: one poll every 3 s while the tab is visible and the map is not paused (the dashboard's
  * own refresh plus the worker list). The flow along the wires is a CSS dash animation, stopped by
  * the pause button, a hidden tab and prefers-reduced-motion.
+ *
+ * Pan and zoom: the nodes and the SVG wires sit on one layer (`.sm-map`) inside a fixed-height
+ * viewport, and only that layer is moved, with a CSS translate + scale. Wires are measured in the
+ * layer's own unscaled layout coordinates (offsetLeft/offsetTop up to the layer), so they stay
+ * aligned at any zoom without being measured again on every pan or zoom step. The transform is
+ * written to the DOM directly, not through React state, so dragging does not re-render the map.
  */
 
 const POLL_MS = 3000
-const MAX_WORKERS = 10
+const MAX_WORKERS = 60
+/** Workers per column before the worker list wraps into another column. */
+const WORKER_ROWS = 12
+
+const MIN_SCALE = 0.3
+const MAX_SCALE = 2.5
+const ZOOM_STEP = 1.2
+const DRAG_THRESHOLD = 4
+/** Pixels of the map that always stay inside the viewport, so it cannot be lost off-screen. */
+const KEEP_VISIBLE = 80
+const FIT_PADDING = 12
+const GRID_SIZE = 20
+const VIEW_KEY = 'dashboard_systemMap_view'
+
+const clampScale = (s) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s))
+
+function readSavedView() {
+  try {
+    const view = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null')
+
+    if (view && [view.x, view.y, view.s].every(Number.isFinite)) return view
+  } catch { /* ignore */ }
+
+  return null
+}
+
+/** A node's box in the layer's own, unscaled layout coordinates (immune to the view transform). */
+function layoutBox(el, layer) {
+  let left = 0
+  let top = 0
+  let node = el
+
+  while (node && node !== layer) {
+    left += node.offsetLeft
+    top += node.offsetTop
+
+    const parent = node.offsetParent
+
+    if (parent && parent !== layer) {
+      left += parent.clientLeft
+      top += parent.clientTop
+    }
+
+    node = parent
+  }
+
+  if (node !== layer) return null
+
+  const w = el.offsetWidth
+  const h = el.offsetHeight
+
+  return { l: left, r: left + w, t: top, b: top + h, cy: top + h / 2 }
+}
 
 const exact = (value) => formatNumber(Number(value ?? 0))
 
@@ -291,6 +349,11 @@ function SystemMap({ stats, checks = [], refresh }) {
 
   const shownWorkers = useMemo(() => workerModel.slice(0, MAX_WORKERS), [workerModel])
   const hiddenWorkers = workerModel.length - shownWorkers.length
+  /* A long worker list wraps into side-by-side columns (filled top to bottom, problems first)
+     instead of one very tall column; fit and zoom do the rest. */
+  const workerItems = shownWorkers.length + (hiddenWorkers > 0 ? 1 : 0)
+  const workerCols = Math.max(1, Math.ceil(workerItems / WORKER_ROWS))
+  const workerRows = Math.max(1, Math.ceil(workerItems / workerCols))
   const gatewayWorkers = useMemo(() => workerModel.filter(w => w.viaGateway), [workerModel])
   const externalWorkers = useMemo(() => workerModel.filter(w => w.external), [workerModel])
   const showGateway = !!gatewayCheck || gatewayWorkers.length > 0
@@ -359,15 +422,10 @@ function SystemMap({ stats, checks = [], refresh }) {
 
     if (!wrap) return
 
-    const base = wrap.getBoundingClientRect()
     const box = (id) => {
       const el = nodeRefs.current.get(id)
 
-      if (!el) return null
-
-      const r = el.getBoundingClientRect()
-
-      return { l: r.left - base.left, r: r.right - base.left, t: r.top - base.top, b: r.bottom - base.top, cy: (r.top + r.bottom) / 2 - base.top }
+      return el ? layoutBox(el, wrap) : null
     }
 
     const d = edges.map(edge => {
@@ -391,24 +449,326 @@ function SystemMap({ stats, checks = [], refresh }) {
       return `M${x1.toFixed(1)} ${y1.toFixed(1)} C${m.toFixed(1)} ${y1.toFixed(1)},${m.toFixed(1)} ${y2.toFixed(1)},${x2.toFixed(1)} ${y2.toFixed(1)}`
     })
 
-    const next = { d, w: Math.round(base.width), h: Math.round(base.height) }
+    const next = { d, w: wrap.offsetWidth, h: wrap.offsetHeight }
 
     setPaths(current => (current.w === next.w && current.h === next.h && current.d.join('|') === d.join('|') ? current : next))
   }, [edges])
 
-  useLayoutEffect(() => { measure() })
+  /* ── View (pan and zoom) ───────────────────────────────────────────── */
+
+  const viewportRef = useRef(null)
+  const viewRef = useRef({ x: 0, y: 0, s: 1 })
+  const [zoomPct, setZoomPct] = useState(100)
+  /* False until the first view is settled: the map is fitted again on every layout change until
+     the workers have loaded (or failed), the user has moved it, or a saved view was restored.
+     After that, polling never touches the view. */
+  const settledRef = useRef(false)
+  const restoredRef = useRef(false)
+  const reducedMotionRef = useRef(reducedMotion)
+  const saveTimer = useRef(null)
+  const animTimer = useRef(null)
+
+  useEffect(() => { reducedMotionRef.current = reducedMotion }, [reducedMotion])
+
+  useEffect(() => () => {
+    clearTimeout(saveTimer.current)
+    clearTimeout(animTimer.current)
+  }, [])
+
+  const applyView = useCallback((next, { animate = false, save = true } = {}) => {
+    const viewport = viewportRef.current
+    const layer = wrapRef.current
+
+    if (!viewport || !layer) return
+
+    const s = clampScale(next.s)
+    const lw = layer.offsetWidth * s
+    const lh = layer.offsetHeight * s
+    const vw = viewport.clientWidth
+    const vh = viewport.clientHeight
+    const keepX = Math.min(KEEP_VISIBLE, lw, vw)
+    const keepY = Math.min(KEEP_VISIBLE, lh, vh)
+    const x = Math.min(vw - keepX, Math.max(keepX - lw, next.x))
+    const y = Math.min(vh - keepY, Math.max(keepY - lh, next.y))
+
+    clearTimeout(animTimer.current)
+
+    if (animate && !reducedMotionRef.current) {
+      viewport.classList.add('sm-anim')
+      animTimer.current = setTimeout(() => viewport.classList.remove('sm-anim'), 260)
+    } else {
+      viewport.classList.remove('sm-anim')
+    }
+
+    layer.style.transform = `translate(${x}px, ${y}px) scale(${s})`
+    viewport.style.backgroundPosition = `${x}px ${y}px`
+    viewport.style.backgroundSize = `${GRID_SIZE * s}px ${GRID_SIZE * s}px`
+    viewRef.current = { x, y, s }
+    setZoomPct(Math.round(s * 100))
+
+    if (save) {
+      settledRef.current = true
+      clearTimeout(saveTimer.current)
+      saveTimer.current = setTimeout(() => {
+        try {
+          localStorage.setItem(VIEW_KEY, JSON.stringify(viewRef.current))
+        } catch { /* ignore */ }
+      }, 400)
+    }
+  }, [])
+
+  /** Zooms by `factor` keeping the viewport point (px, py) still. */
+  const zoomAt = useCallback((factor, px, py, opts) => {
+    const { x, y, s } = viewRef.current
+    const ns = clampScale(s * factor)
+    const k = ns / s
+
+    applyView({ x: px - (px - x) * k, y: py - (py - y) * k, s: ns }, opts)
+  }, [applyView])
+
+  const zoomCentre = useCallback((factor) => {
+    const viewport = viewportRef.current
+
+    if (viewport) zoomAt(factor, viewport.clientWidth / 2, viewport.clientHeight / 2, { animate: true })
+  }, [zoomAt])
+
+  const fit = useCallback((opts) => {
+    const viewport = viewportRef.current
+    const layer = wrapRef.current
+
+    if (!viewport || !layer || !layer.offsetWidth || !layer.offsetHeight) return
+
+    const lw = layer.offsetWidth
+    const lh = layer.offsetHeight
+    const vw = viewport.clientWidth
+    const vh = viewport.clientHeight
+    const s = Math.min(vw / lw, vh / lh) >= 1
+      ? 1
+      : clampScale(Math.min((vw - FIT_PADDING * 2) / lw, (vh - FIT_PADDING * 2) / lh))
+    const x = lw * s > vw ? FIT_PADDING : (vw - lw * s) / 2
+    const y = lh * s > vh ? FIT_PADDING : (vh - lh * s) / 2
+
+    applyView({ x, y, s }, opts)
+  }, [applyView])
+
+  const resetView = useCallback(() => applyView({ x: 0, y: 0, s: 1 }, { animate: true }), [applyView])
+
+  const dataReady = workers != null || workersError
+
+  const settleView = useCallback(() => {
+    if (!restoredRef.current) {
+      restoredRef.current = true
+
+      const saved = readSavedView()
+
+      if (saved) {
+        applyView(saved, { save: false })
+        settledRef.current = true
+      }
+    }
+
+    if (!settledRef.current) fit({ save: false })
+  }, [applyView, fit])
+
+  useLayoutEffect(() => {
+    measure()
+    settleView()
+
+    if (dataReady) settledRef.current = true
+  })
 
   useEffect(() => {
     const wrap = wrapRef.current
+    const viewport = viewportRef.current
 
     if (!wrap || typeof ResizeObserver === 'undefined') return undefined
 
-    const observer = new ResizeObserver(() => measure())
+    const observer = new ResizeObserver(() => {
+      measure()
+
+      if (!settledRef.current) fit({ save: false })
+    })
 
     observer.observe(wrap)
+    if (viewport) observer.observe(viewport)
 
     return () => observer.disconnect()
-  }, [measure])
+  }, [measure, fit])
+
+  /* Ctrl/⌘ + wheel (and trackpad pinch, which browsers send as ctrl + wheel) zooms; a plain wheel
+     is left alone so the page still scrolls. Registered natively: React's wheel listener is
+     passive and could not stop the browser zooming the page. */
+  useEffect(() => {
+    const viewport = viewportRef.current
+
+    if (!viewport) return undefined
+
+    const onWheel = (e) => {
+      if (!e.ctrlKey && !e.metaKey) return
+
+      e.preventDefault()
+
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? viewport.clientHeight : 1
+      const rect = viewport.getBoundingClientRect()
+
+      zoomAt(Math.exp(-e.deltaY * unit * 0.0015), e.clientX - rect.left - viewport.clientLeft, e.clientY - rect.top - viewport.clientTop)
+    }
+
+    viewport.addEventListener('wheel', onWheel, { passive: false })
+
+    return () => viewport.removeEventListener('wheel', onWheel)
+  }, [zoomAt])
+
+  const gesture = useRef({ pointers: new Map(), start: null, last: null, dragging: false, pinch: null })
+  const suppressClick = useRef(false)
+
+  const localPoint = (e) => {
+    const viewport = viewportRef.current
+    const rect = viewport.getBoundingClientRect()
+
+    return { x: e.clientX - rect.left - viewport.clientLeft, y: e.clientY - rect.top - viewport.clientTop }
+  }
+
+  const capture = (pointerId) => {
+    try {
+      viewportRef.current?.setPointerCapture(pointerId)
+    } catch { /* pointer already gone */ }
+  }
+
+  const onPointerDown = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if (e.target.closest?.('.sm-zoom')) return
+
+    const g = gesture.current
+    const p = localPoint(e)
+    const viewport = viewportRef.current
+
+    // The browser's resize grip in the bottom-right corner resizes; it does not pan.
+    if (g.pointers.size === 0 && p.x > viewport.clientWidth - 18 && p.y > viewport.clientHeight - 18) return
+
+    g.pointers.set(e.pointerId, p)
+    g.pinch = null
+
+    if (g.pointers.size === 1) {
+      g.start = p
+      g.last = p
+      g.dragging = false
+      suppressClick.current = false
+    } else {
+      // A second finger: from here on it is a pinch, never a tap.
+      g.dragging = true
+      suppressClick.current = true
+      g.pointers.forEach((_, id) => capture(id))
+    }
+  }
+
+  const onPointerMove = (e) => {
+    const g = gesture.current
+
+    if (!g.pointers.has(e.pointerId)) return
+
+    const p = localPoint(e)
+
+    g.pointers.set(e.pointerId, p)
+
+    if (g.pointers.size >= 2) {
+      const [a, b] = [...g.pointers.values()]
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+      const dist = Math.hypot(a.x - b.x, a.y - b.y)
+
+      if (g.pinch && g.pinch.dist > 0) {
+        const { x, y, s } = viewRef.current
+        const ns = clampScale(s * dist / g.pinch.dist)
+        const k = ns / s
+
+        applyView({ x: mid.x - (g.pinch.mid.x - x) * k, y: mid.y - (g.pinch.mid.y - y) * k, s: ns })
+      }
+
+      g.pinch = { mid, dist }
+
+      return
+    }
+
+    if (!g.dragging) {
+      if (Math.hypot(p.x - g.start.x, p.y - g.start.y) <= DRAG_THRESHOLD) return
+
+      g.dragging = true
+      suppressClick.current = true
+      capture(e.pointerId)
+      viewportRef.current?.classList.add('is-panning')
+    }
+
+    const { x, y, s } = viewRef.current
+
+    applyView({ x: x + p.x - g.last.x, y: y + p.y - g.last.y, s })
+    g.last = p
+  }
+
+  const onPointerUp = (e) => {
+    const g = gesture.current
+
+    if (!g.pointers.delete(e.pointerId)) return
+
+    g.pinch = null
+
+    if (g.pointers.size === 1) {
+      // One finger left after a pinch: it carries on panning from where it is.
+      const [p] = g.pointers.values()
+
+      g.start = p
+      g.last = p
+    } else if (g.pointers.size === 0) {
+      g.dragging = false
+      viewportRef.current?.classList.remove('is-panning')
+    }
+  }
+
+  /* A click that ends a drag is not a click on the node under the pointer. Keyboard clicks
+     (detail 0) always go through. */
+  const onClickCapture = (e) => {
+    if (!suppressClick.current || e.detail === 0) return
+
+    suppressClick.current = false
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
+  const onKeyDown = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+
+    const PAN = 60
+    const own = e.target === viewportRef.current
+    const { x, y, s } = viewRef.current
+
+    switch (e.key) {
+      case '+':
+      case '=':
+        zoomCentre(ZOOM_STEP)
+        break
+      case '-':
+      case '_':
+        zoomCentre(1 / ZOOM_STEP)
+        break
+      case '0':
+        resetView()
+        break
+      case 'ArrowLeft':
+      case 'ArrowRight':
+      case 'ArrowUp':
+      case 'ArrowDown':
+        if (!own) return
+        applyView({
+          x: x + (e.key === 'ArrowLeft' ? PAN : e.key === 'ArrowRight' ? -PAN : 0),
+          y: y + (e.key === 'ArrowUp' ? PAN : e.key === 'ArrowDown' ? -PAN : 0),
+          s,
+        }, { animate: true })
+        break
+      default:
+        return
+    }
+
+    e.preventDefault()
+  }
 
   /* ── Render ────────────────────────────────────────────────────────── */
 
@@ -472,8 +832,24 @@ function SystemMap({ stats, checks = [], refresh }) {
         </button>
       </header>
 
-      <div className="sm-scroll">
-        <div className={`sm-map${animating ? '' : ' sm-still'}`} ref={wrapRef}>
+      <div
+        className="sm-viewport"
+        ref={viewportRef}
+        tabIndex={0}
+        role="group"
+        aria-label={t('view.region')}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onClickCapture={onClickCapture}
+        onKeyDown={onKeyDown}
+      >
+        <div
+          className={`sm-map${animating ? '' : ' sm-still'}`}
+          ref={wrapRef}
+          style={{ '--sm-wcols': workerCols, '--sm-wrows': workerRows }}
+        >
           <svg className="sm-wires" width={paths.w} height={paths.h} aria-hidden="true">
             {edges.map((edge, index) => {
               const d = paths.d[index]
@@ -658,6 +1034,23 @@ function SystemMap({ stats, checks = [], refresh }) {
             )}
           </div>
         </div>
+
+        <div className="sm-zoom" role="toolbar" aria-label={t('view.controls')}>
+          <button type="button" onClick={() => zoomCentre(1 / ZOOM_STEP)} title={`${t('view.zoomOut')} (−)`} aria-label={t('view.zoomOut')} disabled={zoomPct <= MIN_SCALE * 100}>
+            <Icon name="remove" size={16} />
+          </button>
+          <span className="sm-zoom-pct" aria-live="polite" aria-label={t('view.zoomLevel', { value: zoomPct })}>{zoomPct}%</span>
+          <button type="button" onClick={() => zoomCentre(ZOOM_STEP)} title={`${t('view.zoomIn')} (+)`} aria-label={t('view.zoomIn')} disabled={zoomPct >= MAX_SCALE * 100}>
+            <Icon name="add" size={16} />
+          </button>
+          <button type="button" className="sm-zoom-text" onClick={() => fit({ animate: true })} title={t('view.fitTitle')}>
+            <Icon name="fit_screen" size={15} />
+            {t('view.fit')}
+          </button>
+          <button type="button" className="sm-zoom-text" onClick={resetView} title={`${t('view.resetTitle')} (0)`}>
+            {t('view.reset')}
+          </button>
+        </div>
       </div>
 
       <footer className="sm-legend">
@@ -665,6 +1058,7 @@ function SystemMap({ stats, checks = [], refresh }) {
         {showGateway && <span><i className="sm-k-gw" />{t('legend.gateway')}</span>}
         <span><i className="sm-k-status" />{t('legend.status')}</span>
         <span><i className="sm-k-warn" />{t('legend.attention')}</span>
+        <span className="sm-legend-hint">{t('view.hint')}</span>
       </footer>
     </section>
   )
