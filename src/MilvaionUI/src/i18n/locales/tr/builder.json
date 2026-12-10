@@ -605,5 +605,23 @@
     "policyWait": "\"{{name}}\": yeniden deneme politikasında 0 ile {{max}} saniye arası bir bekleme gerekir.",
     "policyLongestWait": "\"{{name}}\": yeniden deneme politikasında 1 ile {{max}} saniye arası bir en uzun bekleme gerekir.",
     "policyTimeLimit": "\"{{name}}\": yeniden deneme politikasında pozitif bir süre sınırı gerekir."
+  },
+  "contextMenu": {
+    "edit": "Düzenle",
+    "editNote": "Metni düzenle",
+    "editConnection": "Bağlantıyı düzenle",
+    "addNext": "Sonrasına adım ekle",
+    "duplicate": "Çoğalt",
+    "copy": "Kopyala",
+    "copyReference": "Çıktı referansını kopyala",
+    "delete": "Sil",
+    "addStepHere": "Buraya adım ekle",
+    "paste": "Yapıştır",
+    "addNoteHere": "Buraya not ekle",
+    "autoLayout": "Otomatik düzenle",
+    "fitView": "Ekrana sığdır",
+    "selectAll": "Tümünü seç",
+    "note": "Not",
+    "connection": "Bağlantı"
   }
 }

@@ -605,5 +605,23 @@
     "policyWait": "\"{{name}}\" needs a wait of 0 to {{max}} seconds in its retry policy.",
     "policyLongestWait": "\"{{name}}\" needs a longest wait of 1 to {{max}} seconds in its retry policy.",
     "policyTimeLimit": "\"{{name}}\" needs a positive time limit in its retry policy."
+  },
+  "contextMenu": {
+    "edit": "Edit",
+    "editNote": "Edit text",
+    "editConnection": "Edit connection",
+    "addNext": "Add a step after",
+    "duplicate": "Duplicate",
+    "copy": "Copy",
+    "copyReference": "Copy output reference",
+    "delete": "Delete",
+    "addStepHere": "Add a step here",
+    "paste": "Paste",
+    "addNoteHere": "Add a note here",
+    "autoLayout": "Arrange automatically",
+    "fitView": "Fit to screen",
+    "selectAll": "Select all",
+    "note": "Note",
+    "connection": "Connection"
   }
 }

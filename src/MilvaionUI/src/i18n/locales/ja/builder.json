@@ -591,5 +591,23 @@
     "policyWait": "「{{name}}」の再試行ポリシーには 0〜{{max}} 秒の待機が必要です。",
     "policyLongestWait": "「{{name}}」の再試行ポリシーには 1〜{{max}} 秒の最長待機が必要です。",
     "policyTimeLimit": "「{{name}}」の再試行ポリシーには正の制限時間が必要です。"
+  },
+  "contextMenu": {
+    "edit": "編集",
+    "editNote": "テキストを編集",
+    "editConnection": "接続を編集",
+    "addNext": "後にステップを追加",
+    "duplicate": "複製",
+    "copy": "コピー",
+    "copyReference": "出力の参照をコピー",
+    "delete": "削除",
+    "addStepHere": "ここにステップを追加",
+    "paste": "貼り付け",
+    "addNoteHere": "ここにメモを追加",
+    "autoLayout": "自動配置",
+    "fitView": "画面に合わせる",
+    "selectAll": "すべて選択",
+    "note": "メモ",
+    "connection": "接続"
   }
 }

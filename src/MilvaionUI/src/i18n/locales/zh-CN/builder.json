@@ -591,5 +591,23 @@
     "policyWait": "“{{name}}”的重试策略需要 0 到 {{max}} 秒的等待。",
     "policyLongestWait": "“{{name}}”的重试策略需要 1 到 {{max}} 秒的最长等待。",
     "policyTimeLimit": "“{{name}}”的重试策略需要正的时间限制。"
+  },
+  "contextMenu": {
+    "edit": "编辑",
+    "editNote": "编辑文本",
+    "editConnection": "编辑连接",
+    "addNext": "在之后添加步骤",
+    "duplicate": "复制一份",
+    "copy": "复制",
+    "copyReference": "复制输出引用",
+    "delete": "删除",
+    "addStepHere": "在此添加步骤",
+    "paste": "粘贴",
+    "addNoteHere": "在此添加便签",
+    "autoLayout": "自动排列",
+    "fitView": "适应屏幕",
+    "selectAll": "全选",
+    "note": "便签",
+    "connection": "连接"
   }
 }

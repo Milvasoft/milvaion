@@ -34,6 +34,7 @@ import CustomEdge from './CustomEdge'
 import StepConfigPanel from './StepConfigPanel'
 import EdgeConfigPanel from './EdgeConfigPanel'
 import NodePalette from './NodePalette'
+import CanvasContextMenu from './CanvasContextMenu'
 import useHistory from './useHistory'
 import useSampleRun from './useSampleRun'
 import { keepNodeState } from './flowNodes'
@@ -179,6 +180,8 @@ function WorkflowBuilderInner() {
   const [tagInput, setTagInput] = useState('')
   const [notice, setNotice] = useState(null)
   const [copiedStep, setCopiedStep] = useState(null)
+  // Open right-click menu: where it is and what it is about.
+  const [menu, setMenu] = useState(null)
   const reconnectingRef = useRef(null)
 
   // The whole workflow being edited. Every change to it goes through `commit`, which is what
@@ -265,9 +268,10 @@ function WorkflowBuilderInner() {
   const handleNoteResize = useCallback((noteId, width, height) =>
     commit(d => withNote(d, noteId, { width: Math.round(width), height: Math.round(height) })), [commit])
 
-  const addNote = () => {
+  // At a point on the canvas, or in the middle of what is in view.
+  const addNote = (at = null) => {
     const rect = canvasRef.current.getBoundingClientRect()
-    const center = screenToFlowPosition({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+    const center = at ?? screenToFlowPosition({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
     const noteId = newNoteId()
 
     commit(d => ({
@@ -307,6 +311,8 @@ function WorkflowBuilderInner() {
 
     if (source) {
       wanted = { x: source.positionX + NODE_WIDTH + H_GAP, y: source.positionY }
+    } else if (palette?.at) {
+      wanted = { x: palette.at.x - NODE_WIDTH / 2, y: palette.at.y - NODE_HEIGHT / 2 }
     } else {
       const rect = canvasRef.current.getBoundingClientRect()
       const center = screenToFlowPosition({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
@@ -780,6 +786,95 @@ function WorkflowBuilderInner() {
     }
   }
 
+  // ── Copies ──────────────────────────────────────────────────────────────────
+  // A copy of a step, next to it or at a point on the canvas, with no connections.
+  const placeCopy = (step, at = null) => {
+    const tempId = newTempId()
+
+    commit(d => ({
+      ...d,
+      steps: [...d.steps, {
+        ...step,
+        tempId,
+        key: makeKey(step.stepName, new Set(d.steps.map(x => x.key))),
+        keyAuto: undefined,
+        order: nextOrder(d.steps),
+        stepName: t('copyName', { name: step.stepName }),
+        positionX: at ? Math.round(at.x - NODE_WIDTH / 2) : step.positionX + 60,
+        positionY: at ? Math.round(at.y - NODE_HEIGHT / 2) : step.positionY + 60,
+      }],
+    }))
+    selectStep(tempId)
+  }
+
+  // ── Right-click menu ────────────────────────────────────────────────────────
+  const closeMenu = useCallback(() => setMenu(null), [])
+
+  const openMenu = (event, about) => {
+    event.preventDefault()
+    setPalette(null)
+    setMenu({
+      anchor: { left: event.clientX, top: event.clientY },
+      at: screenToFlowPosition({ x: event.clientX, y: event.clientY }),
+      ...about,
+    })
+  }
+
+  const copyText = (text) => navigator.clipboard?.writeText(text).catch(() => {})
+
+  const menuItems = () => {
+    if (!menu) return []
+
+    const removeItem = (onSelect) => ({ key: 'delete', icon: 'delete_outline', label: t('contextMenu.delete'), shortcut: 'Del', danger: true, onSelect })
+
+    if (menu.kind === 'note') {
+      return [
+        { key: 'edit', icon: 'edit', label: t('contextMenu.editNote'), shortcut: 'Enter', onSelect: () => { selectStep(menu.id); setEditingNote(menu.id) } },
+        'separator',
+        removeItem(() => { commit(d => without(d, [menu.id], [])); clearSelection() }),
+      ]
+    }
+
+    if (menu.kind === 'edge') {
+      return [
+        { key: 'edit', icon: 'tune', label: t('contextMenu.editConnection'), onSelect: () => selectEdge(menu.id) },
+        'separator',
+        removeItem(() => { handleDeleteEdge(menu.id); clearSelection() }),
+      ]
+    }
+
+    if (menu.kind === 'step') {
+      const step = steps.find(s => s.tempId === menu.id)
+
+      if (!step) return []
+
+      return [
+        { key: 'edit', icon: 'edit', label: t('contextMenu.edit'), shortcut: 'Enter', onSelect: () => selectStep(step.tempId) },
+        { key: 'addNext', icon: 'add', label: t('contextMenu.addNext'), onSelect: () => setPalette({ anchor: menu.anchor, from: { stepId: step.tempId, handleId: null } }) },
+        'separator',
+        { key: 'duplicate', icon: 'content_copy', label: t('contextMenu.duplicate'), shortcut: 'Ctrl D', onSelect: () => placeCopy(step) },
+        { key: 'copy', icon: 'file_copy', label: t('contextMenu.copy'), shortcut: 'Ctrl C', onSelect: () => setCopiedStep(step) },
+        { key: 'copyReference', icon: 'link', label: t('contextMenu.copyReference'), onSelect: () => copyText(`{{ steps.${step.key}.result }}`) },
+        'separator',
+        removeItem(() => { handleDeleteStep(step.tempId); clearSelection() }),
+      ]
+    }
+
+    return [
+      { key: 'addStep', icon: 'add', label: t('contextMenu.addStepHere'), shortcut: 'Ctrl K', onSelect: () => setPalette({ anchor: menu.anchor, from: null, at: menu.at }) },
+      { key: 'paste', icon: 'content_paste', label: t('contextMenu.paste'), shortcut: 'Ctrl V', disabled: !copiedStep, onSelect: () => placeCopy(copiedStep, menu.at) },
+      { key: 'note', icon: 'sticky_note_2', label: t('contextMenu.addNoteHere'), onSelect: () => addNote(menu.at) },
+      'separator',
+      { key: 'arrange', icon: 'auto_fix_high', label: t('contextMenu.autoLayout'), disabled: steps.length === 0, onSelect: arrange },
+      { key: 'fit', icon: 'fit_screen', label: t('contextMenu.fitView'), onSelect: () => fitView({ padding: 0.2, duration: 300 }) },
+      { key: 'selectAll', icon: 'select_all', label: t('contextMenu.selectAll'), disabled: steps.length + notes.length === 0, onSelect: () => setSelection({ nodes: [...steps.map(s => s.tempId), ...notes.map(n => n.id)], edges: [] }) },
+    ]
+  }
+
+  const menuTitle = menu?.kind === 'step'
+    ? steps.find(s => s.tempId === menu.id)?.stepName
+    : menu?.kind === 'note' ? t('contextMenu.note') : menu?.kind === 'edge' ? t('contextMenu.connection') : null
+
   // ── Keyboard ──────────────────────────────────────────────────────────────────
   const handleKeyDown = (e) => {
     if (modalProps.isOpen || document.querySelector('.modal-overlay')) return
@@ -833,23 +928,13 @@ function WorkflowBuilderInner() {
 
     if (mod && key === 'v' && copiedStep) {
       e.preventDefault()
+      placeCopy(copiedStep)
+      return
+    }
 
-      const tempId = newTempId()
-
-      commit(d => ({
-        ...d,
-        steps: [...d.steps, {
-          ...copiedStep,
-          tempId,
-          key: makeKey(copiedStep.stepName, new Set(d.steps.map(x => x.key))),
-          keyAuto: undefined,
-          order: nextOrder(d.steps),
-          stepName: t('copyName', { name: copiedStep.stepName }),
-          positionX: copiedStep.positionX + 60,
-          positionY: copiedStep.positionY + 60,
-        }],
-      }))
-      selectStep(tempId)
+    if (mod && key === 'd' && selectedStep) {
+      e.preventDefault()
+      placeCopy(selectedStep)
     }
   }
 
@@ -942,7 +1027,7 @@ function WorkflowBuilderInner() {
           >
             <Icon name="settings" size={17} /> {t('toolbar.settings')}
           </button>
-          <button className="wfb-toolbar-btn" onClick={addNote} title={t('toolbar.noteTitle')}>
+          <button className="wfb-toolbar-btn" onClick={() => addNote()} title={t('toolbar.noteTitle')}>
             <Icon name="sticky_note_2" size={17} /> {t('toolbar.note')}
           </button>
           <button
@@ -1130,6 +1215,9 @@ function WorkflowBuilderInner() {
           onReconnect={onReconnect}
           onReconnectStart={onReconnectStart}
           onReconnectEnd={onReconnectEnd}
+          onNodeContextMenu={(event, node) => openMenu(event, { kind: notes.some(n => n.id === node.id) ? 'note' : 'step', id: node.id })}
+          onEdgeContextMenu={(event, edge) => openMenu(event, { kind: 'edge', id: edge.id })}
+          onPaneContextMenu={(event) => openMenu(event, { kind: 'canvas' })}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           defaultEdgeOptions={defaultEdgeOptions}
@@ -1202,6 +1290,8 @@ function WorkflowBuilderInner() {
           />
         )}
       </div>
+
+      {menu && <CanvasContextMenu anchor={menu.anchor} title={menuTitle} items={menuItems()} onClose={closeMenu} />}
 
       {palette && <NodePalette anchor={palette.anchor} onPick={addStep} onClose={closePalette} />}
 
