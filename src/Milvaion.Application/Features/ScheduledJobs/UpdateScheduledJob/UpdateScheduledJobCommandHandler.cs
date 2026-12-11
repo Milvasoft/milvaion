@@ -122,9 +122,10 @@ public record UpdateScheduledJobCommandHandler(IMilvaionRepositoryBase<Scheduled
         // ignored for a recurring job, whose next run comes from its cron expression.
         if (request.ExecuteAt.IsUpdated)
         {
-            var requestedRunAt = request.ExecuteAt.Value;
+            // Null is what a recurring job sends; it has no run time of its own.
+            var requestedRunAt = request.ExecuteAt.Value ?? default;
 
-            request.ExecuteAt = new UpdateProperty<DateTime>();
+            request.ExecuteAt = new UpdateProperty<DateTime?>();
 
             if (!hasCron && requestedRunAt != default)
             {

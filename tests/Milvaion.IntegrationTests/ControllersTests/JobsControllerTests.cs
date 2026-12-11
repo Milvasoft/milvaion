@@ -478,6 +478,40 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
         updatedJob.ExecuteAt.Should().BeAfter(DateTime.UtcNow);
     }
 
+    [Theory]
+    [InlineData("""{ "value": null, "isUpdated": false }""")]
+    [InlineData("""{ "value": null, "isUpdated": true }""")]
+    public async Task UpdateScheduledJobAsync_RecurringJobWithNullExecuteAt_ShouldBeAccepted(string executeAt)
+    {
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var job = await SeedSingleScheduledJobAsync("RecurringNullRunAt", "Recurring job sent with a null run time");
+        var client = await _factory.CreateClient().LoginAsync();
+
+        // The shape API clients send for a recurring job: every field wrapped, the run time null.
+        var body = $$"""
+            {
+              "id": "{{job.Id}}",
+              "description": { "value": "Changed", "isUpdated": true },
+              "cronExpression": { "value": "0 0 9 * * *", "isUpdated": true },
+              "executeAt": {{executeAt}},
+              "zombieTimeoutMinutes": { "value": null, "isUpdated": true }
+            }
+            """;
+
+        var httpResponse = await client.PutAsync($"{_baseUrl}/job", new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+
+        httpResponse.StatusCode.Should().Be(HttpStatusCode.OK, await httpResponse.Content.ReadAsStringAsync());
+
+        var result = await httpResponse.Content.ReadFromJsonAsync<Response<Guid>>();
+
+        result.IsSuccess.Should().BeTrue(result.Messages?.FirstOrDefault()?.Message);
+
+        var stored = await _serviceProvider.GetRequiredService<MilvaionDbContext>().ScheduledJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id);
+
+        stored.Description.Should().Be("Changed");
+        stored.CronExpression.Should().Be("0 0 9 * * *");
+    }
+
     [Fact]
     public async Task UpdateScheduledJobAsync_OneTimeJob_ShouldMoveExecuteAt()
     {
@@ -489,7 +523,7 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
 
         var newRunAt = DateTime.SpecifyKind(DateTime.UtcNow.AddHours(5).Date.AddHours(DateTime.UtcNow.AddHours(5).Hour), DateTimeKind.Utc);
 
-        var httpResponse = await client.PutAsJsonAsync($"{_baseUrl}/job", new UpdateScheduledJobCommand { Id = job.Id, ExecuteAt = new UpdateProperty<DateTime>(newRunAt) });
+        var httpResponse = await client.PutAsJsonAsync($"{_baseUrl}/job", new UpdateScheduledJobCommand { Id = job.Id, ExecuteAt = new UpdateProperty<DateTime?>(newRunAt) });
         var result = await httpResponse.Content.ReadFromJsonAsync<Response<Guid>>();
 
         result.IsSuccess.Should().BeTrue(result.Messages?.FirstOrDefault()?.Message);
@@ -507,7 +541,7 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
         var client = await _factory.CreateClient().LoginAsync();
         var newRunAt = DateTime.UtcNow.AddHours(3);
 
-        var result = await (await client.PutAsJsonAsync($"{_baseUrl}/job", new UpdateScheduledJobCommand { Id = job.Id, ExecuteAt = new UpdateProperty<DateTime>(newRunAt) })).Content.ReadFromJsonAsync<Response<Guid>>();
+        var result = await (await client.PutAsJsonAsync($"{_baseUrl}/job", new UpdateScheduledJobCommand { Id = job.Id, ExecuteAt = new UpdateProperty<DateTime?>(newRunAt) })).Content.ReadFromJsonAsync<Response<Guid>>();
 
         result.IsSuccess.Should().BeTrue(result.Messages?.FirstOrDefault()?.Message);
         (await _serviceProvider.GetRequiredService<ISchedulerStore>().GetScheduledTimeAsync(job.Id)).Should().BeNull("an inactive job must not be put on the schedule");
@@ -525,7 +559,7 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
         var job = await SeedSingleScheduledJobAsync("OneTimePast", "One-time job");
         var client = await _factory.CreateClient().LoginAsync();
 
-        var result = await (await client.PutAsJsonAsync($"{_baseUrl}/job", new UpdateScheduledJobCommand { Id = job.Id, ExecuteAt = new UpdateProperty<DateTime>(DateTime.UtcNow.AddHours(-1)) })).Content.ReadFromJsonAsync<Response<Guid>>();
+        var result = await (await client.PutAsJsonAsync($"{_baseUrl}/job", new UpdateScheduledJobCommand { Id = job.Id, ExecuteAt = new UpdateProperty<DateTime?>(DateTime.UtcNow.AddHours(-1)) })).Content.ReadFromJsonAsync<Response<Guid>>();
 
         result.IsSuccess.Should().BeFalse();
     }
