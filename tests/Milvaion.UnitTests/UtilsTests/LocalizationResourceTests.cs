@@ -89,6 +89,19 @@ public partial class LocalizationResourceTests
             english.Should().ContainKey(key).WhoseValue.Should().Be(text, $"{key} is translated from the resx, and its English text is used outside the API");
     }
 
+    [Fact]
+    public void EveryUserActivity_ShouldHaveItsActivityLogLabel()
+    {
+        var english = Read("en-US");
+
+        var missing = Enum.GetNames<Milvaion.Domain.Enums.UserActivity>()
+                          .Select(MissingResxKeyFinder.UserActivityResxKey)
+                          .Where(key => !english.ContainsKey(key))
+                          .ToList();
+
+        missing.Should().BeEmpty("the activity log shows the raw activity name when its label key is missing");
+    }
+
     private static string Placeholders(string text) => string.Join(",", PlaceholderRegex().Matches(text).Select(m => m.Value).Order());
 
     [GeneratedRegex(@"\{\w+(:[^}]*)?\}")]

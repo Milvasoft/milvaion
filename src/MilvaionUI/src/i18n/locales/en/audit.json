@@ -1,0 +1,115 @@
+{
+  "title": "SIEM forwarding",
+  "add": "Add forwarder",
+  "update": "Save",
+  "noun_one": "forwarder",
+  "noun_other": "forwarders",
+  "noEncryptionKey": "Configure an encryption key first.",
+  "encryptionWarning": "Forwarders cannot be saved: the server has no encryption key. Set <code>{{variable}}</code> and restart the API.",
+  "banner": "Every row of the audit log is sealed into a tamper-evident chain within seconds, then delivered to each enabled forwarder in order. A destination that is down loses nothing: delivery resumes where it stopped. The chain has {{count}} rows.",
+  "empty": "No forwarders yet. Add one to send the audit log to your SIEM.",
+  "never": "Never",
+  "sendTest": "Send test event",
+  "columns": {
+    "forwarder": "Forwarder",
+    "lastDelivery": "Last delivery",
+    "target": "Target",
+    "outcome": "Outcome"
+  },
+  "status": {
+    "unreadable": "Settings unreadable",
+    "failing": "Failing ({{count}} tries)",
+    "behind": "{{count}} waiting",
+    "upToDate": "Up to date"
+  },
+  "errors": {
+    "load": "Failed to load the forwarders",
+    "test": "The test event was not accepted.",
+    "delete": "Failed to delete the forwarder",
+    "save": "Failed to save the forwarder"
+  },
+  "test": {
+    "sent": "The destination accepted the test event.",
+    "sending": "Sending…"
+  },
+  "delete": {
+    "title": "Delete forwarder",
+    "message": "Delete {{name}}? The audit log stays; it is no longer sent to this destination."
+  },
+  "toast": {
+    "created": "Forwarder added",
+    "updated": "Forwarder saved",
+    "deleted": "Forwarder deleted"
+  },
+  "httpFormats": {
+    "jsonArray": "JSON array",
+    "jsonLines": "JSON lines (NDJSON)"
+  },
+  "form": {
+    "editTitle": "Edit forwarder",
+    "namePlaceholder": "e.g. QRadar",
+    "keepCurrent": "Leave empty to keep the stored value",
+    "typeHint": {
+      "Syslog": "RFC 5424 over TLS, TCP or UDP. For QRadar, ArcSight, Microsoft Sentinel, rsyslog and syslog-ng.",
+      "Http": "POSTs batches of JSON. For Splunk HEC, Elastic, Datadog, Logstash or any HTTP input.",
+      "Otlp": "OpenTelemetry logs over OTLP/HTTP. For an OpenTelemetry Collector, Grafana and most observability backends."
+    },
+    "host": "Host",
+    "port": "Port",
+    "protocol": "Transport",
+    "udpHint": "UDP gives no delivery guarantee: messages can be lost on the way.",
+    "format": "Format",
+    "facility": "Facility",
+    "facilityHint": "0 to 23. 13 is \"log audit\".",
+    "appName": "App name",
+    "url": "Address",
+    "urlHint": "Where the batches are posted.",
+    "otlpUrlHint": "The collector's OTLP/HTTP address; /v1/logs is added.",
+    "splunkIndex": "Splunk index",
+    "splunkSourceType": "Source type",
+    "headerName": "Credential header",
+    "headerNameHint": "For example Authorization, DD-API-KEY or X-Api-Key. Leave empty when none is needed.",
+    "headerValue": "Header value",
+    "headerValueHint": "For example \"Splunk <token>\". Stored encrypted and never shown again.",
+    "outcomes": "Forward",
+    "outcomesHint": "Leave all unticked to forward everything.",
+    "sendExisting": "Also send the {{count}} rows already in the log",
+    "sendExistingHint": "Unticked, delivery starts with the next row."
+  },
+  "outcomes": {
+    "all": "All outcomes",
+    "Success": "Succeeded",
+    "Denied": "Refused",
+    "Failed": "Failed"
+  },
+  "actors": {
+    "User": "User",
+    "ApiKey": "API key",
+    "Mcp": "MCP client",
+    "Assistant": "AI assistant",
+    "System": "System",
+    "Anonymous": "Not signed in"
+  },
+  "chain": {
+    "verify": "Verify chain",
+    "running": "Checking the chain…",
+    "failed": "The chain could not be checked.",
+    "valid": "The chain is intact: {{count}} rows checked, from {{first}} to {{last}}.",
+    "unsealed": "{{count}} new rows are waiting to be sealed.",
+    "broken": "The chain is broken at row {{index}} (#{{id}}):"
+  },
+  "detail": {
+    "title": "Activity detail",
+    "when": "When",
+    "outcome": "Outcome",
+    "who": "Who",
+    "address": "Address",
+    "userAgent": "User agent",
+    "correlationId": "Trace id",
+    "chain": "Chain",
+    "notSealed": "Not sealed yet",
+    "details": "Details",
+    "noDetails": "Nothing else was recorded.",
+    "openTarget": "Open record"
+  }
+}

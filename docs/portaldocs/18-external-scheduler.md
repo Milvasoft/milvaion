@@ -67,6 +67,26 @@ Two automated tests check this on every build (`ExternalSchedulerBrokerOutageTes
 
 Logs your job sends itself with `ILogPublisher.PublishLogAsync` are buffered too. `ILogPublisher.FlushAsync` does wait for the broker; do not call it at the end of a job if the job must not be delayed by an outage.
 
+### Without a Broker
+
+On an installation without RabbitMQ (`MilvaionConfig:Transport:Type=Postgres`), or when the scheduler's network may reach the API only over HTTPS, set `Worker:Transport:Type` to `Http` or `Grpc`, as for [gateway workers](37-worker-gateway.md). The registrations and run events then go to the API's worker gateway, and the worker registers and sends its heartbeat there.
+
+```json
+{
+  "Worker": {
+    "WorkerId": "quartz-worker",
+    "Transport": { "Type": "Http" },
+    "Http": { "BaseUrl": "https://milvaion.example.com", "ApiKey": "" }
+  }
+}
+```
+
+- The API key needs the `WorkerGateway.Connect` permission. Pass it as `Worker__Http__ApiKey`.
+- On `Postgres`, new jobs go into the project of the API key. A job whose id belongs to a job of another project is refused, and so are run events of it. On `RabbitMQ`, as over the broker, new jobs go into the Default project.
+- With `Grpc` the events go over HTTP to `Worker:Grpc:FallbackBaseUrl`, or to `Endpoint` when it is not set, so that address must also serve the HTTP gateway.
+- Buffering, the durable outbox and the retries work as described above; an unreachable API counts as an unreachable broker. An event the gateway refuses as invalid (`400`) is logged and dropped, so it does not hold up the events behind it.
+- Redis is not needed.
+
 ### Supported Schedulers
 
 | Scheduler | SDK Package | Status |
@@ -136,8 +156,9 @@ Same as milvaion worker except `ExternalScheduler` config;
 |----------|------|----------|---------|-------------|
 | `WorkerId` | string | ✅ | - | Unique identifier for this worker |
 | `MaxParallelJobs` | int | - | `10` | Maximum concurrent job executions |
-| `RabbitMQ` | object | ✅ | - | RabbitMQ connection settings |
-| `Redis` | object | ✅ | - | Redis connection settings |
+| `RabbitMQ` | object | ✅ (Direct) | - | RabbitMQ connection settings. Not needed with `Transport:Type` `Http` or `Grpc` |
+| `Redis` | object | ✅ (Direct) | - | Redis connection settings. Not needed with `Transport:Type` `Http` or `Grpc` |
+| `Transport` | object | - | Direct | `Type`: `Http` or `Grpc` sends events through the [worker gateway](#without-a-broker) |
 | `Heartbeat` | object | - | - | Heartbeat configuration |
 | `ExternalScheduler` | object | - | - | External scheduler settings |
 

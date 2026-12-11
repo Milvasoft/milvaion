@@ -35,6 +35,12 @@ public class MilvaionConfig
     public string EffectivePublicBasePath => string.IsNullOrWhiteSpace(PublicBasePath) ? BasePath : PublicBasePath;
 
     /// <summary>
+    /// Whether this process serves the dashboard. On by default. Turn it off when the dashboard runs as its own
+    /// container (milvaion-ui), for example so that only the dashboard host is public and the API stays internal.
+    /// </summary>
+    public UiHostingOptions Ui { get; set; } = new();
+
+    /// <summary>
     /// Culture the API answers in when a request names no supported language (no Accept-Language header, or one the
     /// API does not speak), and the culture of background work such as alerts. One of en-US, tr-TR, ja-JP, zh-CN, fr-FR;
     /// defaults to en-US.

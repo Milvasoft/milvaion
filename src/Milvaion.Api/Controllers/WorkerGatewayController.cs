@@ -1,4 +1,4 @@
-using Asp.Versioning;
+﻿using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Milvaion.Api.Utils;
@@ -24,6 +24,7 @@ public class WorkerGatewayController(IServiceProvider serviceProvider) : Control
     private const int _maxLogs = 1000;
     private const int _maxIds = 1000;
     private const int _maxStatuses = 1000;
+    private const int _maxExternalEvents = 500;
 
     // The PostgreSQL transport's gateway, or the one bridged to RabbitMQ (with WorkerGateway:RabbitMQ:AllowHttp).
     private readonly IWorkerGatewayOperations _gateway = serviceProvider.GetService<IWorkerGatewayOperations>() ?? serviceProvider.GetService<WorkerGatewayService>();
@@ -180,6 +181,43 @@ public class WorkerGatewayController(IServiceProvider serviceProvider) : Control
             return Error(StatusCodes.Status400BadRequest, $"At most {_maxIds} occurrences are allowed.");
 
         return await RefuseAsync(request.WorkerId, cancellationToken) ?? Json(await _gateway.CancellationsAsync(_caller, request, cancellationToken));
+    }
+
+    /// <summary>
+    /// Receives job registrations of an external scheduler (Quartz, Hangfire). External schedulers do not register as
+    /// workers, so the key alone admits them. On PostgreSQL new jobs go into the key's project, and jobs whose id belongs to
+    /// another project are refused.
+    /// </summary>
+    [HttpPost("external/registrations")]
+    public async Task<IActionResult> ExternalRegistrationsAsync([FromBody] List<ExternalJobRegistrationMessage> request, CancellationToken cancellationToken)
+    {
+        if (ExternalRefusal(request, m => m.ExternalJobId) is { } refusal)
+            return refusal;
+
+        return Json(new GatewayAcceptedResponse { Accepted = await _gateway.ExternalRegistrationsAsync(_caller, request, cancellationToken) });
+    }
+
+    /// <summary>
+    /// Receives occurrence events of an external scheduler.
+    /// </summary>
+    [HttpPost("external/occurrences")]
+    public async Task<IActionResult> ExternalOccurrencesAsync([FromBody] List<ExternalJobOccurrenceMessage> request, CancellationToken cancellationToken)
+    {
+        if (ExternalRefusal(request, m => m.ExternalJobId) is { } refusal)
+            return refusal;
+
+        return Json(new GatewayAcceptedResponse { Accepted = await _gateway.ExternalOccurrencesAsync(_caller, request, cancellationToken) });
+    }
+
+    private ContentResult ExternalRefusal<T>(List<T> request, Func<T, string> externalJobId)
+    {
+        if (request is null || request.Count is 0 or > _maxExternalEvents || request.Any(m => m is null))
+            return Error(StatusCodes.Status400BadRequest, $"Between 1 and {_maxExternalEvents} events are allowed.");
+
+        if (request.Any(m => externalJobId(m) is not { Length: > 0 and <= 500 }))
+            return Error(StatusCodes.Status400BadRequest, "ExternalJobId is required and at most 500 characters.");
+
+        return null;
     }
 
     private async Task<IActionResult> RefuseAsync(string workerId, CancellationToken cancellationToken)

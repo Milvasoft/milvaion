@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210173412_AddUserPreferences";
+    public override string LastMigrationId => "20261210225834_AddAuditTrail";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -45,8 +45,48 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(255)
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<byte?>("ActorType")
+                    .HasColumnType("smallint");
+
+                b.Property<long?>("ChainIndex")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("CorrelationId")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("Details")
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("Hash")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("IpAddress")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<byte?>("Outcome")
+                    .HasColumnType("smallint");
+
+                b.Property<string>("PreviousHash")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
                 b.Property<int?>("ProjectId")
                     .HasColumnType("integer");
+
+                b.Property<string>("TargetId")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<string>("TargetType")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("UserAgent")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
 
                 b.Property<string>("UserName")
                     .IsRequired()
@@ -57,6 +97,14 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ActivityDate")
                     .IsDescending();
+
+                b.HasIndex("ChainIndex")
+                    .IsUnique()
+                    .HasFilter("\"ChainIndex\" IS NOT NULL");
+
+                b.HasIndex("Id")
+                    .HasDatabaseName("IX_ActivityLogs_Unsealed")
+                    .HasFilter("\"ChainIndex\" IS NULL");
 
                 b.HasIndex("ProjectId", "ActivityDate")
                     .IsDescending(false, true)
@@ -617,6 +665,73 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("AppSettings");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AuditForwarder", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("ConsecutiveFailures")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<bool>("Enabled")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("EncryptedSettings")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("KeyId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<DateTimeOffset?>("LastAttemptAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastError")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<long>("LastForwardedChainIndex")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("LastSuccessAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("NormalizedName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<byte>("Type")
+                    .HasColumnType("smallint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedName")
+                    .IsUnique();
+
+                b.ToTable("AuditForwarders");
             });
 
         modelBuilder.Entity("Milvaion.Domain.Connector", b =>

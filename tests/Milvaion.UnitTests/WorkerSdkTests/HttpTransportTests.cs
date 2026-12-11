@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -377,9 +377,10 @@ public class HttpTransportTests
         provider.GetService<WorkerGatewayClient>().Should().NotBeNull();
         provider.GetRequiredService<IOptions<WorkerOptions>>().Value.UsesHttp.Should().BeTrue();
 
-        var externalScheduler = () => new ServiceCollection().AddMilvaionWorkerCore(configuration, requireJobConsumers: false);
+        // External schedulers send their events through the gateway too.
+        var externalScheduler = () => new ServiceCollection().AddLogging().AddMilvaionWorkerCore(configuration, requireJobConsumers: false);
 
-        externalScheduler.Should().Throw<InvalidOperationException>();
+        externalScheduler.Should().NotThrow();
     }
 
     private sealed class HttpOkJob : IAsyncJob

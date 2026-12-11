@@ -237,9 +237,6 @@ public static class WorkerServiceCollectionExtensions
         {
             workerOptions.Http.Validate();
 
-            if (!requireJobConsumers)
-                throw new InvalidOperationException("External schedulers (Quartz, Hangfire) publish over RabbitMQ. Worker:Transport:Type cannot be Http.");
-
             services.AddSingleton(sp => new WorkerGatewayClient(sp.GetRequiredService<IOptions<WorkerOptions>>().Value,
                                                                 sp.GetRequiredService<ILoggerFactory>().CreateMilvaLogger<WorkerGatewayClient>()));
         }
@@ -248,9 +245,6 @@ public static class WorkerServiceCollectionExtensions
         if (workerOptions?.UsesGrpc == true)
         {
             workerOptions.Grpc.Validate();
-
-            if (!requireJobConsumers)
-                throw new InvalidOperationException("External schedulers (Quartz, Hangfire) publish over RabbitMQ. Worker:Transport:Type cannot be Grpc.");
 
             services.AddSingleton(sp => GrpcGatewayConnection.Acquire(sp.GetRequiredService<IOptions<WorkerOptions>>().Value,
                                                                       sp.GetRequiredService<ILoggerFactory>().CreateMilvaLogger<GrpcGatewayConnection>()));

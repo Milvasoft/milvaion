@@ -30,7 +30,7 @@ public sealed class UpdateAiConnectionCommandValidator : AiConnectionFieldsValid
 /// Handles connection updates.
 /// </summary>
 [Log]
-[UserActivityTrack(UserActivity.UpdateAiConnection)]
+[UserActivityTrack(UserActivity.UpdateAiConnection, RecordRequest = false)]
 public record UpdateAiConnectionCommandHandler(IMilvaionRepositoryBase<AiConnection> ConnectionRepository,
                                                IMilvaionRepositoryBase<ProjectSecret> SecretRepository,
                                                IHttpContextAccessor HttpContextAccessor) : IInterceptable, ICommandHandler<UpdateAiConnectionCommand, Guid>

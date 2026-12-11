@@ -1,0 +1,115 @@
+{
+  "title": "SIEM yönlendirme",
+  "add": "Yönlendirici ekle",
+  "update": "Kaydet",
+  "noun_one": "yönlendirici",
+  "noun_other": "yönlendirici",
+  "noEncryptionKey": "Önce bir şifreleme anahtarı ayarlayın.",
+  "encryptionWarning": "Yönlendiriciler kaydedilemiyor: sunucuda şifreleme anahtarı yok. <code>{{variable}}</code> değişkenini ayarlayıp API'yi yeniden başlatın.",
+  "banner": "Denetim kaydının her satırı birkaç saniye içinde değiştirilemez bir zincire mühürlenir, sonra açık her yönlendiriciye sırayla gönderilir. Hedef kapalıyken hiçbir şey kaybolmaz: gönderim kaldığı yerden sürer. Zincirde {{count}} satır var.",
+  "empty": "Henüz yönlendirici yok. Denetim kaydını SIEM'inize göndermek için bir tane ekleyin.",
+  "never": "Hiç",
+  "sendTest": "Test olayı gönder",
+  "columns": {
+    "forwarder": "Yönlendirici",
+    "lastDelivery": "Son gönderim",
+    "target": "Hedef",
+    "outcome": "Sonuç"
+  },
+  "status": {
+    "unreadable": "Ayarlar okunamıyor",
+    "failing": "Başarısız ({{count}} deneme)",
+    "behind": "{{count}} bekliyor",
+    "upToDate": "Güncel"
+  },
+  "errors": {
+    "load": "Yönlendiriciler yüklenemedi",
+    "test": "Test olayı kabul edilmedi.",
+    "delete": "Yönlendirici silinemedi",
+    "save": "Yönlendirici kaydedilemedi"
+  },
+  "test": {
+    "sent": "Hedef test olayını kabul etti.",
+    "sending": "Gönderiliyor…"
+  },
+  "delete": {
+    "title": "Yönlendiriciyi sil",
+    "message": "{{name}} silinsin mi? Denetim kaydı durur; yalnızca bu hedefe gönderilmez."
+  },
+  "toast": {
+    "created": "Yönlendirici eklendi",
+    "updated": "Yönlendirici kaydedildi",
+    "deleted": "Yönlendirici silindi"
+  },
+  "httpFormats": {
+    "jsonArray": "JSON dizisi",
+    "jsonLines": "JSON satırları (NDJSON)"
+  },
+  "form": {
+    "editTitle": "Yönlendiriciyi düzenle",
+    "namePlaceholder": "ör. QRadar",
+    "keepCurrent": "Kayıtlı değeri korumak için boş bırakın",
+    "typeHint": {
+      "Syslog": "TLS, TCP veya UDP üzerinden RFC 5424. QRadar, ArcSight, Microsoft Sentinel, rsyslog ve syslog-ng için.",
+      "Http": "JSON partileri POST eder. Splunk HEC, Elastic, Datadog, Logstash veya herhangi bir HTTP girişi için.",
+      "Otlp": "OTLP/HTTP üzerinden OpenTelemetry logları. OpenTelemetry Collector, Grafana ve çoğu gözlemleme altyapısı için."
+    },
+    "host": "Sunucu",
+    "port": "Port",
+    "protocol": "Taşıma",
+    "udpHint": "UDP teslimi garanti etmez: mesajlar yolda kaybolabilir.",
+    "format": "Biçim",
+    "facility": "Facility",
+    "facilityHint": "0-23 arası. 13 \"log audit\" demektir.",
+    "appName": "Uygulama adı",
+    "url": "Adres",
+    "urlHint": "Partilerin gönderildiği adres.",
+    "otlpUrlHint": "Toplayıcının OTLP/HTTP adresi; sonuna /v1/logs eklenir.",
+    "splunkIndex": "Splunk index",
+    "splunkSourceType": "Source type",
+    "headerName": "Kimlik başlığı",
+    "headerNameHint": "Örneğin Authorization, DD-API-KEY veya X-Api-Key. Gerekmiyorsa boş bırakın.",
+    "headerValue": "Başlık değeri",
+    "headerValueHint": "Örneğin \"Splunk <token>\". Şifreli saklanır ve bir daha gösterilmez.",
+    "outcomes": "Gönderilecekler",
+    "outcomesHint": "Hepsini göndermek için hiçbirini işaretlemeyin.",
+    "sendExisting": "Kayıttaki mevcut {{count}} satırı da gönder",
+    "sendExistingHint": "İşaretlenmezse gönderim bir sonraki satırla başlar."
+  },
+  "outcomes": {
+    "all": "Tüm sonuçlar",
+    "Success": "Başarılı",
+    "Denied": "Reddedildi",
+    "Failed": "Başarısız"
+  },
+  "actors": {
+    "User": "Kullanıcı",
+    "ApiKey": "API anahtarı",
+    "Mcp": "MCP istemcisi",
+    "Assistant": "AI asistan",
+    "System": "Sistem",
+    "Anonymous": "Giriş yapmamış"
+  },
+  "chain": {
+    "verify": "Zinciri doğrula",
+    "running": "Zincir kontrol ediliyor…",
+    "failed": "Zincir kontrol edilemedi.",
+    "valid": "Zincir sağlam: {{first}} ile {{last}} arası {{count}} satır kontrol edildi.",
+    "unsealed": "{{count}} yeni satır mühürlenmeyi bekliyor.",
+    "broken": "Zincir {{index}}. satırda (#{{id}}) kırık:"
+  },
+  "detail": {
+    "title": "Etkinlik ayrıntısı",
+    "when": "Ne zaman",
+    "outcome": "Sonuç",
+    "who": "Kim",
+    "address": "Adres",
+    "userAgent": "Tarayıcı / istemci",
+    "correlationId": "Trace id",
+    "chain": "Zincir",
+    "notSealed": "Henüz mühürlenmedi",
+    "details": "Ayrıntılar",
+    "noDetails": "Başka bir şey kaydedilmedi.",
+    "openTarget": "Kayda git"
+  }
+}

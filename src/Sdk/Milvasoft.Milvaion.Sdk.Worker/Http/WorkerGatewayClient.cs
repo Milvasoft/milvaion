@@ -1,4 +1,4 @@
-using Milvasoft.Core.Abstractions;
+﻿using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Models;
 using Milvasoft.Milvaion.Sdk.Utils;
 using Milvasoft.Milvaion.Sdk.Worker.Kafka;
@@ -117,6 +117,31 @@ public sealed class WorkerGatewayClient : IWorkerGateway
 
         if (queue == WorkerConstant.Queues.WorkerRegistration)
             _registered.TrySetResult();
+    }
+
+    /// <summary>
+    /// Sends one event of an external scheduler (Quartz, Hangfire) to the gateway, which queues it for the API's external
+    /// job tracker. One attempt: the caller keeps the event and tries again.
+    /// </summary>
+    public async Task PublishExternalAsync(string queue, ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
+    {
+        var path = queue switch
+        {
+            WorkerConstant.Queues.ExternalJobRegistration => "external/registrations",
+            WorkerConstant.Queues.ExternalJobOccurrence => "external/occurrences",
+            _ => throw new InvalidOperationException($"Queue '{queue}' is not an external scheduler queue.")
+        };
+
+        // The gateway takes a list of events.
+        var list = new byte[body.Length + 2];
+
+        list[0] = (byte)'[';
+        body.Span.CopyTo(list.AsSpan(1));
+        list[^1] = (byte)']';
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent(list) };
+
+        await SendAsync(request, TimeSpan.Zero, cancellationToken);
     }
 
     /// <summary>

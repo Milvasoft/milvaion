@@ -95,6 +95,18 @@ return;
 
         #endregion
 
+        #region Find for UserActivity labels
+
+        // The activity log labels Create/Update/Delete activities as "{0} ekleme" with Global.<Entity>, and every other
+        // activity by its own name (see GetActivityLogListQueryHandler.GetActivityDescription).
+        foreach (var activityKey in Enum.GetNames<UserActivity>().Select(UserActivityResxKey))
+        {
+            if (!resxKeys.Contains(activityKey))
+                keysInNameOfReferences.Add(activityKey);
+        }
+
+        #endregion
+
         #region Find for PermissionCatalog sub classes
 
         var permissionCatalogType = typeof(PermissionCatalog);
@@ -149,6 +161,18 @@ return;
             Console.ResetColor();
             Console.WriteLine();
         }
+    }
+
+    /// <summary>
+    /// The resx key the activity log reads for the label of <paramref name="activityName"/>.
+    /// </summary>
+    public static string UserActivityResxKey(string activityName)
+    {
+        foreach (var verb in (string[])["Create", "Update", "Delete"])
+            if (activityName.StartsWith(verb, StringComparison.Ordinal))
+                return $"Global.{activityName[verb.Length..]}";
+
+        return activityName;
     }
 
     /// <summary>

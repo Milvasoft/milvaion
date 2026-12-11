@@ -13,6 +13,7 @@ using Milvaion.Application.Utils.Constants;
 using Milvaion.Infrastructure.BackgroundServices.Base;
 using Milvaion.Infrastructure.Extensions;
 using Milvaion.Infrastructure.Persistence.Context;
+using Milvaion.Infrastructure.Services.Postgres;
 using Milvaion.Infrastructure.Telemetry;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Utils;
@@ -243,6 +244,12 @@ public class ExternalJobTrackerService(IServiceProvider serviceProvider,
             // Deduplicate by ExternalJobId (last message wins)
             var jobsByExternalId = batch.GroupBy(m => m.ExternalJobId).ToDictionary(g => g.Key, g => g.Last());
 
+            // Events that came through the worker gateway carry the project of the sender's API key. Only the PostgreSQL
+            // queues are fed by the gateway alone: on a broker anyone who may publish could set the header, so it is ignored.
+            var gatewayQueues = _transport is PostgresConsumerTransport;
+            var projectsByExternalId = received.GroupBy(r => r.Message.ExternalJobId)
+                                               .ToDictionary(g => g.Key, g => gatewayQueues ? WorkerGatewayService.ReadProject(g.Last().Delivery.Headers) : null);
+
             var externalIds = jobsByExternalId.Keys.ToList();
 
             // Find existing jobs by ExternalJobId field
@@ -262,9 +269,14 @@ public class ExternalJobTrackerService(IServiceProvider serviceProvider,
                 var externalId = kvp.Key;
                 var message = kvp.Value;
 
-                // External schedulers do not declare a project yet, so their jobs live in the Default project. The create and
-                // update handlers are request handlers, so they run in that project's scope.
-                using var projectScope = projectContext.EnterProjectScope(existingJobDict.TryGetValue(externalId, out var owner) ? owner.ProjectId : ProjectDefaults.DefaultProjectId);
+                // A job stays in its project. A new one goes into the project of the API key that sent it over the gateway;
+                // over a broker no project is declared, so it lives in the Default project. The create and update handlers
+                // are request handlers, so they run in that project's scope.
+                var projectId = existingJobDict.TryGetValue(externalId, out var owner)
+                    ? owner.ProjectId
+                    : projectsByExternalId.GetValueOrDefault(externalId) ?? ProjectDefaults.DefaultProjectId;
+
+                using var projectScope = projectContext.EnterProjectScope(projectId);
 
                 try
                 {

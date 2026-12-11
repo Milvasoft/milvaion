@@ -147,7 +147,7 @@ public sealed class CreateConnectorConnectionCommandValidator : ConnectorConnect
 /// Handles connection creation.
 /// </summary>
 [Log]
-[UserActivityTrack(UserActivity.CreateConnectorConnection)]
+[UserActivityTrack(UserActivity.CreateConnectorConnection, RecordRequest = false)]
 public record CreateConnectorConnectionCommandHandler(IMilvaionRepositoryBase<ConnectorConnection> ConnectionRepository,
                                                       IMilvaionRepositoryBase<Connector> ConnectorRepository,
                                                       IMilvaionRepositoryBase<ProjectSecret> SecretRepository,
@@ -209,7 +209,7 @@ public sealed class UpdateConnectorConnectionCommandValidator : ConnectorConnect
 /// Handles connection updates.
 /// </summary>
 [Log]
-[UserActivityTrack(UserActivity.UpdateConnectorConnection)]
+[UserActivityTrack(UserActivity.UpdateConnectorConnection, RecordRequest = false)]
 public record UpdateConnectorConnectionCommandHandler(IMilvaionRepositoryBase<ConnectorConnection> ConnectionRepository,
                                                       IMilvaionRepositoryBase<Connector> ConnectorRepository,
                                                       IMilvaionRepositoryBase<ProjectSecret> SecretRepository,

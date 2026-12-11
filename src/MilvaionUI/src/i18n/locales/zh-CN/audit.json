@@ -1,0 +1,114 @@
+{
+  "title": "SIEM 转发",
+  "add": "添加转发器",
+  "update": "保存",
+  "noun_other": "个转发器",
+  "noEncryptionKey": "请先配置加密密钥。",
+  "encryptionWarning": "无法保存转发器：服务器没有加密密钥。请设置 <code>{{variable}}</code> 并重启 API。",
+  "banner": "审计日志的每一行都会在几秒内封入防篡改链，然后按顺序发送到每个已启用的转发器。目标不可用时不会丢失任何内容：恢复后从中断处继续发送。链中共有 {{count}} 行。",
+  "empty": "还没有转发器。添加一个以将审计日志发送到 SIEM。",
+  "never": "从未",
+  "sendTest": "发送测试事件",
+  "columns": {
+    "forwarder": "转发器",
+    "lastDelivery": "最近发送",
+    "target": "对象",
+    "outcome": "结果"
+  },
+  "status": {
+    "unreadable": "设置无法读取",
+    "failing": "失败（{{count}} 次）",
+    "behind": "{{count}} 条待发送",
+    "upToDate": "已同步"
+  },
+  "errors": {
+    "load": "无法加载转发器",
+    "test": "测试事件未被接受。",
+    "delete": "无法删除转发器",
+    "save": "无法保存转发器"
+  },
+  "test": {
+    "sent": "目标已接受测试事件。",
+    "sending": "发送中…"
+  },
+  "delete": {
+    "title": "删除转发器",
+    "message": "删除 {{name}}？审计日志会保留，只是不再发送到此目标。"
+  },
+  "toast": {
+    "created": "已添加转发器",
+    "updated": "已保存转发器",
+    "deleted": "已删除转发器"
+  },
+  "httpFormats": {
+    "jsonArray": "JSON 数组",
+    "jsonLines": "JSON Lines（NDJSON）"
+  },
+  "form": {
+    "editTitle": "编辑转发器",
+    "namePlaceholder": "例如 QRadar",
+    "keepCurrent": "留空以保留已保存的值",
+    "typeHint": {
+      "Syslog": "通过 TLS、TCP 或 UDP 发送 RFC 5424。适用于 QRadar、ArcSight、Microsoft Sentinel、rsyslog 和 syslog-ng。",
+      "Http": "以 POST 发送 JSON 批次。适用于 Splunk HEC、Elastic、Datadog、Logstash 或任何 HTTP 输入。",
+      "Otlp": "通过 OTLP/HTTP 发送 OpenTelemetry 日志。适用于 OpenTelemetry Collector、Grafana 和大多数可观测性后端。"
+    },
+    "host": "主机",
+    "port": "端口",
+    "protocol": "传输",
+    "udpHint": "UDP 不保证送达：消息可能在途中丢失。",
+    "format": "格式",
+    "facility": "Facility",
+    "facilityHint": "0 到 23。13 表示“log audit”。",
+    "appName": "应用名称",
+    "url": "地址",
+    "urlHint": "批次发送到的地址。",
+    "otlpUrlHint": "收集器的 OTLP/HTTP 地址；会自动加上 /v1/logs。",
+    "splunkIndex": "Splunk 索引",
+    "splunkSourceType": "Source type",
+    "headerName": "凭据请求头",
+    "headerNameHint": "例如 Authorization、DD-API-KEY 或 X-Api-Key。不需要时留空。",
+    "headerValue": "请求头的值",
+    "headerValueHint": "例如“Splunk <token>”。加密保存，之后不再显示。",
+    "outcomes": "转发",
+    "outcomesHint": "全部不勾选即转发所有内容。",
+    "sendExisting": "同时发送日志中已有的 {{count}} 行",
+    "sendExistingHint": "不勾选时，从下一行开始发送。"
+  },
+  "outcomes": {
+    "all": "所有结果",
+    "Success": "成功",
+    "Denied": "被拒绝",
+    "Failed": "失败"
+  },
+  "actors": {
+    "User": "用户",
+    "ApiKey": "API 密钥",
+    "Mcp": "MCP 客户端",
+    "Assistant": "AI 助手",
+    "System": "系统",
+    "Anonymous": "未登录"
+  },
+  "chain": {
+    "verify": "验证链",
+    "running": "正在检查链…",
+    "failed": "无法检查链。",
+    "valid": "链完整：已检查 {{count}} 行，从 {{first}} 到 {{last}}。",
+    "unsealed": "{{count}} 行新记录等待封存。",
+    "broken": "链在第 {{index}} 行（#{{id}}）断开："
+  },
+  "detail": {
+    "title": "活动详情",
+    "when": "时间",
+    "outcome": "结果",
+    "who": "执行者",
+    "address": "地址",
+    "userAgent": "用户代理",
+    "correlationId": "Trace id",
+    "chain": "链",
+    "notSealed": "尚未封存",
+    "details": "详情",
+    "noDetails": "没有记录其他内容。",
+    "openTarget": "打开记录"
+  }
+}

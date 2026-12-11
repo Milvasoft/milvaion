@@ -35,7 +35,7 @@ public static class QuartzMilvaionExtensions
 
         services.AddSingleton(options);
 
-        // 3. Register ExternalJobPublisher for publishing job events to RabbitMQ
+        // 3. Register ExternalJobPublisher for publishing job events (RabbitMQ, or the worker gateway for Http/Grpc)
         services.AddSingleton<IExternalJobPublisher>(sp =>
         {
             var loggerFactory = sp.GetService<ILoggerFactory>();

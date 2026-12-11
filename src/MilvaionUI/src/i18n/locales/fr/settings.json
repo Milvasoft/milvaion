@@ -69,6 +69,10 @@
       "label": "Journal d'activité",
       "description": "Qui a modifié quoi, et quand."
     },
+    "auditForwarding": {
+      "label": "Transfert SIEM",
+      "description": "Envoyez le journal d'audit vers Syslog, Splunk, Elastic ou un collecteur OpenTelemetry."
+    },
     "import": {
       "label": "Importer",
       "description": "Reprenez des tâches et des workflows à partir des planifications n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET et Temporal."

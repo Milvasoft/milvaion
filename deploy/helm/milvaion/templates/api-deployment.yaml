@@ -138,6 +138,18 @@ spec:
                   name: {{ include "milvaion.auth.secretName" . }}
                   key: {{ .Values.auth.secretKeys.secretsEncryptionKey }}
                   optional: true
+            {{- if .Values.ui.enabled }}
+            # The ui Deployment serves the dashboard.
+            - name: MilvaionConfig__Ui__Enabled
+              value: "false"
+            {{- if not .Values.ui.apiUrl }}
+            # Client addresses come from the ui pods' X-Forwarded-For. High indexes, so networks set in config stay.
+            {{- range $i, $network := .Values.ui.trustedNetworks }}
+            - name: {{ printf "MilvaionConfig__ForwardedHeaders__KnownNetworks__%d" (add 90 $i) }}
+              value: {{ $network | quote }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
             {{- with $api.extraEnv }}
             {{- tpl (toYaml .) $ | nindent 12 }}
             {{- end }}

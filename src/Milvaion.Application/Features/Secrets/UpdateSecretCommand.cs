@@ -47,7 +47,7 @@ public sealed class UpdateSecretCommandValidator : AbstractValidator<UpdateSecre
 /// <remarks>
 /// Deliberately without the [Log] interceptor: the request may carry the plain value.
 /// </remarks>
-[UserActivityTrack(UserActivity.UpdateSecret)]
+[UserActivityTrack(UserActivity.UpdateSecret, RecordRequest = false)]
 public record UpdateSecretCommandHandler(IMilvaionRepositoryBase<ProjectSecret> SecretRepository, ISecretCipher Cipher) : IInterceptable, ICommandHandler<UpdateSecretCommand, Guid>
 {
     /// <inheritdoc/>

@@ -1433,4 +1433,142 @@
   <data name="BulkJobTooManyIds" xml:space="preserve">
     <value>一度に送信できるジョブ ID は最大 10,000 件です。</value>
   </data>
+  <data name="Global.AuditForwarder" xml:space="preserve">
+    <value>SIEM 転送</value>
+  </data>
+  <data name="Login" xml:space="preserve">
+    <value>サインイン</value>
+  </data>
+  <data name="LoginFailed" xml:space="preserve">
+    <value>サインイン失敗</value>
+  </data>
+  <data name="AccessDenied" xml:space="preserve">
+    <value>拒否されたリクエスト</value>
+  </data>
+  <data name="ApiKeyRejected" xml:space="preserve">
+    <value>拒否された API キー</value>
+  </data>
+  <data name="TestAuditForwarder" xml:space="preserve">
+    <value>SIEM 転送のテスト</value>
+  </data>
+  <data name="AuditForwarderNotFound" xml:space="preserve">
+    <value>SIEM 転送が見つかりません。</value>
+  </data>
+  <data name="AuditForwarderNameTaken" xml:space="preserve">
+    <value>この名前の SIEM 転送はすでにあります。</value>
+  </data>
+  <data name="AuditForwarderInvalidName" xml:space="preserve">
+    <value>名前には 1〜100 文字の英数字、空白、ドット、ハイフン、アンダースコアを使ってください。</value>
+  </data>
+  <data name="AuditForwarderInvalidType" xml:space="preserve">
+    <value>Syslog、HTTP、OTLP のいずれかを選んでください。</value>
+  </data>
+  <data name="AuditForwarderSettingsRequired" xml:space="preserve">
+    <value>転送の設定を入力してください。</value>
+  </data>
+  <data name="AuditForwarderInvalidSyslog" xml:space="preserve">
+    <value>ホスト、1〜65535 のポート、0〜23 のファシリティ、空白のないアプリ名を入力してください。</value>
+  </data>
+  <data name="AuditForwarderInvalidUrl" xml:space="preserve">
+    <value>ユーザー名やパスワードを含まない http または https のアドレスを入力してください。</value>
+  </data>
+  <data name="AuditForwarderInvalidHeader" xml:space="preserve">
+    <value>認証情報に有効なヘッダー名と 1 行の値を入力してください。</value>
+  </data>
+  <data name="AuditForwarderEncryptionKeyMissing" xml:space="preserve">
+    <value>SIEM 転送を追加する前に MilvaionConfig:Secrets:Database:EncryptionKey を設定してください。</value>
+  </data>
+  <data name="AnalyzeFailureWithAi" xml:space="preserve">
+    <value>AIで失敗を分析</value>
+  </data>
+  <data name="ApplyImport" xml:space="preserve">
+    <value>インポートの適用</value>
+  </data>
+  <data name="ArchiveProject" xml:space="preserve">
+    <value>プロジェクトのアーカイブ</value>
+  </data>
+  <data name="CancelAiEvalRun" xml:space="preserve">
+    <value>AI評価実行のキャンセル</value>
+  </data>
+  <data name="DiscardWorkflowDraft" xml:space="preserve">
+    <value>ワークフロー下書きの破棄</value>
+  </data>
+  <data name="Global.AiEvalDataset" xml:space="preserve">
+    <value>AI評価セット</value>
+  </data>
+  <data name="Global.AiEvalRun" xml:space="preserve">
+    <value>AI評価実行</value>
+  </data>
+  <data name="Global.GitSyncConnection" xml:space="preserve">
+    <value>Git同期接続</value>
+  </data>
+  <data name="Global.JobOccurrence" xml:space="preserve">
+    <value>実行</value>
+  </data>
+  <data name="Global.KvEntry" xml:space="preserve">
+    <value>キー/値エントリ</value>
+  </data>
+  <data name="Global.Languages" xml:space="preserve">
+    <value>言語</value>
+  </data>
+  <data name="Global.Secret" xml:space="preserve">
+    <value>シークレット</value>
+  </data>
+  <data name="Global.WorkflowTrigger" xml:space="preserve">
+    <value>ワークフロートリガー</value>
+  </data>
+  <data name="ImportConnector" xml:space="preserve">
+    <value>コネクタのインポート</value>
+  </data>
+  <data name="MoveProjectResources" xml:space="preserve">
+    <value>プロジェクトリソースの移動</value>
+  </data>
+  <data name="PublishWorkflow" xml:space="preserve">
+    <value>ワークフローの公開</value>
+  </data>
+  <data name="PullFromGit" xml:space="preserve">
+    <value>Gitからプル</value>
+  </data>
+  <data name="PushToGit" xml:space="preserve">
+    <value>Gitへプッシュ</value>
+  </data>
+  <data name="RemoveProjectMember" xml:space="preserve">
+    <value>プロジェクトメンバーの削除</value>
+  </data>
+  <data name="RestoreProject" xml:space="preserve">
+    <value>プロジェクトの復元</value>
+  </data>
+  <data name="RestoreWorkflow" xml:space="preserve">
+    <value>ワークフローバージョンの復元</value>
+  </data>
+  <data name="RevokeApiKey" xml:space="preserve">
+    <value>APIキーの失効</value>
+  </data>
+  <data name="RotateWorkflowTriggerToken" xml:space="preserve">
+    <value>トリガートークンの更新</value>
+  </data>
+  <data name="SaveGitSyncConnection" xml:space="preserve">
+    <value>Git同期接続の保存</value>
+  </data>
+  <data name="SaveProjectMember" xml:space="preserve">
+    <value>プロジェクトメンバーの保存</value>
+  </data>
+  <data name="SetKvEntry" xml:space="preserve">
+    <value>キー/値エントリの設定</value>
+  </data>
+  <data name="SetScheduledJobsActive" xml:space="preserve">
+    <value>ジョブの有効化・停止</value>
+  </data>
+  <data name="StartAiEvalRun" xml:space="preserve">
+    <value>AI評価の開始</value>
+  </data>
+  <data name="SummarizeWithAi" xml:space="preserve">
+    <value>AIで要約</value>
+  </data>
+  <data name="SwitchProjects" xml:space="preserve">
+    <value>プロジェクトの切り替え</value>
+  </data>
+  <data name="TestWorkflowTrigger" xml:space="preserve">
+    <value>ワークフロートリガーのテスト</value>
+  </data>
 </root>

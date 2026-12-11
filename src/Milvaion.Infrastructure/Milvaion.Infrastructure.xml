@@ -2961,6 +2961,176 @@
         <member name="M:Milvaion.Infrastructure.Services.Approvals.ApproverRoleChecker.HoldsAnyAsync(System.Int32,System.Collections.Generic.IReadOnlyCollection{System.String},System.Nullable{System.Int32},System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Audit.AuditChainService">
+            <summary>
+            Seals and checks the tamper-evident chain of the audit log.
+            </summary>
+            <remarks>
+            One instance seals at a time, under a named lock, so the chain has one order. Rows are sealed in id order, but a row
+            whose insert committed late is simply sealed in a later pass: the chain index, not the id, is the order of the chain.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.AuditChainService.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.Coordination.ILockService)">
+            <summary>
+            Seals and checks the tamper-evident chain of the audit log.
+            </summary>
+            <remarks>
+            One instance seals at a time, under a named lock, so the chain has one order. Rows are sealed in id order, but a row
+            whose insert committed late is simply sealed in a later pass: the chain index, not the id, is the order of the chain.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.AuditChainService.SealAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.AuditChainService.VerifyAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Audit.AuditForwardingService">
+            <summary>
+            Delivers the sealed audit rows to the forwarders, in chain order.
+            </summary>
+            <remarks>
+            Each forwarder has a cursor, the chain index of the last row its destination accepted. A batch that is not accepted
+            leaves the cursor where it was and the forwarder backs off (5 seconds, doubling, at most 10 minutes), so nothing is
+            lost while the destination is down and nothing is sent twice after it accepted. A forwarder is delivered by one API
+            instance at a time, under a named lock.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.AuditForwardingService.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.Coordination.ILockService,System.Net.Http.IHttpClientFactory,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Audit.AuditForwardingService})">
+            <summary>
+            Delivers the sealed audit rows to the forwarders, in chain order.
+            </summary>
+            <remarks>
+            Each forwarder has a cursor, the chain index of the last row its destination accepted. A batch that is not accepted
+            leaves the cursor where it was and the forwarder backs off (5 seconds, doubling, at most 10 minutes), so nothing is
+            lost while the destination is down and nothing is sent twice after it accepted. A forwarder is delivered by one API
+            instance at a time, under a named lock.
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Audit.AuditForwardingService.BatchSize">
+            <summary>Rows sent in one batch.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.AuditForwardingService.BackOff(System.Int32)">
+            <summary>
+            How long a forwarder waits after <paramref name="failures"/> failures in a row.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.AuditForwardingService.ForwardAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.AuditForwardingService.TestAsync(Milvaion.Domain.Enums.AuditForwarderType,Milvaion.Application.Audit.AuditForwarderSettings,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.AuditForwardingService.GetLastChainIndexAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Audit.IAuditSender">
+            <summary>
+            Delivers a batch of audit events to one destination. Throws <see cref="T:Milvaion.Infrastructure.Services.Audit.AuditDeliveryException"/> when it was not accepted.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.IAuditSender.SendAsync(System.Collections.Generic.IReadOnlyList{Milvaion.Application.Audit.AuditEvent},System.Threading.CancellationToken)">
+            <summary>Sends the events, in order.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Audit.AuditDeliveryException">
+            <summary>
+            A batch the destination did not accept. The message is safe to show: it never carries the credential.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.AuditDeliveryException.#ctor(System.String,System.Exception)">
+            <summary>
+            A batch the destination did not accept. The message is safe to show: it never carries the credential.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Audit.AuditSenders">
+            <summary>
+            Creates the sender of a forwarder.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Audit.AuditSenders.HttpClientName">
+            <summary>Name of the HTTP client of the HTTP and OTLP forwarders.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Audit.AuditSenders.Timeout">
+            <summary>How long one delivery may take.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.AuditSenders.Create(Milvaion.Domain.Enums.AuditForwarderType,Milvaion.Application.Audit.AuditForwarderSettings,System.Net.Http.IHttpClientFactory)">
+            <summary>
+            The sender for <paramref name="type"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Audit.AuditSenders.HostName">
+            <summary>Host name written into the events.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.AuditSenders.OtlpLogsUrl(System.String)">
+            <summary>
+            The OTLP logs address for a collector address: /v1/logs is added unless it is there.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Audit.SyslogAuditSender">
+            <summary>
+            Syslog over UDP, TCP or TLS. TCP and TLS use octet-counting framing; one connection carries one batch.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.SyslogAuditSender.#ctor(Milvaion.Application.Audit.AuditForwarderSettings)">
+            <summary>
+            Syslog over UDP, TCP or TLS. TCP and TLS use octet-counting framing; one connection carries one batch.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.SyslogAuditSender.SendAsync(System.Collections.Generic.IReadOnlyList{Milvaion.Application.Audit.AuditEvent},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Audit.HttpAuditSender">
+            <summary>
+            HTTP POST of a JSON array, JSON lines or Splunk HEC envelopes.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.HttpAuditSender.#ctor(Milvaion.Application.Audit.AuditForwarderSettings,System.Net.Http.IHttpClientFactory)">
+            <summary>
+            HTTP POST of a JSON array, JSON lines or Splunk HEC envelopes.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.HttpAuditSender.SendAsync(System.Collections.Generic.IReadOnlyList{Milvaion.Application.Audit.AuditEvent},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Audit.OtlpAuditSender">
+            <summary>
+            OpenTelemetry logs over OTLP/HTTP with a JSON body.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.OtlpAuditSender.#ctor(Milvaion.Application.Audit.AuditForwarderSettings,System.Net.Http.IHttpClientFactory)">
+            <summary>
+            OpenTelemetry logs over OTLP/HTTP with a JSON body.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.OtlpAuditSender.SendAsync(System.Collections.Generic.IReadOnlyList{Milvaion.Application.Audit.AuditEvent},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Audit.AuditTrail">
+            <summary>
+            Writes audit rows in a scope of their own, filled in from the current request.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.AuditTrail.#ctor(Microsoft.AspNetCore.Http.IHttpContextAccessor,Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.IProjectContext,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Audit.AuditTrail})">
+            <summary>
+            Writes audit rows in a scope of their own, filled in from the current request.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Audit.AuditTrail.ApiKeyScheme">
+            <summary>Authentication scheme of API keys (ApiKeyAuthenticationDefaults in the API).</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.AuditTrail.RecordAsync(Milvaion.Application.Audit.AuditRecord,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.AuditTrail.Build(Milvaion.Application.Audit.AuditRecord)">
+            <summary>
+            The row for <paramref name="record"/>, with the caller, address and project of the current request.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Audit.AuditTrail.ActorOf(Microsoft.AspNetCore.Http.HttpContext)">
+            <summary>
+            The kind of caller of a request.
+            </summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Connectors.ConnectorDocumentFetcher">
             <summary>
             Downloads OpenAPI documents through the outbound address guard, so the API cannot be made to read an internal address.
@@ -4637,6 +4807,17 @@
             Nothing to do where leases live in the database.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations.ExternalRegistrationsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.ExternalJobRegistrationMessage},System.Threading.CancellationToken)">
+            <summary>
+            Queues job registrations of an external scheduler (Quartz, Hangfire) that has no broker to publish to. Returns how
+            many were accepted.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations.ExternalOccurrencesAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.ExternalJobOccurrenceMessage},System.Threading.CancellationToken)">
+            <summary>
+            Queues occurrence events of an external scheduler. Returns how many were accepted.
+            </summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresCancellationBus">
             <summary>
             Job cancellation signals over <see cref="T:Milvaion.Application.Interfaces.Coordination.ISignalBus"/>.
@@ -5354,6 +5535,11 @@
             Serves HTTP workers from the PostgreSQL transport. Every operation is limited to the caller's project and to a worker
             that the same API key registered.
             </summary>
+            <summary>
+            Events of external schedulers (Quartz, Hangfire) that reach the API over the gateway, for installations without a
+            broker. They go into the same queues a broker would carry, with the project of the caller's API key in a header, and
+            <see cref="T:Milvaion.Infrastructure.BackgroundServices.ExternalJobTrackerService"/> handles them as usual.
+            </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.#ctor(Npgsql.NpgsqlDataSource,Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Milvaion.Infrastructure.Services.Postgres.PostgresSignalBus,Milvaion.Application.Interfaces.Coordination.ISignalBus,Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.IProjectContext,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.PostgresTransportOptions},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.CoordinationOptions},Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Logging.ILoggerFactory,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions},Milvaion.Application.Interfaces.Ai.IAiJobConnectionExpander,Milvaion.Application.Interfaces.IConnectorJobExpander,Milvaion.Application.Interfaces.IWorkerProjectDirectory)">
             <summary>
@@ -5445,6 +5631,28 @@
             <summary>
             Fencing: status updates of an instance whose lease of the job another instance holds now, or took over after it expired.
             Updates without an instance id come from workers that do not send one with their leases either, and are not fenced.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.ProjectHeader">
+            <summary>
+            Header with the project of the API key that sent an external event. Only the gateway writes it: workers reach the
+            PostgreSQL queues through the gateway alone.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.ExternalRegistrationsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.ExternalJobRegistrationMessage},System.Threading.CancellationToken)">
+            <summary>
+            Queues the registrations of external jobs. Jobs whose id belongs to a job of another project are refused, so a key
+            cannot take over or change another project's jobs. Returns how many were accepted.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.ExternalOccurrencesAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.ExternalJobOccurrenceMessage},System.Threading.CancellationToken)">
+            <summary>
+            Queues occurrence events of external jobs, except those of jobs of another project. Returns how many were accepted.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.ReadProject(System.Collections.Generic.IDictionary{System.String,System.Object})">
+            <summary>
+            The project an external event was sent for, or null when it did not come through the gateway.
             </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Projects.ProjectAdministration">
@@ -5813,6 +6021,16 @@
             <summary>
             Passes the log entries on whose occurrences are the worker's.
             </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.ExternalRegistrationsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.ExternalJobRegistrationMessage},System.Threading.CancellationToken)">
+            <inheritdoc/>
+            <summary>
+            Publishes external scheduler events of a gRPC or HTTP worker to the queues a broker client would publish to. Over a
+            broker no project is declared, so new jobs land in the Default project, as they do for schedulers on the broker.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.ExternalOccurrencesAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.ExternalJobOccurrenceMessage},System.Threading.CancellationToken)">
+            <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.CancellationsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayCancellationRequest,System.Threading.CancellationToken)">
             <inheritdoc/>
@@ -8011,6 +8229,40 @@
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowPayloadStore.LoadAsync(System.Collections.Generic.IEnumerable{System.String},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.AuditServiceCollectionExtensions">
+            <summary>
+            Registration of the audit trail: writing rows, the tamper-evident chain and forwarding to SIEMs.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.AuditServiceCollectionExtensions.AddAuditTrail(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
+            <summary>
+            Adds the audit trail, the chain sealer and the forwarders.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.AuditPipelineService">
+            <summary>
+            Every few seconds seals the new audit rows into the chain, then delivers them to the forwarders.
+            </summary>
+            <remarks>
+            Quiet by design: a failed pass is logged at debug level and the next one retries. Delivery failures are kept on the
+            forwarder, where the panel shows them.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.AuditPipelineService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.AuditPipelineService})">
+            <summary>
+            Every few seconds seals the new audit rows into the chain, then delivers them to the forwarders.
+            </summary>
+            <remarks>
+            Quiet by design: a failed pass is logged at debug level and the next one retries. Delivery failures are kept on the
+            forwarder, where the panel shows them.
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Infrastructure.AuditPipelineService.Interval">
+            <summary>Time between passes.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.AuditPipelineService.ExecuteAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:Milvaion.Infrastructure.GitSyncServiceCollectionExtensions">

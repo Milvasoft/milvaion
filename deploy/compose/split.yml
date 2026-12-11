@@ -1,0 +1,44 @@
+# Overlay: the dashboard in its own container (milvaion-ui), the API not published at all.
+#
+#   docker compose -f standalone.yml -f split.yml up -d
+#   docker compose -f all-in-one.yml -f split.yml up -d
+#
+# The browser talks only to the ui container on MILVAION_UI_PORT (8080). It serves the dashboard and forwards the
+# API's routes (/api, /hubs, /hooks, /mcp) to the api container over the compose network; /api/metrics is not
+# forwarded. Set MILVAION_VERSION so both images come from the same release (milvaion-ui exists from 2.5.0).
+#
+# Workers on other machines reach the HTTP gateway through the same address (it is under /api). gRPC workers and
+# Prometheus need the API itself: publish it on a private interface, or run them on this network.
+#
+# To host the dashboard on another server than the API, run only the ui service there with MILVAION_API_UPSTREAM
+# pointing at the API's private address (or MILVAION_API_URL for a public API with CORS), see the docs.
+
+services:
+  api:
+    environment:
+      # The ui container serves the dashboard; the API answers only its own routes.
+      MilvaionConfig__Ui__Enabled: "false"
+      # Client addresses (activity log, rate limits) come from the ui container's X-Forwarded-For. Only containers
+      # on this network can reach the API, so their private ranges are trusted.
+      MilvaionConfig__ForwardedHeaders__KnownNetworks__0: 172.16.0.0/12
+      MilvaionConfig__ForwardedHeaders__KnownNetworks__1: 192.168.0.0/16
+      MilvaionConfig__ForwardedHeaders__KnownNetworks__2: 10.0.0.0/8
+    ports: !reset []
+
+  ui:
+    image: milvasoft/milvaion-ui:${MILVAION_VERSION:-latest}
+    environment:
+      MILVAION_API_UPSTREAM: http://api:5000
+      MILVAION_BASE_PATH: ${MILVAION_BASE_PATH:-}
+    ports:
+      # Loopback only. Put a TLS reverse proxy in front, or bind it to 0.0.0.0 behind your own one.
+      - "${MILVAION_BIND:-127.0.0.1}:${MILVAION_UI_PORT:-8080}:8080"
+    depends_on:
+      - api
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /etc/nginx/conf.d:uid=101,gid=0,mode=0775
+      - /usr/share/nginx/html:uid=101,gid=0,mode=0775
+    restart: unless-stopped

@@ -29,6 +29,61 @@
             Date and time when the activity occurred.
             </summary>
         </member>
+        <member name="P:Milvaion.Domain.ActivityLog.ActorType">
+            <summary>
+            What kind of caller performed the activity. Null for rows written before 2.5.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ActivityLog.IpAddress">
+            <summary>
+            Address of the caller, after the trusted forwarded headers are applied.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ActivityLog.UserAgent">
+            <summary>
+            User agent of the caller, cut to 256 characters.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ActivityLog.TargetType">
+            <summary>
+            Kind of the record the activity was about, such as "ScheduledJob".
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ActivityLog.TargetId">
+            <summary>
+            Id of the record the activity was about.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ActivityLog.Outcome">
+            <summary>
+            Whether the activity succeeded, was refused or failed. Null for rows written before 2.5.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ActivityLog.Details">
+            <summary>
+            JSON with what was asked (secrets masked), and the reason of a refusal or failure. At most 8 KB.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ActivityLog.CorrelationId">
+            <summary>
+            Trace id of the request, to join the row with the logs and traces of the same request.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ActivityLog.ChainIndex">
+            <summary>
+            Position of the row in the tamper-evident chain. Set once by the chain sealer; null until then.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ActivityLog.PreviousHash">
+            <summary>
+            Hash of the row before this one in the chain. Null for the first row of the chain.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ActivityLog.Hash">
+            <summary>
+            SHA-256 of <see cref="P:Milvaion.Domain.ActivityLog.PreviousHash"/> and the row's content, hex encoded. Null until the row is sealed.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.AiBudget">
             <summary>
             A spending limit for the AI calls of a project or of one of its workflows.
@@ -630,6 +685,70 @@
             The settings document. Stored as jsonb; the whole object is (de)serialized by Npgsql.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.AuditForwarder">
+            <summary>
+            A destination the audit log is forwarded to, such as a SIEM. Forwarders are global: they carry the activity of every project.
+            </summary>
+            <remarks>
+            Delivery follows the tamper-evident chain of the audit log: <see cref="P:Milvaion.Domain.AuditForwarder.LastForwardedChainIndex"/> is the last sealed row
+            the destination accepted. A failed batch leaves it where it was, so nothing is lost while the destination is down.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Domain.AuditForwarder.Type">
+            <summary>
+            How the log is delivered.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AuditForwarder.Name">
+            <summary>
+            Name shown in the panel.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AuditForwarder.NormalizedName">
+            <summary>
+            Lower-case name, unique.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AuditForwarder.Enabled">
+            <summary>
+            Whether the log is delivered.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AuditForwarder.EncryptedSettings">
+            <summary>
+            Settings of the type, with its secrets, encrypted.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AuditForwarder.KeyId">
+            <summary>
+            Id of the key the settings are encrypted with.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AuditForwarder.LastForwardedChainIndex">
+            <summary>
+            Chain index of the last row the destination accepted. Rows after it are delivered next.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AuditForwarder.LastSuccessAt">
+            <summary>
+            When a batch was last delivered.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AuditForwarder.LastAttemptAt">
+            <summary>
+            When delivery was last tried.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AuditForwarder.LastError">
+            <summary>
+            Why the last attempt failed. Null after a success.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AuditForwarder.ConsecutiveFailures">
+            <summary>
+            Failed attempts in a row; drives the back-off.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.Connector">
             <summary>
             One version of a connector a project imported. The built-in connectors are not stored.
@@ -1105,6 +1224,99 @@
             <summary>
             A workflow run has not finished within the deadline of its workflow.
             </summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.AuditActorType">
+            <summary>
+            What kind of caller performed an audited activity.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AuditActorType.User">
+            <summary>A signed-in user of the panel or the REST API.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AuditActorType.ApiKey">
+            <summary>A caller that authenticated with an API key.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AuditActorType.Mcp">
+            <summary>An MCP client, through the /mcp endpoint.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AuditActorType.Assistant">
+            <summary>The built-in AI assistant, acting for the signed-in user.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AuditActorType.System">
+            <summary>Milvaion itself: background services, scheduled work.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AuditActorType.Anonymous">
+            <summary>An unauthenticated caller, such as a failed login.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.AuditOutcome">
+            <summary>
+            Result of an audited activity.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AuditOutcome.Success">
+            <summary>The activity was carried out.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AuditOutcome.Denied">
+            <summary>The caller was not allowed to do it.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AuditOutcome.Failed">
+            <summary>It was allowed but did not succeed (validation, not found, conflict, error).</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.AuditForwarderType">
+            <summary>
+            How an audit forwarder delivers the audit log to a SIEM.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AuditForwarderType.Syslog">
+            <summary>Syslog (RFC 5424) over UDP, TCP or TLS, with CEF, LEEF or JSON messages. QRadar, ArcSight, Sentinel, syslog-ng, rsyslog.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AuditForwarderType.Http">
+            <summary>HTTP POST of JSON batches. Splunk HEC, Elastic, Datadog, Logstash, any collector with an HTTP input.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AuditForwarderType.Otlp">
+            <summary>OpenTelemetry logs over OTLP/HTTP (JSON). OpenTelemetry Collector, Grafana, most observability backends.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.SyslogProtocol">
+            <summary>
+            Transport of a syslog forwarder.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.SyslogProtocol.Udp">
+            <summary>UDP datagrams, one message each. Messages can be lost.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.SyslogProtocol.Tcp">
+            <summary>TCP with octet-counting framing (RFC 6587).</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.SyslogProtocol.Tls">
+            <summary>TCP over TLS (RFC 5425).</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.SyslogFormat">
+            <summary>
+            Message format of a syslog forwarder.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.SyslogFormat.Cef">
+            <summary>ArcSight Common Event Format.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.SyslogFormat.Leef">
+            <summary>IBM QRadar Log Event Extended Format 2.0.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.SyslogFormat.Json">
+            <summary>One JSON object per message.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.HttpAuditFormat">
+            <summary>
+            Body format of an HTTP forwarder.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.HttpAuditFormat.JsonArray">
+            <summary>A JSON array of events.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.HttpAuditFormat.JsonLines">
+            <summary>One JSON object per line (NDJSON).</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.HttpAuditFormat.SplunkHec">
+            <summary>Splunk HTTP Event Collector envelopes, one per line.</summary>
         </member>
         <member name="T:Milvaion.Domain.Enums.ExternalProvider">
             <summary>

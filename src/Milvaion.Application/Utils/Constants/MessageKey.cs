@@ -146,6 +146,15 @@ public static class MessageKey
     public const string NotificationChannelProjectNotFound = nameof(NotificationChannelProjectNotFound);
     public const string NotificationChannelProjectNotAllowed = nameof(NotificationChannelProjectNotAllowed);
     public const string NotificationChannelEncryptionKeyMissing = nameof(NotificationChannelEncryptionKeyMissing);
+    public const string AuditForwarderNotFound = nameof(AuditForwarderNotFound);
+    public const string AuditForwarderNameTaken = nameof(AuditForwarderNameTaken);
+    public const string AuditForwarderInvalidName = nameof(AuditForwarderInvalidName);
+    public const string AuditForwarderInvalidType = nameof(AuditForwarderInvalidType);
+    public const string AuditForwarderSettingsRequired = nameof(AuditForwarderSettingsRequired);
+    public const string AuditForwarderInvalidSyslog = nameof(AuditForwarderInvalidSyslog);
+    public const string AuditForwarderInvalidUrl = nameof(AuditForwarderInvalidUrl);
+    public const string AuditForwarderInvalidHeader = nameof(AuditForwarderInvalidHeader);
+    public const string AuditForwarderEncryptionKeyMissing = nameof(AuditForwarderEncryptionKeyMissing);
     public const string ApprovalLinkUnusable = nameof(ApprovalLinkUnusable);
     public const string ApprovalLinkNotAllowed = nameof(ApprovalLinkNotAllowed);
     public const string ApprovalLinkSignInRequired = nameof(ApprovalLinkSignInRequired);

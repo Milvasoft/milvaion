@@ -35,6 +35,7 @@ import {
   withFile,
   zipBlob,
 } from './importWizard'
+import { webhookUrl } from '../Workflows/webhookTrigger'
 import './ImportPage.css'
 
 const PORTED = ['Hangfire', 'Quartz', 'Temporal']
@@ -559,9 +560,9 @@ function ReportStep({ report, source }) {
             {report.triggerTokens.map(token => (
               <li key={token.path}>
                 <span>{token.workflow} · {token.trigger}</span>
-                <code>{window.location.origin}{token.path}</code>
-                <button type="button" className="import-icon-btn" aria-label={t('report.copy')} onClick={() => copy(`${window.location.origin}${token.path}`)}>
-                  <Icon name={copied === `${window.location.origin}${token.path}` ? 'check' : 'content_copy'} size={16} />
+                <code>{webhookUrl(token.path)}</code>
+                <button type="button" className="import-icon-btn" aria-label={t('report.copy')} onClick={() => copy(webhookUrl(token.path))}>
+                  <Icon name={copied === webhookUrl(token.path) ? 'check' : 'content_copy'} size={16} />
                 </button>
               </li>
             ))}

@@ -1,4 +1,4 @@
-using Milvasoft.Milvaion.Sdk.Models;
+﻿using Milvasoft.Milvaion.Sdk.Models;
 
 namespace Milvaion.Infrastructure.Services.Postgres;
 
@@ -45,4 +45,15 @@ public interface IWorkerGatewayOperations
     /// Nothing to do where leases live in the database.
     /// </summary>
     Task ReleaseAsync(GatewayCaller caller, string workerId, string instanceId) => Task.CompletedTask;
+
+    /// <summary>
+    /// Queues job registrations of an external scheduler (Quartz, Hangfire) that has no broker to publish to. Returns how
+    /// many were accepted.
+    /// </summary>
+    Task<int> ExternalRegistrationsAsync(GatewayCaller caller, List<ExternalJobRegistrationMessage> messages, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Queues occurrence events of an external scheduler. Returns how many were accepted.
+    /// </summary>
+    Task<int> ExternalOccurrencesAsync(GatewayCaller caller, List<ExternalJobOccurrenceMessage> messages, CancellationToken cancellationToken);
 }

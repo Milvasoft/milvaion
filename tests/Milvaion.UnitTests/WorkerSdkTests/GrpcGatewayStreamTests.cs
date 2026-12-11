@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Google.Protobuf;
 using Grpc.Core;
 using Grpc.Net.Client;
@@ -168,6 +168,10 @@ public class GrpcGatewayStreamTests
 
             return Task.FromResult(request.LeaseId != Guid.Empty);
         }
+
+        public Task<int> ExternalRegistrationsAsync(GatewayCaller caller, List<ExternalJobRegistrationMessage> messages, CancellationToken cancellationToken) => Task.FromResult(messages.Count);
+
+        public Task<int> ExternalOccurrencesAsync(GatewayCaller caller, List<ExternalJobOccurrenceMessage> messages, CancellationToken cancellationToken) => Task.FromResult(messages.Count);
 
         public async Task<GatewayCancellationResponse> CancellationsAsync(GatewayCaller caller, GatewayCancellationRequest request, CancellationToken cancellationToken)
         {

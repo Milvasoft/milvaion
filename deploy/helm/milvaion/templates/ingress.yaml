@@ -1,6 +1,7 @@
 {{- if .Values.ingress.enabled }}
-{{- $svc := include "milvaion.api.fullname" . -}}
-{{- $port := .Values.api.service.port -}}
+{{- /* With ui.enabled the dashboard container takes the traffic and forwards the API's routes itself. */ -}}
+{{- $svc := ternary (include "milvaion.ui.fullname" .) (include "milvaion.api.fullname" .) .Values.ui.enabled -}}
+{{- $port := ternary .Values.ui.service.port .Values.api.service.port .Values.ui.enabled -}}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -8,7 +9,7 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "milvaion.labels" . | nindent 4 }}
-    app.kubernetes.io/component: api
+    app.kubernetes.io/component: {{ ternary "ui" "api" .Values.ui.enabled }}
   {{- with .Values.ingress.annotations }}
   annotations:
     {{- tpl (toYaml .) $ | nindent 4 }}

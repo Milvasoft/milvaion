@@ -1433,4 +1433,142 @@ Maximum file size:
   <data name="BulkJobTooManyIds" xml:space="preserve">
     <value>Send at most 10,000 job ids at once.</value>
   </data>
+  <data name="Global.AuditForwarder" xml:space="preserve">
+    <value>SIEM forwarder</value>
+  </data>
+  <data name="Login" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="LoginFailed" xml:space="preserve">
+    <value>Failed sign-in</value>
+  </data>
+  <data name="AccessDenied" xml:space="preserve">
+    <value>Request refused</value>
+  </data>
+  <data name="ApiKeyRejected" xml:space="preserve">
+    <value>API key refused</value>
+  </data>
+  <data name="TestAuditForwarder" xml:space="preserve">
+    <value>SIEM forwarder test</value>
+  </data>
+  <data name="AuditForwarderNotFound" xml:space="preserve">
+    <value>SIEM forwarder not found.</value>
+  </data>
+  <data name="AuditForwarderNameTaken" xml:space="preserve">
+    <value>Another SIEM forwarder has this name.</value>
+  </data>
+  <data name="AuditForwarderInvalidName" xml:space="preserve">
+    <value>Use 1 to 100 letters, digits, spaces, dots, dashes or underscores for the name.</value>
+  </data>
+  <data name="AuditForwarderInvalidType" xml:space="preserve">
+    <value>Choose Syslog, HTTP or OTLP.</value>
+  </data>
+  <data name="AuditForwarderSettingsRequired" xml:space="preserve">
+    <value>Enter the settings of the forwarder.</value>
+  </data>
+  <data name="AuditForwarderInvalidSyslog" xml:space="preserve">
+    <value>Enter a host, a port between 1 and 65535, a facility between 0 and 23 and an app name without spaces.</value>
+  </data>
+  <data name="AuditForwarderInvalidUrl" xml:space="preserve">
+    <value>Enter an http or https address without a user name or password in it.</value>
+  </data>
+  <data name="AuditForwarderInvalidHeader" xml:space="preserve">
+    <value>Enter a valid header name for the credential, and a value on one line.</value>
+  </data>
+  <data name="AuditForwarderEncryptionKeyMissing" xml:space="preserve">
+    <value>Configure MilvaionConfig:Secrets:Database:EncryptionKey before adding a SIEM forwarder.</value>
+  </data>
+  <data name="AnalyzeFailureWithAi" xml:space="preserve">
+    <value>Analyze failure with AI</value>
+  </data>
+  <data name="ApplyImport" xml:space="preserve">
+    <value>Apply import</value>
+  </data>
+  <data name="ArchiveProject" xml:space="preserve">
+    <value>Archive project</value>
+  </data>
+  <data name="CancelAiEvalRun" xml:space="preserve">
+    <value>Cancel AI evaluation run</value>
+  </data>
+  <data name="DiscardWorkflowDraft" xml:space="preserve">
+    <value>Discard workflow draft</value>
+  </data>
+  <data name="Global.AiEvalDataset" xml:space="preserve">
+    <value>AI evaluation set</value>
+  </data>
+  <data name="Global.AiEvalRun" xml:space="preserve">
+    <value>AI evaluation run</value>
+  </data>
+  <data name="Global.GitSyncConnection" xml:space="preserve">
+    <value>Git sync connection</value>
+  </data>
+  <data name="Global.JobOccurrence" xml:space="preserve">
+    <value>Execution</value>
+  </data>
+  <data name="Global.KvEntry" xml:space="preserve">
+    <value>Key/value entry</value>
+  </data>
+  <data name="Global.Languages" xml:space="preserve">
+    <value>Languages</value>
+  </data>
+  <data name="Global.Secret" xml:space="preserve">
+    <value>Secret</value>
+  </data>
+  <data name="Global.WorkflowTrigger" xml:space="preserve">
+    <value>Workflow trigger</value>
+  </data>
+  <data name="ImportConnector" xml:space="preserve">
+    <value>Import connector</value>
+  </data>
+  <data name="MoveProjectResources" xml:space="preserve">
+    <value>Move project resources</value>
+  </data>
+  <data name="PublishWorkflow" xml:space="preserve">
+    <value>Publish workflow</value>
+  </data>
+  <data name="PullFromGit" xml:space="preserve">
+    <value>Pull from Git</value>
+  </data>
+  <data name="PushToGit" xml:space="preserve">
+    <value>Push to Git</value>
+  </data>
+  <data name="RemoveProjectMember" xml:space="preserve">
+    <value>Remove project member</value>
+  </data>
+  <data name="RestoreProject" xml:space="preserve">
+    <value>Restore project</value>
+  </data>
+  <data name="RestoreWorkflow" xml:space="preserve">
+    <value>Restore workflow version</value>
+  </data>
+  <data name="RevokeApiKey" xml:space="preserve">
+    <value>Revoke API key</value>
+  </data>
+  <data name="RotateWorkflowTriggerToken" xml:space="preserve">
+    <value>Rotate workflow trigger token</value>
+  </data>
+  <data name="SaveGitSyncConnection" xml:space="preserve">
+    <value>Save Git sync connection</value>
+  </data>
+  <data name="SaveProjectMember" xml:space="preserve">
+    <value>Save project member</value>
+  </data>
+  <data name="SetKvEntry" xml:space="preserve">
+    <value>Set key/value entry</value>
+  </data>
+  <data name="SetScheduledJobsActive" xml:space="preserve">
+    <value>Activate or pause jobs</value>
+  </data>
+  <data name="StartAiEvalRun" xml:space="preserve">
+    <value>Start AI evaluation run</value>
+  </data>
+  <data name="SummarizeWithAi" xml:space="preserve">
+    <value>Summarize with AI</value>
+  </data>
+  <data name="SwitchProjects" xml:space="preserve">
+    <value>Switch projects</value>
+  </data>
+  <data name="TestWorkflowTrigger" xml:space="preserve">
+    <value>Test workflow trigger</value>
+  </data>
 </root>

@@ -311,6 +311,11 @@
             </para>
             </remarks>
         </member>
+        <member name="M:Milvaion.Api.AppStartup.MissingResxKeyFinder.UserActivityResxKey(System.String)">
+            <summary>
+            The resx key the activity log reads for the label of <paramref name="activityName"/>.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.AppStartup.MissingResxKeyFinder.GetConstantsFromClass(System.Type[])">
             <summary>
             Gets all contanst strings from the given classes.
@@ -564,6 +569,13 @@
             Gets user activities.
             </summary>
             <param name="request"></param>
+            <param name="cancellation"></param>
+            <returns></returns>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ActivityLogsController.VerifyAuditChainAsync(System.Threading.CancellationToken)">
+            <summary>
+            Checks the tamper-evident chain of the audit log, across every project. Reads every sealed row: run it on demand.
+            </summary>
             <param name="cancellation"></param>
             <returns></returns>
         </member>
@@ -1016,6 +1028,41 @@
         <member name="M:Milvaion.Api.Controllers.ApprovalLinksController.RespondAsLinkAsync(Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommand,System.Threading.CancellationToken)">
             <summary>
             Answers without a sign-in and uses up the link. Refused unless the approval allows it.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Api.Controllers.AuditForwardersController">
+            <summary>
+            SIEM forwarders of the audit log: Syslog (CEF, LEEF, JSON), HTTP (JSON, Splunk HEC) and OTLP.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AuditForwardersController.#ctor(MediatR.IMediator)">
+            <summary>
+            SIEM forwarders of the audit log: Syslog (CEF, LEEF, JSON), HTTP (JSON, Splunk HEC) and OTLP.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AuditForwardersController.GetAuditForwardersAsync(System.Threading.CancellationToken)">
+            <summary>
+            Lists the forwarders and how far each has delivered. Secrets are never returned.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AuditForwardersController.AddAuditForwarderAsync(Milvaion.Application.Features.AuditForwarders.CreateAuditForwarderCommand,System.Threading.CancellationToken)">
+            <summary>
+            Adds a forwarder.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AuditForwardersController.UpdateAuditForwarderAsync(Milvaion.Application.Features.AuditForwarders.UpdateAuditForwarderCommand,System.Threading.CancellationToken)">
+            <summary>
+            Changes a forwarder.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AuditForwardersController.TestAuditForwarderAsync(Milvaion.Application.Features.AuditForwarders.TestAuditForwarderCommand,System.Threading.CancellationToken)">
+            <summary>
+            Sends one test event through a saved forwarder or with unsaved settings.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AuditForwardersController.RemoveAuditForwarderAsync(Milvaion.Application.Features.AuditForwarders.DeleteAuditForwarderCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a forwarder.
             </summary>
         </member>
         <member name="T:Milvaion.Api.Controllers.CmsController">
@@ -2429,6 +2476,18 @@
         <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.CancellationsAsync(Milvasoft.Milvaion.Sdk.Models.GatewayCancellationRequest,System.Threading.CancellationToken)">
             <summary>
             Returns cancelled occurrences of the worker, waiting up to 30 seconds for one.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.ExternalRegistrationsAsync(System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.ExternalJobRegistrationMessage},System.Threading.CancellationToken)">
+            <summary>
+            Receives job registrations of an external scheduler (Quartz, Hangfire). External schedulers do not register as
+            workers, so the key alone admits them. On PostgreSQL new jobs go into the key's project, and jobs whose id belongs to
+            another project are refused.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.ExternalOccurrencesAsync(System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.ExternalJobOccurrenceMessage},System.Threading.CancellationToken)">
+            <summary>
+            Receives occurrence events of an external scheduler.
             </summary>
         </member>
         <member name="T:Milvaion.Api.Controllers.WorkersController">
@@ -4600,6 +4659,18 @@
         <member name="M:Milvaion.Api.Migrations._20261210173412_AddUserPreferences.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Milvaion.Api.Migrations._20261210225834_AddAuditTrail">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261210225834_AddAuditTrail.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261210225834_AddAuditTrail.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261210225834_AddAuditTrail.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.
@@ -5101,6 +5172,18 @@
             <summary>
             Records that the key was used, at most once per configured interval.
             </summary>
+        </member>
+        <member name="T:Milvaion.Api.Utils.AuditingAuthorizationResultHandler">
+            <summary>
+            Writes a refused request (403) to the audit log, with the permissions it needed, then answers as usual.
+            </summary>
+            <remarks>
+            At most three rows a minute per caller, address and endpoint, so a client retrying in a loop cannot flood the log.
+            Unauthenticated requests (401) are not written: an expired session would write one for every request.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Utils.AuditingAuthorizationResultHandler.HandleAsync(Microsoft.AspNetCore.Http.RequestDelegate,Microsoft.AspNetCore.Http.HttpContext,Microsoft.AspNetCore.Authorization.AuthorizationPolicy,Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult)">
+            <inheritdoc/>
         </member>
         <member name="T:Milvaion.Api.Utils.DefaultNotification">
             <summary>

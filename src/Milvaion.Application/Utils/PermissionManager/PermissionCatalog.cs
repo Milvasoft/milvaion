@@ -343,6 +343,23 @@ public static partial class PermissionCatalog
         public const string Delete = "NotificationChannelManagement.Delete";
     }
 
+    [Description("Audit Forwarder Management")]
+    [PermissionScope(PermissionScopeKind.Instance)]
+    public static class AuditForwarderManagement
+    {
+        [Description("See the SIEM forwarders of the audit log and how far each has delivered. Secrets are never shown.")]
+        public const string List = "AuditForwarderManagement.List";
+
+        [Description("Add a SIEM forwarder of the audit log.")]
+        public const string Create = "AuditForwarderManagement.Create";
+
+        [Description("Change, pause and test a SIEM forwarder of the audit log.")]
+        public const string Update = "AuditForwarderManagement.Update";
+
+        [Description("Delete a SIEM forwarder of the audit log.")]
+        public const string Delete = "AuditForwarderManagement.Delete";
+    }
+
     [Description("AI Connection Management")]
     [PermissionScope(PermissionScopeKind.Project)]
     public static class AiConnectionManagement

@@ -1433,4 +1433,142 @@ Taille maximale du fichier :
   <data name="BulkJobTooManyIds" xml:space="preserve">
     <value>Envoyez au maximum 10 000 identifiants de tâche à la fois.</value>
   </data>
+  <data name="Global.AuditForwarder" xml:space="preserve">
+    <value>Transfert SIEM</value>
+  </data>
+  <data name="Login" xml:space="preserve">
+    <value>Connexion</value>
+  </data>
+  <data name="LoginFailed" xml:space="preserve">
+    <value>Échec de connexion</value>
+  </data>
+  <data name="AccessDenied" xml:space="preserve">
+    <value>Requête refusée</value>
+  </data>
+  <data name="ApiKeyRejected" xml:space="preserve">
+    <value>Clé API refusée</value>
+  </data>
+  <data name="TestAuditForwarder" xml:space="preserve">
+    <value>Test du transfert SIEM</value>
+  </data>
+  <data name="AuditForwarderNotFound" xml:space="preserve">
+    <value>Transfert SIEM introuvable.</value>
+  </data>
+  <data name="AuditForwarderNameTaken" xml:space="preserve">
+    <value>Un autre transfert SIEM porte ce nom.</value>
+  </data>
+  <data name="AuditForwarderInvalidName" xml:space="preserve">
+    <value>Le nom doit compter de 1 à 100 lettres, chiffres, espaces, points, tirets ou traits de soulignement.</value>
+  </data>
+  <data name="AuditForwarderInvalidType" xml:space="preserve">
+    <value>Choisissez Syslog, HTTP ou OTLP.</value>
+  </data>
+  <data name="AuditForwarderSettingsRequired" xml:space="preserve">
+    <value>Saisissez les paramètres du transfert.</value>
+  </data>
+  <data name="AuditForwarderInvalidSyslog" xml:space="preserve">
+    <value>Saisissez un hôte, un port entre 1 et 65535, une facility entre 0 et 23 et un nom d'application sans espace.</value>
+  </data>
+  <data name="AuditForwarderInvalidUrl" xml:space="preserve">
+    <value>Saisissez une adresse http ou https sans nom d'utilisateur ni mot de passe.</value>
+  </data>
+  <data name="AuditForwarderInvalidHeader" xml:space="preserve">
+    <value>Saisissez un nom d'en-tête valide pour l'identifiant, et une valeur sur une seule ligne.</value>
+  </data>
+  <data name="AuditForwarderEncryptionKeyMissing" xml:space="preserve">
+    <value>Configurez MilvaionConfig:Secrets:Database:EncryptionKey avant d’ajouter un transfert SIEM.</value>
+  </data>
+  <data name="AnalyzeFailureWithAi" xml:space="preserve">
+    <value>Analyse d'échec par IA</value>
+  </data>
+  <data name="ApplyImport" xml:space="preserve">
+    <value>Application d'un import</value>
+  </data>
+  <data name="ArchiveProject" xml:space="preserve">
+    <value>Archivage de projet</value>
+  </data>
+  <data name="CancelAiEvalRun" xml:space="preserve">
+    <value>Annulation d’une évaluation IA</value>
+  </data>
+  <data name="DiscardWorkflowDraft" xml:space="preserve">
+    <value>Abandon du brouillon de workflow</value>
+  </data>
+  <data name="Global.AiEvalDataset" xml:space="preserve">
+    <value>jeu d'évaluation IA</value>
+  </data>
+  <data name="Global.AiEvalRun" xml:space="preserve">
+    <value>exécution d’évaluation IA</value>
+  </data>
+  <data name="Global.GitSyncConnection" xml:space="preserve">
+    <value>connexion Git</value>
+  </data>
+  <data name="Global.JobOccurrence" xml:space="preserve">
+    <value>exécution</value>
+  </data>
+  <data name="Global.KvEntry" xml:space="preserve">
+    <value>entrée clé/valeur</value>
+  </data>
+  <data name="Global.Languages" xml:space="preserve">
+    <value>langues</value>
+  </data>
+  <data name="Global.Secret" xml:space="preserve">
+    <value>secret</value>
+  </data>
+  <data name="Global.WorkflowTrigger" xml:space="preserve">
+    <value>déclencheur de workflow</value>
+  </data>
+  <data name="ImportConnector" xml:space="preserve">
+    <value>Import d'un connecteur</value>
+  </data>
+  <data name="MoveProjectResources" xml:space="preserve">
+    <value>Déplacement de ressources de projet</value>
+  </data>
+  <data name="PublishWorkflow" xml:space="preserve">
+    <value>Publication de workflow</value>
+  </data>
+  <data name="PullFromGit" xml:space="preserve">
+    <value>Récupération depuis Git</value>
+  </data>
+  <data name="PushToGit" xml:space="preserve">
+    <value>Envoi vers Git</value>
+  </data>
+  <data name="RemoveProjectMember" xml:space="preserve">
+    <value>Retrait d'un membre du projet</value>
+  </data>
+  <data name="RestoreProject" xml:space="preserve">
+    <value>Restauration de projet</value>
+  </data>
+  <data name="RestoreWorkflow" xml:space="preserve">
+    <value>Restauration de version de workflow</value>
+  </data>
+  <data name="RevokeApiKey" xml:space="preserve">
+    <value>Révocation d'une clé API</value>
+  </data>
+  <data name="RotateWorkflowTriggerToken" xml:space="preserve">
+    <value>Renouvellement du jeton de déclencheur</value>
+  </data>
+  <data name="SaveGitSyncConnection" xml:space="preserve">
+    <value>Enregistrement de la connexion Git</value>
+  </data>
+  <data name="SaveProjectMember" xml:space="preserve">
+    <value>Enregistrement d'un membre du projet</value>
+  </data>
+  <data name="SetKvEntry" xml:space="preserve">
+    <value>Écriture d'une entrée clé/valeur</value>
+  </data>
+  <data name="SetScheduledJobsActive" xml:space="preserve">
+    <value>Activation ou pause de jobs</value>
+  </data>
+  <data name="StartAiEvalRun" xml:space="preserve">
+    <value>Lancement d'une évaluation IA</value>
+  </data>
+  <data name="SummarizeWithAi" xml:space="preserve">
+    <value>Résumé par IA</value>
+  </data>
+  <data name="SwitchProjects" xml:space="preserve">
+    <value>Changement de projet</value>
+  </data>
+  <data name="TestWorkflowTrigger" xml:space="preserve">
+    <value>Test du déclencheur de workflow</value>
+  </data>
 </root>

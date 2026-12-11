@@ -39,6 +39,8 @@ All endpoints are under `/api/v1/worker-gateway`. Send the key in the `X-ApiKey`
 | `POST status/batch` | Up to 1000 status updates of one worker, as a JSON array. Send the updates that wait while a request is on its way together |
 | `POST logs?workerId=` | Up to 1000 log entries |
 | `POST cancellations` | `{ workerId, occurrenceIds, waitSeconds }`. Returns occurrences to stop, waiting up to 30 seconds |
+| `POST external/registrations` | Up to 500 job registrations of an [external scheduler](18-external-scheduler.md), as a JSON array |
+| `POST external/occurrences` | Up to 500 run events of an external scheduler, as a JSON array |
 
 `settlement` is `0` (ack), `1` (requeue), `2` (retry after `delaySeconds`) or `3` (dead letter). `409` means the lease is not held any more: the job is delivered again.
 
@@ -72,7 +74,7 @@ Set the transport of the worker SDK to `Http`. The worker then uses no broker an
 | `Http:RequestTimeoutSeconds` | `30` | Timeout of a request, on top of the time a long poll waits |
 | `Http:LeaseWaitSeconds` | `20` | How long a request for jobs waits for one, at most 30 |
 
-Retries wait in the API, so a failed job holds no slot of the worker. Quartz and Hangfire workers publish over RabbitMQ and cannot use `Http`.
+Retries wait in the API, so a failed job holds no slot of the worker. Quartz and Hangfire workers can use `Http` and `Grpc` too: see [External schedulers without a broker](18-external-scheduler.md#without-a-broker).
 
 ## gRPC
 

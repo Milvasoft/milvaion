@@ -89,7 +89,7 @@ public record GetGitSyncConnectionQueryHandler(IGitSyncService Service, IProject
 }
 
 /// <summary>Handles <see cref="SaveGitSyncConnectionCommand"/>.</summary>
-[UserActivityTrack(UserActivity.SaveGitSyncConnection)]
+[UserActivityTrack(UserActivity.SaveGitSyncConnection, RecordRequest = false)]
 public record SaveGitSyncConnectionCommandHandler(IGitSyncService Service, IProjectContext ProjectContext) : IInterceptable, ICommandHandler<SaveGitSyncConnectionCommand, GitSyncConnectionDto>
 {
     /// <inheritdoc/>

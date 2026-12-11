@@ -14,7 +14,7 @@ namespace Milvaion.Application.Features.ScheduledJobs.TriggerScheduledJob;
 /// Handles manual job triggering by creating occurrence and dispatching immediately.
 /// </summary>
 [Log]
-[UserActivityTrack(UserActivity.TriggerScheduledJob)]
+[UserActivityTrack(UserActivity.TriggerScheduledJob, TargetType = "JobOccurrence")]
 public record TriggerScheduledJobCommandHandler(IMilvaionRepositoryBase<ScheduledJob> JobRepository,
                                                 IMilvaionRepositoryBase<JobOccurrence> OccurrenceRepository,
                                                 IMilvaionRepositoryBase<JobOccurrenceLog> OccurrenceLogRepository,

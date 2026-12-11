@@ -20,6 +20,7 @@ Two files in `deploy/compose` start Milvaion without any configuration. Each is 
 |------|----------|
 | `standalone.yml` | PostgreSQL and the API. Workers connect over HTTP, see [Worker Gateway](37-worker-gateway.md) |
 | `all-in-one.yml` | PostgreSQL, Redis, RabbitMQ, the API and the built-in workers. The command worker runs shell commands and only starts with `--profile command` |
+| `split.yml` | Overlay for either file: the dashboard in its own container, the API not published. See [Hosting the Dashboard Apart from the API](#hosting-the-dashboard-apart-from-the-api) |
 
 ```bash
 docker compose -f standalone.yml up -d
@@ -31,6 +32,62 @@ Open `http://localhost:5000` and enter the token. See [First-Run Setup](#first-r
 - All passwords and signing keys are generated on the first start and kept in the `secrets_*` volumes. There are no default passwords. Back these volumes up together with the data: without them the database and the stored secrets cannot be opened.
 - Only the API is published, on `127.0.0.1`. `MILVAION_BIND` and `MILVAION_PORT` change that. Put a TLS reverse proxy in front before opening it to a network.
 - `MILVAION_VERSION` selects the image version. The standalone mode needs 2.0.0 or later.
+
+## Hosting the Dashboard Apart from the API
+
+By default the API image serves the dashboard too: one address, one container. When the API should not be reachable
+from browsers, or the dashboard has to run on another server, use the `milvasoft/milvaion-ui` image (2.5.0 and later).
+It is nginx with the dashboard in it, runs as UID 101 on port 8080, and works with a read-only root filesystem.
+
+Two ways to use it:
+
+| | The ui container forwards to the API | The browser calls the API directly |
+|---|---|---|
+| Set on the ui container | `MILVAION_API_UPSTREAM=http://<api-host>:5000` | `MILVAION_API_URL=https://api.example.com` |
+| API reachable from browsers | No, only from the ui container | Yes, on its own address |
+| CORS on the API | Not needed (same origin) | Allow the dashboard's origin under `Cors` |
+| Webhooks, MCP | Forwarded through the ui address | On the API's address |
+
+The first one is the usual choice: only the dashboard is published, and the API stays on a private network.
+
+**Docker Compose.** `split.yml` is an overlay for either compose file. The API loses its published port and the ui
+container is published on `MILVAION_UI_PORT` (8080):
+
+```bash
+MILVAION_VERSION=2.5.0 docker compose -f standalone.yml -f split.yml up -d
+```
+
+**Two servers.** Run the API where it can reach PostgreSQL, published only on a private interface, and the ui container
+on the public server:
+
+```bash
+docker run -d -p 443:8080 -e MILVAION_API_UPSTREAM=http://10.0.0.12:5000 milvasoft/milvaion-ui:2.5.0
+```
+
+Put TLS in front of the ui container as usual. On the API set:
+
+- `MilvaionConfig__Ui__Enabled=false`: the API stops serving the dashboard and answers only its own routes.
+- `MilvaionConfig__ForwardedHeaders__KnownProxies__0=<address of the ui server>` (or `KnownNetworks`), so the activity
+  log and the rate limits see the browser's address, not the proxy's.
+
+Settings of the ui container:
+
+| Variable | Default | |
+|---|---|---|
+| `MILVAION_BASE_PATH` | empty | Prefix the dashboard is served under. Must equal the API's `MilvaionConfig:BasePath` when forwarding. |
+| `MILVAION_API_UPSTREAM` | empty | Scheme, host and port of the API. The path is passed on unchanged. |
+| `MILVAION_API_URL` | empty | Public address of the API, when the browser calls it directly. |
+| `MILVAION_PROXY_HOOKS` | `true` | Forward workflow webhooks (`/hooks/...`). |
+| `MILVAION_PROXY_MCP` | `true` | Forward the MCP endpoint (`/mcp`). |
+| `MILVAION_PROXY_METRICS` | `false` | `/api/metrics` is not forwarded: every call through the proxy would come from an allowed network. Let Prometheus scrape the API directly. |
+| `MILVAION_MAX_BODY_SIZE` | `0` | Largest request body passed on (nginx size). `0` leaves the limit to the API. |
+| `MILVAION_SECURITY_HEADERS` | `true` | X-Frame-Options, frame-ancestors, nosniff and Referrer-Policy on the dashboard. |
+
+The ui container resolves the API's address per request, so it starts before the API and follows a moved address.
+`/healthz` answers 200 for health checks.
+
+Workers: HTTP workers can use the ui address too (the gateway is under `/api`). gRPC workers and Prometheus connect to
+the API itself, so give them a private route to it.
 
 ## First-Run Setup
 

@@ -1,15 +1,19 @@
 /** Helpers for the webhook triggers of a workflow. */
 
 import { t } from '../../i18n'
-
-const basePath = () => (window.__MILVAION_CONFIG__?.basePath ?? import.meta.env.VITE_BASE_PATH ?? '').replace(/\/$/, '')
+import { apiPublicUrl, basePath, configuredApiUrl } from '../../services/runtimeConfig'
 
 /**
  * The address a webhook is called on. The API answers the path; an absolute address is used as
  * it is, a relative one is put under this dashboard's address.
  */
-export function webhookUrl(path, origin = window.location.origin, base = basePath()) {
+export function webhookUrl(path, origin, base) {
   if (!path) return ''
+  // The dashboard is hosted apart from a public API: the hooks are on the API's address.
+  if (origin === undefined && configuredApiUrl()) return apiPublicUrl(path)
+
+  origin ??= window.location.origin
+  base ??= basePath()
   if (/^https?:\/\//i.test(path)) return path
 
   const relative = path.startsWith('/') ? path : `/${path}`

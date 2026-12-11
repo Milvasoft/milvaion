@@ -21,6 +21,7 @@ const KEY_OF = {
   'single-sign-on': 'singleSignOn',
   'api-keys': 'apiKeys',
   'activity-logs': 'activityLogs',
+  'audit-forwarding': 'auditForwarding',
   'kv-store': 'kvStore',
   'git-sync': 'gitSync',
 }
@@ -164,6 +165,11 @@ export const SETTINGS_GROUPS = [
         icon: 'history',
         permission: 'ActivityLogManagement.List',
       },
+      {
+        id: 'audit-forwarding',
+        icon: 'shield_lock',
+        permission: 'AuditForwarderManagement.List',
+      },
     ],
   }),
 ]
@@ -190,6 +196,7 @@ export const SETTINGS_SECTION_ALIASES = {
   notifications: 'alert-rules',
   'identity-providers': 'single-sign-on',
   sso: 'single-sign-on',
+  siem: 'audit-forwarding',
 }
 
 export function findSettingsSection(id) {

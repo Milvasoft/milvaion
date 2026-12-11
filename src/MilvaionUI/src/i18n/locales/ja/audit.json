@@ -1,0 +1,114 @@
+{
+  "title": "SIEM 転送",
+  "add": "転送を追加",
+  "update": "保存",
+  "noun_other": "件の転送",
+  "noEncryptionKey": "先に暗号化キーを設定してください。",
+  "encryptionWarning": "転送を保存できません。サーバーに暗号化キーがありません。<code>{{variable}}</code> を設定して API を再起動してください。",
+  "banner": "監査ログの各行は数秒以内に改ざん検知チェーンへ封印され、有効な各転送先へ順番に送られます。送信先が停止していても失われるものはなく、止まったところから再開します。チェーンには {{count}} 行あります。",
+  "empty": "転送はまだありません。監査ログを SIEM に送るには追加してください。",
+  "never": "なし",
+  "sendTest": "テストイベントを送信",
+  "columns": {
+    "forwarder": "転送",
+    "lastDelivery": "最終送信",
+    "target": "対象",
+    "outcome": "結果"
+  },
+  "status": {
+    "unreadable": "設定を読み取れません",
+    "failing": "失敗中（{{count}} 回）",
+    "behind": "{{count}} 件待機中",
+    "upToDate": "最新"
+  },
+  "errors": {
+    "load": "転送を読み込めませんでした",
+    "test": "テストイベントは受け付けられませんでした。",
+    "delete": "転送を削除できませんでした",
+    "save": "転送を保存できませんでした"
+  },
+  "test": {
+    "sent": "送信先がテストイベントを受け付けました。",
+    "sending": "送信中…"
+  },
+  "delete": {
+    "title": "転送を削除",
+    "message": "{{name}} を削除しますか？監査ログは残り、この送信先に送られなくなるだけです。"
+  },
+  "toast": {
+    "created": "転送を追加しました",
+    "updated": "転送を保存しました",
+    "deleted": "転送を削除しました"
+  },
+  "httpFormats": {
+    "jsonArray": "JSON 配列",
+    "jsonLines": "JSON Lines（NDJSON）"
+  },
+  "form": {
+    "editTitle": "転送を編集",
+    "namePlaceholder": "例: QRadar",
+    "keepCurrent": "保存済みの値を残すには空のままにします",
+    "typeHint": {
+      "Syslog": "TLS、TCP、UDP 上の RFC 5424。QRadar、ArcSight、Microsoft Sentinel、rsyslog、syslog-ng 向け。",
+      "Http": "JSON のバッチを POST します。Splunk HEC、Elastic、Datadog、Logstash などの HTTP 入力向け。",
+      "Otlp": "OTLP/HTTP による OpenTelemetry ログ。OpenTelemetry Collector、Grafana、多くの可観測性基盤向け。"
+    },
+    "host": "ホスト",
+    "port": "ポート",
+    "protocol": "トランスポート",
+    "udpHint": "UDP は配送を保証しません。メッセージが失われることがあります。",
+    "format": "形式",
+    "facility": "ファシリティ",
+    "facilityHint": "0〜23。13 は「log audit」です。",
+    "appName": "アプリ名",
+    "url": "アドレス",
+    "urlHint": "バッチの送信先。",
+    "otlpUrlHint": "コレクターの OTLP/HTTP アドレス。/v1/logs が付加されます。",
+    "splunkIndex": "Splunk インデックス",
+    "splunkSourceType": "ソースタイプ",
+    "headerName": "認証ヘッダー",
+    "headerNameHint": "例: Authorization、DD-API-KEY、X-Api-Key。不要なら空のままにします。",
+    "headerValue": "ヘッダーの値",
+    "headerValueHint": "例: 「Splunk <token>」。暗号化して保存され、再表示されません。",
+    "outcomes": "転送する結果",
+    "outcomesHint": "すべて転送するには何もチェックしません。",
+    "sendExisting": "ログにある既存の {{count}} 行も送る",
+    "sendExistingHint": "チェックしない場合は次の行から送信します。"
+  },
+  "outcomes": {
+    "all": "すべての結果",
+    "Success": "成功",
+    "Denied": "拒否",
+    "Failed": "失敗"
+  },
+  "actors": {
+    "User": "ユーザー",
+    "ApiKey": "API キー",
+    "Mcp": "MCP クライアント",
+    "Assistant": "AI アシスタント",
+    "System": "システム",
+    "Anonymous": "未サインイン"
+  },
+  "chain": {
+    "verify": "チェーンを検証",
+    "running": "チェーンを確認しています…",
+    "failed": "チェーンを確認できませんでした。",
+    "valid": "チェーンは無傷です。{{first}} から {{last}} まで {{count}} 行を確認しました。",
+    "unsealed": "{{count}} 行の新しい行が封印待ちです。",
+    "broken": "チェーンが {{index}} 行目（#{{id}}）で壊れています:"
+  },
+  "detail": {
+    "title": "アクティビティの詳細",
+    "when": "日時",
+    "outcome": "結果",
+    "who": "実行者",
+    "address": "アドレス",
+    "userAgent": "ユーザーエージェント",
+    "correlationId": "トレース ID",
+    "chain": "チェーン",
+    "notSealed": "未封印",
+    "details": "詳細",
+    "noDetails": "他に記録された内容はありません。",
+    "openTarget": "レコードを開く"
+  }
+}

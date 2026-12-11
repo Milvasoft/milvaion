@@ -147,6 +147,68 @@ api:
   sidecars: []
 
 # -----------------------------------------------------------------------------------------------------------------
+# Dashboard as its own Deployment
+# -----------------------------------------------------------------------------------------------------------------
+ui:
+  # -- Run the dashboard from the milvaion-ui image instead of the API. The ingress then points at the ui Service,
+  # which forwards the API's routes (/api, /hubs, /hooks, /mcp; not /api/metrics) to the API Service, so the API
+  # needs no public address. The API stops serving the dashboard.
+  enabled: false
+  image:
+    repository: milvasoft/milvaion-ui
+    # -- Image tag. Defaults to the chart's appVersion.
+    tag: ""
+    digest: ""
+    pullPolicy: IfNotPresent
+  replicaCount: 2
+  # -- Public address of the API, when the browser should call it directly instead of through the ui pods (another
+  # host, needs Cors on the API and its own ingress). Leave empty to forward through the ui pods.
+  apiUrl: ""
+  # -- Forward workflow webhooks (/hooks/...) to the API.
+  proxyHooks: true
+  # -- Forward the MCP endpoint (/mcp) to the API.
+  proxyMcp: true
+  # -- Largest request body the ui pods pass on, as an nginx size. 0 leaves the limit to the API.
+  maxBodySize: "0"
+  # -- Send X-Frame-Options, frame-ancestors, nosniff and Referrer-Policy with the dashboard.
+  securityHeaders: true
+  # -- Networks the API trusts X-Forwarded-For from: the pod network the ui pods run in.
+  trustedNetworks:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+  # -- The image runs nginx as UID 101 on port 8080.
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 101
+    runAsGroup: 101
+    fsGroup: 101
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    privileged: false
+    capabilities:
+      drop: ["ALL"]
+  service:
+    type: ClusterIP
+    port: 80
+    annotations: {}
+  podAnnotations: {}
+  podLabels: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  extraEnv: []
+
+# -----------------------------------------------------------------------------------------------------------------
 # Application configuration (appsettings)
 # -----------------------------------------------------------------------------------------------------------------
 # -- How `config` reaches the API. "env": a ConfigMap of environment variables (MilvaionConfig__Redis__Database=0)

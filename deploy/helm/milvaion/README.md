@@ -267,6 +267,11 @@ The command worker image (`milvasoft/milvaion-command-worker`) is not published 
 
 | Key | Default | Description |
 |---|---|---|
+| `ui.enabled` | `false` | Run the dashboard from the `milvaion-ui` image as its own Deployment. The ingress then points at it and it forwards the API's routes, so the API needs no public address. |
+| `ui.apiUrl` | `""` | Public API address for browsers to call directly instead (needs `Cors` on the API). |
+| `ui.replicaCount` | `2` | Dashboard pods. |
+| `ui.trustedNetworks` | private ranges | Networks the API trusts `X-Forwarded-For` from (the pod network). |
+| `ui.proxyHooks` / `ui.proxyMcp` | `true` | Forward webhooks and the MCP endpoint through the dashboard pods. |
 | `ingress.enabled` | `false` | Create an Ingress. |
 | `ingress.className` | `""` | IngressClass. |
 | `ingress.annotations` | `{}` | Annotations, for example cert-manager or cookie affinity. |

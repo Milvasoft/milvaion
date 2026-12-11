@@ -69,6 +69,10 @@
       "label": "Etkinlik kaydı",
       "description": "Kim neyi, ne zaman değiştirdi."
     },
+    "auditForwarding": {
+      "label": "SIEM yönlendirme",
+      "description": "Denetim kaydını Syslog, Splunk, Elastic veya bir OpenTelemetry toplayıcısına gönderin."
+    },
     "import": {
       "label": "İçe aktarma",
       "description": "n8n, Kestra, crontab, Kubernetes CronJob'ları, Hangfire, Quartz.NET ve Temporal zamanlamalarından işleri ve iş akışlarını taşıyın."

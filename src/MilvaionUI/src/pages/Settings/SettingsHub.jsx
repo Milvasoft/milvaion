@@ -27,6 +27,7 @@ const SECTION_PAGES = {
   roles: lazy(() => import('../UserManagement/RoleList')),
   'api-keys': lazy(() => import('../UserManagement/ApiKeyList')),
   'activity-logs': lazy(() => import('../UserManagement/ActivityLogList')),
+  'audit-forwarding': lazy(() => import('../AuditForwarders/AuditForwarderList')),
   projects: lazy(() => import('../Projects/ProjectList')),
   import: lazy(() => import('../Import/ImportPage')),
   'kv-store': lazy(() => import('../KeyValue/KvList')),

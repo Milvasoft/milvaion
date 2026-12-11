@@ -12,7 +12,10 @@ export const activityLogService = {
       ...params
     }
     return api.patch('/activitylogs', requestBody)
-  }
+  },
+
+  // Recomputes the tamper-evident chain of the audit log. Super admins only.
+  verifyChain: async () => api.get('/activitylogs/chain/verify'),
 }
 
 export default activityLogService

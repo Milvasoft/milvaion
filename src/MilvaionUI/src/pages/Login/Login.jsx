@@ -136,9 +136,6 @@ function Login() {
 
           {/* ── Form Panel (right) ── */}
           <div className="login-form-panel">
-            <div className="login-language">
-              <LanguagePicker />
-            </div>
             <div className="login-form-header">
               <h2>{t('welcome')}</h2>
               <p>{directory ? t('signInWithDirectory', { directory: directory.name }) : t('signInToContinue')}</p>
@@ -226,6 +223,7 @@ function Login() {
 
             <div className="login-footer">
               <p>{t('poweredBy')}</p>
+              <LanguagePicker className="login-language" />
             </div>
           </div>
 

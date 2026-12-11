@@ -9,7 +9,7 @@ namespace Milvasoft.Milvaion.Sdk.Worker.ExternalScheduler;
 /// <summary>
 /// Shared implementation of the Quartz.NET and Hangfire external job publishers.
 /// Publishing only serializes the message and puts it into <see cref="BufferedExternalEventPublisher"/>: the returned task is
-/// already completed, so a job never waits for RabbitMQ. A background loop sends the events in order.
+/// already completed, so a job never waits for RabbitMQ or the API. A background loop sends the events in order.
 /// </summary>
 public abstract class ExternalJobPublisherBase : IAsyncDisposable
 {

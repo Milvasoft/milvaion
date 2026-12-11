@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Milvaion.Ai;
@@ -664,5 +664,83 @@ public class WorkerGatewayTests(PostgresWebApplicationFactory factory, ITestOutp
         (await keyClient.PostAsJsonAsync($"{_gatewayUrl}/status/batch", new[] { status })).StatusCode.Should().Be(HttpStatusCode.OK);
         (await keyClient.PostAsJsonAsync($"{_gatewayUrl}/status/batch", new[] { status, new JobStatusUpdateMessage { OccurrenceId = Guid.CreateVersion7(), WorkerId = "other-worker" } })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await keyClient.PostAsJsonAsync($"{_gatewayUrl}/status/batch", Array.Empty<JobStatusUpdateMessage>())).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // External schedulers do not register as workers: the key admits them, and a batch needs ids.
+        (await keyClient.PostAsJsonAsync($"{_gatewayUrl}/external/registrations", new[] { ExternalRegistration("DEFAULT.http") })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await keyClient.PostAsJsonAsync($"{_gatewayUrl}/external/registrations", Array.Empty<ExternalJobRegistrationMessage>())).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await keyClient.PostAsJsonAsync($"{_gatewayUrl}/external/occurrences", new[] { new ExternalJobOccurrenceMessage() })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    private static ExternalJobRegistrationMessage ExternalRegistration(string externalJobId) => new()
+    {
+        ExternalJobId = externalJobId,
+        DisplayName = externalJobId,
+        JobTypeName = "QuartzJob",
+        CronExpression = "0 0 * * * *",
+        IsActive = true,
+        Source = "Quartz",
+        WorkerId = "quartz-worker",
+        MessageTimestamp = DateTime.UtcNow
+    };
+
+    private async Task<ScheduledJob> WaitForExternalJobAsync(string externalJobId)
+    {
+        ScheduledJob job = null;
+
+        await WaitUntilAsync(async () => (job = await GetDbContext().ScheduledJobs.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(j => j.ExternalJobId == externalJobId)) != null, 20);
+
+        return job;
+    }
+
+    [Fact]
+    public async Task ExternalSchedulerEvents_BecomeJobsAndOccurrences_InTheProjectOfTheKey()
+    {
+        // The scheduler registers its worker through the gateway before it reports jobs, as the SDK does at startup.
+        (await Gateway.RegisterAsync(_beta, new WorkerDiscoveryRequest
+        {
+            WorkerId = "quartz-worker",
+            InstanceId = "quartz-worker-1",
+            JobTypes = ["DEFAULT.report"],
+            RoutingPatterns = new() { ["DEFAULT.report"] = "quartz-worker.default.report.*" },
+            MaxParallelJobs = 4,
+            Metadata = System.Text.Json.JsonSerializer.Serialize(new WorkerMetadata { IsExternal = true, ExternalScheduler = "Quartz" })
+        }, CancellationToken.None)).Should().Be(GatewayRegistration.Registered);
+
+        using (_serviceProvider.GetRequiredService<Application.Interfaces.IProjectContext>().EnterSystemScope())
+            await WaitUntilAsync(async () => await _serviceProvider.GetRequiredService<IWorkerStore>().GetWorkerAsync("quartz-worker") != null);
+
+        (await Gateway.ExternalRegistrationsAsync(_beta, [ExternalRegistration("DEFAULT.report")], CancellationToken.None)).Should().Be(1);
+
+        var job = await WaitForExternalJobAsync("DEFAULT.report");
+
+        job.Should().NotBeNull("the tracker consumes the gateway's queue");
+        job.ProjectId.Should().Be(_beta.ProjectId);
+        job.IsExternal.Should().BeTrue();
+
+        // Another project's key can neither change the job nor report runs of it.
+        (await Gateway.ExternalRegistrationsAsync(_alpha, [ExternalRegistration("DEFAULT.report")], CancellationToken.None)).Should().Be(0);
+        (await Gateway.ExternalOccurrencesAsync(_alpha, [new ExternalJobOccurrenceMessage { ExternalJobId = "DEFAULT.report", ExternalOccurrenceId = "foreign" }], CancellationToken.None)).Should().Be(0);
+
+        var correlationId = Guid.CreateVersion7();
+
+        (await Gateway.ExternalOccurrencesAsync(_beta, [new ExternalJobOccurrenceMessage
+        {
+            ExternalJobId = "DEFAULT.report",
+            ExternalOccurrenceId = "fire-1",
+            CorrelationId = correlationId,
+            JobTypeName = "QuartzJob",
+            WorkerId = "quartz-worker",
+            EventType = ExternalOccurrenceEventType.Starting,
+            Status = JobOccurrenceStatus.Running,
+            StartTime = DateTime.UtcNow,
+            MessageTimestamp = DateTime.UtcNow
+        }], CancellationToken.None)).Should().Be(1);
+
+        JobOccurrence occurrence = null;
+
+        await WaitUntilAsync(async () => (occurrence = await GetDbContext().JobOccurrences.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(o => o.JobId == job.Id)) != null, 20);
+
+        occurrence.Should().NotBeNull();
+        occurrence.ProjectId.Should().Be(_beta.ProjectId);
     }
 }

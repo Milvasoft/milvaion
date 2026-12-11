@@ -1,4 +1,4 @@
-using Milvasoft.Core.Abstractions;
+﻿using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Worker.Options;
 using System.Threading.Channels;
 
@@ -34,11 +34,12 @@ public sealed class BufferedExternalEventPublisher : IAsyncDisposable
     private bool _disposed;
 
     /// <summary>
-    /// Creates the publisher with a RabbitMQ transport and, when enabled, a durable outbox under
+    /// Creates the publisher with the transport of <c>Worker:Transport:Type</c> (the worker gateway for Http and Grpc,
+    /// RabbitMQ otherwise) and, when enabled, a durable outbox under
     /// <see cref="MilvaionExternalSchedulerOptions.OutboxPath"/> (or <c>Worker:OfflineResilience:LocalStoragePath</c>).
     /// </summary>
     public BufferedExternalEventPublisher(WorkerOptions workerOptions, IMilvaLogger logger)
-        : this(workerOptions, new RabbitMqExternalEventTransport(workerOptions, logger), CreateOutbox(workerOptions, logger), logger)
+        : this(workerOptions, CreateTransport(workerOptions, logger), CreateOutbox(workerOptions, logger), logger)
     {
     }
 
@@ -347,6 +348,12 @@ public sealed class BufferedExternalEventPublisher : IAsyncDisposable
 
         _stopping.Dispose();
     }
+
+    // Without a broker (Http or Grpc workers) the events go through the API's worker gateway.
+    private static IExternalEventTransport CreateTransport(WorkerOptions workerOptions, IMilvaLogger logger)
+        => workerOptions?.UsesGateway == true
+            ? new GatewayExternalEventTransport(workerOptions, logger)
+            : new RabbitMqExternalEventTransport(workerOptions, logger);
 
     private static ExternalEventOutbox CreateOutbox(WorkerOptions workerOptions, IMilvaLogger logger)
     {

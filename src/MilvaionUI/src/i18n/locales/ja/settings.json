@@ -69,6 +69,10 @@
       "label": "アクティビティログ",
       "description": "誰が、何を、いつ変更したか。"
     },
+    "auditForwarding": {
+      "label": "SIEM 転送",
+      "description": "監査ログを Syslog、Splunk、Elastic、OpenTelemetry コレクターへ送ります。"
+    },
     "import": {
       "label": "インポート",
       "description": "n8n、Kestra、crontab、Kubernetes の CronJob、Hangfire、Quartz.NET、Temporal のスケジュールからジョブとワークフローを移行します。"

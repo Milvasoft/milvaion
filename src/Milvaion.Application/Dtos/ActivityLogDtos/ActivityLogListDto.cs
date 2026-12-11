@@ -37,6 +37,59 @@ public class ActivityLogListDto : MilvaionBaseDto<int>
     public DateTimeOffset ActivityDate { get; set; }
 
     /// <summary>
+    /// Kind of caller.
+    /// </summary>
+    public AuditActorType? ActorType { get; set; }
+
+    /// <summary>
+    /// Address of the caller.
+    /// </summary>
+    public string IpAddress { get; set; }
+
+    /// <summary>
+    /// User agent of the caller.
+    /// </summary>
+    [Filterable(false)]
+    public string UserAgent { get; set; }
+
+    /// <summary>
+    /// Kind of the record the activity was about.
+    /// </summary>
+    public string TargetType { get; set; }
+
+    /// <summary>
+    /// Id of the record the activity was about.
+    /// </summary>
+    public string TargetId { get; set; }
+
+    /// <summary>
+    /// Result.
+    /// </summary>
+    public AuditOutcome? Outcome { get; set; }
+
+    /// <summary>
+    /// What was asked (secrets masked) and why it was refused or failed, as JSON.
+    /// </summary>
+    [Filterable(false)]
+    public string Details { get; set; }
+
+    /// <summary>
+    /// Trace id of the request.
+    /// </summary>
+    public string CorrelationId { get; set; }
+
+    /// <summary>
+    /// Position in the tamper-evident chain. Null until sealed, a few seconds after the row is written.
+    /// </summary>
+    public long? ChainIndex { get; set; }
+
+    /// <summary>
+    /// Chain hash of the row.
+    /// </summary>
+    [Filterable(false)]
+    public string Hash { get; set; }
+
+    /// <summary>
     /// Projection expression for mapping ActivityLog entity to ActivityLogListDto.
     /// </summary>
     [JsonIgnore]
@@ -47,5 +100,15 @@ public class ActivityLogListDto : MilvaionBaseDto<int>
         UserName = a.UserName,
         Activity = a.Activity,
         ActivityDate = a.ActivityDate,
+        ActorType = a.ActorType,
+        IpAddress = a.IpAddress,
+        UserAgent = a.UserAgent,
+        TargetType = a.TargetType,
+        TargetId = a.TargetId,
+        Outcome = a.Outcome,
+        Details = a.Details,
+        CorrelationId = a.CorrelationId,
+        ChainIndex = a.ChainIndex,
+        Hash = a.Hash,
     };
 }

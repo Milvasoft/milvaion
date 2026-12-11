@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.Extensions.Configuration;
@@ -416,9 +416,10 @@ public class GrpcTransportTests
         options.UsesGateway.Should().BeTrue();
         options.UsesHttp.Should().BeFalse();
 
-        var externalScheduler = () => new ServiceCollection().AddMilvaionWorkerCore(configuration, requireJobConsumers: false);
+        // External schedulers send their events through the gateway too.
+        var externalScheduler = () => new ServiceCollection().AddLogging().AddMilvaionWorkerCore(configuration, requireJobConsumers: false);
 
-        externalScheduler.Should().Throw<InvalidOperationException>();
+        externalScheduler.Should().NotThrow();
     }
 
     [Fact]

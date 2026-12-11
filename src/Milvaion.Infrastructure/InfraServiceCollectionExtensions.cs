@@ -1,4 +1,4 @@
-using Cronos;
+﻿using Cronos;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -472,6 +472,7 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<Application.KeyValue.IKvRepository, Services.KeyValue.KvRepository>();
         services.AddScoped<Application.KeyValue.IKvStore, Application.KeyValue.KvStore>(sp => new Application.KeyValue.KvStore(sp.GetRequiredService<Application.KeyValue.IKvRepository>()));
         services.AddGitSync();
+        services.AddAuditTrail();
         services.AddSingleton<NotificationChannelFactory>();
         services.AddSingleton<NotificationChannelRegistry>();
         services.AddSingleton<INotificationChannelRegistry>(sp => sp.GetRequiredService<NotificationChannelRegistry>());

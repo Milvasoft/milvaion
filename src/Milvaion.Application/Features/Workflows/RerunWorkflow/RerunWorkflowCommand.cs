@@ -53,7 +53,7 @@ public sealed class RerunWorkflowCommandValidator : AbstractValidator<RerunWorkf
 /// Handles reruns.
 /// </summary>
 [Log]
-[UserActivityTrack(UserActivity.TriggerWorkflow)]
+[UserActivityTrack(UserActivity.TriggerWorkflow, TargetType = "WorkflowRun")]
 public record RerunWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> WorkflowRepository,
                                           IMilvaionRepositoryBase<WorkflowRun> RunRepository,
                                           IMilvaionRepositoryBase<JobOccurrence> OccurrenceRepository,

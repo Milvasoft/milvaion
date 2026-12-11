@@ -1,0 +1,48 @@
+.audit-forwarder-list .audit-destination {
+  display: block;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audit-forwarder-list .audit-last-error {
+  display: block;
+  margin-top: 4px;
+  color: var(--error-color, #ef4444);
+  font-size: 12px;
+  max-width: 420px;
+}
+
+.audit-forwarder-list .audit-outcome-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.audit-forwarder-list .audit-test-result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--success-color);
+  background: color-mix(in srgb, var(--success-color) 10%, transparent);
+}
+
+.audit-forwarder-list .form-modal-footer {
+  align-items: center;
+}
+
+.audit-forwarder-list .audit-test-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.audit-forwarder-list .audit-footer-spacer {
+  flex: 1;
+}

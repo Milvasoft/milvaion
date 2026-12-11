@@ -292,7 +292,10 @@
 
 /* -- Footer ---------------------------------------------- */
 .login-footer {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   padding-top: 1.25rem;
   margin-top: 1rem;
   border-top: 1px solid var(--border-color);
@@ -390,7 +393,13 @@
 
 /* Language choice, top right of the form */
 .login-language {
-  display: flex;
-  justify-content: flex-end;
-  margin: -1rem -0.5rem 0.75rem 0;
+  font-size: var(--text-xs);
+}
+
+.login-language .language-picker-control {
+  min-width: 7.5rem;
+  min-height: 0;
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+  font-size: var(--text-xs);
 }

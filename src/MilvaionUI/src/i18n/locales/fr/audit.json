@@ -1,0 +1,116 @@
+{
+  "title": "Transfert SIEM",
+  "add": "Ajouter un transfert",
+  "update": "Enregistrer",
+  "noun_one": "transfert",
+  "noun_many": "transferts",
+  "noun_other": "transferts",
+  "noEncryptionKey": "Configurez d'abord une clé de chiffrement.",
+  "encryptionWarning": "Les transferts ne peuvent pas être enregistrés : le serveur n'a pas de clé de chiffrement. Définissez <code>{{variable}}</code> et redémarrez l'API.",
+  "banner": "Chaque ligne du journal d'audit est scellée en quelques secondes dans une chaîne infalsifiable, puis envoyée dans l'ordre à chaque transfert actif. Une destination indisponible ne perd rien : l'envoi reprend là où il s'est arrêté. La chaîne compte {{count}} lignes.",
+  "empty": "Aucun transfert pour l'instant. Ajoutez-en un pour envoyer le journal d'audit à votre SIEM.",
+  "never": "Jamais",
+  "sendTest": "Envoyer un événement de test",
+  "columns": {
+    "forwarder": "Transfert",
+    "lastDelivery": "Dernier envoi",
+    "target": "Cible",
+    "outcome": "Résultat"
+  },
+  "status": {
+    "unreadable": "Paramètres illisibles",
+    "failing": "En échec ({{count}} essais)",
+    "behind": "{{count}} en attente",
+    "upToDate": "À jour"
+  },
+  "errors": {
+    "load": "Impossible de charger les transferts",
+    "test": "L'événement de test n'a pas été accepté.",
+    "delete": "Impossible de supprimer le transfert",
+    "save": "Impossible d'enregistrer le transfert"
+  },
+  "test": {
+    "sent": "La destination a accepté l'événement de test.",
+    "sending": "Envoi…"
+  },
+  "delete": {
+    "title": "Supprimer le transfert",
+    "message": "Supprimer {{name}} ? Le journal d'audit reste ; il n'est plus envoyé à cette destination."
+  },
+  "toast": {
+    "created": "Transfert ajouté",
+    "updated": "Transfert enregistré",
+    "deleted": "Transfert supprimé"
+  },
+  "httpFormats": {
+    "jsonArray": "Tableau JSON",
+    "jsonLines": "Lignes JSON (NDJSON)"
+  },
+  "form": {
+    "editTitle": "Modifier le transfert",
+    "namePlaceholder": "ex. QRadar",
+    "keepCurrent": "Laissez vide pour garder la valeur enregistrée",
+    "typeHint": {
+      "Syslog": "RFC 5424 sur TLS, TCP ou UDP. Pour QRadar, ArcSight, Microsoft Sentinel, rsyslog et syslog-ng.",
+      "Http": "Envoie des lots JSON en POST. Pour Splunk HEC, Elastic, Datadog, Logstash ou toute entrée HTTP.",
+      "Otlp": "Journaux OpenTelemetry via OTLP/HTTP. Pour un OpenTelemetry Collector, Grafana et la plupart des plateformes d'observabilité."
+    },
+    "host": "Hôte",
+    "port": "Port",
+    "protocol": "Transport",
+    "udpHint": "UDP ne garantit pas la livraison : des messages peuvent se perdre.",
+    "format": "Format",
+    "facility": "Facility",
+    "facilityHint": "De 0 à 23. 13 correspond à « log audit ».",
+    "appName": "Nom d'application",
+    "url": "Adresse",
+    "urlHint": "Où les lots sont envoyés.",
+    "otlpUrlHint": "L'adresse OTLP/HTTP du collecteur ; /v1/logs est ajouté.",
+    "splunkIndex": "Index Splunk",
+    "splunkSourceType": "Source type",
+    "headerName": "En-tête d'identification",
+    "headerNameHint": "Par exemple Authorization, DD-API-KEY ou X-Api-Key. Laissez vide si aucun n'est nécessaire.",
+    "headerValue": "Valeur de l'en-tête",
+    "headerValueHint": "Par exemple « Splunk <token> ». Stockée chiffrée et jamais réaffichée.",
+    "outcomes": "Transférer",
+    "outcomesHint": "Ne cochez rien pour tout transférer.",
+    "sendExisting": "Envoyer aussi les {{count}} lignes déjà présentes",
+    "sendExistingHint": "Décoché, l'envoi commence avec la ligne suivante."
+  },
+  "outcomes": {
+    "all": "Tous les résultats",
+    "Success": "Réussi",
+    "Denied": "Refusé",
+    "Failed": "Échoué"
+  },
+  "actors": {
+    "User": "Utilisateur",
+    "ApiKey": "Clé API",
+    "Mcp": "Client MCP",
+    "Assistant": "Assistant IA",
+    "System": "Système",
+    "Anonymous": "Non connecté"
+  },
+  "chain": {
+    "verify": "Vérifier la chaîne",
+    "running": "Vérification de la chaîne…",
+    "failed": "La chaîne n'a pas pu être vérifiée.",
+    "valid": "La chaîne est intacte : {{count}} lignes vérifiées, de {{first}} à {{last}}.",
+    "unsealed": "{{count}} nouvelles lignes attendent d'être scellées.",
+    "broken": "La chaîne est rompue à la ligne {{index}} (#{{id}}) :"
+  },
+  "detail": {
+    "title": "Détail de l'activité",
+    "when": "Quand",
+    "outcome": "Résultat",
+    "who": "Qui",
+    "address": "Adresse",
+    "userAgent": "Agent utilisateur",
+    "correlationId": "Trace id",
+    "chain": "Chaîne",
+    "notSealed": "Pas encore scellée",
+    "details": "Détails",
+    "noDetails": "Rien d'autre n'a été enregistré.",
+    "openTarget": "Ouvrir l'enregistrement"
+  }
+}

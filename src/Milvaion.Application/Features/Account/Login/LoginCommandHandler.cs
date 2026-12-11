@@ -12,6 +12,7 @@ namespace Milvaion.Application.Features.Account.Login;
 /// Handles the login command and performs the necessary operations.
 /// </summary>
 [Transaction]
+[UserActivityTrack(UserActivity.Login, RecordRequest = false, ActorProperty = nameof(LoginCommand.UserName), FailureActivity = UserActivity.LoginFailed, TargetType = "User")]
 public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
                                   IMilvaUserManager<User, int> MilvaUserManager,
                                   IAccountManager AccountManager,

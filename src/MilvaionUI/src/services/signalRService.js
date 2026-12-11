@@ -2,6 +2,7 @@ import * as signalR from '@microsoft/signalr'
 import authService from './authService'
 import { currentProjectSlug } from './projectState'
 import { apiLanguage, onLanguageChanged } from '../i18n'
+import { apiRoot } from './runtimeConfig'
 
 class SignalRService {
   constructor() {
@@ -31,15 +32,13 @@ class SignalRService {
 
   async _startConnection() {
     try {
-      const apiUrl = import.meta.env.VITE_API_URL || window.location.origin
-      const basePath = (window.__MILVAION_CONFIG__?.basePath ?? import.meta.env.VITE_BASE_PATH ?? '').replace(/\/$/, '')
       // A connection belongs to one project: browsers cannot set headers on the socket, so it is named in the query.
       const project = currentProjectSlug()
       // The language too: a WebSocket cannot carry Accept-Language, and the API reads ?culture= the same way.
       const language = apiLanguage()
       const query = new URLSearchParams({ culture: language, 'ui-culture': language })
       if (project) query.set('project', project)
-      const hubUrl = `${apiUrl}${basePath}/hubs/jobs?${query}`
+      const hubUrl = `${apiRoot()}/hubs/jobs?${query}`
       this.connectedProject = project
       this.connectedLanguage = language
 

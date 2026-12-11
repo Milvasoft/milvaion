@@ -97,7 +97,7 @@ public sealed class UpdateNotificationChannelCommandValidator : AbstractValidato
 /// <remarks>
 /// Deliberately without the [Log] interceptor: the request carries secrets.
 /// </remarks>
-[UserActivityTrack(UserActivity.CreateNotificationChannel)]
+[UserActivityTrack(UserActivity.CreateNotificationChannel, RecordRequest = false)]
 public record CreateNotificationChannelCommandHandler(IMilvaionRepositoryBase<NotificationChannel> ChannelRepository,
                                                       IProjectDirectory ProjectDirectory,
                                                       NotificationChannelAccess Access,
@@ -157,7 +157,7 @@ public record CreateNotificationChannelCommandHandler(IMilvaionRepositoryBase<No
 /// <remarks>
 /// Deliberately without the [Log] interceptor: the request may carry secrets.
 /// </remarks>
-[UserActivityTrack(UserActivity.UpdateNotificationChannel)]
+[UserActivityTrack(UserActivity.UpdateNotificationChannel, RecordRequest = false)]
 public record UpdateNotificationChannelCommandHandler(IMilvaionRepositoryBase<NotificationChannel> ChannelRepository,
                                                       NotificationChannelAccess Access,
                                                       ISecretCipher Cipher,

@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Coordination;
@@ -252,6 +252,28 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
             await _broker.PublishAsync(string.Empty, WorkerConstant.Queues.WorkerLogs, JsonSerializer.SerializeToUtf8Bytes(new WorkerLogBatchMessage { Logs = accepted }), null, null, cancellationToken);
 
         return accepted.Count;
+    }
+
+    /// <inheritdoc/>
+    /// <summary>
+    /// Publishes external scheduler events of a gRPC or HTTP worker to the queues a broker client would publish to. Over a
+    /// broker no project is declared, so new jobs land in the Default project, as they do for schedulers on the broker.
+    /// </summary>
+    public async Task<int> ExternalRegistrationsAsync(GatewayCaller caller, List<ExternalJobRegistrationMessage> messages, CancellationToken cancellationToken)
+    {
+        foreach (var message in messages)
+            await _broker.PublishAsync(string.Empty, WorkerConstant.Queues.ExternalJobRegistration, JsonSerializer.SerializeToUtf8Bytes(message), null, null, cancellationToken);
+
+        return messages.Count;
+    }
+
+    /// <inheritdoc/>
+    public async Task<int> ExternalOccurrencesAsync(GatewayCaller caller, List<ExternalJobOccurrenceMessage> messages, CancellationToken cancellationToken)
+    {
+        foreach (var message in messages)
+            await _broker.PublishAsync(string.Empty, WorkerConstant.Queues.ExternalJobOccurrence, JsonSerializer.SerializeToUtf8Bytes(message), null, null, cancellationToken);
+
+        return messages.Count;
     }
 
     /// <inheritdoc/>

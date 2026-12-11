@@ -230,7 +230,7 @@ public class GetWorkflowTriggersQueryHandler(IMilvaionRepositoryBase<WorkflowTri
 /// <summary>
 /// Handles creation. Without the [Log] interceptor, because the response carries the token.
 /// </summary>
-[UserActivityTrack(UserActivity.CreateWorkflowTrigger)]
+[UserActivityTrack(UserActivity.CreateWorkflowTrigger, RecordRequest = false)]
 public record CreateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<WorkflowTrigger> TriggerRepository,
                                                   IMilvaionRepositoryBase<Workflow> WorkflowRepository,
                                                   IMilvaionRepositoryBase<ProjectSecret> SecretRepository,
@@ -294,7 +294,7 @@ public record CreateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
 /// <summary>
 /// Handles updates.
 /// </summary>
-[UserActivityTrack(UserActivity.UpdateWorkflowTrigger)]
+[UserActivityTrack(UserActivity.UpdateWorkflowTrigger, RecordRequest = false)]
 public record UpdateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<WorkflowTrigger> TriggerRepository,
                                                   IMilvaionRepositoryBase<ProjectSecret> SecretRepository,
                                                   IMilvaionRepositoryBase<Workflow> WorkflowRepository,

@@ -207,6 +207,30 @@ ingress:
 API pods coordinate through Redis. The dashboard's live updates use SignalR, which needs each browser to stay on
 one pod, hence the session affinity settings above.
 
+## Dashboard in its own Deployment
+
+With `ui.enabled: true` the chart runs the `milvaion-ui` image next to the API. The ingress then points at the ui
+Service, which serves the dashboard and forwards the API's routes (`/api`, `/hubs`, `/hooks`, `/mcp`) to the API
+Service inside the cluster. The API gets `MilvaionConfig__Ui__Enabled=false` and trusts `X-Forwarded-For` from
+`ui.trustedNetworks` (the pod network). `/api/metrics` is not forwarded; the ServiceMonitor scrapes the API Service.
+
+```yaml
+ui:
+  enabled: true
+  replicaCount: 2
+ingress:
+  enabled: true
+  hosts:
+    - host: milvaion.example.com
+      paths:
+        - path: /
+```
+
+The ui pods are stateless, so the dashboard scales apart from the API. Workers keep using the API Service.
+
+To let browsers call a public API directly instead (another host, with its own ingress and `Cors` allowing the
+dashboard's origin), set `ui.apiUrl: https://api.example.com`.
+
 ## Workers
 
 Each built-in worker is its own Deployment with its own replicas, resources and settings. The chart wires up

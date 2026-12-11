@@ -69,6 +69,10 @@
       "label": "Activity log",
       "description": "Who changed what, and when."
     },
+    "auditForwarding": {
+      "label": "SIEM forwarding",
+      "description": "Send the audit log to Syslog, Splunk, Elastic or an OpenTelemetry collector."
+    },
     "import": {
       "label": "Import",
       "description": "Bring jobs and workflows over from n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET and Temporal schedules."

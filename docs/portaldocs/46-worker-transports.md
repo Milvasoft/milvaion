@@ -21,7 +21,7 @@ A .NET worker reaches Milvaion in one of three ways, chosen with `Worker:Transpo
 | Cancellations | Redis Pub/Sub | Long polls | Pushed on the stream |
 | Requests per idle worker | None | About 2 every 20 s | None (keepalive pings only) |
 | Proxy requirements | None | Any HTTP/1.1 proxy | HTTP/2 end to end (see below) |
-| External schedulers (Quartz, Hangfire) | Yes | No | No |
+| External schedulers (Quartz, Hangfire) | Yes | Yes | Yes (events go over HTTP) |
 
 **Choose Direct** when workers run next to the broker: the same cluster or network, high throughput, external schedulers.
 This is the default and does not change.

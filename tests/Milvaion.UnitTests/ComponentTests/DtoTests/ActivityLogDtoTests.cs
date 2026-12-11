@@ -48,6 +48,16 @@ public class ActivityLogDtoTests
             UserName = a.UserName,
             Activity = a.Activity,
             ActivityDate = a.ActivityDate,
+            ActorType = a.ActorType,
+            IpAddress = a.IpAddress,
+            UserAgent = a.UserAgent,
+            TargetType = a.TargetType,
+            TargetId = a.TargetId,
+            Outcome = a.Outcome,
+            Details = a.Details,
+            CorrelationId = a.CorrelationId,
+            ChainIndex = a.ChainIndex,
+            Hash = a.Hash,
         };
 
         // Act

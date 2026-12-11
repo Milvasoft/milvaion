@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 using Milvaion.Api.Services;
+using Milvaion.Domain.Enums;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
@@ -31,6 +32,28 @@ public class ApiKeyAuthenticationHandler(IOptionsMonitor<ApiKeyAuthenticationOpt
 
     /// <inheritdoc/>
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        var result = await AuthenticateKeyAsync();
+
+        // A key that was presented and refused is written to the audit log: a guessed or leaked key shows up there.
+        if (result.Failure is not null)
+        {
+            await Context.RequestServices.GetRequiredService<Milvaion.Application.Audit.IAuditTrail>().RecordAsync(new Milvaion.Application.Audit.AuditRecord
+            {
+                Activity = UserActivity.ApiKeyRejected,
+                Outcome = AuditOutcome.Denied,
+                ActorType = AuditActorType.Anonymous,
+                TargetType = "ApiKey",
+                TargetId = $"{Request.Method} {Request.Path}",
+                Reason = result.Failure.Message,
+                ThrottlePerMinute = 10
+            }, Context.RequestAborted);
+        }
+
+        return result;
+    }
+
+    private async Task<AuthenticateResult> AuthenticateKeyAsync()
     {
         // The request's project is resolved from the key, so the key itself is read before any project is known.
         using var systemScope = projectContext.EnterSystemScope();

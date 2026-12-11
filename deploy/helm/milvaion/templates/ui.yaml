@@ -1,0 +1,143 @@
+{{- if .Values.ui.enabled }}
+{{- $ui := .Values.ui -}}
+{{- $base := "" -}}
+{{- with .Values.config -}}{{- with .MilvaionConfig -}}{{- with .BasePath -}}{{- $base = printf "/%s" (trimAll "/" .) -}}{{- end -}}{{- end -}}{{- end -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "milvaion.ui.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "milvaion.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ui
+spec:
+  replicas: {{ $ui.replicaCount }}
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      {{- include "milvaion.ui.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with $ui.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "milvaion.labels" . | nindent 8 }}
+        app.kubernetes.io/component: ui
+        {{- with $ui.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $ui.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: ui
+          image: {{ include "milvaion.image" (dict "image" $ui.image "root" $ "defaultTag" .Chart.AppVersion) | quote }}
+          imagePullPolicy: {{ $ui.image.pullPolicy }}
+          {{- with $ui.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: MILVAION_BASE_PATH
+              value: {{ $base | quote }}
+            {{- if $ui.apiUrl }}
+            # The browser calls the API directly: it must be reachable there and allow this origin (Cors).
+            - name: MILVAION_API_URL
+              value: {{ tpl $ui.apiUrl $ | quote }}
+            {{- else }}
+            # The API's routes are forwarded to its Service; the API itself needs no ingress.
+            - name: MILVAION_API_UPSTREAM
+              value: {{ printf "http://%s:%v" (include "milvaion.api.fullname" .) .Values.api.service.port | quote }}
+            {{- end }}
+            - name: MILVAION_PROXY_HOOKS
+              value: {{ $ui.proxyHooks | quote }}
+            - name: MILVAION_PROXY_MCP
+              value: {{ $ui.proxyMcp | quote }}
+            - name: MILVAION_MAX_BODY_SIZE
+              value: {{ $ui.maxBodySize | quote }}
+            - name: MILVAION_SECURITY_HEADERS
+              value: {{ $ui.securityHeaders | quote }}
+            {{- with $ui.extraEnv }}
+            {{- tpl (toYaml .) $ | nindent 12 }}
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+          {{- with $ui.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          # The site and the dashboard copy are written at start; the root filesystem stays read-only.
+          volumeMounts:
+            - name: html
+              mountPath: /usr/share/nginx/html
+            - name: conf
+              mountPath: /etc/nginx/conf.d
+            - name: tmp
+              mountPath: /tmp
+            - name: cache
+              mountPath: /var/cache/nginx
+      volumes:
+        - name: html
+          emptyDir: {}
+        - name: conf
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: cache
+          emptyDir: {}
+      {{- with $ui.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $ui.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $ui.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "milvaion.ui.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "milvaion.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ui
+  {{- with $ui.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ $ui.service.type }}
+  ports:
+    - name: http
+      port: {{ $ui.service.port }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    {{- include "milvaion.ui.selectorLabels" . | nindent 4 }}
+{{- end }}

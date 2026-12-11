@@ -134,6 +134,9 @@ public static partial class StartupExtensions
             policyOptions.ForwardDefaultSelector = context => SelectBearerScheme(context, localIssuer);
         });
 
+        // Refused requests are written to the audit log.
+        services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, AuditingAuthorizationResultHandler>();
+
         return services;
     }
 

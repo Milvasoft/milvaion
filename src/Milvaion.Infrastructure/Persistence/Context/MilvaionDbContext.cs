@@ -76,6 +76,7 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
     public DbSet<ProjectMembership> ProjectMemberships { get; set; }
     public DbSet<IdentityProvider> IdentityProviders { get; set; }
     public DbSet<NotificationChannel> NotificationChannels { get; set; }
+    public DbSet<AuditForwarder> AuditForwarders { get; set; }
     public DbSet<ImportedItem> ImportedItems { get; set; }
     public DbSet<KvEntry> KvEntries { get; set; }
     public DbSet<GitSyncConnection> GitSyncConnections { get; set; }
@@ -219,6 +220,9 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         modelBuilder.Entity<NotificationChannel>().HasIndex(e => new { e.ProjectId, e.NormalizedName }).IsUnique().AreNullsDistinct(false);
         modelBuilder.Entity<NotificationChannel>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ActivityLog>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.SetNull);
+        // The tamper-evident chain: its order, and the rows still waiting for the sealer.
+        modelBuilder.Entity<ActivityLog>().HasIndex(e => e.ChainIndex).IsUnique().HasFilter("\"ChainIndex\" IS NOT NULL");
+        modelBuilder.Entity<ActivityLog>().HasIndex(e => e.Id).HasDatabaseName("IX_ActivityLogs_Unsealed").HasFilter("\"ChainIndex\" IS NULL");
 
         // List screens of the smaller tables. The large tables (occurrences, logs, runs) get project-leading indexes
         // when projects are enabled by default: until then the filter is bypassed and those indexes would only

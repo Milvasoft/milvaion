@@ -32,7 +32,7 @@ public sealed class CreateAiConnectionCommandValidator : AiConnectionFieldsValid
 /// Handles connection creation.
 /// </summary>
 [Log]
-[UserActivityTrack(UserActivity.CreateAiConnection)]
+[UserActivityTrack(UserActivity.CreateAiConnection, RecordRequest = false)]
 public record CreateAiConnectionCommandHandler(IMilvaionRepositoryBase<AiConnection> ConnectionRepository,
                                                IMilvaionRepositoryBase<ProjectSecret> SecretRepository,
                                                IProjectContext ProjectContext,

@@ -2,12 +2,14 @@ import axios from 'axios'
 import authService from './authService'
 import { PROJECT_HEADER, currentProjectSlug } from './projectState'
 import { apiLanguage, t } from '../i18n'
+import { apiRoot, basePath as runtimeBasePath } from './runtimeConfig'
 
-const basePath = (window.__MILVAION_CONFIG__?.basePath ?? import.meta.env.VITE_BASE_PATH ?? '').replace(/\/$/, '')
+const basePath = runtimeBasePath()
 const loginPath = `${basePath}/login`
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || `${basePath}/api/v1`,
+  // The API may live on another address than the dashboard (MilvaionConfig apiUrl, see runtimeConfig.js).
+  baseURL: import.meta.env.VITE_API_BASE_URL || `${apiRoot()}/api/v1`,
   headers: {
     'Content-Type': 'application/json',
   },

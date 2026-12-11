@@ -61,7 +61,7 @@ public sealed class UpdateIdentityProviderCommandValidator : AbstractValidator<U
 /// <remarks>
 /// Deliberately without the [Log] interceptor: the request may carry a secret.
 /// </remarks>
-[UserActivityTrack(UserActivity.UpdateIdentityProvider)]
+[UserActivityTrack(UserActivity.UpdateIdentityProvider, RecordRequest = false)]
 public record UpdateIdentityProviderCommandHandler(IMilvaionRepositoryBase<IdentityProvider> ProviderRepository,
                                                    IMilvaionRepositoryBase<Role> RoleRepository,
                                                    ISecretCipher Cipher,

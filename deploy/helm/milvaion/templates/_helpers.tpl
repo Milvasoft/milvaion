@@ -46,6 +46,15 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/component: api
 {{- end -}}
 
+{{- define "milvaion.ui.fullname" -}}
+{{- printf "%s-ui" (include "milvaion.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "milvaion.ui.selectorLabels" -}}
+{{ include "milvaion.selectorLabels" . }}
+app.kubernetes.io/component: ui
+{{- end -}}
+
 {{- define "milvaion.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create -}}
 {{- default (include "milvaion.fullname" .) .Values.serviceAccount.name -}}

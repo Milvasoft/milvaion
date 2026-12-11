@@ -23,7 +23,7 @@ public interface IExternalJobPublisher : IAsyncDisposable
 }
 
 /// <summary>
-/// Publishes external job messages to Milvaion via RabbitMQ without blocking the caller.
+/// Publishes external job messages to Milvaion, over RabbitMQ or the worker gateway, without blocking the caller.
 /// Messages go into a bounded in-memory buffer and a local durable outbox; a background publisher sends them in order
 /// and catches up when the broker comes back. See <see cref="BufferedExternalEventPublisher"/>.
 /// </summary>

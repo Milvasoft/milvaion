@@ -143,7 +143,13 @@ try
     // be served under any prefix. The public value is the one the browser resolves against - behind a
     // prefix-stripping proxy that is not the same as the path base this application listens on.
     // See RuntimeBasePathAssets.
-    var spaAssets = app.LoadRuntimeBasePathAssets(publicBasePath);
+    // Off when the dashboard is hosted by its own container (milvaion-ui): the API then serves only its routes.
+    var serveUi = config?.Ui?.Enabled != false;
+
+    var spaAssets = serveUi ? app.LoadRuntimeBasePathAssets(publicBasePath) : null;
+
+    if (!serveUi)
+        app.Logger.LogInformation("The dashboard is not served by this process (MilvaionConfig:Ui:Enabled=false).");
 
     #region Configure
 
@@ -158,25 +164,27 @@ try
     app.UsePrometheusMetrics(builder.Configuration);
 
     // Must come before UseStaticFiles, which would otherwise serve the un-substituted file from disk.
-    app.UseRuntimeBasePath(spaAssets);
+    if (serveUi)
+        app.UseRuntimeBasePath(spaAssets);
 
     // Serve static files (wwwroot)
-    StaticFileExtensions.UseStaticFiles(app, new StaticFileOptions
-    {
-        OnPrepareResponse = ctx =>
+    if (serveUi)
+        StaticFileExtensions.UseStaticFiles(app, new StaticFileOptions
         {
-            var name = ctx.File.Name;
+            OnPrepareResponse = ctx =>
+            {
+                var name = ctx.File.Name;
 
-            // The service worker, its registration script, the manifest and the shell decide which release the
-            // browser runs. Without a header a CDN (Cloudflare) applied its own TTL to sw.js and kept every user on
-            // the previous dashboard for hours after a deployment.
-            if (name is "sw.js" or "registerSW.js" or "manifest.webmanifest" or "index.html")
-                ctx.Context.Response.Headers.CacheControl = "no-cache, max-age=0, must-revalidate";
-            // Cache static assets for 1 year (immutable hashed filenames)
-            else if (name.Contains('-') && (name.EndsWith(".js") || name.EndsWith(".css")))
-                ctx.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable";
-        }
-    });
+                // The service worker, its registration script, the manifest and the shell decide which release the
+                // browser runs. Without a header a CDN (Cloudflare) applied its own TTL to sw.js and kept every user on
+                // the previous dashboard for hours after a deployment.
+                if (name is "sw.js" or "registerSW.js" or "manifest.webmanifest" or "index.html")
+                    ctx.Context.Response.Headers.CacheControl = "no-cache, max-age=0, must-revalidate";
+                // Cache static assets for 1 year (immutable hashed filenames)
+                else if (name.Contains('-') && (name.EndsWith(".js") || name.EndsWith(".css")))
+                    ctx.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable";
+            }
+        });
 
     app.UseRequestLocalization();
 
@@ -212,25 +220,29 @@ try
 
     // SPA Fallback - Serve React app for all non-API routes
     // Must be LAST (after MapControllers, MapHub, etc.)
-    app.MapRuntimeBasePathFallback(spaAssets);
+    if (serveUi)
+        app.MapRuntimeBasePathFallback(spaAssets);
 
     // Runtime config endpoint — serves base path and other boot-time settings to the SPA.
     // Must be reachable BEFORE authentication so the browser can load it as a plain <script>.
     // Cache-Control: no-store prevents PWA/browser from caching stale config across deployments.
-    app.MapGet("/config.js", (IOptions<MilvaionConfig> opts, HttpContext ctx) =>
+    if (serveUi)
     {
-        // The public prefix, not the path base: this drives the router basename and the base URL for API and
-        // SignalR calls, all of which the browser resolves on the far side of any reverse proxy.
-        var basePath = (opts.Value.EffectivePublicBasePath ?? string.Empty).TrimEnd('/');
-        var js = $"window.__MILVAION_CONFIG__ = {{ basePath: {System.Text.Json.JsonSerializer.Serialize(basePath)} }};";
+        app.MapGet("/config.js", (IOptions<MilvaionConfig> opts, HttpContext ctx) =>
+        {
+            // The public prefix, not the path base: this drives the router basename and the base URL for API and
+            // SignalR calls, all of which the browser resolves on the far side of any reverse proxy.
+            var basePath = (opts.Value.EffectivePublicBasePath ?? string.Empty).TrimEnd('/');
+            var js = $"window.__MILVAION_CONFIG__ = {{ basePath: {System.Text.Json.JsonSerializer.Serialize(basePath)} }};";
 
-        ctx.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
+            ctx.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
 
-        return Results.Content(js, "application/javascript", System.Text.Encoding.UTF8);
-    })
-    .ExcludeFromDescription()
-    .WithMetadata(new Microsoft.AspNetCore.Routing.RouteNameMetadata("runtime-config"))
-    .AllowAnonymous();
+            return Results.Content(js, "application/javascript", System.Text.Encoding.UTF8);
+        })
+        .ExcludeFromDescription()
+        .WithMetadata(new Microsoft.AspNetCore.Routing.RouteNameMetadata("runtime-config"))
+        .AllowAnonymous();
+    }
 
     #endregion
 

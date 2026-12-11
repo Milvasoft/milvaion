@@ -67,7 +67,7 @@ public sealed class CreateIdentityProviderCommandValidator : AbstractValidator<C
 /// <remarks>
 /// Deliberately without the [Log] interceptor: the request may carry a secret.
 /// </remarks>
-[UserActivityTrack(UserActivity.CreateIdentityProvider)]
+[UserActivityTrack(UserActivity.CreateIdentityProvider, RecordRequest = false)]
 public record CreateIdentityProviderCommandHandler(IMilvaionRepositoryBase<IdentityProvider> ProviderRepository,
                                                    IMilvaionRepositoryBase<Role> RoleRepository,
                                                    ISecretCipher Cipher,

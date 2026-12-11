@@ -50,7 +50,7 @@ public sealed class CreateSecretCommandValidator : AbstractValidator<CreateSecre
 /// <remarks>
 /// Deliberately without the [Log] interceptor: the request carries the plain value.
 /// </remarks>
-[UserActivityTrack(UserActivity.CreateSecret)]
+[UserActivityTrack(UserActivity.CreateSecret, RecordRequest = false)]
 public record CreateSecretCommandHandler(IMilvaionRepositoryBase<ProjectSecret> SecretRepository, ISecretCipher Cipher, IProjectContext ProjectContext) : IInterceptable, ICommandHandler<CreateSecretCommand, Guid>
 {
     /// <inheritdoc/>

@@ -98,5 +98,13 @@ public enum UserActivity : byte
     DeleteGitSyncConnection,
     PushToGit,
     PullFromGit,
+    Login,
+    LoginFailed,
+    AccessDenied,
+    ApiKeyRejected,
+    CreateAuditForwarder,
+    UpdateAuditForwarder,
+    DeleteAuditForwarder,
+    TestAuditForwarder,
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

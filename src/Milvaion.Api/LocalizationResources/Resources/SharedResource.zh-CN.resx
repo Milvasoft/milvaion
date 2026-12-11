@@ -1433,4 +1433,142 @@
   <data name="BulkJobTooManyIds" xml:space="preserve">
     <value>一次最多发送 10,000 个作业 ID。</value>
   </data>
+  <data name="Global.AuditForwarder" xml:space="preserve">
+    <value>SIEM 转发器</value>
+  </data>
+  <data name="Login" xml:space="preserve">
+    <value>登录</value>
+  </data>
+  <data name="LoginFailed" xml:space="preserve">
+    <value>登录失败</value>
+  </data>
+  <data name="AccessDenied" xml:space="preserve">
+    <value>请求被拒绝</value>
+  </data>
+  <data name="ApiKeyRejected" xml:space="preserve">
+    <value>API 密钥被拒绝</value>
+  </data>
+  <data name="TestAuditForwarder" xml:space="preserve">
+    <value>SIEM 转发器测试</value>
+  </data>
+  <data name="AuditForwarderNotFound" xml:space="preserve">
+    <value>未找到 SIEM 转发器。</value>
+  </data>
+  <data name="AuditForwarderNameTaken" xml:space="preserve">
+    <value>已有同名的 SIEM 转发器。</value>
+  </data>
+  <data name="AuditForwarderInvalidName" xml:space="preserve">
+    <value>名称请使用 1 到 100 个字母、数字、空格、点、连字符或下划线。</value>
+  </data>
+  <data name="AuditForwarderInvalidType" xml:space="preserve">
+    <value>请选择 Syslog、HTTP 或 OTLP。</value>
+  </data>
+  <data name="AuditForwarderSettingsRequired" xml:space="preserve">
+    <value>请输入转发器的设置。</value>
+  </data>
+  <data name="AuditForwarderInvalidSyslog" xml:space="preserve">
+    <value>请输入主机、1 到 65535 之间的端口、0 到 23 之间的 facility 以及不含空格的应用名称。</value>
+  </data>
+  <data name="AuditForwarderInvalidUrl" xml:space="preserve">
+    <value>请输入不含用户名或密码的 http 或 https 地址。</value>
+  </data>
+  <data name="AuditForwarderInvalidHeader" xml:space="preserve">
+    <value>请为凭据输入有效的请求头名称和单行的值。</value>
+  </data>
+  <data name="AuditForwarderEncryptionKeyMissing" xml:space="preserve">
+    <value>添加 SIEM 转发器前，请先配置 MilvaionConfig:Secrets:Database:EncryptionKey。</value>
+  </data>
+  <data name="AnalyzeFailureWithAi" xml:space="preserve">
+    <value>用 AI 分析失败</value>
+  </data>
+  <data name="ApplyImport" xml:space="preserve">
+    <value>应用导入</value>
+  </data>
+  <data name="ArchiveProject" xml:space="preserve">
+    <value>归档项目</value>
+  </data>
+  <data name="CancelAiEvalRun" xml:space="preserve">
+    <value>取消 AI 评估运行</value>
+  </data>
+  <data name="DiscardWorkflowDraft" xml:space="preserve">
+    <value>放弃工作流草稿</value>
+  </data>
+  <data name="Global.AiEvalDataset" xml:space="preserve">
+    <value>AI 评估集</value>
+  </data>
+  <data name="Global.AiEvalRun" xml:space="preserve">
+    <value>AI 评估运行</value>
+  </data>
+  <data name="Global.GitSyncConnection" xml:space="preserve">
+    <value>Git 同步连接</value>
+  </data>
+  <data name="Global.JobOccurrence" xml:space="preserve">
+    <value>执行</value>
+  </data>
+  <data name="Global.KvEntry" xml:space="preserve">
+    <value>键值条目</value>
+  </data>
+  <data name="Global.Languages" xml:space="preserve">
+    <value>语言</value>
+  </data>
+  <data name="Global.Secret" xml:space="preserve">
+    <value>密钥</value>
+  </data>
+  <data name="Global.WorkflowTrigger" xml:space="preserve">
+    <value>工作流触发器</value>
+  </data>
+  <data name="ImportConnector" xml:space="preserve">
+    <value>导入连接器</value>
+  </data>
+  <data name="MoveProjectResources" xml:space="preserve">
+    <value>移动项目资源</value>
+  </data>
+  <data name="PublishWorkflow" xml:space="preserve">
+    <value>发布工作流</value>
+  </data>
+  <data name="PullFromGit" xml:space="preserve">
+    <value>从 Git 拉取</value>
+  </data>
+  <data name="PushToGit" xml:space="preserve">
+    <value>推送到 Git</value>
+  </data>
+  <data name="RemoveProjectMember" xml:space="preserve">
+    <value>移除项目成员</value>
+  </data>
+  <data name="RestoreProject" xml:space="preserve">
+    <value>恢复项目</value>
+  </data>
+  <data name="RestoreWorkflow" xml:space="preserve">
+    <value>恢复工作流版本</value>
+  </data>
+  <data name="RevokeApiKey" xml:space="preserve">
+    <value>吊销 API 密钥</value>
+  </data>
+  <data name="RotateWorkflowTriggerToken" xml:space="preserve">
+    <value>轮换触发器令牌</value>
+  </data>
+  <data name="SaveGitSyncConnection" xml:space="preserve">
+    <value>保存 Git 同步连接</value>
+  </data>
+  <data name="SaveProjectMember" xml:space="preserve">
+    <value>保存项目成员</value>
+  </data>
+  <data name="SetKvEntry" xml:space="preserve">
+    <value>设置键值条目</value>
+  </data>
+  <data name="SetScheduledJobsActive" xml:space="preserve">
+    <value>启用或暂停作业</value>
+  </data>
+  <data name="StartAiEvalRun" xml:space="preserve">
+    <value>启动 AI 评估</value>
+  </data>
+  <data name="SummarizeWithAi" xml:space="preserve">
+    <value>用 AI 总结</value>
+  </data>
+  <data name="SwitchProjects" xml:space="preserve">
+    <value>切换项目</value>
+  </data>
+  <data name="TestWorkflowTrigger" xml:space="preserve">
+    <value>测试工作流触发器</value>
+  </data>
 </root>

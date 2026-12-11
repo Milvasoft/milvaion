@@ -1433,4 +1433,142 @@ Maksimum dosya boyutu:
   <data name="BulkJobTooManyIds" xml:space="preserve">
     <value>Tek seferde en fazla 10.000 job id gönderin.</value>
   </data>
+  <data name="Global.AuditForwarder" xml:space="preserve">
+    <value>SIEM yönlendiricisi</value>
+  </data>
+  <data name="Login" xml:space="preserve">
+    <value>Giriş</value>
+  </data>
+  <data name="LoginFailed" xml:space="preserve">
+    <value>Başarısız giriş</value>
+  </data>
+  <data name="AccessDenied" xml:space="preserve">
+    <value>Reddedilen istek</value>
+  </data>
+  <data name="ApiKeyRejected" xml:space="preserve">
+    <value>Reddedilen API anahtarı</value>
+  </data>
+  <data name="TestAuditForwarder" xml:space="preserve">
+    <value>SIEM yönlendiricisi testi</value>
+  </data>
+  <data name="AuditForwarderNotFound" xml:space="preserve">
+    <value>SIEM yönlendiricisi bulunamadı.</value>
+  </data>
+  <data name="AuditForwarderNameTaken" xml:space="preserve">
+    <value>Bu adda başka bir SIEM yönlendiricisi var.</value>
+  </data>
+  <data name="AuditForwarderInvalidName" xml:space="preserve">
+    <value>Ad için 1-100 harf, rakam, boşluk, nokta, tire veya alt çizgi kullanın.</value>
+  </data>
+  <data name="AuditForwarderInvalidType" xml:space="preserve">
+    <value>Syslog, HTTP veya OTLP seçin.</value>
+  </data>
+  <data name="AuditForwarderSettingsRequired" xml:space="preserve">
+    <value>Yönlendiricinin ayarlarını girin.</value>
+  </data>
+  <data name="AuditForwarderInvalidSyslog" xml:space="preserve">
+    <value>Bir sunucu, 1-65535 arası port, 0-23 arası facility ve boşluksuz bir uygulama adı girin.</value>
+  </data>
+  <data name="AuditForwarderInvalidUrl" xml:space="preserve">
+    <value>İçinde kullanıcı adı veya parola olmayan bir http veya https adresi girin.</value>
+  </data>
+  <data name="AuditForwarderInvalidHeader" xml:space="preserve">
+    <value>Kimlik bilgisi için geçerli bir başlık adı ve tek satırlık bir değer girin.</value>
+  </data>
+  <data name="AuditForwarderEncryptionKeyMissing" xml:space="preserve">
+    <value>SIEM yönlendiricisi eklemeden önce MilvaionConfig:Secrets:Database:EncryptionKey ayarını yapın.</value>
+  </data>
+  <data name="AnalyzeFailureWithAi" xml:space="preserve">
+    <value>Hatayı yapay zekâyla inceleme</value>
+  </data>
+  <data name="ApplyImport" xml:space="preserve">
+    <value>İçe aktarmayı uygulama</value>
+  </data>
+  <data name="ArchiveProject" xml:space="preserve">
+    <value>Proje arşivleme</value>
+  </data>
+  <data name="CancelAiEvalRun" xml:space="preserve">
+    <value>AI değerlendirme çalışmasını iptal</value>
+  </data>
+  <data name="DiscardWorkflowDraft" xml:space="preserve">
+    <value>Workflow taslağını silme</value>
+  </data>
+  <data name="Global.AiEvalDataset" xml:space="preserve">
+    <value>AI değerlendirme seti</value>
+  </data>
+  <data name="Global.AiEvalRun" xml:space="preserve">
+    <value>AI değerlendirme çalışması</value>
+  </data>
+  <data name="Global.GitSyncConnection" xml:space="preserve">
+    <value>Git eşitleme bağlantısı</value>
+  </data>
+  <data name="Global.JobOccurrence" xml:space="preserve">
+    <value>Çalışma</value>
+  </data>
+  <data name="Global.KvEntry" xml:space="preserve">
+    <value>Anahtar/değer kaydı</value>
+  </data>
+  <data name="Global.Languages" xml:space="preserve">
+    <value>Diller</value>
+  </data>
+  <data name="Global.Secret" xml:space="preserve">
+    <value>Gizli değer</value>
+  </data>
+  <data name="Global.WorkflowTrigger" xml:space="preserve">
+    <value>Workflow tetikleyicisi</value>
+  </data>
+  <data name="ImportConnector" xml:space="preserve">
+    <value>Bağlayıcı içe aktarma</value>
+  </data>
+  <data name="MoveProjectResources" xml:space="preserve">
+    <value>Proje kaynaklarını taşıma</value>
+  </data>
+  <data name="PublishWorkflow" xml:space="preserve">
+    <value>Workflow yayımlama</value>
+  </data>
+  <data name="PullFromGit" xml:space="preserve">
+    <value>Git'ten çekme</value>
+  </data>
+  <data name="PushToGit" xml:space="preserve">
+    <value>Git'e gönderme</value>
+  </data>
+  <data name="RemoveProjectMember" xml:space="preserve">
+    <value>Proje üyesi çıkarma</value>
+  </data>
+  <data name="RestoreProject" xml:space="preserve">
+    <value>Projeyi geri yükleme</value>
+  </data>
+  <data name="RestoreWorkflow" xml:space="preserve">
+    <value>Workflow sürümünü geri yükleme</value>
+  </data>
+  <data name="RevokeApiKey" xml:space="preserve">
+    <value>API anahtarı iptali</value>
+  </data>
+  <data name="RotateWorkflowTriggerToken" xml:space="preserve">
+    <value>Tetikleyici anahtarını yenileme</value>
+  </data>
+  <data name="SaveGitSyncConnection" xml:space="preserve">
+    <value>Git eşitleme bağlantısını kaydetme</value>
+  </data>
+  <data name="SaveProjectMember" xml:space="preserve">
+    <value>Proje üyesi kaydetme</value>
+  </data>
+  <data name="SetKvEntry" xml:space="preserve">
+    <value>Anahtar/değer kaydı yazma</value>
+  </data>
+  <data name="SetScheduledJobsActive" xml:space="preserve">
+    <value>Job aktif/pasif yapma</value>
+  </data>
+  <data name="StartAiEvalRun" xml:space="preserve">
+    <value>AI değerlendirmesi başlatma</value>
+  </data>
+  <data name="SummarizeWithAi" xml:space="preserve">
+    <value>Yapay zekâyla özetleme</value>
+  </data>
+  <data name="SwitchProjects" xml:space="preserve">
+    <value>Proje değiştirme</value>
+  </data>
+  <data name="TestWorkflowTrigger" xml:space="preserve">
+    <value>Workflow tetikleyicisi testi</value>
+  </data>
 </root>

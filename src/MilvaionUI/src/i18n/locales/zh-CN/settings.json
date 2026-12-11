@@ -69,6 +69,10 @@
       "label": "活动日志",
       "description": "谁在何时更改了什么。"
     },
+    "auditForwarding": {
+      "label": "SIEM 转发",
+      "description": "将审计日志发送到 Syslog、Splunk、Elastic 或 OpenTelemetry 收集器。"
+    },
     "import": {
       "label": "导入",
       "description": "从 n8n、Kestra、crontab、Kubernetes CronJob、Hangfire、Quartz.NET 和 Temporal 计划迁移作业和工作流。"
