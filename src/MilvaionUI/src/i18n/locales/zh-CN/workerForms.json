@@ -175,7 +175,10 @@
     "readReceipt": "请求已读回执",
     "readReceiptHint": "请求收件人的邮件程序确认邮件已打开。",
     "deliveryReceipt": "请求送达回执",
-    "deliveryReceiptHint": "请求邮件服务器确认已送达。"
+    "deliveryReceiptHint": "请求邮件服务器确认已送达。",
+    "storedFile": "已存储的文件",
+    "storedFileHint": "Milvaion 中的文件 (milvaion://…)，例如“写入文件”步骤返回的 {{example}}。由 worker 下载，无需 base64。",
+    "fromStoredFile": "来自已存储的文件"
   },
   "ai": {
     "source": "模型",

@@ -36,6 +36,9 @@ Sends emails via SMTP with support for attachments and HTML content.
       "FileName": "report.pdf",
       "ContentBase64": "JVBERi0xLjQK...",
       "ContentType": "application/pdf"
+    },
+    {
+      "File": "{{ steps.export.result.ref }}"
     }
   ]
 }
@@ -63,6 +66,6 @@ dotnet run
 
 - Multiple recipients (To, Cc, Bcc)
 - HTML and plain text emails
-- File attachments (Base64 encoded)
+- File attachments: Base64 content, or a stored file (`File`: a `milvaion://` ref, such as a workflow Write file step's `result.ref`; up to 25 MB, needs `Worker:Files`)
 - Custom SMTP configuration
 - SSL/TLS support

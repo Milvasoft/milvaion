@@ -177,7 +177,10 @@
     "readReceipt": "Demander un accusé de lecture",
     "readReceiptHint": "Demande au logiciel de messagerie du destinataire de confirmer l'ouverture.",
     "deliveryReceipt": "Demander un accusé de réception",
-    "deliveryReceiptHint": "Demande aux serveurs de messagerie de confirmer la livraison."
+    "deliveryReceiptHint": "Demande aux serveurs de messagerie de confirmer la livraison.",
+    "storedFile": "Fichier enregistré",
+    "storedFileHint": "Un fichier de Milvaion (milvaion://…), comme {{example}} d’une étape Écrire un fichier. Le worker le télécharge ; pas besoin de base64.",
+    "fromStoredFile": "Depuis un fichier enregistré"
   },
   "ai": {
     "source": "Modèle",

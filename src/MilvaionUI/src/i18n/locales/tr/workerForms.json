@@ -176,7 +176,10 @@
     "readReceipt": "Okundu bildirimi iste",
     "readReceiptHint": "Alıcının posta programından açıldığını onaylamasını ister.",
     "deliveryReceipt": "Teslim bildirimi iste",
-    "deliveryReceiptHint": "Posta sunucularından teslimi onaylamalarını ister."
+    "deliveryReceiptHint": "Posta sunucularından teslimi onaylamalarını ister.",
+    "storedFile": "Kayıtlı dosya",
+    "storedFileHint": "Milvaion'da duran bir dosya (milvaion://…), örneğin Dosya yaz adımının verdiği {{example}}. İşçi dosyayı indirir; base64 gerekmez.",
+    "fromStoredFile": "Kayıtlı dosyadan"
   },
   "ai": {
     "source": "Model",

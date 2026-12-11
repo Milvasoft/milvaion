@@ -39,6 +39,8 @@ function AttachmentCard({ item, index, onChange, onRemove, disabled }) {
   const size = base64Size(contentText)
   const inline = get('isInline') === true
   const badBase64 = contentText !== '' && !isBase64(contentText)
+  const stored = typeof get('file') === 'string' ? get('file') : ''
+  const storedName = stored.startsWith('milvaion://') ? decodeURIComponent(stored.split('/').pop() || '') : ''
 
   const pickFile = (file) => {
     if (!file) return
@@ -67,9 +69,9 @@ function AttachmentCard({ item, index, onChange, onRemove, disabled }) {
       <div className="mailf-att-head">
         <span className="mailf-att-icon"><Icon name={isImage ? 'image' : 'description'} size={18} /></span>
         <div className="mailf-att-title">
-          <strong>{fileName || t('mail.attachmentN', { n: index + 1 })}</strong>
+          <strong>{fileName || storedName || t('mail.attachmentN', { n: index + 1 })}</strong>
           <small>
-            {reading ? t('mail.reading') : size > 0 ? formatBytes(size) : t('mail.noContent')}
+            {reading ? t('mail.reading') : size > 0 ? formatBytes(size) : stored ? t('mail.fromStoredFile') : t('mail.noContent')}
             {get('contentType') ? ` · ${get('contentType')}` : ''}
           </small>
         </div>
@@ -89,13 +91,17 @@ function AttachmentCard({ item, index, onChange, onRemove, disabled }) {
       {size > LARGE_ATTACHMENT && <Note tone="warning">{t('mail.largeAttachment', { size: formatBytes(size) })}</Note>}
 
       <FieldGrid>
-        <Field label={t('mail.fileName')} required htmlFor={`${id}-name`}>
+        <Field label={t('mail.fileName')} required={!stored} htmlFor={`${id}-name`}>
           <TextInput id={`${id}-name`} value={typeof fileName === 'string' ? fileName : undefined} onChange={(v) => set('fileName', v)} placeholder="report.pdf" disabled={disabled} />
         </Field>
         <Field label={t('mail.contentType')} htmlFor={`${id}-type`} hint={t('mail.contentTypeHint')}>
           <SuggestInput id={`${id}-type`} value={get('contentType') ?? ''} onChange={(v) => set('contentType', v || undefined)} suggestions={COMMON_CONTENT_TYPES} placeholder={contentTypeOf(fileName) ?? 'application/pdf'} disabled={disabled} ariaLabel={t('mail.contentType')} />
         </Field>
       </FieldGrid>
+
+      <Field label={t('mail.storedFile')} htmlFor={`${id}-file`} hint={t('mail.storedFileHint', { example: '{{ steps.export.result.ref }}' })}>
+        <TextInput id={`${id}-file`} value={stored || undefined} onChange={(v) => set('file', v || undefined)} placeholder="{{ steps.export.result.ref }}" disabled={disabled} mono />
+      </Field>
 
       <div className="mailf-att-inline">
         <Switch

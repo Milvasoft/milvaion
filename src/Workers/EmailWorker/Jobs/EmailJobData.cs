@@ -123,18 +123,24 @@ public class EmailJobData
 public class EmailAttachment
 {
     /// <summary>
-    /// File name with extension.
+    /// File name with extension. The stored file's own name when <see cref="File"/> is given and this is empty.
     /// </summary>
-    [Required]
     [Description("File name (e.g., 'report.pdf')")]
     public string FileName { get; set; }
 
     /// <summary>
-    /// Base64-encoded file content.
+    /// Base64-encoded file content. Not needed when <see cref="File"/> is given.
     /// </summary>
-    [Required]
-    [Description("Base64-encoded file content")]
+    [Description("Base64-encoded file content (or give File instead)")]
     public string ContentBase64 { get; set; }
+
+    /// <summary>
+    /// A file of the file store (milvaion://...), such as what a workflow's Write file step returned in
+    /// <c>steps.&lt;key&gt;.result.ref</c>. The worker downloads it; it takes the place of <see cref="ContentBase64"/>.
+    /// </summary>
+    [FileInput(MaxSizeMb = 25)]
+    [Description("A stored file (milvaion://...) to attach, e.g. {{ steps.export.result.ref }}")]
+    public string File { get; set; }
 
     /// <summary>
     /// MIME content type (e.g., "application/pdf").

@@ -175,7 +175,10 @@
     "readReceipt": "開封確認を要求",
     "readReceiptHint": "受信者のメールソフトに開封の確認を求めます。",
     "deliveryReceipt": "配信確認を要求",
-    "deliveryReceiptHint": "メールサーバーに配信の確認を求めます。"
+    "deliveryReceiptHint": "メールサーバーに配信の確認を求めます。",
+    "storedFile": "保存済みファイル",
+    "storedFileHint": "Milvaion のファイル (milvaion://…)。例: ファイル書き込みステップの {{example}}。ワーカーがダウンロードするので base64 は不要です。",
+    "fromStoredFile": "保存済みファイルから"
   },
   "ai": {
     "source": "モデル",

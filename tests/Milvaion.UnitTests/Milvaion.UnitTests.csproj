@@ -59,6 +59,8 @@
     <Compile Include="..\..\src\Workers\EmailWorker\Options\EmailWorkerOptions.cs" Link="WorkerTests\Linked\EmailWorkerOptions.cs" />
     <Compile Include="..\..\src\Workers\EmailWorker\Jobs\EmailJobData.cs" Link="WorkerTests\Linked\EmailJobData.cs" />
     <Compile Include="..\..\src\Workers\EmailWorker\Services\EmailSendPolicy.cs" Link="WorkerTests\Linked\EmailSendPolicy.cs" />
+    <Compile Include="..\..\src\Workers\EmailWorker\Services\IEmailSender.cs" Link="WorkerTests\Linked\IEmailSender.cs" />
+    <Compile Include="..\..\src\Workers\EmailWorker\Jobs\SendEmailJob.cs" Link="WorkerTests\Linked\SendEmailJob.cs" />
     <Compile Include="..\..\src\Workers\MessagingWorker\Options\MessagingWorkerOptions.cs" Link="MessagingWorkerTests\Linked\MessagingWorkerOptions.cs" />
     <Compile Include="..\..\src\Workers\MessagingWorker\Jobs\MessagingJobData.cs" Link="MessagingWorkerTests\Linked\MessagingJobData.cs" />
     <Compile Include="..\..\src\Workers\MessagingWorker\Jobs\MessagingResults.cs" Link="MessagingWorkerTests\Linked\MessagingResults.cs" />

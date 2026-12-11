@@ -176,7 +176,10 @@
     "readReceipt": "Request read receipt",
     "readReceiptHint": "Asks the recipient's mail program to confirm it was opened.",
     "deliveryReceipt": "Request delivery receipt",
-    "deliveryReceiptHint": "Asks the mail servers to confirm delivery."
+    "deliveryReceiptHint": "Asks the mail servers to confirm delivery.",
+    "storedFile": "Stored file",
+    "storedFileHint": "A file of Milvaion (milvaion://…), such as {{example}} from a Write file step. The worker downloads it; no base64 needed.",
+    "fromStoredFile": "From a stored file"
   },
   "ai": {
     "source": "Model",
