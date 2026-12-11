@@ -5,6 +5,7 @@ import DateTimePicker from '../../components/DateTimePicker'
 import workflowService from '../../services/workflowService'
 import { toLocalDateTimeInput, localDateTimeInputToIso } from '../../utils/dateUtils'
 import '../../components/TriggerWorkflowModal.css'
+import ModalPortal from '../../components/ModalPortal'
 
 /**
  * Moves a run that has not started yet to another time.
@@ -43,6 +44,7 @@ function RescheduleRunModal({ run, onClose, onRescheduled }) {
   }
 
   return (
+    <ModalPortal>
     <div className="modal-overlay" onClick={() => !saving && onClose()}>
       <div className="modal-content" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
@@ -76,6 +78,7 @@ function RescheduleRunModal({ run, onClose, onRescheduled }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   )
 }
 

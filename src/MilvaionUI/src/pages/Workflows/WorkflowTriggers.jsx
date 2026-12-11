@@ -3,6 +3,7 @@ import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import workflowService from '../../services/workflowService'
 import secretService from '../../services/secretService'
+import ModalPortal from '../../components/ModalPortal'
 import Icon from '../../components/Icon'
 import Select from '../../components/Select'
 import JsonView from '../../components/JsonView'
@@ -30,6 +31,7 @@ function TokenDialog({ token, onClose }) {
   }
 
   return (
+    <ModalPortal>
     <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="modal-content wft-token" role="dialog" aria-label={t('triggers.addressTitle')}>
         <div className="modal-header">
@@ -58,6 +60,7 @@ function TokenDialog({ token, onClose }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   )
 }
 
@@ -69,6 +72,7 @@ function TestDialog({ test, onClose }) {
   const result = test.result
 
   return (
+    <ModalPortal>
     <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="modal-content wft-form wft-test" role="dialog" aria-label={t('triggers.testTitle', { name: test.name })}>
         <div className="modal-header">
@@ -111,6 +115,7 @@ function TestDialog({ test, onClose }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   )
 }
 
@@ -357,6 +362,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
       {triggers?.length === 0 && <p className="wft-hint">{t('triggers.empty')}</p>}
 
       {form && (
+        <ModalPortal>
         <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) setForm(null) }}>
           <div className="modal-content wft-form" role="dialog" aria-label={title}>
             <div className="modal-header">
@@ -450,6 +456,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {token && <TokenDialog token={token} onClose={() => setToken(null)} />}

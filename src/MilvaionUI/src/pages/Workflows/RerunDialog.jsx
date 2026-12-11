@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 import workflowService from '../../services/workflowService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import ModalPortal from '../../components/ModalPortal'
 
 /**
  * Runs a finished run again as a new run, with its input and step data. From a step, the
@@ -38,6 +39,7 @@ function RerunDialog({ run, fromStep, onClose, onDone }) {
   }
 
   return (
+    <ModalPortal>
     <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) onClose() }}>
       <div className="modal-content wfr-rerun" role="dialog" aria-label={t('rerun.title')}>
         <div className="modal-header">
@@ -76,6 +78,7 @@ function RerunDialog({ run, fromStep, onClose, onDone }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   )
 }
 

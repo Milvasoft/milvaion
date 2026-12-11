@@ -5,6 +5,7 @@ import Icon from '../../components/Icon'
 import workflowService from '../../services/workflowService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { eventRequest } from './workflowEvents'
+import ModalPortal from '../../components/ModalPortal'
 
 /**
  * Sends the event a waiting WaitForEvent node waits for. The API delivers it to every node of
@@ -40,6 +41,7 @@ function SendEventDialog({ stepRun, onClose, onSent }) {
   }
 
   return (
+    <ModalPortal>
     <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) onClose() }}>
       <div className="modal-content wfr-rerun" role="dialog" aria-label={t('sendEvent.title')}>
         <div className="modal-header">
@@ -88,6 +90,7 @@ function SendEventDialog({ stepRun, onClose, onSent }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   )
 }
 
