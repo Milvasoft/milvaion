@@ -15,6 +15,8 @@ import ColumnResizer from './ColumnResizer'
 import StepDataView from './StepDataView'
 import { FieldsContext, stepFields } from './stepFields'
 import ConditionBuilder from './ConditionBuilder'
+import { FILE_DATA_NODE_TYPE } from './fileDataNode'
+import { KV_NODE_TYPE } from './kvNode'
 import DraftInput from './DraftInput'
 import { SwitchEditor, MergeEditor, DelayEditor, WaitForEventEditor, PolicyEditor } from './nodeEditors'
 import ApprovalEditor from './ApprovalEditor'
@@ -181,6 +183,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
               stepRun={sample.results.get(other.tempId)}
               sampleState={sample.state}
               view={inputView}
+              engine={other.nodeType !== NODE_TYPE.task}
             />
           </section>
         ))}
@@ -376,7 +379,9 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         sample={sample}
         workflowId={workflowId}
       >
-        {isTask || step.nodeType === NODE_TYPE.transform
+        {/* Steps that run in the engine (a file read, a KV read) have results too: whatever the last run kept is shown. */}
+        {isTask || step.nodeType === NODE_TYPE.transform || step.nodeType === FILE_DATA_NODE_TYPE || step.nodeType === KV_NODE_TYPE
+          || sample.results.get(step.tempId)?.outputData != null
           ? (
             <StepDataView
               stepKey={null}
@@ -384,6 +389,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
               stepRun={sample.results.get(step.tempId)}
               sampleState={sample.state}
               view={outputView}
+              engine={!isTask}
             />
           )
           : step.nodeType === NODE_TYPE.waitForEvent

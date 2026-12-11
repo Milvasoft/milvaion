@@ -37,7 +37,7 @@ function Field({ stepKey, path, title, children }) {
   )
 }
 
-function SchemaRows({ stepKey, fields, fromSample }) {
+function SchemaRows({ stepKey, fields, fromSample, engine }) {
   const { t } = useTranslation('builder')
   return (
     <div className="wfb-data-schema">
@@ -54,7 +54,7 @@ function SchemaRows({ stepKey, fields, fromSample }) {
 
       {fields.length > MAX_FIELDS && <span className="wfb-data-note">{t('data.moreFields', { count: fields.length - MAX_FIELDS })}</span>}
       {fields.length === 0 && <span className="wfb-data-note">{t('data.notDescribed')}</span>}
-      {fromSample && fields.length > 0 && (
+      {fromSample && !engine && fields.length > 0 && (
         <span className="wfb-data-note">{t('data.fromSample')}</span>
       )}
     </div>
@@ -132,12 +132,13 @@ function ObjectTable({ stepKey, value }) {
  * @param {string} sampleState State of `useSampleRun`.
  * @param {'schema'|'table'|'json'} view
  */
-function StepDataView({ stepKey, resultFields = [], stepRun, sampleState, view }) {
+function StepDataView({ stepKey, resultFields = [], stepRun, sampleState, view, engine = false }) {
   const { t } = useTranslation('builder')
   const result = useMemo(() => parseResult(stepRun?.outputData), [stepRun?.outputData])
 
   if (view === 'schema') {
-    return <SchemaRows stepKey={stepKey} {...stepFields(resultFields, result.value)} />
+    // A step the engine runs has no worker to describe its result: its fields are those of its last run.
+    return <SchemaRows stepKey={stepKey} engine={engine} {...stepFields(resultFields, result.value)} />
   }
 
   if (!result.present) {
