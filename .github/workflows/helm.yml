@@ -97,7 +97,7 @@ jobs:
         id: version
         run: |
           tag_version="${GITHUB_REF_NAME#helm-v}"
-          chart_version="$(grep '^version:' "$CHART_DIR/Chart.yaml" | awk '{print $2}')"
+          chart_version="$(grep '^version:' "$CHART_DIR/Chart.yaml" | awk '{print $2}' | tr -d "\"'\r")"
           if [ "$tag_version" != "$chart_version" ]; then
             echo "Tag $GITHUB_REF_NAME does not match Chart.yaml version $chart_version"; exit 1
           fi
