@@ -70,10 +70,17 @@ export default function ApprovalInbox() {
         }
       />
 
-      <div className="secret-banner">
-        <Icon name="info" size={20} />
-        <span>{t('inbox.intro')}</span>
-      </div>
+      {/* How the inbox works, as two short facts rather than one paragraph. */}
+      <ul className="apv-intro" aria-label={t('inbox.title')}>
+        <li>
+          <span className="apv-intro-icon"><Icon name="badge" size={18} /></span>
+          <span>{t('inbox.introWho')}</span>
+        </li>
+        <li>
+          <span className="apv-intro-icon"><Icon name="bolt" size={18} /></span>
+          <span>{t('inbox.introFirst')}</span>
+        </li>
+      </ul>
 
       {error && <div className="secret-banner is-warning"><Icon name="warning" size={20} /><span>{error}</span></div>}
 

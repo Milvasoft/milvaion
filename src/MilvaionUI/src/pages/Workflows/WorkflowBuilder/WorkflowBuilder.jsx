@@ -315,6 +315,10 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
   const handleAddNext = useCallback((stepId, handleId, anchor) => setPalette({ anchor, from: { stepId, handleId } }), [])
 
+  // The hover toolbar of a node. Its handler is set further down, where the menu and copies are defined.
+  const nodeActionRef = useRef(null)
+  const handleNodeAction = useCallback((action, stepId, event) => nodeActionRef.current?.(action, stepId, event), [])
+
   /**
    * Adds a step of a type. `dropAt` is a point on the canvas (in flow coordinates) the step was dropped
    * on from the workspace's palette; otherwise the open palette says where (after a port, or at a point),
@@ -568,6 +572,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
         jobsMap,
         onDelete: handleDeleteStep,
         onAddNext: handleAddNext,
+        onAction: handleNodeAction,
         ports: drawnPorts(step, outputsByStep.get(step.tempId) ?? []),
         connectedPorts: (outputsByStep.get(step.tempId) ?? []).map(port => drawnPort(step, port)),
         incomingCount: incomingCounts.get(step.tempId) ?? 0,
@@ -575,7 +580,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
         inRun: !!runByStep,
       },
     }))], prev))
-  }, [runByStep, steps, notes, editingNote, jobsMap, handleDeleteStep, handleAddNext, handleNoteEditEnd, handleNoteText, handleNoteResize, outputsByStep, incomingCounts, selection.nodes])
+  }, [runByStep, steps, notes, editingNote, jobsMap, handleDeleteStep, handleAddNext, handleNodeAction, handleNoteEditEnd, handleNoteText, handleNoteResize, outputsByStep, incomingCounts, selection.nodes])
 
   useMeasuredHandles(nodes)
 
@@ -1032,6 +1037,28 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       updateStep(inlineFromJob(step, { workerId: job?.workerId, jobType: job?.jobType, jobData: job?.jobData }))
     } catch {
       showError(t('inlineTasks:editor.convertFailed'))
+    }
+  }
+
+  nodeActionRef.current = (action, stepId, event) => {
+    event.stopPropagation()
+    const step = steps.find(s => s.tempId === stepId)
+
+    if (!step) return
+
+    const rect = event.currentTarget.getBoundingClientRect()
+    const anchor = { left: rect.left, top: rect.bottom + 4 }
+
+    switch (action) {
+      case 'edit': selectStep(stepId); break
+      case 'addNext': setPalette({ anchor, from: { stepId, handleId: null } }); break
+      case 'duplicate': placeCopy(step); break
+      case 'delete': handleDeleteStep(stepId); clearSelection(); break
+      case 'more':
+        setPalette(null)
+        setMenu({ anchor, at: { x: step.positionX, y: step.positionY }, kind: 'step', id: stepId })
+        break
+      default: break
     }
   }
 

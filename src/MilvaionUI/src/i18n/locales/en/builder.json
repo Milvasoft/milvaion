@@ -280,7 +280,9 @@
       "forEach": "A list with the result of every item's run, in the order of the items: the results of its last steps by key, or null for an item that failed.",
       "approval": "The answer: approved, comment, form, respondedBy, userName, channel, address and respondedAt. Nothing when it times out.",
       "none": "This node runs no job and returns nothing."
-    }
+    },
+    "resizeInput": "Drag to resize the input column",
+    "resizeOutput": "Drag to resize the output column"
   },
   "switch": {
     "cases": "Cases",
@@ -623,6 +625,7 @@
     "fitView": "Fit to screen",
     "selectAll": "Select all",
     "note": "Note",
-    "connection": "Connection"
+    "connection": "Connection",
+    "more": "More actions"
   }
 }

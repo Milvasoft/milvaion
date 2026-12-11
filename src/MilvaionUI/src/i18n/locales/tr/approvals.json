@@ -1,7 +1,8 @@
 {
   "inbox": {
     "title": "Onaylar",
-    "intro": "Bu projedeki iş akışı çalıştırmalarının, onaylayıcı rolüne sahip olduğunuz onay adımları. Bir onay yalnızca bir kez, ilk yanıtlayan kişi tarafından yanıtlanır.",
+    "introWho": "Burada yalnızca bu projede onaylayıcısı olduğunuz çalıştırmaların onay adımları listelenir.",
+    "introFirst": "Her onay bir kez yanıtlanır: kim önce yanıtlarsa onun kararı geçerli olur.",
     "loadFailed": "Onaylar yüklenemedi.",
     "answeredApproved": "Onaylandı: {{title}}. <navlink>Çalıştırmayı aç</navlink>",
     "answeredRejected": "Reddedildi: {{title}}. <navlink>Çalıştırmayı aç</navlink>",

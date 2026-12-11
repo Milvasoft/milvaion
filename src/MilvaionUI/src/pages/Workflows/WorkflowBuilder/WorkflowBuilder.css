@@ -629,6 +629,12 @@
   font-size: 19px !important;
 }
 
+/* A service's logo keeps its own colours on a light tile, readable in both themes. */
+.wfb-node-icon--service {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wfb-node-accent, var(--accent-color)) 30%, transparent);
+}
+
 .wfb-node-main {
   flex: 1;
   min-width: 0;
@@ -1009,15 +1015,15 @@
 }
 
 .wfb-config-panel--node.has-input {
-  grid-template-columns: clamp(190px, 16vw, 17rem) minmax(320px, calc(35rem + 20px)) 34px;
+  grid-template-columns: var(--wfb-input-w, clamp(190px, 16vw, 17rem)) minmax(320px, calc(35rem + 20px)) 34px;
 }
 
 .wfb-config-panel--node.has-output {
-  grid-template-columns: 34px minmax(320px, calc(35rem + 20px)) clamp(190px, 16vw, 17rem);
+  grid-template-columns: 34px minmax(320px, calc(35rem + 20px)) var(--wfb-output-w, clamp(190px, 16vw, 17rem));
 }
 
 .wfb-config-panel--node.has-input.has-output {
-  grid-template-columns: clamp(190px, 16vw, 17rem) minmax(320px, calc(35rem + 20px)) clamp(190px, 16vw, 17rem);
+  grid-template-columns: var(--wfb-input-w, clamp(190px, 16vw, 17rem)) minmax(320px, calc(35rem + 20px)) var(--wfb-output-w, clamp(190px, 16vw, 17rem));
 }
 
 .wfb-node-col {
@@ -2460,4 +2466,118 @@
   font-size: 12px;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* ── Hover toolbar of a node ───────────────────────────────────────────────── */
+.wfb-node-toolbar {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-secondary, #1f1f1f);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+  z-index: 10;
+}
+
+/* A bridge over the gap, so moving from the card to the toolbar does not hide it. */
+.wfb-node-toolbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 8px;
+}
+
+.wfb-node:hover > .wfb-node-toolbar,
+.wfb-node-toolbar:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.wfb-node-toolbar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary, #bbb);
+  cursor: pointer;
+}
+
+.wfb-node-toolbar-btn:hover,
+.wfb-node-toolbar-btn:focus-visible {
+  background: var(--bg-hover, rgba(255, 255, 255, 0.08));
+  color: var(--text-primary, #fff);
+}
+
+.wfb-node-toolbar-btn--danger:hover {
+  color: var(--error-color, #ef4444);
+}
+
+/* ── Resizing the input and output columns ─────────────────────────────────── */
+.wfb-node-col--params {
+  position: relative;
+}
+
+.wfb-col-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.wfb-col-resizer--input { left: -5px; }
+.wfb-col-resizer--output { right: -5px; }
+
+/* A short grip near the top, as in n8n; the whole edge can be dragged. */
+.wfb-col-resizer-grip {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 6px;
+  height: 24px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: var(--bg-tertiary, var(--bg-secondary));
+  border: 1px solid var(--border-color);
+  opacity: 0.7;
+  transition: opacity 0.12s ease, background 0.12s ease;
+}
+
+.wfb-col-resizer:hover .wfb-col-resizer-grip,
+.wfb-col-resizer:focus-visible .wfb-col-resizer-grip,
+body.wfb-resizing .wfb-col-resizer-grip {
+  opacity: 1;
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+}
+
+/* The width follows the pointer while dragging, so the sliding ease is off and text is not selected. */
+body.wfb-resizing,
+body.wfb-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+body.wfb-resizing .wfb-config-panel--node {
+  transition: none;
+}
+
+@media (max-width: 1280px) {
+  .wfb-col-resizer { display: none; }
 }

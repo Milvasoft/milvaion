@@ -113,15 +113,17 @@ public class ImportsControllerTests(ProjectsWebApplicationFactory factory, ITest
         var report = Data(await PostAsync(client, "apply", new { source = "N8n", files = Files("n8n") }));
 
         report["items"]!.AsArray().Select(i => i!["result"]!.GetValue<string>()).Should().OnlyContain(r => r == "Created");
-        report["triggerTokens"]!.AsArray().Should().ContainSingle().Which!["path"]!.GetValue<string>().Should().StartWith("/hooks/");
+        // The webhook of order sync, and the one WhatsApp's trigger became.
+        report["triggerTokens"]!.AsArray().Select(t => t!["trigger"]!.GetValue<string>()).Should().BeEquivalentTo(["orders-hook", "whatsapp-message-received"]);
+        report["triggerTokens"]!.AsArray().Should().OnlyContain(t => t!["path"]!.GetValue<string>().StartsWith("/hooks/"));
         report["secrets"]!.AsArray().Select(s => s!["name"]!.GetValue<string>()).Should().Contain("n8n-shop-api");
 
         var db = GetDbContext();
         var workflows = await db.Workflows.AsNoTracking().ToListAsync();
         var jobs = await db.ScheduledJobs.AsNoTracking().ToListAsync();
 
-        // Order sync, its loop body, and Notify small order.
-        workflows.Should().HaveCount(3);
+        // Order sync, its loop body, Notify small order and WhatsApp reminder to Gmail.
+        workflows.Should().HaveCount(4);
         workflows.Should().OnlyContain(w => w.ProjectId == ProjectDefaults.DefaultProjectId);
 
         var orderSync = workflows.Single(w => w.Name == "Order sync");
@@ -144,7 +146,7 @@ public class ImportsControllerTests(ProjectsWebApplicationFactory factory, ITest
         var fetch = jobs.Single(j => j.DisplayName == "Order sync / Fetch orders");
         fetch.JobData.Should().Contain("{{secret:n8n-shop-api}}").And.NotContainAny(_fixtureSecrets);
 
-        (await db.WorkflowTriggers.AsNoTracking().SingleAsync()).WorkflowId.Should().Be(orderSync.Id);
+        (await db.WorkflowTriggers.AsNoTracking().Select(t => t.WorkflowId).ToListAsync()).Should().BeEquivalentTo([orderSync.Id, workflows.Single(w => w.Name == "WhatsApp reminder to Gmail").Id]);
 
         var records = await db.ImportedItems.AsNoTracking().ToListAsync();
         records.Should().Contain(r => r.Source == "n8n" && r.Kind == "Workflow" && r.OriginalId == "Wk1nOrderSync" && r.EntityId == orderSync.Id);
@@ -205,8 +207,8 @@ public class ImportsControllerTests(ProjectsWebApplicationFactory factory, ITest
         after.Definition.Steps.Select(s => s.Id).Should().BeEquivalentTo(before.Definition.Steps.Select(s => s.Id), "steps keep their ids, and their run history");
         fetch.JobData.Should().Contain("/api/v2/orders");
         fetch.Version.Should().Be(2);
-        (await db.Workflows.AsNoTracking().CountAsync()).Should().Be(3);
-        (await db.WorkflowTriggers.AsNoTracking().CountAsync()).Should().Be(1, "the webhook trigger is not created twice");
+        (await db.Workflows.AsNoTracking().CountAsync()).Should().Be(4);
+        (await db.WorkflowTriggers.AsNoTracking().CountAsync()).Should().Be(2, "the webhook triggers are not created twice");
     }
 
     [Fact]

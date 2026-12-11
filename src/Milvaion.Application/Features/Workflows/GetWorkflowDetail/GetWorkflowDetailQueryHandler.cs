@@ -10,7 +10,8 @@ namespace Milvaion.Application.Features.Workflows.GetWorkflowDetail;
 /// Handles the workflow detail query.
 /// </summary>
 public class GetWorkflowDetailQueryHandler(IMilvaionRepositoryBase<Workflow> workflowRepository,
-                                            IMilvaionRepositoryBase<ScheduledJob> jobRepository) : IInterceptable, IQueryHandler<GetWorkflowDetailQuery, WorkflowDetailDto>
+                                            IMilvaionRepositoryBase<ScheduledJob> jobRepository,
+                                            IMilvaionRepositoryBase<ConnectorConnection> connectionRepository) : IInterceptable, IQueryHandler<GetWorkflowDetailQuery, WorkflowDetailDto>
 {
     private readonly IMilvaionRepositoryBase<Workflow> _workflowRepository = workflowRepository;
     private readonly IMilvaionRepositoryBase<ScheduledJob> _jobRepository = jobRepository;
@@ -25,14 +26,24 @@ public class GetWorkflowDetailQueryHandler(IMilvaionRepositoryBase<Workflow> wor
 
         // Get job info for steps (display name, workerId, jobNameInWorker for schema lookup)
         var jobIds = (workflow.Definition?.Steps ?? []).Concat(workflow.DraftDefinition?.Steps ?? []).Where(s => s.JobId.HasValue).Select(s => s.JobId.Value).Distinct().ToList();
-        var jobInfoById = new Dictionary<Guid, (string DisplayName, string WorkerId, string JobNameInWorker)>();
+        var jobInfoById = new Dictionary<Guid, (string DisplayName, string WorkerId, string JobNameInWorker, string Service)>();
 
         var jobs = await _jobRepository.GetAllAsync(j => jobIds.Contains(j.Id),
-                                                         projection: j => new ScheduledJob { Id = j.Id, DisplayName = j.DisplayName, WorkerId = j.WorkerId, JobNameInWorker = j.JobNameInWorker },
+                                                         projection: j => new ScheduledJob { Id = j.Id, DisplayName = j.DisplayName, WorkerId = j.WorkerId, JobNameInWorker = j.JobNameInWorker, JobData = j.JobData },
                                                          cancellationToken: cancellationToken);
 
+        // Connector steps name a connection; its connector is the service shown on the node.
+        Dictionary<string, string> connectorByConnection = null;
+
+        if (jobs.Any(j => StepServices.UsesConnector(j.JobData)))
+        {
+            var connections = await connectionRepository.GetAllAsync(projection: c => new ConnectorConnection { Name = c.Name, ConnectorKey = c.ConnectorKey }, cancellationToken: cancellationToken);
+
+            connectorByConnection = connections.GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().ConnectorKey, StringComparer.OrdinalIgnoreCase);
+        }
+
         foreach (var job in jobs)
-            jobInfoById[job.Id] = (job.DisplayName, job.WorkerId, job.JobNameInWorker);
+            jobInfoById[job.Id] = (job.DisplayName, job.WorkerId, job.JobNameInWorker, StepServices.Of(job.JobNameInWorker, job.JobData, connectorByConnection));
 
         var dto = new WorkflowDetailDto
         {
@@ -83,6 +94,7 @@ public class GetWorkflowDetailQueryHandler(IMilvaionRepositoryBase<Workflow> wor
                 JobDisplayName = ji.DisplayName,
                 WorkerId = ji.WorkerId,
                 JobNameInWorker = ji.JobNameInWorker,
+                Service = ji.Service,
                 StepName = s.StepName,
                 Order = s.Order,
                 Key = s.Key,

@@ -292,7 +292,9 @@
       "forEach": "Une liste avec le résultat de l'exécution de chaque élément, dans l'ordre des éléments : les résultats de ses dernières étapes par clé, ou null pour un élément échoué.",
       "approval": "La réponse : approved, comment, form, respondedBy, userName, channel, address et respondedAt. Rien en cas de délai d'expiration.",
       "none": "Ce nœud n'exécute aucune tâche et ne renvoie rien."
-    }
+    },
+    "resizeInput": "Faites glisser pour redimensionner la colonne d'entrée",
+    "resizeOutput": "Faites glisser pour redimensionner la colonne de sortie"
   },
   "switch": {
     "cases": "Cas",
@@ -637,6 +639,7 @@
     "fitView": "Ajuster à l'écran",
     "selectAll": "Tout sélectionner",
     "note": "Note",
-    "connection": "Connexion"
+    "connection": "Connexion",
+    "more": "Autres actions"
   }
 }

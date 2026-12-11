@@ -1,7 +1,8 @@
 {
   "inbox": {
     "title": "Approvals",
-    "intro": "Approval steps of workflow runs in this project that you hold an approver role of. An approval is answered once, by whoever is first.",
+    "introWho": "Only the approval steps of runs in this project where you are an approver are listed here.",
+    "introFirst": "Each approval is answered once: the first answer, from anyone, decides it.",
     "loadFailed": "The approvals could not be loaded.",
     "answeredApproved": "Approved: {{title}}. <navlink>Open the run</navlink>",
     "answeredRejected": "Rejected: {{title}}. <navlink>Open the run</navlink>",

@@ -160,3 +160,34 @@
   font-size: var(--text-sm);
   text-align: center;
 }
+
+/* Options with an icon and a description (data-icon, data-description). */
+.mv-select-icon {
+  flex-shrink: 0;
+  color: var(--accent-color);
+}
+
+.mv-select-option-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mv-select-option:has(.mv-select-option-desc) {
+  align-items: flex-start;
+  padding: 0.55rem 0.6rem;
+}
+
+.mv-select-option:has(.mv-select-option-desc) .mv-select-icon {
+  margin-top: 1px;
+}
+
+.mv-select-option-desc {
+  font-size: var(--text-xs, 0.72rem);
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--text-secondary);
+  white-space: normal;
+}

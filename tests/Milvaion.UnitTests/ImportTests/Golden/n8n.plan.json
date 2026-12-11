@@ -580,6 +580,128 @@
       "dependsOn": [
         "workflow:Wk2nNotify01"
       ]
+    },
+    {
+      "key": "workflow:whatsapp-reminder",
+      "kind": "Workflow",
+      "originalId": "whatsapp-reminder",
+      "name": "WhatsApp reminder to Gmail",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "2 steps, 1 webhook trigger(s)",
+      "notes": [
+        {
+          "level": "Attention",
+          "message": "The trigger 'WhatsApp Message Received' (n8n-nodes-base.whatsAppTrigger) becomes the webhook trigger 'whatsapp-message-received'. Set its address, shown once after the import, as the webhook URL in the service's settings. The run input is the body the service sends, which can differ from what the n8n node gave; check the paths the next steps read."
+        },
+        {
+          "level": "Attention",
+          "message": "Meta checks a WhatsApp webhook with a GET request that echoes 'hub.challenge' before it sends events; Milvaion webhook triggers take POST, so put a small relay in front of the trigger for that check."
+        },
+        {
+          "level": "Info",
+          "message": "The workflow was not active in n8n, so it is created disabled."
+        }
+      ],
+      "workflow": {
+        "originalId": "whatsapp-reminder",
+        "name": "WhatsApp reminder to Gmail",
+        "description": "Imported from n8n workflow whatsapp-reminder.",
+        "tags": [
+          "imported:n8n"
+        ],
+        "timeZoneId": "UTC",
+        "isActive": false,
+        "overlapPolicy": "Allow",
+        "notes": [
+          {
+            "text": "## Reminder\nForwards WhatsApp reminders to Gmail.",
+            "x": -400,
+            "y": 0,
+            "width": 240,
+            "height": 160
+          }
+        ],
+        "steps": [
+          {
+            "key": "is_reminder_message",
+            "name": "Is Reminder Message",
+            "nodeType": "Condition",
+            "config": {
+              "expression": "{{ contains(input.entry[0].changes[0].value.messages[0].text.body, 'reminder') }}"
+            },
+            "x": 220,
+            "y": 0,
+            "sourceType": "n8n-nodes-base.if",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "send_reminder_email",
+            "name": "Send Reminder Email",
+            "nodeType": "Task",
+            "jobRef": "whatsapp-reminder/send_reminder_email",
+            "input": {
+              "body": "{{ input.entry[0].changes[0].value.messages[0].text.body }}"
+            },
+            "x": 440,
+            "y": 0,
+            "sourceType": "n8n-nodes-base.gmail",
+            "status": "NeedsAttention",
+            "notes": [
+              {
+                "level": "Attention",
+                "message": "No worker that runs SendEmailJob is registered. The job is assigned to 'email-worker'; start that worker or pick another one on the job."
+              },
+              {
+                "level": "Attention",
+                "message": "Gmail is sent over SMTP: add an SMTP configuration named 'gmail' to the e-mail worker (smtp.gmail.com, port 587, the account and an app password), with the secrets of the n8n credential 'Gmail account'."
+              }
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "from": "is_reminder_message",
+            "to": "send_reminder_email",
+            "port": "true"
+          }
+        ],
+        "triggers": [
+          {
+            "name": "whatsapp-message-received"
+          }
+        ],
+        "jobs": [
+          {
+            "ref": "whatsapp-reminder/send_reminder_email",
+            "originalId": "whatsapp-reminder/a3",
+            "displayName": "WhatsApp reminder to Gmail / Send Reminder Email",
+            "description": "E-mail step of the imported n8n workflow 'WhatsApp reminder to Gmail'.",
+            "tags": [
+              "imported:n8n"
+            ],
+            "workerId": "email-worker",
+            "jobName": "SendEmailJob",
+            "jobData": {
+              "configName": "gmail",
+              "to": [
+                "me@example.com"
+              ],
+              "subject": "Reminder",
+              "isHtml": true
+            },
+            "timeZoneId": "UTC",
+            "stepOnly": true,
+            "isActive": true,
+            "concurrencyPolicy": "Skip",
+            "missedRunPolicy": "RunOnce"
+          }
+        ],
+        "children": []
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
     }
   ],
   "secrets": [
@@ -623,7 +745,7 @@
   },
   "summary": {
     "converted": 0,
-    "needsAttention": 2,
+    "needsAttention": 3,
     "unsupported": 0,
     "updates": 0,
     "unchanged": 0

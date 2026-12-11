@@ -2,12 +2,14 @@ import { useCallback, useState, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useLocalStorageState } from '../../../hooks/useLocalStorageState'
 import Icon from '../../../components/Icon'
+import Select from '../../../components/Select'
 import { switchableTypes } from './nodeCatalog'
 import InlineTaskEditor from './InlineTaskEditor'
 import TransformEditor from './TransformEditor'
 import KvNodeEditor from './KvNodeEditor'
 import { jobTypeOfStep } from './inlineTasks'
 import NodeDataColumn from './NodeDataColumn'
+import ColumnResizer from './ColumnResizer'
 import StepDataView from './StepDataView'
 import { FieldsContext, stepFields } from './stepFields'
 import ExpressionField from './ExpressionField'
@@ -129,6 +131,9 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
   const [outputOpen, setOutputOpen] = useLocalStorageState('milvaion.workflowBuilder.outputOpen', true)
   const [inputView, setInputView] = useLocalStorageState('milvaion.workflowBuilder.inputView', 'schema')
   const [outputView, setOutputView] = useLocalStorageState('milvaion.workflowBuilder.outputView', 'schema')
+  // Widths the user dragged the side columns to; null is the default.
+  const [inputWidth, setInputWidth] = useLocalStorageState('milvaion.workflowBuilder.inputWidth', null)
+  const [outputWidth, setOutputWidth] = useLocalStorageState('milvaion.workflowBuilder.outputWidth', null)
 
   if (!step) return null
 
@@ -142,7 +147,13 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
 
 
   return (
-    <div className={`wfb-config-panel wfb-config-panel--node${inputOpen ? ' has-input' : ''}${outputOpen ? ' has-output' : ''}`}>
+    <div
+      className={`wfb-config-panel wfb-config-panel--node${inputOpen ? ' has-input' : ''}${outputOpen ? ' has-output' : ''}`}
+      style={{
+        ...(inputWidth ? { '--wfb-input-w': `${inputWidth}px` } : {}),
+        ...(outputWidth ? { '--wfb-output-w': `${outputWidth}px` } : {}),
+      }}
+    >
       <NodeDataColumn
         title={t('panel.input')}
         icon="input"
@@ -175,6 +186,8 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
 
       <FieldsContext.Provider value={pickable}>
       <div className="wfb-node-col wfb-node-col--params">
+      {inputOpen && <ColumnResizer side="input" columnSelector=".wfb-node-col--input" width={inputWidth} onWidth={setInputWidth} label={t('panel.resizeInput')} />}
+      {outputOpen && <ColumnResizer side="output" columnSelector=".wfb-node-col--output" width={outputWidth} onWidth={setOutputWidth} label={t('panel.resizeOutput')} />}
       <div className="wfb-config-header">
         <h3><Icon name="tune" size={18} /> {t('panel.parameters')}</h3>
         <button className="wfb-config-close" onClick={onClose} title={t('common:actions.close')}>
@@ -186,26 +199,17 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         {/* Node Type */}
         <div className="wfb-field">
           <label>{t('panel.nodeType')}</label>
-          <div className="wfb-nodetype-options">
-            {switchableTypes().map(option => {
-              const active = (step.nodeType ?? 0) === option.value
-
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`wfb-nodetype-option${active ? ' is-active' : ''}`}
-                  onClick={() => update('nodeType', option.value)}
-                >
-                  <span className="wfb-nodetype-head">
-                    <Icon name={option.icon} size={14} />
-                    {option.label}
-                  </span>
-                  <span className="wfb-nodetype-desc">{option.description}</span>
-                </button>
-              )
-            })}
-          </div>
+          {/* A dropdown, so the panel starts with the step's own settings; each type shows its icon and what it does. */}
+          <Select
+            className="wfb-select"
+            value={step.nodeType ?? 0}
+            onChange={e => update('nodeType', Number(e.target.value))}
+            aria-label={t('panel.nodeType')}
+          >
+            {switchableTypes().map(option => (
+              <option key={option.value} value={option.value} data-icon={option.icon} data-description={option.description}>{option.label}</option>
+            ))}
+          </Select>
         </div>
 
         {/* Step Name */}

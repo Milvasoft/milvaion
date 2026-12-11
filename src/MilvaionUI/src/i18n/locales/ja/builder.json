@@ -268,7 +268,9 @@
       "forEach": "各項目の実行結果を項目順に並べたリスト：最後のステップのキー別の結果。失敗した項目は null。",
       "approval": "回答：approved、comment、form、respondedBy、userName、channel、address、respondedAt。タイムアウト時は何もありません。",
       "none": "このノードはジョブを実行せず、何も返しません。"
-    }
+    },
+    "resizeInput": "ドラッグして入力列の幅を変更",
+    "resizeOutput": "ドラッグして出力列の幅を変更"
   },
   "switch": {
     "cases": "ケース",
@@ -609,6 +611,7 @@
     "fitView": "画面に合わせる",
     "selectAll": "すべて選択",
     "note": "メモ",
-    "connection": "接続"
+    "connection": "接続",
+    "more": "その他の操作"
   }
 }

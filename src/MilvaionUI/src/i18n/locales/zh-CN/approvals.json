@@ -1,7 +1,8 @@
 {
   "inbox": {
     "title": "审批",
-    "intro": "本项目中工作流运行的审批步骤，您拥有其审批人角色。每个审批只回复一次，以最先回复者为准。",
+    "introWho": "这里只列出本项目中您担任审批人的运行的审批步骤。",
+    "introFirst": "每个审批只回答一次：最先作出的回答生效。",
     "loadFailed": "无法加载审批。",
     "answeredApproved": "已批准：{{title}}。<navlink>打开运行</navlink>",
     "answeredRejected": "已拒绝：{{title}}。<navlink>打开运行</navlink>",

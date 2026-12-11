@@ -151,7 +151,33 @@ public class ImportSourceTests
 
         var plan = Plan(ImportSource.N8n, ("all.json", list));
 
-        plan.Items.Select(i => i.OriginalId).Should().BeEquivalentTo(["Wk1nOrderSync", "Wk2nNotify01"]);
+        plan.Items.Select(i => i.OriginalId).Should().BeEquivalentTo(["Wk1nOrderSync", "Wk2nNotify01", "whatsapp-reminder"]);
+    }
+
+    [Fact]
+    public void N8n_ServiceTriggerAndGmail_BecomeAWebhookTriggerAndAnEmailStep()
+    {
+        var workflow = ImportFixtures.Plan(ImportSource.N8n, "n8n").Items.Single(i => i.OriginalId == "whatsapp-reminder").Workflow;
+
+        // The trigger is kept, so the condition after it can read what the service sent.
+        workflow.Triggers.Should().ContainSingle(t => t.Name == "whatsapp-message-received");
+
+        var condition = workflow.Steps.Single(s => s.Key == "is_reminder_message");
+
+        condition.NodeType.Should().Be(WorkflowNodeType.Condition);
+        condition.Config["expression"].Text().Should().Contain("input.entry[0].changes[0].value.messages[0].text.body");
+
+        var mail = workflow.Steps.Single(s => s.Key == "send_reminder_email");
+        var job = workflow.Jobs.Single(j => j.Ref == mail.JobRef);
+
+        mail.NodeType.Should().Be(WorkflowNodeType.Task);
+        job.JobName.Should().Be("SendEmailJob");
+        job.JobData["configName"].Text().Should().Be("gmail");
+        job.JobData["to"].AsArray().Select(a => a.Text()).Should().Equal("me@example.com");
+        mail.Input["body"].Text().Should().Contain("messages[0].text.body");
+
+        // An empty sticky note is not imported; one with text is.
+        workflow.Notes.Should().ContainSingle().Which["text"].Text().Should().Contain("Reminder");
     }
 
     [Fact]

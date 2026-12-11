@@ -8166,6 +8166,12 @@
             Job name in worker (used for schema lookup in UI).
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto.Service">
+            <summary>
+            The service the step talks to, for its logo: a connector key (slack, telegram, github...), or gmail, outlook or
+            email for a step of the e-mail worker. Null for anything else.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto.StepName">
             <summary>
             User-friendly label for this step.
@@ -18250,7 +18256,7 @@
             Handles the workflow detail query.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowDetail.GetWorkflowDetailQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
+        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowDetail.GetWorkflowDetailQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ConnectorConnection})">
             <summary>
             Handles the workflow detail query.
             </summary>
@@ -18265,6 +18271,22 @@
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowDetail.GetWorkflowDetailQueryValidator.#ctor">
             <inheritdoc cref="T:Milvaion.Application.Features.Workflows.GetWorkflowDetail.GetWorkflowDetailQueryValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.GetWorkflowDetail.StepServices">
+            <summary>
+            Which outside service a step's job talks to, so the canvas can show the service's logo on the node.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowDetail.StepServices.UsesConnector(System.String)">
+            <summary>Whether the job data sends through a connector connection.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowDetail.StepServices.Of(System.String,System.String,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String})">
+            <summary>
+            The service of a job: the connector key of its connection, gmail, outlook or email for the e-mail worker, or null.
+            </summary>
+            <param name="jobNameInWorker">The job type on the worker.</param>
+            <param name="jobData">The job's data.</param>
+            <param name="connectorByConnection">Connector key by connection name, or null when no step uses a connector.</param>
         </member>
         <member name="T:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQuery">
             <summary>
@@ -20942,6 +20964,11 @@
         <member name="F:Milvaion.Application.Importing.CommandMapping.SqlJobName">
             <summary>Job type of the SQL worker.</summary>
         </member>
+        <member name="F:Milvaion.Application.Importing.CommandMapping.EmailJobName">
+            <summary>
+            Job of the built-in e-mail worker.
+            </summary>
+        </member>
         <member name="M:Milvaion.Application.Importing.CommandMapping.TryHttp(System.String,Milvaion.Application.Importing.ImportSecrets,System.String,System.String[],System.Collections.Generic.List{Milvaion.Application.Importing.ImportNote})">
             <summary>
             The HTTP job data of a shell line that is nothing but a curl or wget call of one address, or null.
@@ -21528,6 +21555,9 @@
         </member>
         <member name="P:Milvaion.Application.Importing.ImportWorkers.Sql">
             <summary>Worker of SQL jobs, or null when none is registered.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Importing.ImportWorkers.Email">
+            <summary>Worker of e-mail jobs, or null when none is registered.</summary>
         </member>
         <member name="P:Milvaion.Application.Importing.ImportWorkers.Target">
             <summary>Worker of ported jobs.</summary>
@@ -23664,10 +23694,17 @@
             What expressions of a node can read: its data input and the nodes before it.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Importing.Sources.N8nImporter.WorkflowReader.Root(Milvaion.Application.Importing.Sources.N8nImporter.N8nNode,System.String,System.Int32)">
+        <member name="M:Milvaion.Application.Importing.Sources.N8nImporter.WorkflowReader.IsServiceTrigger(Milvaion.Application.Importing.Sources.N8nImporter.N8nNode)">
             <summary>
             What the output of a node is in Milvaion: a step result, the run input, or (for nodes that only route) the
             output of the node before them.
+            </summary>
+            <summary>A trigger of a service with no Milvaion equivalent, imported as a webhook trigger.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Importing.Sources.N8nImporter.WorkflowReader.EmailStep(Milvaion.Application.Importing.Sources.N8nImporter.N8nNode,Milvaion.Application.Importing.ImportWorkflowSpec,Milvaion.Application.Importing.Sources.N8nScope,System.Collections.Generic.List{System.String})">
+            <summary>
+            A mail sent from Gmail, Outlook or n8n's SMTP node, sent by the e-mail worker. The worker sends over SMTP with
+            the account its configuration names: for Gmail an app password on smtp.gmail.com.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Importing.Sources.N8nImporter.WorkflowReader.EventTrigger(Milvaion.Application.Importing.ImportWorkflowSpec,Milvaion.Application.Importing.Sources.N8nImporter.N8nNode)">

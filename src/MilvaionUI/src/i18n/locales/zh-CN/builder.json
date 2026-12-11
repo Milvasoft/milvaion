@@ -268,7 +268,9 @@
       "forEach": "按项目顺序列出每一项运行结果的列表：其最后步骤按键的结果，失败的项为 null。",
       "approval": "回答：approved、comment、form、respondedBy、userName、channel、address 和 respondedAt。超时时为空。",
       "none": "此节点不运行任务，也不返回任何内容。"
-    }
+    },
+    "resizeInput": "拖动以调整输入列宽度",
+    "resizeOutput": "拖动以调整输出列宽度"
   },
   "switch": {
     "cases": "分支条件",
@@ -609,6 +611,7 @@
     "fitView": "适应屏幕",
     "selectAll": "全选",
     "note": "便签",
-    "connection": "连接"
+    "connection": "连接",
+    "more": "更多操作"
   }
 }

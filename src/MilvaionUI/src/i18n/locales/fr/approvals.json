@@ -1,7 +1,8 @@
 {
   "inbox": {
     "title": "Approbations",
-    "intro": "Étapes d'approbation des exécutions de workflow de ce projet pour lesquelles vous détenez un rôle d'approbateur. Une approbation n'obtient qu'une seule réponse, celle de la première personne qui répond.",
+    "introWho": "Seules les étapes d'approbation des exécutions de ce projet dont vous êtes approbateur sont listées ici.",
+    "introFirst": "Chaque approbation reçoit une seule réponse : la première, quel qu'en soit l'auteur, décide.",
     "loadFailed": "Les approbations n'ont pas pu être chargées.",
     "answeredApproved": "Approuvée : {{title}}. <navlink>Ouvrir l'exécution</navlink>",
     "answeredRejected": "Refusée : {{title}}. <navlink>Ouvrir l'exécution</navlink>",

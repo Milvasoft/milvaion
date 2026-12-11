@@ -128,7 +128,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         await HoldAsync(run, async cancellationToken =>
         {
             if (run.Conversation.UsedTokens >= _options.MaxConversationTokens)
-                throw new AssistantException("This conversation has used all the tokens it may. Start a new one.");
+                throw new AssistantException($"This conversation reached its size limit ({_options.MaxConversationTokens:N0} tokens, counted on every model call). This is a limit per conversation, not the AI budget; start a new conversation to go on. The limit is set by {AssistantOptions.SectionKey}:MaxConversationTokens.");
 
             await CloseOpenCallsAsync(run, cancellationToken);
             await AddMessageAsync(run, AiConversationRole.User, text, null, cancellationToken);
@@ -215,7 +215,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             }
 
             if (run.Conversation.UsedTokens >= _options.MaxConversationTokens)
-                throw new AssistantException("This conversation has used all the tokens it may. Start a new one.");
+                throw new AssistantException($"This conversation reached its size limit ({_options.MaxConversationTokens:N0} tokens, counted on every model call). This is a limit per conversation, not the AI budget; start a new conversation to go on. The limit is set by {AssistantOptions.SectionKey}:MaxConversationTokens.");
 
             var completion = await AskAsync(run, cancellationToken);
             var cutOff = completion.StopReason == "max_tokens";

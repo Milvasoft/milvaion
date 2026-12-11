@@ -293,8 +293,20 @@ public static partial class N8nImporter
                         break;
 
                     default:
+                        // Services such as WhatsApp, Telegram or Stripe deliver their events to a webhook; n8n's node only
+                        // registered it. A webhook trigger keeps the workflow startable and the nodes after it readable.
+                        var serviceTrigger = CommandMapping.CommandName(trigger.Name);
+
+                        spec.Triggers.Add(new ImportTriggerSpec { Name = serviceTrigger.Length > 100 ? serviceTrigger[..100] : serviceTrigger });
+
                         _item.Notes.Add(new ImportNote(ImportNoteLevel.Attention,
-                            $"The trigger '{trigger.Name}' ({trigger.Type}) has no Milvaion equivalent. The workflow runs on demand, on its schedule or from a webhook trigger; have the other service call a webhook trigger instead."));
+                            $"The trigger '{trigger.Name}' ({trigger.Type}) becomes the webhook trigger '{serviceTrigger}'. Set its address, shown once after the import, as the webhook URL in the service's settings. "
+                            + "The run input is the body the service sends, which can differ from what the n8n node gave; check the paths the next steps read."));
+
+                        if (trigger.ShortType == "whatsAppTrigger")
+                            _item.Notes.Add(new ImportNote(ImportNoteLevel.Attention,
+                                "Meta checks a WhatsApp webhook with a GET request that echoes 'hub.challenge' before it sends events; Milvaion webhook triggers take POST, so put a small relay in front of the trigger for that check."));
+
                         break;
                 }
             }
@@ -545,6 +557,7 @@ public static partial class N8nImporter
                     "respondToWebhook" => Flow(node, WorkflowNodeType.Delay, new JsonObject { ["seconds"] = 0 },
                         new ImportNote(ImportNoteLevel.Attention, "Responding to the webhook is done by the trigger in Milvaion: give the trigger a response timeout and the run's result is the answer.")),
                     "executeCommand" => CommandStep(node, spec, scope, problems),
+                    "gmail" or "emailSend" or "microsoftOutlook" when IsSendMail(node) => EmailStep(node, spec, scope, problems),
                     "lc.agent" => AgentStep(node, scope, problems),
                     "code" or "function" or "functionItem" or "aiTransform" => Placeholder(node,
                         "Code nodes run JavaScript or Python, which an import does not run or convert. Move the logic into a job of a worker, or into expressions of the next steps."),
@@ -622,6 +635,11 @@ public static partial class N8nImporter
         /// What the output of a node is in Milvaion: a step result, the run input, or (for nodes that only route) the
         /// output of the node before them.
         /// </summary>
+        /// <summary>A trigger of a service with no Milvaion equivalent, imported as a webhook trigger.</summary>
+        private static bool IsServiceTrigger(N8nNode node)
+            => node.IsTrigger && node.ShortType is not ("webhook" or "manualTrigger" or "start" or "scheduleTrigger" or "cron" or "interval" or "executeWorkflowTrigger"
+                                                       or "errorTrigger" or "emailReadImap" or "rabbitmqTrigger" or "amqpTrigger" or "kafkaTrigger" or "awsSqsTrigger");
+
         private (string Root, bool IsWebhook) Root(N8nNode node, string loopOwner, int depth = 0)
         {
             if (depth > 50)
@@ -636,6 +654,9 @@ public static partial class N8nImporter
                 {
                     "webhook" => ("input", true),
                     "manualTrigger" or "executeWorkflowTrigger" or "start" => ("input", false),
+                    // The event a WhatsApp Cloud API webhook carries, which is what n8n's node handed on.
+                    "whatsAppTrigger" => ("input.entry[0].changes[0].value", false),
+                    _ when IsServiceTrigger(node) => ("input", false),
                     _ => (null, false)
                 };
             }
@@ -957,6 +978,7 @@ public static partial class N8nImporter
             CommandMapping.HttpJobName => "http-worker",
             CommandMapping.CommandJobName => "command-worker",
             CommandMapping.SqlJobName => "sql-worker",
+            CommandMapping.EmailJobName => "email-worker",
             _ => "worker"
         };
 
@@ -1402,6 +1424,66 @@ public static partial class N8nImporter
             return step;
         }
 
+        private static bool IsSendMail(N8nNode node)
+        {
+            var resource = node.Parameters.Text("resource") ?? "message";
+            var operation = node.Parameters.Text("operation") ?? "send";
+
+            return node.ShortType == "emailSend" || (resource == "message" && operation == "send");
+        }
+
+        /// <summary>
+        /// A mail sent from Gmail, Outlook or n8n's SMTP node, sent by the e-mail worker. The worker sends over SMTP with
+        /// the account its configuration names: for Gmail an app password on smtp.gmail.com.
+        /// </summary>
+        private ImportStepSpec EmailStep(N8nNode node, ImportWorkflowSpec spec, N8nScope scope, List<string> problems)
+        {
+            var p = node.Parameters;
+
+            JsonNode V(params string[] names) => names.Select(name => Translate(Locator(p[name]), scope, problems)).FirstOrDefault(v => v != null);
+
+            var to = V("sendTo", "toEmail", "toRecipients");
+            var html = node.ShortType == "emailSend" ? p.Text("emailFormat") is "html" or "both" || p["html"] != null : (p.Text("emailType") ?? "html") == "html";
+
+            var configName = node.ShortType switch
+            {
+                "gmail" => "gmail",
+                "microsoftOutlook" => "outlook",
+                _ => "default"
+            };
+
+            var data = new JsonObject
+            {
+                ["configName"] = configName,
+                ["to"] = to is JsonValue value && value.TryGetValue<string>(out var text) && !text.Contains("{{", StringComparison.Ordinal)
+                    ? new JsonArray([.. text.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(a => (JsonNode)a)])
+                    : to is null ? null : new JsonArray(to),
+                ["subject"] = V("subject"),
+                ["body"] = V("message", "text", "html", "bodyContent"),
+                ["isHtml"] = html,
+            };
+
+            if (V("fromEmail") is { } from)
+                data["fromEmail"] = from;
+
+            foreach (var (key, item) in data.ToList())
+            {
+                if (item == null)
+                    data.Remove(key);
+            }
+
+            var step = TaskStep(node, spec, data, context.Workers.Email, CommandMapping.EmailJobName, "E-mail");
+
+            step.Notes.Add(new ImportNote(ImportNoteLevel.Attention, node.ShortType switch
+            {
+                "gmail" => $"Gmail is sent over SMTP: add an SMTP configuration named 'gmail' to the e-mail worker (smtp.gmail.com, port 587, the account and an app password){CredentialHint(node)}.",
+                "microsoftOutlook" => $"Outlook is sent over SMTP: add an SMTP configuration named 'outlook' to the e-mail worker (smtp.office365.com, port 587){CredentialHint(node)}.",
+                _ => $"Add the SMTP server n8n used to the e-mail worker as its default configuration{CredentialHint(node)}."
+            }));
+
+            return step;
+        }
+
         private ImportStepSpec ConnectorStep(N8nNode node, ImportWorkflowSpec spec, N8nScope scope, List<string> problems)
         {
             var p = node.Parameters;
@@ -1496,6 +1578,10 @@ public static partial class N8nImporter
 
             foreach (var note in _nodes.Values.Where(n => n.ShortType == "stickyNote"))
             {
+                // An empty note is an n8n canvas leftover; here it would only be an empty yellow box.
+                if (string.IsNullOrWhiteSpace(note.Parameters.Text("content")))
+                    continue;
+
                 notes.Add(new JsonObject
                 {
                     ["text"] = ImportParsing.Shorten(note.Parameters.Text("content") ?? string.Empty, 4000),

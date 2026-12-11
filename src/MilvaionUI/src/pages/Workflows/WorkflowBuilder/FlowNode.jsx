@@ -2,6 +2,7 @@ import { memo, useEffect, useRef } from 'react'
 import { Handle, Position, useUpdateNodeInternals } from '@xyflow/react'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
+import ServiceLogo, { hasServiceLogo } from '../../../components/ServiceLogo'
 import NodePorts from './NodePorts'
 import { nodeTypeOf } from './nodeCatalog'
 import { isSingleExpression } from './expressions'
@@ -100,7 +101,7 @@ function bodyOf(t, step, jobName, incomingCount, subWorkflowName) {
 /** A node of the graph, in the builder and in the read-only views. */
 function FlowNode({ id, data, selected }) {
   const { t } = useTranslation('builder')
-  const { step, jobsMap, onDelete, readOnly, run, inRun, dimmed, branches, incomingCount = 0, ports, connectedPorts, onAddNext } = data
+  const { step, jobsMap, onDelete, readOnly, run, inRun, dimmed, branches, incomingCount = 0, ports, connectedPorts, onAddNext, onAction } = data
 
   // React Flow measures the handles when the card changes size. A renamed port does not change
   // it, and edges to a handle that was not measured are not drawn.
@@ -140,6 +141,30 @@ function FlowNode({ id, data, selected }) {
 
   return (
     <div className={classNames}>
+      {/* Shown while the pointer is over the card, as in n8n: the common actions, and the whole menu behind "more". */}
+      {!readOnly && onAction && (
+        <div className="wfb-node-toolbar nodrag nopan" onClick={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}>
+          {[
+            ['edit', 'edit', t('contextMenu.edit')],
+            ['addNext', 'add', t('contextMenu.addNext')],
+            ['duplicate', 'content_copy', t('contextMenu.duplicate')],
+            ['delete', 'delete_outline', t('contextMenu.delete')],
+            ['more', 'more_horiz', t('contextMenu.more')],
+          ].map(([action, icon, label]) => (
+            <button
+              key={action}
+              type="button"
+              className={`wfb-node-toolbar-btn${action === 'delete' ? ' wfb-node-toolbar-btn--danger' : ''}`}
+              title={label}
+              aria-label={label}
+              onClick={e => onAction(action, step.tempId, e)}
+            >
+              <Icon name={icon} size={16} />
+            </button>
+          ))}
+        </div>
+      )}
+
       {step.nodeType === NODE_TYPE.merge ? (
         // İki giriş de solda. Aynı noktaya birden fazla kenar bağlanabiliyor, ama iki ayrı
         // nokta birleşmenin ne olduğunu grafikte doğrudan gösteriyor.
@@ -152,9 +177,16 @@ function FlowNode({ id, data, selected }) {
       )}
 
       {/* The kind of node is the left of the card: a tile in its colour. */}
-      <div className="wfb-node-icon" title={type.label} aria-hidden="true">
-        <Icon name={type.icon} size={22} />
-      </div>
+      {/* A step that talks to a known service shows the service's logo, as n8n does. */}
+      {hasServiceLogo(step.service) ? (
+        <div className="wfb-node-icon wfb-node-icon--service" title={type.label} aria-hidden="true">
+          <ServiceLogo service={step.service} size={20} />
+        </div>
+      ) : (
+        <div className="wfb-node-icon" title={type.label} aria-hidden="true">
+          <Icon name={type.icon} size={22} />
+        </div>
+      )}
 
       <div className="wfb-node-main">
         <div className="wfb-node-header">

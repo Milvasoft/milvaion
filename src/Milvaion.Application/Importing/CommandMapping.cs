@@ -25,6 +25,11 @@ public static partial class CommandMapping
     /// <summary>Job type of the SQL worker.</summary>
     public const string SqlJobName = "SqlExecutionJob";
 
+    /// <summary>
+    /// Job of the built-in e-mail worker.
+    /// </summary>
+    public const string EmailJobName = "SendEmailJob";
+
     private static readonly HashSet<string> _quietOptions = ["-s", "-S", "-f", "-L", "--silent", "--show-error", "--fail", "--fail-with-body", "--location", "-sS", "-fsS", "-sSf", "-fsSL", "-sSL", "-fSs", "-sf", "-fs", "-sL", "-Ls", "-q", "--quiet", "-nv", "--no-verbose", "--compressed"];
 
     /// <summary>

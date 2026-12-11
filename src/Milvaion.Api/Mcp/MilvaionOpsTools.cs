@@ -62,14 +62,30 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
     /// <param name="cancellationToken"></param>
     /// <returns>Worker list.</returns>
     [McpServerTool(Name = "list_workers", ReadOnly = true)]
-    [Description("Lists worker processes with their heartbeat status and the job types each can execute. Use this when a job is not running to check whether a worker capable of executing it is actually alive.")]
+    [Description("Lists every worker with its status, heartbeat and the job types it can execute (jobNames). Use it to find which worker runs a job type, e.g. an HTTP worker for HttpRequestSenderJob, or whether a worker is alive. The list is short on purpose; get_worker gives a worker's job data and result schemas, instances and resource use.")]
     public async Task<object> ListWorkersAsync(CancellationToken cancellationToken = default)
     {
         _guard.Require(PermissionCatalog.WorkerManagement.List);
 
         var response = await _mediator.Send(new GetWorkerListQuery(), cancellationToken);
 
-        return new { workers = response.Data };
+        // The full records carry every job type's schemas; a few workers ran past what an AI client reads in one result,
+        // so the workers after the cut looked missing.
+        return new
+        {
+            workers = (response.Data ?? []).Select(w => new
+            {
+                w.WorkerId,
+                w.Status,
+                w.LastHeartbeat,
+                w.JobNames,
+                w.CurrentJobs,
+                w.MaxParallelJobs,
+                instances = w.Instances?.Count ?? 0,
+                w.ConnectsThrough,
+                w.Version,
+            }),
+        };
     }
 
     /// <summary>

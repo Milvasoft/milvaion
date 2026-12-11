@@ -54,6 +54,7 @@ public sealed class ImportContext
             Http = PickWorker(Options.HttpWorkerId, CommandMapping.HttpJobName),
             Command = PickWorker(Options.CommandWorkerId, CommandMapping.CommandJobName),
             Sql = PickWorker(Options.SqlWorkerId, CommandMapping.SqlJobName),
+            Email = PickWorker(null, CommandMapping.EmailJobName),
             Target = string.IsNullOrWhiteSpace(Options.TargetWorkerId) ? $"{ImportNames.SourceName(source)}-worker" : Options.TargetWorkerId.Trim(),
         };
 

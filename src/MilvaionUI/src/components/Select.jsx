@@ -24,7 +24,8 @@ function readOptions(children) {
         const label = Children.toArray(child.props.children).join('')
         const value = child.props.value !== undefined ? String(child.props.value) : label
 
-        options.push({ value, label, disabled: !!child.props.disabled })
+        // data-icon (a Material icon) and data-description are optional: a richer list, such as the step types.
+        options.push({ value, label, disabled: !!child.props.disabled, icon: child.props['data-icon'], description: child.props['data-description'] })
       }
     })
   }
@@ -180,6 +181,7 @@ function Select({ id, name, value, onChange, disabled = false, className = '', s
         aria-haspopup="listbox"
         aria-expanded={open}
       >
+        {selected?.icon && <Icon name={selected.icon} size={16} className="mv-select-icon" />}
         <span className="mv-select-label">{selected ? selected.label : (current || placeholder || ' ')}</span>
         <Icon name="expand_more" size={18} className="mv-select-chevron" />
       </button>
@@ -220,7 +222,10 @@ function Select({ id, name, value, onChange, disabled = false, className = '', s
                 onMouseEnter={() => !option.disabled && setHighlight(index)}
                 onMouseDown={(e) => { e.preventDefault(); choose(option) }}
               >
-                <span className="mv-select-option-label">{option.label || ' '}</span>
+                {option.icon && <Icon name={option.icon} size={16} className="mv-select-icon" />}
+                {option.description
+                  ? <span className="mv-select-option-text"><span className="mv-select-option-label">{option.label || ' '}</span><span className="mv-select-option-desc">{option.description}</span></span>
+                  : <span className="mv-select-option-label">{option.label || ' '}</span>}
                 {option.value === current && <Icon name="check" size={16} />}
               </li>
             ))}

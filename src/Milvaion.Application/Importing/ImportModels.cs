@@ -173,6 +173,9 @@ public sealed class ImportWorkers
     /// <summary>Worker of SQL jobs, or null when none is registered.</summary>
     public string Sql { get; set; }
 
+    /// <summary>Worker of e-mail jobs, or null when none is registered.</summary>
+    public string Email { get; set; }
+
     /// <summary>Worker of ported jobs.</summary>
     public string Target { get; set; }
 }

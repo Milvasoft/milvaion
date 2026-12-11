@@ -195,6 +195,12 @@ public class WorkflowStepDto
     public string JobNameInWorker { get; set; }
 
     /// <summary>
+    /// The service the step talks to, for its logo: a connector key (slack, telegram, github...), or gmail, outlook or
+    /// email for a step of the e-mail worker. Null for anything else.
+    /// </summary>
+    public string Service { get; set; }
+
+    /// <summary>
     /// User-friendly label for this step.
     /// </summary>
     public string StepName { get; set; }

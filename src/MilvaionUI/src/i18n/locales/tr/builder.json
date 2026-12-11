@@ -280,7 +280,9 @@
       "forEach": "Öğelerin sırasıyla, her öğenin çalıştırmasının sonucunu içeren bir liste: son adımlarının anahtara göre sonuçları, başarısız öğe için null.",
       "approval": "Yanıt: approved, comment, form, respondedBy, userName, channel, address ve respondedAt. Zaman aşımında hiçbir şey.",
       "none": "Bu düğüm iş çalıştırmaz ve bir şey döndürmez."
-    }
+    },
+    "resizeInput": "Giriş sütununu boyutlandırmak için sürükleyin",
+    "resizeOutput": "Çıkış sütununu boyutlandırmak için sürükleyin"
   },
   "switch": {
     "cases": "Durumlar",
@@ -623,6 +625,7 @@
     "fitView": "Ekrana sığdır",
     "selectAll": "Tümünü seç",
     "note": "Not",
-    "connection": "Bağlantı"
+    "connection": "Bağlantı",
+    "more": "Diğer işlemler"
   }
 }
