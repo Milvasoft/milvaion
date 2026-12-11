@@ -584,8 +584,8 @@
     "secretNone": "Aucun : toute personne disposant de l'adresse peut l'appeler",
     "secretPlaceholder": "Nom d'un secret de ce projet",
     "secretHint": "Avec un secret, chaque requête porte une signature HMAC-SHA256 de son horodatage et de son corps.",
-    "wait": "Attendre la fin de l'exécution (s)",
-    "waitPlaceholder": "Répondre immédiatement",
+    "wait": "Répondre avec le résultat (secondes max.)",
+    "waitPlaceholder": "Vide : répondre tout de suite",
     "rate": "Requêtes par minute",
     "addressOnce": "L'adresse n'est affichée qu'une fois, après l'enregistrement.",
     "errors": {
@@ -653,7 +653,8 @@
       "off": "Désactivé",
       "error": "Erreur",
       "active": "En cours",
-      "idle": "En attente"
+      "idle": "En attente",
+      "listening": "À l'écoute"
     },
     "fired_one": "{{count}} exécution",
     "fired_many": "{{count}} d'exécutions",
@@ -857,7 +858,8 @@
       "meta": "Collez cette adresse comme URL de rappel dans les paramètres Webhooks de l'application, avec le jeton de vérification du secret, et abonnez-vous aux champs.",
       "stripe": "Ajoutez cette adresse comme point de terminaison dans les paramètres Webhooks de Stripe et placez son secret de signature dans le secret du projet.",
       "github": "Ajoutez cette adresse comme payload URL d'un webhook (type application/json) avec le même secret."
-    }
+    },
+    "waitHint": "Vide : l'appelant reçoit « accepté » aussitôt et le workflow s'exécute en arrière-plan. Avec un nombre de secondes (1–60), l'appelant attend jusqu'à cette durée et reçoit le résultat de l'exécution dans la réponse ; si elle dure plus longtemps, il reçoit « accepté »."
   },
   "canvas": {
     "items_one": "{{count}} élément",
@@ -916,7 +918,15 @@
       "version": "Version",
       "versionsNote": "Version publiée : v{{version}}. Restaurer une version la place dans le brouillon du canevas.",
       "collapse": "Réduire le panneau",
-      "expand": "Agrandir le panneau"
+      "expand": "Agrandir le panneau",
+      "logEvents": {
+        "started": "Démarrée",
+        "completed": "Terminée",
+        "completedPort": "Terminée, sortie par « {{port}} »",
+        "failed": "Échouée",
+        "skipped": "Ignorée",
+        "cancelled": "Annulée"
+      }
     },
     "olderRun": "Exécution précédente",
     "newerRun": "Exécution suivante",

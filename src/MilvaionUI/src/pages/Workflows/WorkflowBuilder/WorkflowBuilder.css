@@ -2892,3 +2892,111 @@ body.wfb-resizing .wfb-config-panel--node {
   width: 22px;
   height: 22px;
 }
+
+/* ── Test runs ── */
+.wfb-test-banner {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+  padding: 8px 12px 8px 14px;
+  transform: translateX(-50%);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-secondary, var(--bg-primary));
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  font-size: .85rem;
+  color: var(--text-primary);
+  animation: wfb-addpage-fade 160ms ease-out;
+}
+
+.wfb-test-banner.is-running > :first-child { animation: wfb-spin 1s linear infinite; }
+.wfb-test-banner.is-completed { border-color: var(--success-color, #22c55e); }
+.wfb-test-banner.is-completed > :first-child { color: var(--success-color, #22c55e); }
+.wfb-test-banner.is-failed,
+.wfb-test-banner.is-partial,
+.wfb-test-banner.is-cancelled { border-color: var(--error-color, #ef4444); }
+.wfb-test-banner.is-failed > :first-child,
+.wfb-test-banner.is-partial > :first-child,
+.wfb-test-banner.is-cancelled > :first-child { color: var(--error-color, #ef4444); }
+.wfb-test-banner-hint { color: var(--text-secondary); }
+.wfb-test-banner a { color: var(--primary-color); white-space: nowrap; }
+.wfb-test-banner button {
+  display: inline-flex;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+@keyframes wfb-spin { to { transform: rotate(360deg); } }
+
+.wfb-config-test {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  margin-right: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: .8rem;
+  cursor: pointer;
+}
+
+.wfb-config-test:hover:not(:disabled) { background: var(--bg-hover); }
+.wfb-config-test:disabled { opacity: .6; cursor: default; }
+
+/* ── Condition rules ── */
+.wfb-cond { display: flex; flex-direction: column; gap: 8px; }
+.wfb-cond-mode { align-self: flex-start; }
+.wfb-cond-join { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--text-secondary); }
+.wfb-cond-join .wfb-select { width: auto; }
+.wfb-cond-rule {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+.wfb-cond-rule .wfb-cond-field { grid-column: 1 / -2; }
+.wfb-cond-rule .wfb-cond-remove { grid-column: -2; grid-row: 1; }
+.wfb-cond-rule .wfb-cond-op { grid-column: 1 / 3; }
+.wfb-cond-rule .wfb-cond-value { grid-column: 3 / -1; }
+.wfb-cond-rule .wfb-cond-op:last-child { grid-column: 1 / -1; }
+.wfb-cond-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.wfb-cond-remove:hover { background: var(--bg-hover); color: var(--text-primary); }
+.wfb-cond-add { align-self: flex-start; }
+.wfb-cond-preview { display: flex; flex-direction: column; gap: 2px; }
+
+/* Where a missing value is entered, under a save problem. */
+.wfb-problem-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: .9rem; color: var(--text-secondary); }
+.wfb-problem-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-weight: 600;
+}

@@ -3,6 +3,8 @@
 import { t } from '../../i18n'
 import { apiPublicUrl, basePath, configuredApiUrl } from '../../services/runtimeConfig'
 
+const isDevServer = () => import.meta.env.DEV && /^https?:\/\//i.test(import.meta.env.VITE_DEV_API_TARGET || '')
+
 /**
  * The address a webhook is called on. The API answers the path; an absolute address is used as
  * it is, a relative one is put under this dashboard's address.
@@ -10,7 +12,8 @@ import { apiPublicUrl, basePath, configuredApiUrl } from '../../services/runtime
 export function webhookUrl(path, origin, base) {
   if (!path) return ''
   // The dashboard is hosted apart from a public API: the hooks are on the API's address.
-  if (origin === undefined && configuredApiUrl()) return apiPublicUrl(path)
+  // So is the API the dev server forwards to: the dev server itself does not answer hooks.
+  if (origin === undefined && (configuredApiUrl() || isDevServer())) return apiPublicUrl(path)
 
   origin ??= window.location.origin
   base ??= basePath()

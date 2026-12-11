@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
 import {
   ReactFlow,
@@ -35,7 +35,8 @@ import CustomEdge from './CustomEdge'
 import StepConfigPanel from './StepConfigPanel'
 import EdgeConfigPanel from './EdgeConfigPanel'
 import NodePalette from './NodePalette'
-import { ADD_STEP_EVENT, ADD_TRIGGER_EVENT, DOCK_CLAIM_EVENT, NODE_DRAG_TYPE, SHOW_PROBLEM_EVENT } from './nodeDrag'
+import { ADD_STEP_EVENT, ADD_TRIGGER_EVENT, DOCK_CLAIM_EVENT, NODE_DRAG_TYPE, RUN_STARTED_EVENT, SHOW_PROBLEM_EVENT } from './nodeDrag'
+import TestInputDialog from './TestInputDialog'
 import { nodeCatalog } from './nodeCatalog'
 import { Switch } from '../../../components/JobDataForm/fields'
 import '../../../components/JobDataForm/JobDataForm.css'
@@ -115,6 +116,10 @@ const emptyDoc = {
 
 const noSelection = { nodes: [], edges: [] }
 
+// Run statuses: Completed, Failed, Cancelled, PartiallyCompleted.
+const FINISHED_RUN = new Set([2, 3, 4, 5])
+const TEST_OUTCOME = { 2: 'completed', 3: 'failed', 4: 'cancelled', 5: 'partial' }
+
 // Typing in one of these is one undo step per pause rather than one per letter.
 const typedStepFields = new Set(['stepName', 'delaySeconds', 'inputText', 'config', 'policy'])
 
@@ -173,6 +178,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   const { t } = useTranslation('builder')
   const { id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const isEdit = !!id
   const { modalProps, showSuccess, showError, showConfirm } = useModal()
   const { fitView, screenToFlowPosition, setCenter, getZoom } = useReactFlow()
@@ -183,10 +189,18 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   const [saving, setSaving] = useState(false)
   const [selection, setSelection] = useState(noSelection)
   const [showSettings, setShowSettings] = useState(false)
+  const nameInputRef = useRef(null)
   // A saved draft: steps, edges, schema and notes that new runs do not use yet.
   const [hasDraft, setHasDraft] = useState(false)
   const [publishedVersion, setPublishedVersion] = useState(null)
   const [editingNote, setEditingNote] = useState(null)
+
+  // A test run from the editor: { stepKey, runId, status: starting | running | done, runStatus }.
+  const [test, setTest] = useState(null)
+  // A test that waits for its run input: { stepKey }.
+  const [testAsk, setTestAsk] = useState(null)
+  // A test asked for on a new workflow, started once it is created and opened again.
+  const pendingTestRef = useRef(null)
 
   // Open palette: where it is, and the output the new step should be connected to, if any.
   const [palette, setPalette] = useState(null)
@@ -518,7 +532,6 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   }, [connect, toStored])
 
   // Connecting from the step panel instead of by dragging.
-  const connectSteps = (source, sourceHandle, target) => connect({ source, sourceHandle, target, targetHandle: null })
 
   const isValidConnection = useCallback(
     (connection) => connectionProblem(edges, toStored(connection), reconnectingRef.current) === null,
@@ -839,6 +852,35 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     return remapStepIds(sent, ids)
   }
 
+  // A problem that stops a save: its step or the settings are opened, and a missing name says where the name is.
+  const showProblem = (problem) => {
+    if (problem.stepId) selectStep(problem.stepId)
+    if (problem.inSettings || (problem.field === 'name' && embedded)) setShowSettings(true)
+
+    if (problem.field !== 'name') {
+      showError(problem.message)
+      return
+    }
+
+    showError(
+      <>
+        {problem.message}
+        <span className="wfb-problem-path">
+          {embedded ? (
+            <>
+              <span>{t('problems.whereName')}</span>
+              <span className="wfb-problem-crumb"><Icon name="settings" size={16} />{t('toolbar.settings')}</span>
+              <Icon name="chevron_right" size={16} />
+              <span className="wfb-problem-crumb"><Icon name="badge" size={16} />{t('common:fields.name')}</span>
+            </>
+          ) : (
+            <span>{t('problems.whereNameTop')}</span>
+          )}
+        </span>
+      </>
+    ).then(() => setTimeout(() => nameInputRef.current?.focus(), 250))
+  }
+
   // An existing workflow is saved as a draft: new runs keep the published version until it is published.
   const handleSave = async () => {
     if (saving) return false
@@ -846,9 +888,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     const problem = findSaveError(doc, { draft: isEdit })
 
     if (problem) {
-      if (problem.stepId) selectStep(problem.stepId)
-      if (problem.inSettings) setShowSettings(true)
-      showError(problem.message)
+      showProblem(problem)
       return false
     }
 
@@ -863,6 +903,14 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
       const res = await workflowService.create(toPayload(doc))
       setSavedKey(docKey(doc))
+
+      // A test asked for before the first save starts on the saved workflow, without a message in between.
+      if (pendingTestRef.current) {
+        navigate(`/workflows/${res.data}/builder`, { state: { startTest: pendingTestRef.current } })
+        pendingTestRef.current = null
+        return true
+      }
+
       await showSuccess(t('toast.created'))
       navigate(`/workflows/${res.data}/builder`)
       return true
@@ -874,6 +922,90 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       setSaving(false)
     }
   }
+
+  // ── Test runs ────────────────────────────────────────────────────────────────
+  // A test runs the draft as it is saved; the server copies it onto the run, so editing on changes nothing there.
+  const launchTest = async (workflowId, stepKey, input) => {
+    setTest({ stepKey, runId: null, status: 'starting' })
+
+    try {
+      const response = await workflowService.test({ workflowId, stepKey, input })
+      const runId = response?.data?.id
+
+      if (!runId) throw new Error(response?.message)
+
+      setTest({ stepKey, runId, status: 'running' })
+      window.dispatchEvent(new CustomEvent(RUN_STARTED_EVENT, { detail: { runId } }))
+    } catch (err) {
+      setTest(null)
+      showError(err.isValidationError || err.message ? err.message : t('test.failed'))
+    }
+  }
+
+  // Saves first: a new workflow is created (and the test starts once it is open), an edited one saved as a draft.
+  const runTest = async (stepKey, input) => {
+    if (!isEdit) {
+      pendingTestRef.current = { stepKey, input }
+      if (!(await handleSave())) pendingTestRef.current = null
+      return
+    }
+
+    if (isDirty && !(await handleSave())) return
+
+    launchTest(id, stepKey, input)
+  }
+
+  const testSchema = parseSchema(schemaText).value
+  const testNeedsInput = Object.keys(testSchema?.properties ?? {}).length > 0
+  const testBusy = test !== null && test.status !== 'done'
+
+  const handleTest = (stepKey = null) => {
+    if (testBusy || saving) return
+    if (testNeedsInput) setTestAsk({ stepKey })
+    else runTest(stepKey, undefined)
+  }
+
+  // The test a new workflow asked for, once it is saved and open.
+  useEffect(() => {
+    const pending = location.state?.startTest
+
+    if (!isEdit || loading || !pending) return
+
+    navigate(location.pathname, { replace: true, state: null })
+    launchTest(id, pending.stepKey ?? null, pending.input)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEdit, loading, location.state])
+
+  // Follows the test run until it ends; then its results become the sample data the step panels show.
+  useEffect(() => {
+    if (test?.status !== 'running' || !test.runId) return undefined
+
+    let alive = true
+    let timer
+
+    const poll = async () => {
+      try {
+        const run = (await workflowService.getRunDetail(test.runId))?.data
+
+        if (!alive) return
+
+        if (run && FINISHED_RUN.has(run.status)) {
+          setTest(prev => prev?.runId === test.runId ? { ...prev, status: 'done', runStatus: run.status } : prev)
+          sample.reload()
+          return
+        }
+      } catch {
+        // Tried again.
+      }
+
+      if (alive) timer = setTimeout(poll, 1500)
+    }
+
+    timer = setTimeout(poll, 800)
+
+    return () => { alive = false; clearTimeout(timer) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [test?.status, test?.runId])
 
   const reloadWorkflow = async () => {
     const d = (await workflowService.getById(id)).data
@@ -892,9 +1024,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     const problem = findSaveError(doc)
 
     if (problem) {
-      if (problem.stepId) selectStep(problem.stepId)
-      if (problem.inSettings) setShowSettings(true)
-      showError(problem.message)
+      showProblem(problem)
       return
     }
 
@@ -1082,6 +1212,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       case 'edit': selectStep(stepId); break
       case 'addNext': setPalette({ anchor, from: { stepId, handleId: null } }); break
       case 'duplicate': placeCopy(step); break
+      case 'test': handleTest(step.key); break
       case 'delete': handleDeleteStep(stepId); clearSelection(); break
       case 'more':
         setPalette(null)
@@ -1235,8 +1366,8 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       >
         <Icon name="settings" size={17} /> {t('toolbar.settings')}
       </button>
-      <button className="wfb-toolbar-btn" onClick={() => addNote()} title={t('toolbar.noteTitle')}>
-        <Icon name="sticky_note_2" size={17} /> {t('toolbar.note')}
+      <button className="wfb-toolbar-btn" onClick={() => handleTest(null)} disabled={steps.length === 0 || saving || testBusy} title={t('test.runTitle')}>
+        <Icon name={testBusy ? 'hourglass_empty' : 'science'} size={17} /> {t('test.run')}
       </button>
       <button
         ref={addButtonRef}
@@ -1296,6 +1427,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
           </label>
           |
           <input
+            ref={embedded ? undefined : nameInputRef}
             className="wfb-name-input"
             value={form.name}
             onChange={e => setField('name', e.target.value, true)}
@@ -1311,6 +1443,31 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
       {/* ── Canvas + Config Panel ── */}
       <div className="wfb-canvas-wrapper" ref={canvasRef} onDragOver={onCanvasDragOver} onDrop={onCanvasDrop}>
+        {test && (
+          <div className={`wfb-test-banner is-${test.status === 'done' ? TEST_OUTCOME[test.runStatus] ?? 'completed' : 'running'}`} role="status">
+            <Icon name={test.status !== 'done' ? 'progress_activity' : test.runStatus === 2 ? 'check_circle' : 'error'} size={18} />
+            <span>
+              {test.status !== 'done'
+                ? (test.stepKey ? t('test.stepRunning', { name: steps.find(s => s.key === test.stepKey)?.stepName ?? test.stepKey }) : t('test.running'))
+                : t(`test.outcome.${TEST_OUTCOME[test.runStatus] ?? 'completed'}`)}
+              {test.status === 'done' && test.stepKey && <span className="wfb-test-banner-hint"> {t('test.seeOutput')}</span>}
+            </span>
+            {test.runId && <Link to={`/workflows/${id}/runs/${test.runId}`}>{t('test.openRun')}</Link>}
+            {test.status === 'done' && (
+              <button type="button" onClick={() => setTest(null)} aria-label={t('common:actions.close')}>
+                <Icon name="close" size={16} />
+              </button>
+            )}
+          </div>
+        )}
+        {testAsk && (
+          <TestInputDialog
+            schema={testSchema}
+            stepName={testAsk.stepKey ? steps.find(s => s.key === testAsk.stepKey)?.stepName ?? testAsk.stepKey : null}
+            onCancel={() => setTestAsk(null)}
+            onStart={input => { const { stepKey } = testAsk; setTestAsk(null); runTest(stepKey, input) }}
+          />
+        )}
         {paletteMounted && (
           <NodePalette
             onPick={addStep}
@@ -1396,6 +1553,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
               <div className="wfb-setting-field">
                 <label>{t('common:fields.name')}</label>
                 <input
+                  ref={nameInputRef}
                   className="wfb-input"
                   value={form.name}
                   onChange={e => setField('name', e.target.value, true)}
@@ -1566,7 +1724,6 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
             edges={edges}
             schemasMap={schemasMap}
             onChange={updateStep}
-            onConnect={connectSteps}
             onSelectEdge={selectEdge}
             onDeleteEdge={handleDeleteEdge}
             onClose={clearSelection}
@@ -1575,6 +1732,8 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
             onRenameKey={renameKey}
             inputSchemaFields={inputSchemaFields}
             workers={workers}
+            onTest={() => handleTest(panelStep.key)}
+            testing={testBusy && test?.stepKey === panelStep.key}
           />
           </div>
         )}

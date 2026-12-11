@@ -559,8 +559,8 @@
     "secretNone": "Yok: adresi bilen herkes çağırabilir",
     "secretPlaceholder": "Bu projedeki bir gizli değerin adı",
     "secretHint": "Gizli değerle her istek, zaman damgası ve gövdesinin HMAC-SHA256 imzasını taşır.",
-    "wait": "Çalıştırmayı bekle (sn)",
-    "waitPlaceholder": "Hemen yanıtla",
+    "wait": "Yanıtta sonucu döndür (en çok saniye)",
+    "waitPlaceholder": "Boş: hemen yanıtla",
     "rate": "Dakikadaki istek",
     "addressOnce": "Adres, kaydettikten sonra bir kez gösterilir.",
     "errors": {
@@ -628,7 +628,8 @@
       "off": "Kapalı",
       "error": "Hata",
       "active": "Çalışıyor",
-      "idle": "Bekliyor"
+      "idle": "Bekliyor",
+      "listening": "Dinliyor"
     },
     "fired_one": "{{count}} çalıştırma",
     "fired_other": "{{count}} çalıştırma",
@@ -831,7 +832,8 @@
       "meta": "Bu adresi uygulamanın Webhooks ayarlarına callback URL olarak, sırdaki doğrulama belirteciyle yapıştırın ve alanlara abone olun.",
       "stripe": "Bu adresi Stripe'ın Webhooks ayarlarına uç nokta olarak ekleyin ve imza sırrını proje sırrına koyun.",
       "github": "Bu adresi aynı sırla bir webhook'un payload URL'si olarak ekleyin (içerik türü application/json)."
-    }
+    },
+    "waitHint": "Boş bırakırsanız webhook'u çağıran hemen \"kabul edildi\" yanıtı alır, akış arka planda çalışır. Bir süre yazarsanız (1–60 sn), çağıran en çok bu kadar bekler ve yanıtta akışın sonucunu alır; akış daha uzun sürerse \"kabul edildi\" yanıtı alır."
   },
   "canvas": {
     "items_one": "{{count}} öğe",
@@ -889,7 +891,15 @@
       "version": "Sürüm",
       "versionsNote": "Yayındaki sürüm: v{{version}}. Bir sürümü geri yüklemek onu tuvaldeki taslağa koyar.",
       "collapse": "Paneli daralt",
-      "expand": "Paneli genişlet"
+      "expand": "Paneli genişlet",
+      "logEvents": {
+        "started": "Başladı",
+        "completed": "Tamamlandı",
+        "completedPort": "Tamamlandı, \"{{port}}\" çıkışından devam etti",
+        "failed": "Başarısız oldu",
+        "skipped": "Atlandı",
+        "cancelled": "İptal edildi"
+      }
     },
     "olderRun": "Önceki çalıştırma",
     "newerRun": "Sonraki çalıştırma",

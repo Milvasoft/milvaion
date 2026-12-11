@@ -168,6 +168,8 @@ describe('the state of a trigger', () => {
     expect(triggerState({ kind: 'Queue', isEnabled: true, lastError: 'x' }).tone).toBe('error')
     expect(triggerState({ kind: 'Queue', isEnabled: true, isActive: true }).tone).toBe('active')
     expect(triggerState({ kind: 'Email', isEnabled: true }).tone).toBe('idle')
+    expect(triggerState({ kind: 'Webhook', isEnabled: true })).toEqual({ tone: 'active', label: 'listening' })
+    expect(triggerState({ kind: 'Webhook', isEnabled: false }).tone).toBe('off')
   })
 
   it('names its source in a few words', () => {

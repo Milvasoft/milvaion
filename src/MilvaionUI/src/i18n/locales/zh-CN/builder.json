@@ -75,7 +75,8 @@
     "anyOutcome": "任意结果",
     "missingPort": "{{port}}（不存在）",
     "connect": "连接到步骤",
-    "connectPlaceholder": "连接到步骤…"
+    "connectPlaceholder": "连接到步骤…",
+    "dragHint": "尚未连接。要连接，请从卡片侧面的圆点拖到另一个步骤。"
   },
   "ports": {
     "missing": "此端口已不存在"
@@ -594,7 +595,9 @@
     "policyAttempts": "“{{name}}”的重试策略需要 1 到 {{max}} 次尝试。",
     "policyWait": "“{{name}}”的重试策略需要 0 到 {{max}} 秒的等待。",
     "policyLongestWait": "“{{name}}”的重试策略需要 1 到 {{max}} 秒的最长等待。",
-    "policyTimeLimit": "“{{name}}”的重试策略需要正的时间限制。"
+    "policyTimeLimit": "“{{name}}”的重试策略需要正的时间限制。",
+    "whereName": "在此处填写名称：",
+    "whereNameTop": "请在编辑器顶部的名称框中输入。"
   },
   "contextMenu": {
     "edit": "编辑",
@@ -665,6 +668,73 @@
         "label": "人工审核",
         "description": "继续之前等待审批或外部事件。"
       }
+    }
+  },
+  "test": {
+    "run": "测试",
+    "runTitle": "按编辑器中的样子运行工作流。未保存的更改会先保存为草稿；已发布的运行、计划和触发器不受影响。",
+    "step": "测试步骤",
+    "stepTitleHint": "与之前的步骤一起运行此步骤。之前的步骤如有最近结果则沿用；之后的步骤不运行。",
+    "testing": "测试中…",
+    "title": "测试工作流",
+    "stepTitle": "测试“{{name}}”",
+    "inputHint": "测试运行的输入。",
+    "start": "开始测试",
+    "running": "正在测试工作流…",
+    "stepRunning": "正在测试“{{name}}”…",
+    "seeOutput": "结果在该步骤的输出中。",
+    "openRun": "打开运行",
+    "failed": "无法开始测试。",
+    "outcome": {
+      "completed": "测试运行已完成。",
+      "failed": "测试运行失败。",
+      "cancelled": "测试运行已取消。",
+      "partial": "测试运行部分完成。"
+    }
+  },
+  "cond": {
+    "label": "条件",
+    "rulesMode": "规则",
+    "expressionMode": "表达式",
+    "trueWhen": "满足以下时走 true：",
+    "all": "全部满足",
+    "any": "任一满足",
+    "join": "规则的组合方式",
+    "field": "字段",
+    "pickField": "选择字段…",
+    "operator": "比较",
+    "value": "值",
+    "valuePlaceholder": "值",
+    "remove": "删除规则",
+    "addRule": "添加规则",
+    "status": "状态",
+    "result": "完整结果",
+    "count": "数量",
+    "noFields": "先在此步骤之前连接一个步骤，才能比较它的结果。",
+    "runForFields": "尚未运行的步骤只显示状态和完整结果。测试前一个步骤即可选择其字段。",
+    "lastRun": "使用上次运行的数据：",
+    "replacesExpression": "此条件是以表达式编写的。在此修改规则会替换它。",
+    "ops": {
+      "eq": "等于",
+      "neq": "不等于",
+      "gt": "大于",
+      "gte": "至少为",
+      "lt": "小于",
+      "lte": "至多为",
+      "contains": "包含",
+      "notContains": "不包含",
+      "startsWith": "开头是",
+      "endsWith": "结尾是",
+      "empty": "为空",
+      "notEmpty": "不为空",
+      "isTrue": "为 true",
+      "isFalse": "为 false"
+    },
+    "statuses": {
+      "Completed": "已完成",
+      "Failed": "失败",
+      "Skipped": "已跳过",
+      "Cancelled": "已取消"
     }
   }
 }

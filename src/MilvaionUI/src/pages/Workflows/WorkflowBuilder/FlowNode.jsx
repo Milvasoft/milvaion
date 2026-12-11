@@ -125,7 +125,7 @@ function bodyOf(t, step, jobName, incomingCount, subWorkflowName) {
 /** A node of the graph, in the builder and in the read-only views. */
 function FlowNode({ id, data, selected }) {
   const { t } = useTranslation('builder')
-  const { step, jobsMap, onDelete, readOnly, run, inRun, dimmed, branches, incomingCount = 0, ports, connectedPorts, onAddNext, onAction } = data
+  const { step, jobsMap, readOnly, run, inRun, dimmed, branches, incomingCount = 0, ports, connectedPorts, onAddNext, onAction } = data
 
   // React Flow measures the handles when the card changes size. A renamed port does not change
   // it, and edges to a handle that was not measured are not drawn.
@@ -170,6 +170,7 @@ function FlowNode({ id, data, selected }) {
         <div className="wfb-node-toolbar nodrag nopan" onClick={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}>
           {[
             ['edit', 'edit', t('contextMenu.edit')],
+            ['test', 'play_arrow', t('test.step')],
             ['addNext', 'add', t('contextMenu.addNext')],
             ['duplicate', 'content_copy', t('contextMenu.duplicate')],
             ['delete', 'delete_outline', t('contextMenu.delete')],
@@ -221,15 +222,6 @@ function FlowNode({ id, data, selected }) {
           {/* The API reports no outcome for nodes without a job; a run must not call them idle. */}
           {/* On the canvas being edited, only steps the shown run reached get a badge. */}
           {inRun && (run || (readOnly && isTask)) && <RunStatusBadge run={run} waiting={waiting} label={step.nodeType === NODE_TYPE.approval ? t('run.awaitingApproval') : step.nodeType === NODE_TYPE.agent ? t('run.awaitingDecision') : null} />}
-          {!readOnly && (
-              <button
-                className="wfb-node-delete nodrag"
-                onClick={e => { e.stopPropagation(); onDelete(step.tempId) }}
-                title={t('flowNode.deleteStep')}
-              >
-                <Icon name="close" size={13} />
-              </button>
-          )}
         </div>
 
         <div className="wfb-node-body">

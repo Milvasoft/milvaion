@@ -75,7 +75,8 @@
     "anyOutcome": "tout résultat",
     "missingPort": "{{port}} (n'existe pas)",
     "connect": "Connecter à une étape",
-    "connectPlaceholder": "Connecter à une étape…"
+    "connectPlaceholder": "Connecter à une étape…",
+    "dragHint": "Pas encore reliée. Pour la relier, faites glisser le point sur le côté de sa carte vers une autre étape."
   },
   "ports": {
     "missing": "Ce port n'existe plus"
@@ -622,7 +623,9 @@
     "policyAttempts": "« {{name}} » a besoin de 1 à {{max}} tentatives dans sa politique de nouvelles tentatives.",
     "policyWait": "« {{name}} » a besoin d'une attente de 0 à {{max}} secondes dans sa politique de nouvelles tentatives.",
     "policyLongestWait": "« {{name}} » a besoin d'une attente maximale de 1 à {{max}} secondes dans sa politique de nouvelles tentatives.",
-    "policyTimeLimit": "« {{name}} » a besoin d'une limite de temps positive dans sa politique de nouvelles tentatives."
+    "policyTimeLimit": "« {{name}} » a besoin d'une limite de temps positive dans sa politique de nouvelles tentatives.",
+    "whereName": "Donnez-lui un nom dans",
+    "whereNameTop": "Saisissez-le dans le champ de nom en haut de l'éditeur."
   },
   "contextMenu": {
     "edit": "Modifier",
@@ -693,6 +696,73 @@
         "label": "Validation humaine",
         "description": "Attendre une approbation ou un événement extérieur avant de continuer."
       }
+    }
+  },
+  "test": {
+    "run": "Tester",
+    "runTitle": "Exécute le workflow tel qu'il est dans l'éditeur. Les modifications non enregistrées sont d'abord enregistrées comme brouillon ; les exécutions publiées, les planifications et les déclencheurs ne sont pas affectés.",
+    "step": "Tester l'étape",
+    "stepTitleHint": "Exécute cette étape avec les étapes qui la précèdent. Celles-ci gardent leur dernier résultat quand elles en ont un ; les étapes suivantes ne s'exécutent pas.",
+    "testing": "Test en cours…",
+    "title": "Tester le workflow",
+    "stepTitle": "Tester « {{name}} »",
+    "inputHint": "L'entrée de l'exécution de test.",
+    "start": "Lancer le test",
+    "running": "Test du workflow…",
+    "stepRunning": "Test de « {{name}} »…",
+    "seeOutput": "Son résultat est dans la sortie de l'étape.",
+    "openRun": "Ouvrir l'exécution",
+    "failed": "Le test n'a pas pu démarrer.",
+    "outcome": {
+      "completed": "L'exécution de test est terminée.",
+      "failed": "L'exécution de test a échoué.",
+      "cancelled": "L'exécution de test a été annulée.",
+      "partial": "L'exécution de test est partiellement terminée."
+    }
+  },
+  "cond": {
+    "label": "Condition",
+    "rulesMode": "Règles",
+    "expressionMode": "Expression",
+    "trueWhen": "Sort par true quand",
+    "all": "toutes ces règles sont remplies",
+    "any": "l'une de ces règles est remplie",
+    "join": "Combinaison des règles",
+    "field": "Champ",
+    "pickField": "Choisir un champ…",
+    "operator": "Comparaison",
+    "value": "Valeur",
+    "valuePlaceholder": "valeur",
+    "remove": "Retirer la règle",
+    "addRule": "Ajouter une règle",
+    "status": "statut",
+    "result": "résultat entier",
+    "count": "nombre",
+    "noFields": "Reliez une étape avant celle-ci pour comparer ce qu'elle donne.",
+    "runForFields": "Les étapes qui n'ont pas encore tourné n'affichent que leur statut et leur résultat entier. Testez l'étape précédente pour choisir ses champs.",
+    "lastRun": "Avec les données de la dernière exécution :",
+    "replacesExpression": "Cette condition a été écrite comme expression. Modifier les règles ici la remplace.",
+    "ops": {
+      "eq": "est",
+      "neq": "n'est pas",
+      "gt": "est supérieur à",
+      "gte": "est au moins",
+      "lt": "est inférieur à",
+      "lte": "est au plus",
+      "contains": "contient",
+      "notContains": "ne contient pas",
+      "startsWith": "commence par",
+      "endsWith": "se termine par",
+      "empty": "est vide",
+      "notEmpty": "n'est pas vide",
+      "isTrue": "est vrai",
+      "isFalse": "est faux"
+    },
+    "statuses": {
+      "Completed": "Terminée",
+      "Failed": "Échouée",
+      "Skipped": "Ignorée",
+      "Cancelled": "Annulée"
     }
   }
 }

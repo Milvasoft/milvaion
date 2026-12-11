@@ -124,12 +124,12 @@ TestDialog.propTypes = { test: PropTypes.object.isRequired, onClose: PropTypes.f
 /** The state of a trigger in the list: runs, checks, the last value and the last error. */
 function TriggerState({ trigger }) {
   const { t } = useTranslation('workflows')
-  const { tone } = triggerState(trigger)
+  const { tone, label } = triggerState(trigger)
   const event = trigger.kind !== 'Webhook'
 
   return (
     <div className="wft-state-cell">
-      <span className={'wft-state tone-' + tone}>{t(`triggers.state.${tone}`)}</span>
+      <span className={'wft-state tone-' + tone}>{t(`triggers.state.${label ?? tone}`)}</span>
       <span className="mv-table-muted">
         {t('triggers.fired', { count: trigger.fireCount ?? 0 })}
         {' · '}
@@ -150,6 +150,8 @@ function TriggerState({ trigger }) {
 }
 
 TriggerState.propTypes = { trigger: PropTypes.object.isRequired }
+
+const POLL_MS = 5000
 
 /** The triggers of a workflow: webhooks (POST /hooks/{token}) and event triggers (flow, polling, mail, queue, file). */
 function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }) {
@@ -174,6 +176,14 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
   }, [workflowId, t])
 
   useEffect(() => { load() }, [load])
+
+  // Counts, last runs and states change on their own (a webhook call, a poll): read again while the list is shown,
+  // except in a background tab.
+  useEffect(() => {
+    const timer = setInterval(() => { if (!document.hidden) load() }, POLL_MS)
+
+    return () => clearInterval(timer)
+  }, [load])
 
   // The builder's add-step panel asked for a new trigger.
   useEffect(() => {
@@ -441,6 +451,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
                       <div>
                         <label className="wft-label" htmlFor="wftWait">{t('triggers.wait')}</label>
                         <input id="wftWait" className="form-input" type="number" min={1} max={60} value={form.responseTimeoutSeconds} onChange={e => set('responseTimeoutSeconds', e.target.value)} placeholder={t('triggers.waitPlaceholder')} />
+                        <span className="wft-hint">{t('triggers.waitHint')}</span>
                       </div>
                     ) : <div />}
                     <div>

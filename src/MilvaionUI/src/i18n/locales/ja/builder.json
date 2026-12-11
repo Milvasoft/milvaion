@@ -75,7 +75,8 @@
     "anyOutcome": "任意の結果",
     "missingPort": "{{port}}（存在しません）",
     "connect": "ステップに接続",
-    "connectPlaceholder": "ステップに接続…"
+    "connectPlaceholder": "ステップに接続…",
+    "dragHint": "まだ接続されていません。接続するには、カード横の点から別のステップへドラッグしてください。"
   },
   "ports": {
     "missing": "このポートはもう存在しません"
@@ -594,7 +595,9 @@
     "policyAttempts": "「{{name}}」の再試行ポリシーには 1〜{{max}} 回の試行回数が必要です。",
     "policyWait": "「{{name}}」の再試行ポリシーには 0〜{{max}} 秒の待機が必要です。",
     "policyLongestWait": "「{{name}}」の再試行ポリシーには 1〜{{max}} 秒の最長待機が必要です。",
-    "policyTimeLimit": "「{{name}}」の再試行ポリシーには正の制限時間が必要です。"
+    "policyTimeLimit": "「{{name}}」の再試行ポリシーには正の制限時間が必要です。",
+    "whereName": "名前の場所:",
+    "whereNameTop": "エディター上部の名前欄に入力してください。"
   },
   "contextMenu": {
     "edit": "編集",
@@ -665,6 +668,73 @@
         "label": "人による確認",
         "description": "続行前に承認や外部イベントを待ちます。"
       }
+    }
+  },
+  "test": {
+    "run": "テスト",
+    "runTitle": "エディターでの状態のままワークフローを実行します。未保存の変更は先に下書きとして保存されます。公開中の実行、スケジュール、トリガーには影響しません。",
+    "step": "ステップをテスト",
+    "stepTitleHint": "このステップを前のステップとともに実行します。前のステップは最新の結果があればそれを使い、後のステップは実行されません。",
+    "testing": "テスト中…",
+    "title": "ワークフローをテスト",
+    "stepTitle": "「{{name}}」をテスト",
+    "inputHint": "テスト実行の入力。",
+    "start": "テストを開始",
+    "running": "ワークフローをテスト中…",
+    "stepRunning": "「{{name}}」をテスト中…",
+    "seeOutput": "結果はステップの出力にあります。",
+    "openRun": "実行を開く",
+    "failed": "テストを開始できませんでした。",
+    "outcome": {
+      "completed": "テスト実行が完了しました。",
+      "failed": "テスト実行が失敗しました。",
+      "cancelled": "テスト実行がキャンセルされました。",
+      "partial": "テスト実行は一部完了しました。"
+    }
+  },
+  "cond": {
+    "label": "条件",
+    "rulesMode": "ルール",
+    "expressionMode": "式",
+    "trueWhen": "次の場合に true へ進む:",
+    "all": "すべて満たす",
+    "any": "いずれかを満たす",
+    "join": "ルールの組み合わせ",
+    "field": "フィールド",
+    "pickField": "フィールドを選択…",
+    "operator": "比較",
+    "value": "値",
+    "valuePlaceholder": "値",
+    "remove": "ルールを削除",
+    "addRule": "ルールを追加",
+    "status": "ステータス",
+    "result": "結果全体",
+    "count": "件数",
+    "noFields": "比較するには、このステップの前にステップを接続してください。",
+    "runForFields": "まだ実行されていないステップはステータスと結果全体のみ表示されます。フィールドを選ぶには前のステップをテストしてください。",
+    "lastRun": "最後の実行のデータで:",
+    "replacesExpression": "この条件は式として書かれています。ここでルールを変更すると式が置き換えられます。",
+    "ops": {
+      "eq": "等しい",
+      "neq": "等しくない",
+      "gt": "より大きい",
+      "gte": "以上",
+      "lt": "より小さい",
+      "lte": "以下",
+      "contains": "を含む",
+      "notContains": "を含まない",
+      "startsWith": "で始まる",
+      "endsWith": "で終わる",
+      "empty": "空である",
+      "notEmpty": "空でない",
+      "isTrue": "true である",
+      "isFalse": "false である"
+    },
+    "statuses": {
+      "Completed": "完了",
+      "Failed": "失敗",
+      "Skipped": "スキップ",
+      "Cancelled": "キャンセル"
     }
   }
 }

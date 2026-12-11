@@ -559,8 +559,8 @@
     "secretNone": "None: anyone with the address may call it",
     "secretPlaceholder": "Name of a secret of this project",
     "secretHint": "With a secret, each request carries an HMAC-SHA256 signature of its timestamp and body.",
-    "wait": "Wait for the run (s)",
-    "waitPlaceholder": "Answer at once",
+    "wait": "Answer with the result (max. seconds)",
+    "waitPlaceholder": "Empty: answer at once",
     "rate": "Requests a minute",
     "addressOnce": "The address is shown once, after saving.",
     "errors": {
@@ -628,7 +628,8 @@
       "off": "Off",
       "error": "Error",
       "active": "Running",
-      "idle": "Waiting"
+      "idle": "Waiting",
+      "listening": "Listening"
     },
     "fired_one": "{{count}} run",
     "fired_other": "{{count}} runs",
@@ -831,7 +832,8 @@
       "meta": "Paste this address as the callback URL in the app's Webhooks settings, with the verify token from the secret, and subscribe to the fields.",
       "stripe": "Add this address as an endpoint in Stripe's Webhooks settings and put its signing secret in the project secret.",
       "github": "Add this address as the payload URL of a webhook (content type application/json) with the same secret."
-    }
+    },
+    "waitHint": "Empty: the caller gets \"accepted\" right away and the workflow runs in the background. With a number of seconds (1–60), the caller waits up to that long and gets the result of the run in the answer; if the run takes longer, it gets \"accepted\"."
   },
   "canvas": {
     "items_one": "{{count}} item",
@@ -889,7 +891,15 @@
       "version": "Version",
       "versionsNote": "Published version: v{{version}}. Restoring a version puts it into the draft on the canvas.",
       "collapse": "Collapse the panel",
-      "expand": "Expand the panel"
+      "expand": "Expand the panel",
+      "logEvents": {
+        "started": "Started",
+        "completed": "Completed",
+        "completedPort": "Completed, went out of \"{{port}}\"",
+        "failed": "Failed",
+        "skipped": "Skipped",
+        "cancelled": "Cancelled"
+      }
     },
     "olderRun": "Older run",
     "newerRun": "Newer run",

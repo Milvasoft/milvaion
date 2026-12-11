@@ -75,7 +75,8 @@
     "anyOutcome": "any outcome",
     "missingPort": "{{port}} (does not exist)",
     "connect": "Connect to a step",
-    "connectPlaceholder": "Connect to a step…"
+    "connectPlaceholder": "Connect to a step…",
+    "dragHint": "Not connected yet. To connect it, drag from the dot on the side of its card to another step."
   },
   "ports": {
     "missing": "This port does not exist any more"
@@ -608,7 +609,9 @@
     "policyAttempts": "\"{{name}}\" needs 1 to {{max}} attempts in its retry policy.",
     "policyWait": "\"{{name}}\" needs a wait of 0 to {{max}} seconds in its retry policy.",
     "policyLongestWait": "\"{{name}}\" needs a longest wait of 1 to {{max}} seconds in its retry policy.",
-    "policyTimeLimit": "\"{{name}}\" needs a positive time limit in its retry policy."
+    "policyTimeLimit": "\"{{name}}\" needs a positive time limit in its retry policy.",
+    "whereName": "Give it a name in",
+    "whereNameTop": "Type it in the name box at the top of the editor."
   },
   "contextMenu": {
     "edit": "Edit",
@@ -679,6 +682,73 @@
         "label": "Human review",
         "description": "Wait for someone to approve, or for an outside event, before going on."
       }
+    }
+  },
+  "test": {
+    "run": "Test",
+    "runTitle": "Runs the workflow as it is in the editor. Unsaved changes are saved as a draft first; published runs, schedules and triggers are not affected.",
+    "step": "Test step",
+    "stepTitleHint": "Runs this step with the steps before it. Those keep their last results when they have one; the steps after it do not run.",
+    "testing": "Testing…",
+    "title": "Test the workflow",
+    "stepTitle": "Test \"{{name}}\"",
+    "inputHint": "The input of the test run.",
+    "start": "Start test",
+    "running": "Testing the workflow…",
+    "stepRunning": "Testing \"{{name}}\"…",
+    "seeOutput": "Its result is in the output of the step.",
+    "openRun": "Open the run",
+    "failed": "The test could not start.",
+    "outcome": {
+      "completed": "The test run completed.",
+      "failed": "The test run failed.",
+      "cancelled": "The test run was cancelled.",
+      "partial": "The test run partly completed."
+    }
+  },
+  "cond": {
+    "label": "Condition",
+    "rulesMode": "Rules",
+    "expressionMode": "Expression",
+    "trueWhen": "Goes out of true when",
+    "all": "all of these are met",
+    "any": "any of these is met",
+    "join": "How the rules combine",
+    "field": "Field",
+    "pickField": "Pick a field…",
+    "operator": "Comparison",
+    "value": "Value",
+    "valuePlaceholder": "value",
+    "remove": "Remove the rule",
+    "addRule": "Add a rule",
+    "status": "status",
+    "result": "whole result",
+    "count": "count",
+    "noFields": "Connect a step before this one to compare what it gives.",
+    "runForFields": "Steps that have not run yet show only their status and whole result. Test the step before to pick its fields.",
+    "lastRun": "With the data of the last run:",
+    "replacesExpression": "This condition was written as an expression. Changing the rules here replaces it.",
+    "ops": {
+      "eq": "is",
+      "neq": "is not",
+      "gt": "is greater than",
+      "gte": "is at least",
+      "lt": "is less than",
+      "lte": "is at most",
+      "contains": "contains",
+      "notContains": "does not contain",
+      "startsWith": "starts with",
+      "endsWith": "ends with",
+      "empty": "is empty",
+      "notEmpty": "is not empty",
+      "isTrue": "is true",
+      "isFalse": "is false"
+    },
+    "statuses": {
+      "Completed": "Completed",
+      "Failed": "Failed",
+      "Skipped": "Skipped",
+      "Cancelled": "Cancelled"
     }
   }
 }

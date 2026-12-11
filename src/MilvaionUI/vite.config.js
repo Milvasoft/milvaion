@@ -8,7 +8,12 @@ export default defineConfig(({ mode }) => {
   const basePath = env.VITE_BASE_PATH || '/'
   // Ensure basePath ends with / for Vite base option
   const viteBase = basePath.endsWith('/') ? basePath : basePath + '/'
+  // The API the dev server forwards to. Addresses shown to people (a webhook's) are on it, not on the dev server.
+  const devApiTarget = env.VITE_DEV_API_TARGET || 'http://localhost:5000'
   return {
+  define: {
+    'import.meta.env.VITE_DEV_API_TARGET': JSON.stringify(mode === 'production' ? '' : devApiTarget),
+  },
   plugins: [
     react(),
     VitePWA({
@@ -107,12 +112,12 @@ export default defineConfig(({ mode }) => {
       const prefix = basePath === '/' ? '' : basePath
       return {
         [`${prefix}/api`]: {
-          target: 'http://localhost:5000',
+          target: devApiTarget,
           changeOrigin: true,
           secure: false,
         },
         [`${prefix}/hubs`]: {
-          target: 'http://localhost:5000',
+          target: devApiTarget,
           changeOrigin: true,
           secure: false,
           ws: true,

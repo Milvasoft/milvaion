@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import occurrenceService from '../../../services/occurrenceService'
 import { formatDate, parseApiInstant } from '../../../utils/dateUtils'
 import { formatTimeIntl } from '../../../i18n/format'
-import { logLevelRank, mergeStepLogs } from './workspace'
+import { logLevelRank, mergeStepLogs, stepEventLines } from './workspace'
 
 const LEVELS = ['all', 'warning', 'error']
 
@@ -21,7 +21,7 @@ function RunLogsPanel({ run, detail, runPath }) {
 
   // The logs are read again when a step changes, and on every read of the run while a step is on a worker.
   const stepRuns = useMemo(() => (detail?.stepRuns ?? []).filter(s => s.occurrenceId), [detail])
-  const signature = stepRuns.map(s => `${s.occurrenceId}:${s.status}`).join(',')
+  const signature = (detail?.stepRuns ?? []).map(s => `${s.occurrenceId}:${s.status}`).join(',')
   const tick = stepRuns.some(s => s.status === 1) ? detail : null
 
   useEffect(() => {
@@ -36,7 +36,11 @@ function RunLogsPanel({ run, detail, runPath }) {
       .then(answers => {
         if (!active) return
         const perStep = stepRuns.map((s, i) => ({ stepId: s.workflowStepId, stepName: names.get(s.workflowStepId) ?? s.stepName ?? '', logs: answers[i] }))
-        setState({ loading: false, lines: mergeStepLogs(perStep), steps: perStep.map(s => ({ id: s.stepId, name: s.stepName })), error: false })
+        // The engine's lines for every step, the ones that run no job included, between the workers' lines.
+        const events = stepEventLines(detail.stepRuns, (key, values) => t(`workspace.dock.logEvents.${key}`, values))
+        const lines = mergeStepLogs([...perStep, { logs: events }])
+        const steps = (detail.stepRuns ?? []).filter((s, i, all) => all.findIndex(o => o.workflowStepId === s.workflowStepId) === i)
+        setState({ loading: false, lines, steps: steps.map(s => ({ id: s.workflowStepId, name: names.get(s.workflowStepId) ?? s.stepName ?? '' })), error: false })
       })
       .catch(() => { if (active) setState({ loading: false, lines: [], steps: [], error: true }) })
 

@@ -399,7 +399,9 @@ export function eventConfigFromForm(form) {
  */
 export function triggerState(trigger) {
   if (!trigger.isEnabled) return { tone: 'off' }
-  if (trigger.kind !== 'Webhook' && trigger.lastError) return { tone: 'error' }
+  // A webhook does not run between calls: once on, it listens for the next one.
+  if (trigger.kind === 'Webhook') return { tone: 'active', label: 'listening' }
+  if (trigger.lastError) return { tone: 'error' }
   if (trigger.isActive) return { tone: 'active' }
 
   return { tone: 'idle' }

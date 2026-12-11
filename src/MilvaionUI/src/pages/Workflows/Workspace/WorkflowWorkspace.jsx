@@ -23,7 +23,7 @@ import { RunStatusBadge } from '../WorkflowViewParts'
 import { DOCK_TABS, isRunsMode, lastStartedRun, pickDockTab, workspacePaths } from './workspace'
 import LastRunPanel from './LastRunPanel'
 import RunPicker from './RunPicker'
-import { ADD_TRIGGER_EVENT, DOCK_CLAIM_EVENT } from '../WorkflowBuilder/nodeDrag'
+import { ADD_TRIGGER_EVENT, RUN_STARTED_EVENT, DOCK_CLAIM_EVENT } from '../WorkflowBuilder/nodeDrag'
 import ProblemsPanel from './ProblemsPanel'
 import RunLogsPanel from './RunLogsPanel'
 import '../WorkflowDetail.css'
@@ -186,6 +186,15 @@ function WorkflowWorkspace() {
       setRuns(prev => prev ?? [])
     }
   }, [id])
+
+  // A test the builder started shows up in the runs, and on the canvas while it goes on. The dock stays as it is,
+  // so the step panel of a tested step stays open for its output.
+  useEffect(() => {
+    const onRunStarted = () => loadRuns()
+    window.addEventListener(RUN_STARTED_EVENT, onRunStarted)
+
+    return () => window.removeEventListener(RUN_STARTED_EVENT, onRunStarted)
+  }, [loadRuns])
 
   // The newest started run, read again and again until it ends. A run seen going on this page stays on the
   // canvas when it ends, so its outcome can be read there; an old one found on opening does not.

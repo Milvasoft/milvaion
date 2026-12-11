@@ -86,6 +86,14 @@ export const workflowService = {
     })
   },
 
+  // Runs the draft (or one step of it, by key) as a test; published runs and triggers are not affected.
+  test: async ({ workflowId, stepKey = null, input = undefined }) => {
+    const payload = { workflowId }
+    if (stepKey) payload.stepKey = stepKey
+    if (input !== undefined) payload.input = input
+    return api.post('/workflows/workflow/test', payload)
+  },
+
   // Trigger workflow run. With executeAt (UTC ISO string) the run starts once at that time.
   trigger: async (workflowId, reason = 'Manual trigger', stepJobData = null, executeAt = null, input = undefined) => {
     const payload = { workflowId, reason }

@@ -1,17 +1,12 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
-import Select from '../../../components/Select'
-import { portsOf, storedPort } from './workflowDoc'
 
 /**
- * What a step is connected to, and a way to connect it to another one without dragging.
+ * What a step is connected to: each connection opens or is removed here. Connections are made on the canvas, by
+ * dragging from a step's dot to another step, not here: a second way to make them read as a step still to do.
  */
-function StepConnections({ step, steps, edges, onConnect, onSelectEdge, onDeleteEdge }) {
+function StepConnections({ step, steps, edges, onSelectEdge, onDeleteEdge }) {
   const { t } = useTranslation('builder')
-  const ports = portsOf(step)
-  const [chosen, setChosen] = useState(null)
-  const port = ports.includes(chosen) ? chosen : ports[0]
 
   const nameOf = (tempId) => steps.find(s => s.tempId === tempId)?.stepName || t('step.unnamed')
 
@@ -19,8 +14,6 @@ function StepConnections({ step, steps, edges, onConnect, onSelectEdge, onDelete
     ...edges.filter(e => e.target === step.tempId).map(edge => ({ edge, icon: 'arrow_back', name: nameOf(edge.source) })),
     ...edges.filter(e => e.source === step.tempId).map(edge => ({ edge, icon: 'arrow_forward', name: nameOf(edge.target) })),
   ]
-
-  const candidates = steps.filter(s => s.tempId !== step.tempId)
 
   return (
     <div className="wfb-field">
@@ -39,26 +32,7 @@ function StepConnections({ step, steps, edges, onConnect, onSelectEdge, onDelete
         </div>
       ))}
 
-      {candidates.length > 0 && (
-        <div className="wfb-connection-add">
-          {ports.length > 1 && (
-            <Select className="wfb-select" value={port} onChange={e => setChosen(e.target.value)} aria-label={t('connection.port')}>
-              {ports.map(p => <option key={p} value={p}>{p}</option>)}
-            </Select>
-          )}
-          <Select
-            className="wfb-select"
-            value=""
-            placeholder={t('connection.connectPlaceholder')}
-            onChange={e => onConnect(step.tempId, storedPort(step, port), e.target.value)}
-            aria-label={t('connection.connect')}
-          >
-            {candidates.map(s => (
-              <option key={s.tempId} value={s.tempId}>{s.stepName || t('step.unnamed')}</option>
-            ))}
-          </Select>
-        </div>
-      )}
+      {rows.length === 0 && <span className="wfb-hint">{t('connection.dragHint')}</span>}
     </div>
   )
 }

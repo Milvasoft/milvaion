@@ -1,5 +1,5 @@
 import { useCallback, useState, useMemo } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { useLocalStorageState } from '../../../hooks/useLocalStorageState'
 import Icon from '../../../components/Icon'
 import Select from '../../../components/Select'
@@ -13,14 +13,14 @@ import NodeDataColumn from './NodeDataColumn'
 import ColumnResizer from './ColumnResizer'
 import StepDataView from './StepDataView'
 import { FieldsContext, stepFields } from './stepFields'
-import ExpressionField from './ExpressionField'
+import ConditionBuilder from './ConditionBuilder'
 import DraftInput from './DraftInput'
 import { SwitchEditor, MergeEditor, DelayEditor, WaitForEventEditor, PolicyEditor } from './nodeEditors'
 import ApprovalEditor from './ApprovalEditor'
 import SubWorkflowEditor from './SubWorkflowEditor'
 import AgentEditor from './AgentEditor'
 import { parseResult } from './useSampleRun'
-import { NODE_TYPE, isValidKey, runsWorkflow, upstreamTasks } from './workflowDoc'
+import { NODE_TYPE, isValidKey, runsWorkflow, upstreamSteps } from './workflowDoc'
 import StepConnections from './StepConnections'
 
  
@@ -59,9 +59,9 @@ function SchemaSection({ label, icon, fields, color }) {
  * The panel of a selected step: what reaches it, its parameters, and what it returns. Fields
  * are dragged from the input column into the parameters.
  */
-function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, onChange, onClose, onJobResolved = null, onConnect, onSelectEdge, onDeleteEdge, workflowId, sample, onRenameKey, inputSchemaFields = [], workers = [] }) {
+function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, onChange, onClose, onJobResolved = null, onSelectEdge, onDeleteEdge, workflowId, sample, onRenameKey, inputSchemaFields = [], workers = [], onTest = null, testing = false }) {
   const { t } = useTranslation('builder')
-  const upstream = useMemo(() => step ? upstreamTasks(allSteps, edges, step.tempId) : [], [allSteps, edges, step])
+  const upstream = useMemo(() => step ? upstreamSteps(allSteps, edges, step.tempId) : [], [allSteps, edges, step])
 
   const resultFieldsOf = useCallback(
     (other) => schemasMap[jobTypeOfStep(other, jobs)]?.resultFields ?? [],
@@ -191,6 +191,11 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
       {outputOpen && <ColumnResizer side="output" columnSelector=".wfb-node-col--output" width={outputWidth} onWidth={setOutputWidth} label={t('panel.resizeOutput')} />}
       <div className="wfb-config-header">
         <h3><Icon name="tune" size={18} /> {t('panel.parameters')}</h3>
+        {onTest && (
+          <button type="button" className="wfb-config-test" onClick={onTest} disabled={testing} title={t('test.stepTitleHint')}>
+            <Icon name={testing ? 'hourglass_empty' : 'play_arrow'} size={16} /> {testing ? t('test.testing') : t('test.step')}
+          </button>
+        )}
         <button className="wfb-config-close" onClick={onClose} title={t('common:actions.close')}>
           <Icon name="chevron_right" size={20} />
         </button>
@@ -241,7 +246,6 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
           step={step}
           steps={allSteps}
           edges={edges}
-          onConnect={onConnect}
           onSelectEdge={onSelectEdge}
           onDeleteEdge={onDeleteEdge}
         />
@@ -285,18 +289,14 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
 
         {step.nodeType === NODE_TYPE.condition && (
           <div className="wfb-field">
-            <label>{t('panel.expression')}</label>
-            <ExpressionField
-              value={step.config?.expression}
-              onChange={expression => update('config', { ...step.config, expression })}
+            <label>{t('cond.label')}</label>
+            <ConditionBuilder
+              config={step.config ?? {}}
+              onChange={config => update('config', config)}
               context={previewContext}
               steps={upstream}
               fieldsOf={resultFieldsOf}
-              ariaLabel={t('panel.conditionExpression')}
             />
-            <span className="wfb-hint">
-              <Trans t={t} i18nKey="panel.conditionHint" components={{ yes: <strong>true</strong>, no: <strong>false</strong> }} />
-            </span>
           </div>
         )}
 

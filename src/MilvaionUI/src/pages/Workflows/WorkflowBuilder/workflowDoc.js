@@ -347,8 +347,11 @@ export function findCycle(edges) {
   return null
 }
 
-/** The Task steps before a step, the closest first. */
-export function upstreamTasks(steps, edges, stepId) {
+/**
+ * The steps before a step, the closest first: every one expressions can read as steps.<key>, a file, a transform or a
+ * condition as well as a Task, as the engine gives them all.
+ */
+export function upstreamSteps(steps, edges, stepId) {
   const order = []
   const seen = new Set([stepId])
   const queue = [stepId]
@@ -365,7 +368,7 @@ export function upstreamTasks(steps, edges, stepId) {
 
   const byId = new Map(steps.map(s => [s.tempId, s]))
 
-  return order.map(id => byId.get(id)).filter(s => s?.nodeType === NODE_TYPE.task)
+  return order.map(id => byId.get(id)).filter(Boolean)
 }
 
 /** Can `to` be reached from `from` along the edges? */
@@ -640,7 +643,7 @@ function policyError(policy, name) {
 export function findSaveErrors({ form, steps, edges, schemaText }, { draft = false } = {}) {
   const found = []
 
-  if (!form.name.trim()) found.push({ message: t('builder:problems.nameRequired') })
+  if (!form.name.trim()) found.push({ message: t('builder:problems.nameRequired'), field: 'name' })
 
   if (parseScheduleInput(form.scheduleInputText).error)
     found.push({ message: t('builder:problems.scheduleInput', { error: parseScheduleInput(form.scheduleInputText).error }), inSettings: true })

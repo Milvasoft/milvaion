@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   NODE_TYPE, connectionProblem, portsOf, defaultConfig, drawnPort, drawnPorts, drawnTarget, docFromApi, findCycle, findSaveError,
   formFromApi, isTempId, isValidKey, makeKey, nextOrder, parseInput, remapStepIds, storedPort, toPayload,
-  upstreamTasks, withKey, withStep, without,
+  upstreamSteps, withKey, withStep, without,
 } from './workflowDoc'
 
 const step = (tempId, more = {}) => ({
@@ -143,10 +143,10 @@ describe('graph', () => {
     expect(connectionProblem(edges, { source: 'b', target: 'a' }, 'a>b:null')).toBeNull()
   })
 
-  it('lists the tasks before a step, the closest first, through other nodes', () => {
+  it('lists the steps before a step, the closest first, nodes too', () => {
     const steps = [step('a'), condition('c'), step('b'), step('d')]
 
-    expect(upstreamTasks(steps, [edge('a', 'b'), edge('b', 'c'), edge('c', 'd', 'true')], 'd').map(s => s.tempId)).toEqual(['b', 'a'])
+    expect(upstreamSteps(steps, [edge('a', 'b'), edge('b', 'c'), edge('c', 'd', 'true')], 'd').map(s => s.tempId)).toEqual(['c', 'b', 'a'])
   })
 })
 

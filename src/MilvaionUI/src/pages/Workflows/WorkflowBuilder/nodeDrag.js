@@ -21,5 +21,8 @@ export const SHOW_PROBLEM_EVENT = 'milvaion:workspace-show-problem'
  */
 export const DOCK_CLAIM_EVENT = 'milvaion:workspace-dock-claim'
 
+/** Fired by the builder with `{ runId }` when it starts a test run: the workspace reloads its runs and shows the run. */
+export const RUN_STARTED_EVENT = 'milvaion:workspace-run-started'
+
 /** Fired by the builder's add-step panel: the workspace opens its triggers tab with a new trigger's form. */
 export const ADD_TRIGGER_EVENT = 'milvaion:workspace-add-trigger'

@@ -61,3 +61,21 @@ describe('step logs', () => {
     expect(lines[1].stepName).toBe('Send')
   })
 })
+
+describe('stepEventLines', () => {
+  it('words what happened to each step, jobless steps included', async () => {
+    const { stepEventLines } = await import('./workspace')
+    const lines = stepEventLines([
+      { workflowStepId: 'a', stepName: 'Read', status: 2, port: 'success', startTime: 't1', endTime: 't2' },
+      { workflowStepId: 'b', stepName: 'If', status: 3, error: 'bad', startTime: 't2', endTime: 't3' },
+      { workflowStepId: 'c', stepName: 'Chat', status: 4, error: 'skipped: bad', startTime: null, endTime: 't4' },
+      { workflowStepId: 'd', stepName: 'Later', status: 0 },
+    ], key => key)
+
+    expect(lines.map(l => [l.stepId, l.level, l.message])).toEqual([
+      ['a', 'Information', 'started'], ['a', 'Information', 'completed'],
+      ['b', 'Information', 'started'], ['b', 'Error', 'bad'],
+      ['c', 'Warning', 'skipped: bad'],
+    ])
+  })
+})

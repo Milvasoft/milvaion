@@ -75,7 +75,8 @@
     "anyOutcome": "herhangi bir sonuç",
     "missingPort": "{{port}} (mevcut değil)",
     "connect": "Bir adıma bağla",
-    "connectPlaceholder": "Bir adıma bağla…"
+    "connectPlaceholder": "Bir adıma bağla…",
+    "dragHint": "Henüz bağlı değil. Bağlamak için kartın yanındaki noktadan başka bir adıma sürükleyin."
   },
   "ports": {
     "missing": "Bu port artık mevcut değil"
@@ -608,7 +609,9 @@
     "policyAttempts": "\"{{name}}\": yeniden deneme politikasında 1 ile {{max}} arası deneme gerekir.",
     "policyWait": "\"{{name}}\": yeniden deneme politikasında 0 ile {{max}} saniye arası bir bekleme gerekir.",
     "policyLongestWait": "\"{{name}}\": yeniden deneme politikasında 1 ile {{max}} saniye arası bir en uzun bekleme gerekir.",
-    "policyTimeLimit": "\"{{name}}\": yeniden deneme politikasında pozitif bir süre sınırı gerekir."
+    "policyTimeLimit": "\"{{name}}\": yeniden deneme politikasında pozitif bir süre sınırı gerekir.",
+    "whereName": "Adı şuradan verebilirsiniz:",
+    "whereNameTop": "Düzenleyicinin üstündeki ad kutusuna yazın."
   },
   "contextMenu": {
     "edit": "Düzenle",
@@ -679,6 +682,73 @@
         "label": "İnsan onayı",
         "description": "Devam etmeden önce birinin onayını ya da dışarıdan bir olayı bekle."
       }
+    }
+  },
+  "test": {
+    "run": "Test et",
+    "runTitle": "Akışı editördeki haliyle çalıştırır. Kaydedilmemiş değişiklikler önce taslak olarak kaydedilir; yayındaki çalıştırmalar, zamanlamalar ve tetikleyiciler etkilenmez.",
+    "step": "Adımı test et",
+    "stepTitleHint": "Bu adımı, önceki adımlarla birlikte çalıştırır. Önceki adımların son sonucu varsa o kullanılır; sonraki adımlar çalışmaz.",
+    "testing": "Test ediliyor…",
+    "title": "Akışı test et",
+    "stepTitle": "\"{{name}}\" adımını test et",
+    "inputHint": "Test çalıştırmasının girdisi.",
+    "start": "Testi başlat",
+    "running": "Akış test ediliyor…",
+    "stepRunning": "\"{{name}}\" test ediliyor…",
+    "seeOutput": "Sonucu adımın çıktısında.",
+    "openRun": "Çalıştırmayı aç",
+    "failed": "Test başlatılamadı.",
+    "outcome": {
+      "completed": "Test çalıştırması tamamlandı.",
+      "failed": "Test çalıştırması başarısız oldu.",
+      "cancelled": "Test çalıştırması iptal edildi.",
+      "partial": "Test çalıştırması kısmen tamamlandı."
+    }
+  },
+  "cond": {
+    "label": "Koşul",
+    "rulesMode": "Kurallar",
+    "expressionMode": "İfade",
+    "trueWhen": "true çıkışından gider, eğer",
+    "all": "bunların hepsi sağlanırsa",
+    "any": "bunlardan biri sağlanırsa",
+    "join": "Kuralların birleşimi",
+    "field": "Alan",
+    "pickField": "Bir alan seçin…",
+    "operator": "Karşılaştırma",
+    "value": "Değer",
+    "valuePlaceholder": "değer",
+    "remove": "Kuralı kaldır",
+    "addRule": "Kural ekle",
+    "status": "durumu",
+    "result": "sonucun tamamı",
+    "count": "sayısı",
+    "noFields": "Neyi karşılaştıracağınızı seçmek için önce bu adımdan önce gelen bir adım bağlayın.",
+    "runForFields": "Henüz çalışmamış adımların yalnızca durumu ve sonucun tamamı listelenir. Alanlarını seçmek için önceki adımı test edin.",
+    "lastRun": "Son çalıştırmanın verisiyle:",
+    "replacesExpression": "Bu koşul ifade olarak yazılmış. Buradaki kuralları değiştirirseniz ifadenin yerine geçer.",
+    "ops": {
+      "eq": "eşittir",
+      "neq": "eşit değildir",
+      "gt": "büyüktür",
+      "gte": "en az",
+      "lt": "küçüktür",
+      "lte": "en fazla",
+      "contains": "içerir",
+      "notContains": "içermez",
+      "startsWith": "ile başlar",
+      "endsWith": "ile biter",
+      "empty": "boştur",
+      "notEmpty": "boş değildir",
+      "isTrue": "doğrudur (true)",
+      "isFalse": "yanlıştır (false)"
+    },
+    "statuses": {
+      "Completed": "Tamamlandı",
+      "Failed": "Başarısız",
+      "Skipped": "Atlandı",
+      "Cancelled": "İptal edildi"
     }
   }
 }

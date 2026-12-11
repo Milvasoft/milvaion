@@ -30,10 +30,26 @@ export function apiRoot() {
 }
 
 /**
+ * Where the API can be reached from outside, for addresses shown to people. Like apiRoot, except that the Vite dev server
+ * forwards to the API without being it: a webhook address on the dev server would not work, so it is the API's own.
+ */
+export function publicApiRoot() {
+  const devTarget = trimSlash(import.meta.env.DEV ? import.meta.env.VITE_DEV_API_TARGET || '' : '')
+
+  const configured = configuredApiUrl()
+  // The dev server set as the API (so that calls go through its proxy) is not where the API is reached from outside.
+  const isPage = configured && new URL(configured).origin === window.location.origin
+
+  if (/^https?:\/\//i.test(devTarget) && (!configured || isPage)) return `${devTarget}${basePath()}`
+
+  return configured || `${window.location.origin}${basePath()}`
+}
+
+/**
  * The public address of a path the API answers, such as a webhook (/hooks/...). An absolute address is kept. A path
  * that already starts with the API's prefix is not prefixed twice.
  */
-export function apiPublicUrl(path, root = apiRoot()) {
+export function apiPublicUrl(path, root = publicApiRoot()) {
   if (!path) return ''
   if (/^https?:\/\//i.test(path)) return path
 

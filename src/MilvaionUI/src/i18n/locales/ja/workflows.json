@@ -534,8 +534,8 @@
     "secretNone": "なし：アドレスを知っている人は誰でも呼び出せます",
     "secretPlaceholder": "このプロジェクトのシークレット名",
     "secretHint": "シークレットを使うと、各リクエストにタイムスタンプと本文の HMAC-SHA256 署名が付きます。",
-    "wait": "実行を待つ（秒）",
-    "waitPlaceholder": "すぐに応答",
+    "wait": "結果を応答で返す（最大秒数）",
+    "waitPlaceholder": "空: すぐに応答",
     "rate": "1 分あたりのリクエスト数",
     "addressOnce": "アドレスは保存後に 1 回だけ表示されます。",
     "errors": {
@@ -603,7 +603,8 @@
       "off": "オフ",
       "error": "エラー",
       "active": "動作中",
-      "idle": "待機中"
+      "idle": "待機中",
+      "listening": "受信待ち"
     },
     "fired_other": "{{count}} 回の実行",
     "lastRun": "最終実行: {{when}}",
@@ -805,7 +806,8 @@
       "meta": "このアドレスをアプリの Webhooks 設定のコールバック URL に、シークレットの検証トークンとともに貼り付け、フィールドを購読してください。",
       "stripe": "このアドレスを Stripe の Webhooks 設定にエンドポイントとして追加し、署名シークレットをプロジェクトのシークレットに入れてください。",
       "github": "このアドレスを同じシークレットで Webhook の Payload URL（application/json）として追加してください。"
-    }
+    },
+    "waitHint": "空の場合、呼び出し元にはすぐに「受け付けました」が返り、ワークフローはバックグラウンドで実行されます。秒数（1〜60）を入れると、呼び出し元は最大その時間待ち、実行結果を応答で受け取ります。それより長くかかった場合は「受け付けました」が返ります。"
   },
   "canvas": {
     "items_other": "{{count}} 件",
@@ -862,7 +864,15 @@
       "version": "バージョン",
       "versionsNote": "公開中のバージョン: v{{version}}。バージョンを復元すると、キャンバスの下書きに入ります。",
       "collapse": "パネルを折りたたむ",
-      "expand": "パネルを広げる"
+      "expand": "パネルを広げる",
+      "logEvents": {
+        "started": "開始",
+        "completed": "完了",
+        "completedPort": "完了、「{{port}}」へ進みました",
+        "failed": "失敗",
+        "skipped": "スキップ",
+        "cancelled": "キャンセル"
+      }
     },
     "olderRun": "前の実行",
     "newerRun": "次の実行",

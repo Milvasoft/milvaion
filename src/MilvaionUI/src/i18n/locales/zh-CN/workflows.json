@@ -534,8 +534,8 @@
     "secretNone": "无：知道地址的任何人都可以调用",
     "secretPlaceholder": "此项目中某个机密的名称",
     "secretHint": "使用机密时，每个请求都会携带其时间戳和正文的 HMAC-SHA256 签名。",
-    "wait": "等待运行（秒）",
-    "waitPlaceholder": "立即响应",
+    "wait": "在响应中返回结果（最多秒数）",
+    "waitPlaceholder": "留空：立即响应",
     "rate": "每分钟请求数",
     "addressOnce": "地址会在保存后显示一次。",
     "errors": {
@@ -603,7 +603,8 @@
       "off": "已关闭",
       "error": "错误",
       "active": "运行中",
-      "idle": "等待中"
+      "idle": "等待中",
+      "listening": "监听中"
     },
     "fired_other": "{{count}} 次运行",
     "lastRun": "上次运行：{{when}}",
@@ -805,7 +806,8 @@
       "meta": "将此地址作为回调 URL 粘贴到应用的 Webhooks 设置中，填入密钥中的验证令牌，并订阅字段。",
       "stripe": "在 Stripe 的 Webhooks 设置中将此地址添加为端点，并将其签名密钥放入项目密钥。",
       "github": "将此地址作为 Webhook 的 Payload URL（application/json）添加，并使用相同的密钥。"
-    }
+    },
+    "waitHint": "留空时，调用方会立即收到“已接受”，工作流在后台运行。填写秒数（1–60）时，调用方最多等待这么久，并在响应中收到运行结果；如果运行更久，则收到“已接受”。"
   },
   "canvas": {
     "items_other": "{{count}} 项",
@@ -862,7 +864,15 @@
       "version": "版本",
       "versionsNote": "已发布版本：v{{version}}。恢复某个版本会将其放入画布上的草稿。",
       "collapse": "收起面板",
-      "expand": "展开面板"
+      "expand": "展开面板",
+      "logEvents": {
+        "started": "已开始",
+        "completed": "已完成",
+        "completedPort": "已完成，从“{{port}}”继续",
+        "failed": "失败",
+        "skipped": "已跳过",
+        "cancelled": "已取消"
+      }
     },
     "olderRun": "上一次运行",
     "newerRun": "下一次运行",

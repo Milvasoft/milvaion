@@ -47,8 +47,32 @@ export function logLevelRank(level) {
 }
 
 /** The logs of each step of a run on one time line, oldest first, each line carrying its step. */
+/**
+ * The engine's own lines for a run, one per thing that happened to a step: it started, finished (and by which port),
+ * failed, was skipped or cancelled. Steps that run no job (a condition, a file read) have no other lines, so without
+ * these a run made of them shows no logs at all. `label(key, values)` words a line.
+ */
+export function stepEventLines(stepRuns, label) {
+  const lines = []
+
+  for (const step of stepRuns ?? []) {
+    const base = { stepId: step.workflowStepId, stepName: step.stepName ?? '', engine: true }
+
+    if (step.startTime) lines.push({ ...base, timestamp: step.startTime, level: 'Information', message: label('started') })
+
+    const end = step.endTime ?? step.startTime
+
+    if (step.status === 2) lines.push({ ...base, timestamp: end, level: 'Information', message: step.port && step.port !== 'success' ? label('completedPort', { port: step.port }) : label('completed') })
+    else if (step.status === 3) lines.push({ ...base, timestamp: end, level: 'Error', message: step.error || label('failed') })
+    else if (step.status === 4) lines.push({ ...base, timestamp: end, level: 'Warning', message: step.error || label('skipped') })
+    else if (step.status === 5) lines.push({ ...base, timestamp: end, level: 'Warning', message: step.error || label('cancelled') })
+  }
+
+  return lines.filter(line => line.timestamp)
+}
+
 export function mergeStepLogs(perStep) {
   return (perStep ?? [])
-    .flatMap(step => (step.logs ?? []).map(line => ({ ...line, stepId: step.stepId, stepName: step.stepName })))
+    .flatMap(step => (step.logs ?? []).map(line => ({ ...line, stepId: step.stepId ?? line.stepId, stepName: step.stepName ?? line.stepName })))
     .sort((a, b) => String(a.timestamp ?? '').localeCompare(String(b.timestamp ?? '')))
 }
