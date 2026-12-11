@@ -84,7 +84,8 @@ public class SessionTokenStorageTests(CustomWebApplicationFactory factory, ITest
                 UPDATE "UserSessions" SET "AccessToken" = {token.AccessToken}, "RefreshToken" = {token.RefreshToken}
                 """);
 
-            var root = await dbContext.Users.AsNoTracking().SingleAsync(u => u.UserName == "rootuser");
+            // Only the columns that exist at this old schema: a full User row would read columns later migrations add.
+            var root = await dbContext.Users.AsNoTracking().Where(u => u.UserName == "rootuser").Select(u => new { u.Id, u.UserName }).SingleAsync();
 
             dbContext.UserSessionHistories.Add(new UserSessionHistory
             {
