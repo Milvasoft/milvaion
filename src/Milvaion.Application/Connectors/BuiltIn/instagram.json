@@ -26,6 +26,26 @@
           "description": "A page or user token with instagram_basic and instagram_manage_comments."
         }
       ]
+    },
+    {
+      "key": "signIn",
+      "label": "Sign in with Facebook",
+      "type": "oauth2",
+      "provider": "meta",
+      "scopes": [
+        "instagram_basic",
+        "instagram_manage_comments",
+        "pages_show_list",
+        "pages_read_engagement"
+      ],
+      "secrets": [
+        {
+          "name": "refreshToken",
+          "label": "Sign-in",
+          "required": false,
+          "description": "Kept by Milvaion when you sign in. Meta's long-lived token, renewed while the connection is used."
+        }
+      ]
     }
   ],
   "errors": [
@@ -264,6 +284,32 @@
           503
         ]
       }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newComments",
+      "label": "New comment on a post",
+      "description": "Each new comment on a post (mediaId in the input). Comments of the account itself are new too: leave them out with a condition on input.item.from.id.",
+      "action": "listComments",
+      "input": {
+        "fields": "id,text,username,timestamp,from",
+        "limit": 50
+      },
+      "itemsPath": "data",
+      "idPath": "id"
+    },
+    {
+      "name": "newMedia",
+      "label": "New post",
+      "description": "Each new post of the account (accountId in the input).",
+      "action": "listMedia",
+      "input": {
+        "fields": "id,caption,media_type,permalink,timestamp",
+        "limit": 50
+      },
+      "itemsPath": "data",
+      "idPath": "id"
     }
   ]
 }

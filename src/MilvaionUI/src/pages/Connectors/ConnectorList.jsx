@@ -17,7 +17,7 @@ import { statusOf } from '../../utils/occurrenceStatus'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableFooter } from '../../components/TableParts'
-import { authOf, hasSecretUrl, jobDataFor, sampleInput } from './connectorModel'
+import { authOf, hasSecretUrl, isSignIn, jobDataFor, providerName, sampleInput, signInResultOf, withoutSignInResult } from './connectorModel'
 // Shared list-page styling (header, table, form modal) lives in RoleList.css, scoped under .role-list.
 import '../UserManagement/RoleList.css'
 import '../Secrets/SecretList.css'
@@ -39,6 +39,8 @@ function ConnectorList() {
   const [connections, setConnections] = useState([])
   const [secretNames, setSecretNames] = useState(null)
   const [canChooseSecretTarget, setCanChooseSecretTarget] = useState(false)
+  const [oauth, setOAuth] = useState({ providers: [], callbackUrl: null })
+  const [signingIn, setSigningIn] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -75,9 +77,43 @@ function ConnectorList() {
   useEffect(() => {
     load()
     connectorService.getSettings()
-      .then(response => setCanChooseSecretTarget(dataOf(response)?.canChooseSecretTarget === true))
+      .then(response => {
+        const settings = dataOf(response)
+        setCanChooseSecretTarget(settings?.canChooseSecretTarget === true)
+        setOAuth({ providers: settings?.oAuthProviders || settings?.oauthProviders || [], callbackUrl: settings?.oAuthCallbackUrl || settings?.oauthCallbackUrl || null })
+      })
       .catch(() => setCanChooseSecretTarget(false))
   }, [load])
+
+  // Back from a provider's sign-in page: say how it went, once.
+  useEffect(() => {
+    const result = signInResultOf(window.location.search)
+    if (!result) return
+    window.history.replaceState(null, '', window.location.pathname + withoutSignInResult(window.location.search) + window.location.hash)
+    if (result.connected) showSuccess(t('signIn.connected', { name: result.text }))
+    else showError(t('signIn.failed', { message: result.text }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const hasClient = (auth) => oauth.providers.includes(String(auth?.provider || '').toLowerCase())
+
+  // Opens the provider's sign-in page; it sends the user back here.
+  const startSignIn = async (connectionId, auth) => {
+    setSigningIn(connectionId)
+    try {
+      const response = await connectorService.startSignIn(connectionId, auth.key, window.location.origin + window.location.pathname)
+      const url = dataOf(response)
+      if (response?.isSuccess === false || typeof url !== 'string') {
+        await showError(response?.messages?.map(m => m.message).join(' ') || t('signIn.startFailed'))
+        return
+      }
+      window.location.assign(url)
+    } catch (err) {
+      await showError(getApiErrorMessage(err, t('signIn.startFailed')))
+    } finally {
+      setSigningIn(null)
+    }
+  }
 
   // Without the permission to list secrets the names are typed by hand.
   const loadSecretNames = () => {
@@ -162,6 +198,14 @@ function ConnectorList() {
       }
 
       setShowFormModal(false)
+
+      // A new sign-in connection goes straight to the provider.
+      const savedId = editing ? editing.id : dataOf(response)
+      if (isSignIn(formAuth) && hasClient(formAuth) && typeof savedId === 'string' && (!editing || !editing.accountName || editing.auth !== formData.auth)) {
+        await startSignIn(savedId, formAuth)
+        return
+      }
+
       load()
       await showSuccess(editing ? t('form.updated') : t('form.created'))
     } catch (err) {
@@ -325,9 +369,20 @@ function ConnectorList() {
                         {connection.auth && <span className="mv-table-muted">{authOf(definition, connection.auth)?.label || connection.auth}</span>}
                       </td>
                       <td>{hasSecretUrl(definition) ? <span className="mv-table-muted">{t('connections.inSecret')}</span> : (connection.baseUrl || definition?.baseUrl || '—')}</td>
-                      <td>{Object.values(connection.secrets || {}).join(', ') || '—'}</td>
+                      <td>
+                        {isSignIn(authOf(definition, connection.auth)) ? (
+                          connection.signInError ? <span className="connector-signin is-error" title={connection.signInError}><Icon name="error" size={14} /> {t('signIn.needed')}</span>
+                            : Object.keys(connection.secrets || {}).length > 0 ? <span className="connector-signin is-ok"><Icon name="check_circle" size={14} /> {connection.accountName || t('signIn.signedIn')}</span>
+                              : <span className="mv-table-muted">{t('signIn.notSignedIn')}</span>
+                        ) : (Object.values(connection.secrets || {}).join(', ') || '—')}
+                      </td>
                       <td className="mv-table-actions">
                         <TableActions>
+                          {isSignIn(authOf(definition, connection.auth)) && (
+                            <ActionButton icon="login" title={t('signIn.button', { provider: providerName(authOf(definition, connection.auth).provider) })}
+                              onClick={() => startSignIn(connection.id, authOf(definition, connection.auth))}
+                              disabled={!hasClient(authOf(definition, connection.auth)) || !canChooseSecretTarget || signingIn === connection.id} />
+                          )}
                           <ActionButton intent="primary" icon="play_arrow" title={t('connections.testAction')} onClick={() => setTesting(connection)} disabled={!definition} />
                           <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => openEdit(connection)} />
                           <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => handleDelete(connection)} />
@@ -467,7 +522,30 @@ function ConnectorList() {
                     </div>
                   ))}
 
-                  {(formAuth?.secrets || []).map(slot => (
+                  {isSignIn(formAuth) && (
+                    <div className="form-group connector-signin-box">
+                      <label>{formAuth.label || t('signIn.title')}</label>
+                      {editing && editing.auth === formData.auth && Object.keys(editing.secrets || {}).length > 0 ? (
+                        <span className={`connector-signin ${editing.signInError ? 'is-error' : 'is-ok'}`}>
+                          <Icon name={editing.signInError ? 'error' : 'check_circle'} size={14} />
+                          {' '}{editing.signInError || (editing.accountName ? t('signIn.signedInAs', { account: editing.accountName }) : t('signIn.signedIn'))}
+                        </span>
+                      ) : <span className="mv-table-muted">{t('signIn.notSignedIn')}</span>}
+                      {!hasClient(formAuth) ? (
+                        <span className="field-hint">{t('signIn.noClient', { provider: formAuth.provider })}</span>
+                      ) : editing ? (
+                        <button type="button" className="btn btn-secondary connector-signin-button" disabled={!canChooseSecretTarget || signingIn === editing.id}
+                          onClick={() => startSignIn(editing.id, formAuth)}>
+                          <Icon name="login" size={16} /> {t(editing.accountName ? 'signIn.again' : 'signIn.button', { provider: providerName(formAuth.provider) })}
+                        </button>
+                      ) : (
+                        <span className="field-hint">{t('signIn.saveFirst', { provider: providerName(formAuth.provider) })}</span>
+                      )}
+                      {oauth.callbackUrl && <span className="field-hint">{t('signIn.callbackUrl')} <code>{oauth.callbackUrl}</code></span>}
+                    </div>
+                  )}
+
+                  {!isSignIn(formAuth) && (formAuth?.secrets || []).map(slot => (
                     <div className="form-group" key={slot.name}>
                       <label htmlFor={`secret-${slot.name}`}>{slot.label || slot.name} {slot.required && '*'}</label>
                       {secretOptions(formData.secrets[slot.name]) ? (

@@ -53,6 +53,29 @@
           "description": "With the calendar.events scope."
         }
       ]
+    },
+    {
+      "key": "signIn",
+      "label": "Sign in with Google",
+      "type": "oauth2",
+      "provider": "google",
+      "scopes": [
+        "https://www.googleapis.com/auth/calendar.events",
+        "openid",
+        "email"
+      ],
+      "authorizeParams": {
+        "access_type": "offline",
+        "prompt": "consent"
+      },
+      "secrets": [
+        {
+          "name": "refreshToken",
+          "label": "Sign-in",
+          "required": false,
+          "description": "Kept by Milvaion when you sign in. Google's refresh token."
+        }
+      ]
     }
   ],
   "errors": [

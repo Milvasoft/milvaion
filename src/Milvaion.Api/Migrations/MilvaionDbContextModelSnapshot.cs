@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210225834_AddAuditTrail";
+    public override string LastMigrationId => "20261211180006_AddConnectorOAuth";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -786,6 +786,10 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
+                b.Property<string>("AccountName")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
                 b.Property<string>("Auth")
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
@@ -831,6 +835,10 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Dictionary<string, string>>("Settings")
                     .HasColumnType("jsonb");
+
+                b.Property<string>("SignInError")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
 
                 b.HasKey("Id");
 

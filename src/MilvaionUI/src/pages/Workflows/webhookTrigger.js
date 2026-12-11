@@ -36,8 +36,29 @@ export function triggerPayload(form) {
 
   if (!(Number.isInteger(rate) && rate >= 1 && rate <= 10000)) return { error: t('workflows:triggers.errors.rate') }
 
-  return { value: { name, secretName: form.secretName.trim() || null, responseTimeoutSeconds: wait, rateLimitPerMinute: rate } }
+  const secretName = form.secretName.trim() || null
+  const preset = form.preset || null
+
+  if (preset && !secretName) return { error: t('workflows:triggers.errors.presetSecret') }
+  if (preset === 'meta' && !form.verifyTokenSecret?.trim()) return { error: t('workflows:triggers.errors.verifyToken') }
+
+  const events = (form.events ?? '').split(/[\s,]+/).map(e => e.trim()).filter(Boolean)
+  const config = preset
+    ? { preset, ...(preset === 'meta' ? { verifyTokenSecret: form.verifyTokenSecret.trim() } : {}), events }
+    : null
+
+  return { value: { name, secretName, responseTimeoutSeconds: preset ? null : wait, rateLimitPerMinute: rate, config } }
 }
+
+/** The services a webhook can be set up for: their signature is checked and their events split. */
+export const WEBHOOK_PRESETS = ['meta', 'stripe', 'github']
+
+/** The preset fields of the form, from a saved webhook. */
+export const presetFormOf = (config) => ({
+  preset: config?.preset ?? '',
+  verifyTokenSecret: config?.verifyTokenSecret ?? '',
+  events: (config?.events ?? []).join(', '),
+})
 
 /** A curl command that calls the webhook, signed when the trigger has a secret. */
 export function curlExample(url, signed) {

@@ -52,6 +52,12 @@ public class ConnectorConnectionListDto : MilvaionBaseDto<Guid>
     /// <summary>Whether the connection can be used.</summary>
     public bool IsEnabled { get; set; }
 
+    /// <summary>For an OAuth 2 sign-in: the account that signed in.</summary>
+    public string AccountName { get; set; }
+
+    /// <summary>For an OAuth 2 sign-in: why the token cannot be refreshed. Null when it works.</summary>
+    public string SignInError { get; set; }
+
     /// <summary>Who created and last changed the connection, and when.</summary>
     public AuditDto<Guid> AuditInfo { get; set; }
 
@@ -69,6 +75,8 @@ public class ConnectorConnectionListDto : MilvaionBaseDto<Guid>
         Settings = c.Settings,
         Secrets = c.Secrets,
         IsEnabled = c.IsEnabled,
+        AccountName = c.AccountName,
+        SignInError = c.SignInError,
         AuditInfo = new AuditDto<Guid>(c)
     };
 }
@@ -80,4 +88,10 @@ public class ConnectorSettingsDto
 {
     /// <summary>Whether the caller may decide which secret goes where.</summary>
     public bool CanChooseSecretTarget { get; set; }
+
+    /// <summary>The OAuth providers this server has a client for, such as google and meta.</summary>
+    public List<string> OAuthProviders { get; set; } = [];
+
+    /// <summary>The address to register at an OAuth provider; null when it is the address the sign-in starts on.</summary>
+    public string OAuthCallbackUrl { get; set; }
 }

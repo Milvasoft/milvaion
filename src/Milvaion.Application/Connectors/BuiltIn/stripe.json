@@ -163,5 +163,18 @@
         ]
       }
     }
+  ],
+  "triggers": [
+    {
+      "name": "newCharges",
+      "label": "New charge",
+      "description": "Each new charge, newest first. For every event type at once use a Stripe webhook trigger instead.",
+      "action": "listCharges",
+      "input": {
+        "limit": 50
+      },
+      "itemsPath": "data",
+      "idPath": "id"
+    }
   ]
 }

@@ -59,9 +59,18 @@ public record GetConnectorSettingsQuery : IQuery<ConnectorSettingsDto>;
 /// <summary>
 /// Handles <see cref="GetConnectorSettingsQuery"/>.
 /// </summary>
-public class GetConnectorSettingsQueryHandler(IHttpContextAccessor httpContextAccessor) : IInterceptable, IQueryHandler<GetConnectorSettingsQuery, ConnectorSettingsDto>
+public class GetConnectorSettingsQueryHandler(IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.Options.IOptions<ConnectorOAuthOptions> oauthOptions) : IInterceptable, IQueryHandler<GetConnectorSettingsQuery, ConnectorSettingsDto>
 {
     /// <inheritdoc/>
     public Task<Response<ConnectorSettingsDto>> Handle(GetConnectorSettingsQuery request, CancellationToken cancellationToken)
-        => Task.FromResult(Response<ConnectorSettingsDto>.Success(new ConnectorSettingsDto { CanChooseSecretTarget = httpContextAccessor.CanChooseSecretTarget() }));
+    {
+        var oauth = oauthOptions.Value;
+
+        return Task.FromResult(Response<ConnectorSettingsDto>.Success(new ConnectorSettingsDto
+        {
+            CanChooseSecretTarget = httpContextAccessor.CanChooseSecretTarget(),
+            OAuthProviders = [.. (oauth.Providers ?? []).Where(p => !string.IsNullOrWhiteSpace(p.Value?.ClientId)).Select(p => p.Key.ToLowerInvariant()).Order()],
+            OAuthCallbackUrl = string.IsNullOrWhiteSpace(oauth.CallbackBaseUrl) ? null : oauth.CallbackBaseUrl.Trim().TrimEnd('/') + IConnectorOAuthService.CallbackPath,
+        }));
+    }
 }

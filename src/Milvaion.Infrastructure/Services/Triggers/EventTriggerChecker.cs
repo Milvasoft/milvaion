@@ -19,7 +19,8 @@ public sealed class EventTriggerChecker(EventTriggerFirer firer,
                                        ImapMailSource mailSource,
                                        FileSourceFactory fileSources,
                                        TimeProvider timeProvider,
-                                       ILogger<EventTriggerChecker> logger)
+                                       ILogger<EventTriggerChecker> logger,
+                                       ConnectorPollingSource connectorSource = null)
 {
     /// <summary>
     /// How long a polling trigger waits for its job before it gives up on it.
@@ -103,6 +104,12 @@ public sealed class EventTriggerChecker(EventTriggerFirer firer,
     private async Task<DateTime?> PollAsync(WorkflowTrigger trigger, PollingTriggerConfig config, string instanceId, CancellationToken cancellationToken)
     {
         JsonNode @event;
+
+        if (config.Source == "connector")
+        {
+            await PollConnectorAsync(trigger, config, instanceId, cancellationToken);
+            return null;
+        }
 
         if (config.Source == "job")
         {
@@ -188,6 +195,48 @@ public sealed class EventTriggerChecker(EventTriggerFirer firer,
         }, cancellationToken);
 
         return null;
+    }
+
+    /// <summary>
+    /// Value of the watermark once the first check noted the items that were there.
+    /// </summary>
+    public const string SeededWatermark = "seeded";
+
+    private async Task PollConnectorAsync(WorkflowTrigger trigger, PollingTriggerConfig config, string instanceId, CancellationToken cancellationToken)
+    {
+        var items = await (connectorSource ?? throw new EventTriggerException("This server cannot call connectors.")).ListAsync(trigger, config.Connector, cancellationToken);
+
+        // The first check only notes what is there: what came before the trigger is not new.
+        if (trigger.Watermark == null)
+        {
+            foreach (var item in items)
+                await store.TryAddEventAsync(trigger.Id, item.Id, cancellationToken);
+
+            await store.SaveStateAsync(trigger.Id, instanceId, new TriggerStateChange { SetWatermark = true, Watermark = SeededWatermark }, cancellationToken);
+            return;
+        }
+
+        var seen = await store.SeenAsync(trigger.Id, [.. items.Select(i => i.Id)], cancellationToken);
+
+        // Lists are newest first; the oldest new item starts first.
+        var fresh = items.Where(i => !seen.Contains(i.Id)).DistinctBy(i => i.Id).Reverse().Take(ConnectorProbeConfig.MaxRunsPerCheck).ToList();
+
+        string error = null;
+
+        foreach (var item in fresh)
+        {
+            var result = await firer.FireAsync(trigger, config, item.Event, item.Id, depth: 0, cancellationToken);
+
+            if (!result.IsHandled)
+            {
+                error = result.Error;
+
+                if (result.Outcome == FireOutcome.RateLimited)
+                    break;
+            }
+        }
+
+        await store.SaveStateAsync(trigger.Id, instanceId, new TriggerStateChange { Error = error }, cancellationToken);
     }
 
     private async Task CheckMailAsync(WorkflowTrigger trigger, EmailTriggerConfig config, string instanceId, CancellationToken cancellationToken)

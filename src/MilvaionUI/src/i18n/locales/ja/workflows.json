@@ -569,8 +569,14 @@
       "concurrency": "最大アクティブ実行数は 1〜100 にしてください。",
       "bucket": "バケットを指定してください。",
       "sftpSecret": "パスワードまたは秘密鍵を含むシークレットを選択してください。",
-      "path": "ディレクトリを / から指定してください。",
-      "kind": "種類を選択してください。"
+      "path": "パスは data や entry.id のようにドットでつないだプロパティ名です。",
+      "kind": "種類を選択してください。",
+      "connection": "接続を選択してください。",
+      "connectorAction": "監視対象またはアクションを選択してください。",
+      "idPath": "項目 ID の場所を指定してください。",
+      "connectorInput": "入力は JSON オブジェクトである必要があります。",
+      "presetSecret": "サービス用 Webhook には署名シークレットが必要です。",
+      "verifyToken": "Meta には検証トークンを保持するシークレットが必要です。"
     },
     "addTrigger": "トリガーを追加",
     "introAll": "トリガーはこのワークフローの実行を開始します。Webhook は呼び出されたとき、その他の種類はジョブやワークフローが終了したとき、チェックで何かが見つかったとき、またはメール・メッセージ・ファイルが届いたときです。イベントが実行の入力になります。",
@@ -710,7 +716,16 @@
       "patternHint": "* はディレクトリ内、** はディレクトリをまたいで、? は 1 文字、{csv,txt} はいずれかの語。",
       "recursive": "サブディレクトリを含める",
       "maxFiles": "1 回のチェックで扱う最大ファイル数",
-      "moveTo": "移動先"
+      "moveTo": "移動先",
+      "sourceConnector": "アプリ（コネクター）",
+      "connection": "接続",
+      "connectorTrigger": "監視対象",
+      "connectorCustom": "別のアクション…",
+      "connectorAction": "アクション",
+      "itemsPath": "リストの場所",
+      "idPath": "項目 ID の場所",
+      "connectorInput": "アクションの入力 (JSON)",
+      "connectorHint": "トリガーが見ていない各項目が { item, connection, action } で実行を開始します。最初のチェックは既存の項目を記録するだけです。"
     },
     "options": {
       "security": {
@@ -760,6 +775,36 @@
         "sftp": "SFTP",
         "s3": "S3 互換"
       }
+    },
+    "preset": "送信元",
+    "verifyTokenSecret": "検証トークン（シークレット）",
+    "presetEvents": "実行を開始するイベント",
+    "presetEventsHint": "カンマ区切り。空欄: すべてのイベント。.* で終わる名前はそれで始まるすべてに一致します。",
+    "presets": {
+      "none": "誰でも（Milvaion 署名）",
+      "meta": "Meta: WhatsApp、Instagram、Facebook",
+      "stripe": "Stripe",
+      "github": "GitHub"
+    },
+    "presetHints": {
+      "meta": "アプリシークレットで X-Hub-Signature-256 を検証し、Meta の検証に応答し、entry[].changes[] の変更ごとに実行を開始します。",
+      "stripe": "エンドポイントの署名シークレットで Stripe-Signature を検証します（許容 5 分）。各イベントは 1 回だけ実行を開始します。",
+      "github": "Webhook シークレットで X-Hub-Signature-256 を検証します。各配信は 1 回だけ実行を開始し、ping には応答します。"
+    },
+    "presetSecrets": {
+      "meta": "アプリシークレット（シークレット）",
+      "stripe": "署名シークレット whsec_…（シークレット）",
+      "github": "Webhook シークレット（シークレット）"
+    },
+    "presetEventsPlaceholder": {
+      "meta": "messages, comments",
+      "stripe": "checkout.session.completed, invoice.*",
+      "github": "push, pull_request"
+    },
+    "presetAddressHints": {
+      "meta": "このアドレスをアプリの Webhooks 設定のコールバック URL に、シークレットの検証トークンとともに貼り付け、フィールドを購読してください。",
+      "stripe": "このアドレスを Stripe の Webhooks 設定にエンドポイントとして追加し、署名シークレットをプロジェクトのシークレットに入れてください。",
+      "github": "このアドレスを同じシークレットで Webhook の Payload URL（application/json）として追加してください。"
     }
   },
   "canvas": {

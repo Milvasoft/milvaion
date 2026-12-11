@@ -57,13 +57,15 @@ public sealed partial class ConnectorRequestBuilder
     private readonly ConnectorConnectionSettings _connection;
     private readonly JsonObject _input;
     private readonly HashSet<string> _references = new(StringComparer.Ordinal);
+    private readonly string _accessToken;
 
-    private ConnectorRequestBuilder(ConnectorDefinition connector, ConnectorAction action, ConnectorConnectionSettings connection, JsonObject input)
+    private ConnectorRequestBuilder(ConnectorDefinition connector, ConnectorAction action, ConnectorConnectionSettings connection, JsonObject input, string accessToken)
     {
         _connector = connector;
         _action = action;
         _connection = connection;
         _input = input;
+        _accessToken = accessToken;
     }
 
     [GeneratedRegex(@"\$\{(?<root>input|setting|secret)\.(?<name>[A-Za-z0-9_-]{1,100})\}", RegexOptions.CultureInvariant)]
@@ -105,14 +107,23 @@ public sealed partial class ConnectorRequestBuilder
     /// <param name="connection">The connection.</param>
     /// <param name="input">Input of the action.</param>
     /// <param name="withRetry">False when something else owns the retries.</param>
+    /// <param name="accessToken">For an <see cref="ConnectorAuthType.OAuth2"/> connection: the access token the server got
+    /// with its refresh token. It is the only plain secret the result can hold, and only in the worker's copy.</param>
     /// <exception cref="ConnectorException">The request cannot be built. The message holds no input values.</exception>
-    public static string Build(ConnectorDefinition connector, ConnectorAction action, ConnectorConnectionSettings connection, JsonNode input, bool withRetry = true)
+    public static string Build(ConnectorDefinition connector, ConnectorAction action, ConnectorConnectionSettings connection, JsonNode input, bool withRetry = true, string accessToken = null)
     {
         if (input is not null and not JsonObject)
             throw new ConnectorException("The input of a connector action must be a JSON object.");
 
-        return new ConnectorRequestBuilder(connector, action, connection, input as JsonObject ?? []).Build(withRetry);
+        return new ConnectorRequestBuilder(connector, action, connection, input as JsonObject ?? [], accessToken).Build(withRetry);
     }
+
+    /// <summary>
+    /// The auth scheme a connection uses, or null when the connector has none.
+    /// </summary>
+    /// <exception cref="ConnectorException">The connector has no such scheme.</exception>
+    public static ConnectorAuth AuthOf(ConnectorDefinition connector, ConnectorConnectionSettings connection)
+        => connector.Auth.Count == 0 ? null : connector.Auth.Find(a => a.Key == connection.Auth) ?? throw new ConnectorException("The connection uses an authentication the connector does not have.");
 
     private string Build(bool withRetry)
     {
@@ -295,10 +306,19 @@ public sealed partial class ConnectorRequestBuilder
         if (_connector.Auth.Count == 0)
             return null;
 
-        var auth = _connector.Auth.Find(a => a.Key == _connection.Auth) ?? throw new ConnectorException("The connection uses an authentication the connector does not have.");
+        var auth = AuthOf(_connector, _connection);
 
         if (auth.Type is ConnectorAuthType.None or ConnectorAuthType.Url)
             return null;
+
+        // The server refreshed the token; the refresh token and the client secret stay with it.
+        if (auth.Type == ConnectorAuthType.OAuth2)
+        {
+            if (string.IsNullOrEmpty(_accessToken) || _accessToken.Any(c => c is < '!' or > '~'))
+                throw new ConnectorException("The connection is not signed in. Sign in on the Connectors page.");
+
+            return new JsonObject { ["type"] = "Bearer", ["credential"] = _accessToken };
+        }
 
         var data = new JsonObject
         {

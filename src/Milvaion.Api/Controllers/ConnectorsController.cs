@@ -1,6 +1,8 @@
 using Asp.Versioning;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Milvaion.Application.Interfaces;
 using Milvaion.Application.Dtos.ConnectorDtos;
 using Milvaion.Application.Features.Connectors;
 using Milvaion.Application.Utils.Attributes;
@@ -16,7 +18,7 @@ namespace Milvaion.Api.Controllers;
 [ApiVersion(GlobalConstant.CurrentApiVersion)]
 [ApiExplorerSettings(GroupName = "v1.0")]
 [Auth]
-public class ConnectorsController(IMediator mediator) : ControllerBase
+public class ConnectorsController(IMediator mediator, IConnectorOAuthService oauthService) : ControllerBase
 {
     private readonly IMediator _mediator = mediator;
 
@@ -79,6 +81,35 @@ public class ConnectorsController(IMediator mediator) : ControllerBase
     [Auth(PermissionCatalog.ConnectorManagement.Update)]
     [HttpPost("connection/test")]
     public Task<Response<Guid>> TestActionAsync(TestConnectorActionCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Starts signing a connection in with OAuth 2 and returns the address of the provider's sign-in page. Needs the
+    /// SecretManagement.Update permission too. The token is kept as a project secret the connection names.
+    /// </summary>
+    [Auth(PermissionCatalog.ConnectorManagement.Update)]
+    [HttpPost("connection/oauth/start")]
+    public Task<Response<string>> StartOAuthAsync(StartConnectorOAuthCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Where the OAuth provider sends the user back. The one-time state of the sign-in is the proof, so it needs no
+    /// sign-in of its own. Redirects to the page the sign-in was started on.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpGet("oauth/callback")]
+    [ApiExplorerSettings(IgnoreApi = true)]
+    public async Task<IActionResult> OAuthCallbackAsync([FromQuery] string state, [FromQuery] string code, [FromQuery] string error, CancellationToken cancellation)
+    {
+        var outcome = await oauthService.CompleteAsync(state, code, error, cancellation);
+
+        if (outcome?.RedirectUrl != null)
+            return Redirect(outcome.RedirectUrl);
+
+        var text = outcome == null ? "This sign-in is finished or expired. Start it again from Milvaion."
+                 : outcome.Connected ? $"The connection '{outcome.Message}' is signed in. You can close this page."
+                 : $"The sign-in failed: {outcome.Message}";
+
+        return Content(text, "text/plain");
+    }
 
     /// <summary>
     /// Deletes a connection. The secrets it names stay.

@@ -95,5 +95,20 @@
       "notObject": "入力は JSON オブジェクトである必要があります。",
       "runFailed": "アクションを実行できませんでした。"
     }
+  },
+  "signIn": {
+    "title": "サインイン",
+    "button": "{{provider}} でサインイン",
+    "again": "{{provider}} で再サインイン",
+    "signedIn": "サインイン済み",
+    "signedInAs": "{{account}} としてサインイン済み",
+    "notSignedIn": "まだサインインしていません",
+    "needed": "再サインインが必要",
+    "saveFirst": "接続を保存すると {{provider}} のサインインページが開きます。",
+    "noClient": "このサーバーには {{provider}} の OAuth クライアントがありません。管理者が MilvaionConfig:Connectors:OAuth:Providers:{{provider}}:ClientId と ClientSecret を設定します。",
+    "callbackUrl": "プロバイダーに登録するリダイレクト URI:",
+    "connected": "接続 {{name}} にサインインしました。",
+    "failed": "サインインに失敗しました: {{message}}",
+    "startFailed": "サインインを開始できませんでした。"
   }
 }

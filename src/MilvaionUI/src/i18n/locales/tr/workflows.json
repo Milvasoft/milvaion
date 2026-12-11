@@ -594,8 +594,14 @@
       "concurrency": "En çok etkin çalıştırma 1 ile 100 arasında olmalıdır.",
       "bucket": "Kovayı belirtin.",
       "sftpSecret": "Parolayı veya özel anahtarı içeren gizli anahtarı seçin.",
-      "path": "Dizini / ile başlayarak belirtin.",
-      "kind": "Bir tür seçin."
+      "path": "Yollar noktayla birleştirilmiş özellik adlarıdır, örneğin data veya entry.id.",
+      "kind": "Bir tür seçin.",
+      "connection": "Bir bağlantı seçin.",
+      "connectorAction": "İzlenecek şeyi veya bir eylem seçin.",
+      "idPath": "Öğe kimliğinin yerini yazın.",
+      "connectorInput": "Girdi bir JSON nesnesi olmalı.",
+      "presetSecret": "Bir servis için webhook'un imza sırrı gerekir.",
+      "verifyToken": "Meta için doğrulama belirtecini tutan sır gerekir."
     },
     "addTrigger": "Tetikleyici ekle",
     "introAll": "Tetikleyici bu iş akışının çalıştırmalarını başlatır: webhook çağrıldığında; diğer türler bir iş veya iş akışı bittiğinde, bir kontrol bir şey bulduğunda ya da bir e-posta, mesaj veya dosya geldiğinde. Olay, çalıştırmanın girdisidir.",
@@ -736,7 +742,16 @@
       "patternHint": "* bir dizin içinde, ** dizinler boyunca, ? tek karakter, {csv,txt} sözcüklerden biri.",
       "recursive": "Alt dizinleri de kapsa",
       "maxFiles": "Kontrol başına en çok dosya",
-      "moveTo": "Taşınacak yer"
+      "moveTo": "Taşınacak yer",
+      "sourceConnector": "Bir uygulama (bağlayıcı)",
+      "connection": "Bağlantı",
+      "connectorTrigger": "İzlenecek",
+      "connectorCustom": "Başka bir eylem…",
+      "connectorAction": "Eylem",
+      "itemsPath": "Listenin yeri",
+      "idPath": "Öğe kimliğinin yeri",
+      "connectorInput": "Eylemin girdisi (JSON)",
+      "connectorHint": "Tetikleyicinin görmediği her öğe { item, connection, action } ile bir çalıştırma başlatır. İlk kontrol yalnızca mevcut olanları not eder."
     },
     "options": {
       "security": {
@@ -786,6 +801,36 @@
         "sftp": "SFTP",
         "s3": "S3 uyumlu"
       }
+    },
+    "preset": "Gönderen",
+    "verifyTokenSecret": "Doğrulama belirteci (sır)",
+    "presetEvents": "Çalıştırma başlatan olaylar",
+    "presetEventsHint": "Virgülle ayırın. Boş: her olay. .* ile biten bir ad onunla başlayan hepsini alır.",
+    "presets": {
+      "none": "Herkes (Milvaion imzası)",
+      "meta": "Meta: WhatsApp, Instagram, Facebook",
+      "stripe": "Stripe",
+      "github": "GitHub"
+    },
+    "presetHints": {
+      "meta": "X-Hub-Signature-256'yı uygulama sırrıyla doğrular, Meta'nın doğrulamasını yanıtlar ve entry[].changes[] içindeki her değişiklik için bir çalıştırma başlatır.",
+      "stripe": "Stripe-Signature'ı uç noktanın imza sırrıyla doğrular (5 dakika tolerans). Her olay bir kez bir çalıştırma başlatır.",
+      "github": "X-Hub-Signature-256'yı webhook sırrıyla doğrular. Her teslimat bir kez bir çalıştırma başlatır; ping'ler yanıtlanır."
+    },
+    "presetSecrets": {
+      "meta": "Uygulama sırrı (sır)",
+      "stripe": "İmza sırrı whsec_… (sır)",
+      "github": "Webhook sırrı (sır)"
+    },
+    "presetEventsPlaceholder": {
+      "meta": "messages, comments",
+      "stripe": "checkout.session.completed, invoice.*",
+      "github": "push, pull_request"
+    },
+    "presetAddressHints": {
+      "meta": "Bu adresi uygulamanın Webhooks ayarlarına callback URL olarak, sırdaki doğrulama belirteciyle yapıştırın ve alanlara abone olun.",
+      "stripe": "Bu adresi Stripe'ın Webhooks ayarlarına uç nokta olarak ekleyin ve imza sırrını proje sırrına koyun.",
+      "github": "Bu adresi aynı sırla bir webhook'un payload URL'si olarak ekleyin (içerik türü application/json)."
     }
   },
   "canvas": {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authOf, hasSecretUrl, jobDataFor, sampleInput } from './connectorModel'
+import { authOf, hasSecretUrl, isSignIn, jobDataFor, providerName, sampleInput, signInResultOf, withoutSignInResult } from './connectorModel'
 
 describe('connector model', () => {
   it('fills the required fields of a schema only', () => {
@@ -30,5 +30,25 @@ describe('connector model', () => {
     expect(jobDataFor('ops', 'sendMessage', 1, { text: 'hi' })).toEqual({ connector: { connection: 'ops', action: 'sendMessage', version: 1 }, input: { text: 'hi' } })
     expect(authOf({ auth: [{ key: 'token' }] }, 'token')).toEqual({ key: 'token' })
     expect(authOf({ auth: [] }, 'token')).toBeNull()
+  })
+})
+
+describe('a sign-in', () => {
+  it('is a scheme that names a provider', () => {
+    expect(isSignIn({ type: 'oauth2', provider: 'google' })).toBe(true)
+    expect(isSignIn({ type: 'bearer' })).toBe(false)
+    expect(isSignIn(null)).toBe(false)
+    expect(providerName('meta')).toBe('Facebook')
+    expect(providerName('Google')).toBe('Google')
+    expect(providerName('other')).toBe('other')
+  })
+
+  it('reads the outcome the API sent back, and drops it from the address', () => {
+    expect(signInResultOf('?oauth=connected&connection=mail')).toEqual({ connected: true, text: 'mail' })
+    expect(signInResultOf('?oauth=failed&message=access_denied')).toEqual({ connected: false, text: 'access_denied' })
+    expect(signInResultOf('?oauth=maybe')).toBeNull()
+    expect(signInResultOf('')).toBeNull()
+    expect(withoutSignInResult('?tab=2&oauth=connected&connection=mail')).toBe('?tab=2')
+    expect(withoutSignInResult('?oauth=failed&message=x')).toBe('')
   })
 })

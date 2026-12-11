@@ -8,6 +8,8 @@ using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Infrastructure.Persistence.Context;
 using Milvasoft.Milvaion.Sdk.Domain.Enums;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -56,11 +58,14 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
         if (body == null)
             return Error(StatusCodes.Status413PayloadTooLarge, $"The body is larger than {options.Value.MaxBodyBytes} bytes.");
 
+        if (WebhookPresetConfig.Read(trigger.Config) is { } preset)
+            return await HandlePresetAsync(trigger, preset, request, body, cancellationToken);
+
         string signatureHash = null;
 
         if (trigger.SecretName != null)
         {
-            var secret = await GetSecretAsync(trigger, cancellationToken);
+            var secret = await GetSecretAsync(trigger, trigger.SecretName, cancellationToken);
 
             if (secret == null)
                 return Error(StatusCodes.Status503ServiceUnavailable, "The signature cannot be checked.");
@@ -122,6 +127,131 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
         }
     }
 
+    /// <summary>
+    /// Answers the check Meta makes when the webhook's address is saved in an app: a GET with <c>hub.mode=subscribe</c>,
+    /// <c>hub.verify_token</c> and <c>hub.challenge</c>. The challenge is sent back when the token is the one in the secret.
+    /// </summary>
+    public async Task<IResult> VerifyAsync(string token, HttpRequest request, CancellationToken cancellationToken)
+    {
+        var trigger = await FindAsync(token, cancellationToken);
+
+        if (trigger == null || WebhookPresetConfig.Read(trigger.Config) is not { Preset: WebhookPresets.Meta, VerifyTokenSecret: { } secretName })
+            return Error(StatusCodes.Status404NotFound, "Not found.");
+
+        using var scope = projectContext.EnterProjectScope(trigger.ProjectId);
+
+        if (!limiter.TryAcquire(trigger))
+            return Error(StatusCodes.Status429TooManyRequests, "Too many requests.");
+
+        var challenge = request.Query["hub.challenge"].ToString();
+
+        if (request.Query["hub.mode"].ToString() != "subscribe" || string.IsNullOrEmpty(challenge) || challenge.Length > 200)
+            return Error(StatusCodes.Status400BadRequest, "This address answers Meta's subscription check only.");
+
+        var expected = await GetSecretAsync(trigger, secretName, cancellationToken);
+
+        if (expected == null)
+            return Error(StatusCodes.Status503ServiceUnavailable, "The verify token cannot be read.");
+
+        var sent = request.Query["hub.verify_token"].ToString();
+
+        if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(sent), Encoding.UTF8.GetBytes(expected)))
+            return Error(StatusCodes.Status403Forbidden, "The verify token is not right.");
+
+        return Results.Text(challenge, "text/plain");
+    }
+
+    /// <summary>
+    /// A request of a service: its own signature, then one run per event it carries that the webhook wants. Answers 200
+    /// once the events are handled, which services expect quickly; it does not wait for the runs.
+    /// </summary>
+    private async Task<IResult> HandlePresetAsync(WorkflowTrigger trigger, WebhookPresetConfig preset, HttpRequest request, byte[] body, CancellationToken cancellationToken)
+    {
+        var secret = trigger.SecretName == null ? null : await GetSecretAsync(trigger, trigger.SecretName, cancellationToken);
+
+        if (secret == null)
+            return Error(StatusCodes.Status503ServiceUnavailable, "The signature cannot be checked.");
+
+        var valid = preset.Preset == WebhookPresets.Stripe
+            ? WebhookPresets.IsValidStripeSignature(secret, request.Headers["Stripe-Signature"].ToString(), body, timeProvider.GetUtcNow())
+            : WebhookPresets.IsValidHubSignature(secret, request.Headers["X-Hub-Signature-256"].ToString(), body);
+
+        if (!valid)
+            return Error(StatusCodes.Status401Unauthorized, "The signature is not valid.");
+
+        // GitHub checks a new webhook with a ping.
+        if (preset.Preset == WebhookPresets.GitHub && request.Headers["X-GitHub-Event"].ToString() == "ping")
+            return Results.Json(new { ok = true });
+
+        List<WebhookPresets.WebhookEvent> events;
+
+        try
+        {
+            events = WebhookPresets.EventsOf(preset.Preset, body.Length == 0 ? null : JsonNode.Parse(body), name => request.Headers[name].ToString());
+        }
+        catch (Exception ex) when (ex is JsonException or FormatException)
+        {
+            return Error(StatusCodes.Status400BadRequest, ex.Message);
+        }
+
+        var runs = new List<Guid>();
+        var ignored = 0;
+        var duplicates = 0;
+
+        foreach (var item in events)
+        {
+            if (!preset.Wants(item.Name))
+            {
+                ignored++;
+                continue;
+            }
+
+            // Services send an event again when they did not get an answer in time; it starts one run.
+            if (!await AddEventAsync(trigger.Id, item.Key, cancellationToken))
+            {
+                duplicates++;
+                continue;
+            }
+
+            var started = false;
+
+            try
+            {
+                var response = await mediator.Send(new TriggerWorkflowCommand
+                {
+                    WorkflowId = trigger.WorkflowId,
+                    Reason = $"Webhook '{trigger.Name}' ({preset.Preset}{(item.Name == null ? string.Empty : $": {item.Name}")})",
+                    Input = item.Input,
+                    ShouldLogActivity = false
+                }, cancellationToken);
+
+                if (!response.IsSuccess)
+                    return Error(StatusCodes.Status422UnprocessableEntity, response.Messages?.FirstOrDefault()?.Message ?? "The workflow could not be triggered.");
+
+                started = true;
+                runs.Add(response.Data.Id);
+            }
+            finally
+            {
+                // Nothing was started, so the service may send it again.
+                if (!started)
+                    await dbContext.WorkflowTriggerFirings.Where(f => f.TriggerId == trigger.Id && f.Key == item.Key).ExecuteDeleteAsync(CancellationToken.None);
+            }
+        }
+
+        if (runs.Count > 0)
+            await dbContext.WorkflowTriggers.Where(t => t.Id == trigger.Id).ExecuteUpdateAsync(s => s.SetProperty(t => t.LastTriggeredAt, timeProvider.GetUtcNow().UtcDateTime), CancellationToken.None);
+
+        return Results.Json(new { runs, ignored, duplicates });
+    }
+
+    private async Task<bool> AddEventAsync(Guid triggerId, string key, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        return await dbContext.Database.ExecuteSqlAsync($"""INSERT INTO "WorkflowTriggerFirings" ("TriggerId", "Key", "FiredAt", "SeenAt") VALUES ({triggerId}, {key}, {now}, {now}) ON CONFLICT DO NOTHING""", cancellationToken) == 1;
+    }
+
     private async Task<WorkflowTrigger> FindAsync(string token, CancellationToken cancellationToken)
     {
         if (token?.Length != _tokenLength)
@@ -159,9 +289,9 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
         return buffer.ToArray();
     }
 
-    private async Task<string> GetSecretAsync(WorkflowTrigger trigger, CancellationToken cancellationToken)
+    private async Task<string> GetSecretAsync(WorkflowTrigger trigger, string secretName, CancellationToken cancellationToken)
     {
-        var reference = $"{{{{secret:db:{trigger.SecretName}}}}}";
+        var reference = $"{{{{secret:db:{secretName}}}}}";
 
         try
         {

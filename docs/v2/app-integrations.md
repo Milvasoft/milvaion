@@ -26,57 +26,80 @@ No API change. No migration.
 
 ## Phase 2: "Sign in with Google / Meta" (`oauth2` connections)
 
-Today a connection that uses OAuth needs a refresh token pasted into a project secret, and the HTTP worker exchanges it for an access token on every run. That means the worker holds the refresh token.
+Before this phase, a connection that used OAuth needed a refresh token pasted into a project secret, and the HTTP worker exchanged it for an access token on every run, so the worker held the refresh token. A connection can now sign in instead.
 
-**New auth type `oauth2`** (authorization code with PKCE) in a connector's auth list:
+**Auth type `oauth2`** (authorization code with PKCE) in a connector's auth list:
 
 ```json
-{ "key": "oauth", "type": "oauth2", "provider": "google",
-  "authorizeUrl": "https://accounts.google.com/o/oauth2/v2/auth", "tokenUrl": "https://oauth2.googleapis.com/token",
-  "scopes": ["https://www.googleapis.com/auth/gmail.send"], "extraAuthorizeParams": { "access_type": "offline", "prompt": "consent" } }
+{ "key": "signIn", "label": "Sign in with Google", "type": "oauth2", "provider": "google",
+  "scopes": ["https://www.googleapis.com/auth/gmail.send", "openid", "email"],
+  "authorizeParams": { "access_type": "offline", "prompt": "consent" },
+  "secrets": [{ "name": "refreshToken", "required": false }] }
 ```
+
+The definition names the provider, the scopes and extra authorize parameters only. **The authorize, token and user-info addresses come from the server's configuration, never from the definition**, so an imported connector cannot send the client secret or a code to an address of its own. The one secret slot names where the sign-in keeps its token; nobody types it.
+
+Built-in schemes: `gmail` and `google-calendar` (provider `google`), `instagram` and `whatsapp` (provider `meta`). The token and API-key schemes stay next to them.
+
+**OAuth clients** are per install, in `MilvaionConfig:Connectors:OAuth`:
+
+```json
+"Connectors": { "OAuth": {
+  "CallbackBaseUrl": "https://milvaion.example.com",
+  "StateMinutes": 10,
+  "Providers": {
+    "google": { "ClientId": "...", "ClientSecret": "..." },
+    "meta":   { "ClientId": "...", "ClientSecret": "..." } } } }
+```
+
+`google` and `meta` know their addresses (`AuthorizeUrl`, `TokenUrl`, `UserInfoUrl`, `AccountProperty` can still be set). Without `CallbackBaseUrl` the callback is built from the request's scheme, host and path base. The redirect URI to register with the provider is `<CallbackBaseUrl>/api/v1/connectors/oauth/callback`; the Connectors page shows it. A provider without a client id is not offered. Milvaion Cloud can ship its own verified clients later; self-hosted installs never depend on ours.
 
 **Flow**
 
-1. In the connection form the user clicks "Sign in with Google". `POST /connectors/connection/oauth/start` takes the connection id and returns the authorize URL. The `state` is a random value with a short life, kept server side with the project, connection, user and PKCE verifier. It is single use.
-2. The provider redirects to `GET /api/v1/connectors/oauth/callback?code&state`. The API checks the state, exchanges the code at the token URL, and stores the refresh token as a project secret named `connector-<connection>-refresh-token`. The connection's secret slot points at that secret, as for every other secret. It also stores the account the token belongs to (an e-mail or page name) in the connection so the UI can show "Connected as …".
-3. At dispatch, where the request is built, the API exchanges the refresh token for an access token. It caches the access token in Redis, encrypted, keyed by connection, until a minute before it expires. The worker's message carries only `Authorization: Bearer <access token>`. **The HTTP worker never sees the refresh token or the client secret.** If the refresh fails with `invalid_grant`, the occurrence fails permanently with "Sign in again", and the connection is marked as needing sign-in.
-4. Providers that rotate refresh tokens (Meta long-lived tokens, Microsoft) get the new token written back to the secret.
+1. The user saves the connection with the sign-in scheme; the page then starts the sign-in (or the user presses the sign-in button on the row). `POST /connectors/connection/oauth/start` takes the connection id, the scheme and the page to come back to, and returns the authorize URL. The `state` is random, kept in the key-value store for `StateMinutes` with the project, connection, scheme, PKCE verifier, redirect URI and return page, and used once.
+2. The provider redirects to `GET /api/v1/connectors/oauth/callback?code&state` (anonymous; the state is the proof). The API exchanges the code (with the PKCE verifier and the client secret), and for Meta exchanges the short-lived token for a long-lived one. It stores the refresh token (Meta: the long-lived token) as a project secret named `connector-<connection>-oauth`, encrypted like every secret, points the connection's slot at it, reads the account (`email` for Google, `name` for Meta) into `AccountName`, and redirects back to the page with `?oauth=connected` or `?oauth=failed&message=…`.
+3. At dispatch, where the request is built, the API gets an access token: from the key-value store, encrypted, cached until a minute before it expires (at most 12 hours), or else by refreshing (Meta: by exchanging the stored token again) under a short lock so concurrent dispatches refresh once. A rotated token is written back to the secret. **The worker's message carries only `Authorization: Bearer <access token>`; the HTTP worker never sees the refresh token or the client secret.**
+4. If the refresh fails with `invalid_grant` (Meta: error code 190), the dispatch fails with "sign in again" and the connection's `SignInError` is set; the Connectors page shows it, and a new sign-in clears it.
 
-**OAuth clients.** Each install brings its own Google and Meta OAuth client. An `OAuthClients` section in the configuration (or a project-level "OAuth apps" settings page) holds the client id, plus the client secret as a secret reference, per provider. The redirect URI to register with the provider is `<public API URL>/api/v1/connectors/oauth/callback`, and the UI shows it. Milvaion Cloud can ship its own verified clients later. Self-hosted installs never depend on ours.
+Migration `AddConnectorOAuth` adds `AccountName` and `SignInError` to `ConnectorConnections`.
 
 **Google review.** Gmail scopes that read mail (`gmail.readonly`, `gmail.modify`) are *restricted* scopes. An app that is published to users outside its own Workspace needs Google's verification and a yearly third-party security assessment (CASA). `gmail.send` is *sensitive*: it needs verification but no assessment. Without verification, an app in "Testing" mode allows up to 100 test users, and their refresh tokens expire after 7 days. For self-hosted installs inside one Workspace organisation, an "Internal" app needs no review. Calendar and Sheets scopes are sensitive. Meta needs App Review for `instagram_manage_comments`, `pages_read_engagement` and `whatsapp_business_messaging` before accounts other than the app's own roles can use it.
 
-**Permissions**: starting a sign-in needs `ConnectorManagement.Update` and `SecretManagement.Update`, as creating a connection does today.
+**Permissions**: starting a sign-in needs `ConnectorManagement.Update` and the right to choose where secrets are written, as creating a connection does.
 
 ## Phase 3: app triggers
 
 ### Polling app triggers
 
-These are triggers such as "new Gmail message", "new Instagram comment" or "new row in a Sheet". They build on the event trigger store (`EventTriggerStore`, `EventTriggerChecker`): a lease per trigger, `NextCheckAt`, a `Watermark`, and `RuntimeState`.
+Triggers such as "new Gmail message", "new Instagram comment" or "new Stripe charge". They build on the event trigger store (`EventTriggerStore`, `EventTriggerChecker`): a lease per trigger, `NextCheckAt`, a `Watermark`, and the firing table that already dedupes events.
 
-- A connector definition gets a `triggers` list next to `actions`. A trigger names a list action, the JSON path of its items (`$.messages`, `$.data`), the item's id path, and optionally a timestamp path for the watermark.
-- A new polling source `connector` (next to `http` and `job`) runs the list action. It goes through the HTTP worker, so `HttpWorker:Security` and OAuth from phase 2 apply, and the API itself never contacts the service. The source compares the items with the watermark. It starts one run per new item, oldest first, with the item as the event, and moves the watermark forward.
-- Dedupe: the watermark is the newest timestamp seen. `RuntimeState` keeps the ids seen at that timestamp, capped at 500, because several items can share one second. The first check after the trigger is created only sets the watermark, so old items do not flood the workflow.
-- Limits: at least 60 seconds between checks (the current `MinIntervalSeconds`), at most 50 runs per check, and the rest wait for the next check.
-- The Instagram example: a trigger "new comment on media X" whose list action is `listComments(mediaId)`, followed by an Agent or Transform step that writes the answer, followed by `instagram.replyToComment(commentId)`. A comment whose author is the account itself is skipped, so the workflow does not answer its own replies.
+- A connector definition has a `triggers` list next to `actions`. A trigger names a list action, input merged over the user's input, the path of its items (`messages`, `data`) and the item's id path (default `id`). Built in: `gmail.newMessages`, `instagram.newComments`, `instagram.newMedia`, `stripe.newCharges`.
+- The polling source `connector` (next to `http` and `job`) takes `{ connection, trigger | action + itemsPath + idPath, input, timeoutSeconds }`. **It runs in the API, not through the HTTP worker**: polling must answer within the check, and the worker has no way to give an answer back to the checker. The request is built by the same connector request builder, secrets are resolved value by value, and it goes through the guarded event-trigger HTTP client (no private addresses, no redirects, a response size cap), as HTTP polling does. Sign-in connections get their access token as at dispatch; client-credentials and refresh-token schemes are refused for polling.
+- Dedupe: each item's id goes into the firing table of the trigger. The first check only records the ids that are there and sets the watermark to `seeded`, so old items do not flood the workflow. Later checks start one run per id not seen before, oldest first (lists come newest first), at most 50 per check; the rest are picked up by the next check. Changing the settings of a connector trigger seeds again.
+- A non-2xx answer fails the check with the service's own error message (`error.message`, `error_description`, …).
+- The Instagram example: a trigger "new comment" (`listComments(mediaId)`), then an Agent or Transform step that writes the answer, then `instagram.replyToComment(commentId)`. Skipping the account's own comments is up to the workflow for now (a condition on `input.item.from.id`).
 
 ### Service-preset webhook triggers
 
-Webhook triggers already exist. A preset adds what one service needs:
+A webhook trigger takes a preset in its `config`:
 
-| Service | What Milvaion does |
+```json
+{ "preset": "meta", "verifyTokenSecret": "meta-verify", "events": ["comments", "messages"] }
+```
+
+The trigger's `secretName` is the signing secret (the Meta app secret, Stripe's `whsec_…`, GitHub's webhook secret) and is required with a preset. `events` filters by event name (`*` and `prefix.*` work); empty takes every event.
+
+| Preset | What Milvaion does |
 |---|---|
-| WhatsApp, Instagram, Messenger (Meta) | Answers `GET ?hub.mode=subscribe&hub.verify_token=…&hub.challenge=…` itself: if the verify token matches the trigger's secret, it returns the challenge as plain text. It checks `X-Hub-Signature-256` (HMAC-SHA256 of the body with the app secret) on POST. It splits `entry[].changes[]` into one event each. |
-| Stripe | Checks `Stripe-Signature` (timestamp plus HMAC, 5 minute tolerance). Filters on `type`. |
-| GitHub | Checks `X-Hub-Signature-256`. Filters on `X-GitHub-Event` and `action`. |
+| `meta` (WhatsApp, Instagram, Messenger) | Answers `GET /hooks/<token>?hub.mode=subscribe&hub.verify_token=…&hub.challenge=…` itself: if the verify token equals the secret `verifyTokenSecret` names, it returns the challenge as plain text, else 403. Checks `X-Hub-Signature-256` (HMAC-SHA256 of the body with the app secret) on POST. Splits `entry[].changes[]` (or `entry[].messaging[]`) into one run each; the event name is the change's `field`. |
+| `stripe` | Checks `Stripe-Signature` (`t=…,v1=…`, any `v1` may match, 5 minute tolerance). One run per event; the name is `type`, the dedupe key the event id. |
+| `github` | Checks `X-Hub-Signature-256`, answers `ping` without a run. The name is `X-GitHub-Event`, the dedupe key `X-GitHub-Delivery`. |
 
-The verify token and the signing secret are project secrets that the trigger names. The preset sets the trigger's filter and the shape of its event, so the next step reads `{{ trigger.event.comment.text }}` and not raw envelopes. Meta expects an answer within a few seconds, so the webhook acknowledges before the run starts, as it does today.
+A preset webhook always acknowledges at once with `{ runs, ignored, duplicates }` (services retry on slow answers), so it has no response wait. An event that was already received (same key) starts nothing, so a service's retries do not run a workflow twice.
 
 ## Open questions
 
 1. Gmail send: add a small, safe body helper (for example a `mime` body type that builds the message from `to`, `subject`, `text` and refuses line breaks in header fields), or keep `raw` with `base64()`?
-2. Phase 2: one OAuth client per install (configuration) or per project (settings page, more flexible for agencies)?
+2. Phase 2 uses one OAuth client per install (configuration). Is a per-project client (settings page, more flexible for agencies) needed later?
 3. Phase 2: should Milvaion Cloud go through Google verification and the CASA assessment for Gmail read scopes, or offer only `gmail.send` at first?
-4. Phase 3: are polling triggers enough for Instagram comments, or are Meta webhooks a must? Webhooks need a public HTTPS address and App Review. Polling at 60 seconds works for a single account without either.
-5. Should apps also show up as trigger cards in the same palette section ("When a new comment arrives"), or stay on the triggers panel?
+4. Should apps also show up as trigger cards in the same palette section ("When a new comment arrives"), or stay on the triggers panel?

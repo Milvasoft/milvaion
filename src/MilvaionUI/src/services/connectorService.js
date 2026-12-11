@@ -22,6 +22,9 @@ export const connectorService = {
   // Sends the request through the HTTP worker. Run it only when the user asks for it.
   testAction: async (connectionId, action, input) => api.post('/connectors/connection/test', { connectionId, action, input }),
 
+  // Returns the address of the provider's sign-in page.
+  startSignIn: async (connectionId, auth, returnUrl) => api.post('/connectors/connection/oauth/start', { connectionId, auth, returnUrl }),
+
   // Either `document` (JSON text) or `url`.
   importConnector: async ({ key, name, document, url }) => api.post('/connectors/import', { key, name, document, url }),
 

@@ -271,13 +271,25 @@ public record CreateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
         }
 
         var secretName = WorkflowTriggerSecret.Normalize(request.SecretName);
+        var preset = WebhookPresetConfig.Parse(request.Config, out var presetErrors);
+
+        if (presetErrors.Count > 0)
+            return Response<WorkflowTriggerTokenDto>.Error(default, string.Join(' ', presetErrors));
+
+        if (preset != null && secretName == null)
+            return Response<WorkflowTriggerTokenDto>.Error(default, WorkflowTriggerSecret.PresetNeedsSecretMessage);
 
         // Before the secret is looked up, so the answer does not tell which secrets exist.
-        if (secretName != null && !HttpContextAccessor.CanChooseSecretTarget())
+        if ((secretName != null || preset != null) && !HttpContextAccessor.CanChooseSecretTarget())
             return Response<WorkflowTriggerTokenDto>.Error(default, WorkflowTriggerSecret.MissingPermissionMessage);
 
-        if (!await SecretRepository.ExistsAsync(secretName, cancellationToken))
-            return Response<WorkflowTriggerTokenDto>.Error(default, WorkflowTriggerSecret.NotFoundMessage);
+        foreach (var name in (preset?.SecretNames ?? []).Prepend(secretName))
+        {
+            if (!await SecretRepository.ExistsAsync(name, cancellationToken))
+                return Response<WorkflowTriggerTokenDto>.Error(default, WorkflowTriggerSecret.NotFoundMessage);
+        }
+
+        trigger.Config = preset?.ToJson();
 
         var token = WorkflowTriggerToken.Create();
 
@@ -315,8 +327,8 @@ public record UpdateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
         if (!isWebhook && (request.SecretName.IsUpdated || request.ResponseTimeoutSeconds.IsUpdated))
             return Response<bool>.Error(false, "Only a webhook has a signing secret and a response timeout.");
 
-        if (isWebhook && (request.Config.IsUpdated || request.ResetState))
-            return Response<bool>.Error(false, "A webhook has no settings or state.");
+        if (isWebhook && request.ResetState)
+            return Response<bool>.Error(false, "A webhook has no state.");
 
         if (request.SecretName.IsUpdated)
         {
@@ -333,7 +345,32 @@ public record UpdateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
             trigger.SecretName = secretName;
         }
 
-        if (request.Config.IsUpdated)
+        if (isWebhook && request.Config.IsUpdated)
+        {
+            var preset = WebhookPresetConfig.Parse(request.Config.Value, out var presetErrors);
+
+            if (presetErrors.Count > 0)
+                return Response<bool>.Error(false, string.Join(' ', presetErrors));
+
+            var json = preset?.ToJson();
+
+            // The service a webhook trusts, and the secrets it checks, are chosen like its secret.
+            if (json != trigger.Config && !HttpContextAccessor.CanChooseSecretTarget())
+                return Response<bool>.Error(false, WorkflowTriggerSecret.MissingPermissionMessage);
+
+            foreach (var name in preset?.SecretNames ?? [])
+            {
+                if (!await SecretRepository.ExistsAsync(name, cancellationToken))
+                    return Response<bool>.Error(false, WorkflowTriggerSecret.NotFoundMessage);
+            }
+
+            trigger.Config = json;
+        }
+
+        if (isWebhook && trigger.Config != null && trigger.SecretName == null)
+            return Response<bool>.Error(false, WorkflowTriggerSecret.PresetNeedsSecretMessage);
+
+        if (!isWebhook && request.Config.IsUpdated)
         {
             var (config, error) = await EventTriggerRules.CheckAsync(trigger.Kind, request.Config.Value, trigger.WorkflowId, trigger, this, cancellationToken);
 
@@ -574,6 +611,10 @@ public static class EventTriggerRules
             // What a polling trigger waited for belongs to the old settings.
             if (trigger.Kind == WorkflowTriggerKind.Polling)
                 trigger.RuntimeState = null;
+
+            // A connector trigger notes again what is there, so the items of the old settings do not start runs.
+            if (config is PollingTriggerConfig { Source: "connector" })
+                trigger.Watermark = null;
         }
 
         trigger.SourceId = config is FlowTriggerConfig flow ? flow.SourceId : null;
@@ -604,6 +645,11 @@ public static class EventTriggerRules
 internal static class WorkflowTriggerSecret
 {
     public const string NotFoundMessage = "The project has no secret with that name.";
+
+    /// <summary>
+    /// A webhook for a service checks the service's signature with its signing secret.
+    /// </summary>
+    public const string PresetNeedsSecretMessage = "A webhook for a service needs its signing secret: the app secret for Meta, the endpoint's signing secret (whsec_…) for Stripe, the webhook secret for GitHub.";
 
     /// <summary>
     /// A trigger's secret decides who can start the workflow, as a connection's decides where a secret goes.

@@ -220,6 +220,12 @@ public static class InfraServiceCollectionExtensions
         services.AddAiProviders(configuration);
         services.AddSingleton<IAiJobConnectionExpander, AiJobConnectionExpander>();
         services.AddSingleton<IConnectorJobExpander, Services.Connectors.ConnectorJobExpander>();
+        services.AddOptions<ConnectorOAuthOptions>().Bind(configuration.GetSection(ConnectorOAuthOptions.SectionKey));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<IConnectorOAuthService, Services.Connectors.ConnectorOAuthService>();
+        services.AddHttpClient(Services.Connectors.ConnectorOAuthService.ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
+                .ConfigurePrimaryHttpMessageHandler(() => OutboundAddressGuard.CreateHandler(allowPrivate: false))
+                .RemoveAllLoggers();
         services.AddSingleton<IConnectorDocumentFetcher, Services.Connectors.ConnectorDocumentFetcher>();
         services.AddHttpClient(Services.Connectors.ConnectorDocumentFetcher.ClientName, client => client.Timeout = TimeSpan.FromSeconds(15))
                 .ConfigurePrimaryHttpMessageHandler(() => OutboundAddressGuard.CreateHandler(allowPrivate: false))
@@ -310,6 +316,7 @@ public static class InfraServiceCollectionExtensions
         services.AddSingleton<Application.Interfaces.Workflows.IFlowTriggerDispatcher>(sp => sp.GetRequiredService<Services.Triggers.FlowTriggerDispatcher>());
         services.AddSingleton<Services.Triggers.Sources.HttpPollingSource>();
         services.AddSingleton<Services.Triggers.Sources.JobPollingSource>();
+        services.AddSingleton<Services.Triggers.Sources.ConnectorPollingSource>();
         services.AddSingleton<Services.Triggers.Sources.ImapMailSource>();
         services.AddSingleton<Services.Triggers.Sources.FileSourceFactory>();
         services.AddSingleton<Services.Triggers.Sources.QueueConsumerFactory>();

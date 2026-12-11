@@ -48,6 +48,11 @@ public sealed class ConnectorDefinition
     /// <summary>The actions.</summary>
     public List<ConnectorAction> Actions { get; set; } = [];
 
+    /// <summary>
+    /// What a polling trigger can watch: an action that lists items, and where the items and their ids are.
+    /// </summary>
+    public List<ConnectorTrigger> Triggers { get; set; } = [];
+
     /// <summary>Whether the whole address is a secret, so a connection has no base URL.</summary>
     [JsonIgnore]
     public bool HasSecretUrl => BaseUrl?.StartsWith("${secret.", StringComparison.Ordinal) == true;
@@ -114,6 +119,17 @@ public sealed class ConnectorAuth
     /// <summary>OAuth 2 scopes.</summary>
     public List<string> Scopes { get; set; }
 
+    /// <summary>
+    /// For <see cref="ConnectorAuthType.OAuth2"/>: the OAuth client of the server that signs in, by name, such as google or
+    /// meta (<c>MilvaionConfig:Connectors:OAuth:Providers</c>). The sign-in and token addresses are the provider's, from the
+    /// server's settings, never the connector's: the client secret goes only there. Meta has no refresh tokens: its
+    /// long-lived token is exchanged for a new one instead.
+    /// </summary>
+    public string Provider { get; set; }
+
+    /// <summary>For <see cref="ConnectorAuthType.OAuth2"/>: more query parameters of the sign-in address, such as access_type=offline.</summary>
+    public Dictionary<string, string> AuthorizeParams { get; set; }
+
     /// <summary>Secret slots the scheme needs.</summary>
     public List<ConnectorField> Secrets { get; set; } = [];
 }
@@ -142,7 +158,40 @@ public enum ConnectorAuthType
     RefreshToken,
 
     /// <summary>The secret is part of the URL.</summary>
-    Url
+    Url,
+
+    /// <summary>
+    /// OAuth 2 sign-in (authorization code with PKCE). The server keeps the refresh token as a project secret and puts a
+    /// fresh access token in each request, so the worker never holds the refresh token. See docs/v2/app-integrations.md.
+    /// </summary>
+    OAuth2
+}
+
+/// <summary>
+/// Something new a connector can be watched for, such as new e-mails: a listing action and where its items are.
+/// </summary>
+public sealed class ConnectorTrigger
+{
+    /// <summary>Name, unique in the connector.</summary>
+    public string Name { get; set; }
+
+    /// <summary>Label.</summary>
+    public string Label { get; set; }
+
+    /// <summary>What it watches.</summary>
+    public string Description { get; set; }
+
+    /// <summary>The action that lists the items.</summary>
+    public string Action { get; set; }
+
+    /// <summary>Input of the action, which the trigger's own input can add to.</summary>
+    public JsonObject Input { get; set; }
+
+    /// <summary>Where the list is in the answer, such as data. Empty: the answer is the list.</summary>
+    public string ItemsPath { get; set; }
+
+    /// <summary>Where an item's id is, such as id.</summary>
+    public string IdPath { get; set; } = "id";
 }
 
 /// <summary>

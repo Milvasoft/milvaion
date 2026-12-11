@@ -97,5 +97,20 @@
       "notObject": "The input must be a JSON object.",
       "runFailed": "The action could not be run."
     }
+  },
+  "signIn": {
+    "title": "Sign-in",
+    "button": "Sign in with {{provider}}",
+    "again": "Sign in again with {{provider}}",
+    "signedIn": "Signed in",
+    "signedInAs": "Signed in as {{account}}",
+    "notSignedIn": "Not signed in yet",
+    "needed": "Sign in again",
+    "saveFirst": "Saving the connection opens the {{provider}} sign-in page.",
+    "noClient": "This server has no OAuth client for {{provider}}. An administrator sets MilvaionConfig:Connectors:OAuth:Providers:{{provider}}:ClientId and ClientSecret.",
+    "callbackUrl": "Redirect URI to register at the provider:",
+    "connected": "The connection {{name}} is signed in.",
+    "failed": "The sign-in failed: {{message}}",
+    "startFailed": "The sign-in could not be started."
   }
 }

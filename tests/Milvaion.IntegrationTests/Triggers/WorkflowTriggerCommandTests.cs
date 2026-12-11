@@ -330,7 +330,22 @@ public class WorkflowTriggerCommandTests(ServicesWebApplicationFactory factory, 
         var onWebhook = await Mediator.Send(new UpdateWorkflowTriggerCommand { TriggerId = webhook.Id, ResetState = true });
 
         MessageOf(onEvent).Should().Contain("Only a webhook");
-        MessageOf(onWebhook).Should().Contain("no settings or state");
+        MessageOf(onWebhook).Should().Contain("no state");
+    }
+
+    [Fact]
+    public async Task Create_OfAWebhookForAService_ShouldNeedItsSigningSecret()
+    {
+        await InitializeAsync();
+
+        var workflow = await SeedWorkflowAsync();
+
+        MessageOf(await CreateAsync(workflow.Id, WorkflowTriggerKind.Webhook, """{"preset":"stripe"}""")).Should().Contain("signing secret");
+        MessageOf(await CreateAsync(workflow.Id, WorkflowTriggerKind.Webhook, """{"preset":"slack"}""")).Should().Contain("preset");
+
+        var plain = await CreateAsync(workflow.Id, WorkflowTriggerKind.Webhook, null, name: "plain");
+        plain.IsSuccess.Should().BeTrue();
+        (await ReloadAsync(plain.Data.Id)).Config.Should().BeNullOrEmpty();
     }
 
     [Fact]

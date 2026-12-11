@@ -72,6 +72,56 @@ public class ConnectorDispatchTests(ServicesWebApplicationFactory factory, ITest
     }
 
     [Fact]
+    public async Task Publish_OfASignedInConnection_ShouldSendOnlyTheAccessToken()
+    {
+        await InitializeAsync();
+
+        var db = GetDbContext();
+        var cipher = _serviceProvider.GetRequiredService<ISecretCipher>();
+        var connection = new ConnectorConnection
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = ProjectDefaults.DefaultProjectId,
+            Name = $"conn-{Guid.NewGuid():N}",
+            ConnectorKey = "gmail",
+            Auth = "signIn",
+            Settings = [],
+            IsEnabled = true
+        };
+        var secretName = Milvaion.Infrastructure.Services.Connectors.ConnectorOAuthService.SecretNameOf(connection);
+        var (encrypted, keyId) = cipher.Encrypt("refresh-secret", ISecretCipher.ContextFor(connection.ProjectId, secretName));
+
+        connection.Secrets = new() { ["refreshToken"] = secretName };
+        db.Secrets.Add(new ProjectSecret { Id = Guid.CreateVersion7(), ProjectId = connection.ProjectId, Name = secretName, EncryptedValue = encrypted, KeyId = keyId });
+        db.ConnectorConnections.Add(connection);
+        await db.SaveChangesAsync();
+
+        // A token the server got earlier, still valid: nothing is sent to Google.
+        var (cached, cachedKey) = cipher.Encrypt("access-now", $"milvaion-connector-token:{connection.Id:N}");
+        await _serviceProvider.GetRequiredService<Milvaion.Application.Interfaces.Coordination.IKeyValueStore>().SetAsync($"connector-oauth:token:{connection.Id}", $"{cachedKey}|{cached}", TimeSpan.FromMinutes(5));
+
+        var data = await PublishAsync(ConnectorJobData.Create(connection.Name, "listMessages", 1, JsonNode.Parse("""{"query":"is:unread"}""")));
+
+        data["authentication"]!["type"]!.GetValue<string>().Should().Be("Bearer");
+        data["authentication"]!["credential"]!.GetValue<string>().Should().Be("access-now");
+        data.ToJsonString().Should().NotContain("refresh-secret");
+    }
+
+    [Fact]
+    public async Task Publish_OfAConnectionThatIsNotSignedIn_ShouldPublishNothing()
+    {
+        await InitializeAsync();
+
+        var db = GetDbContext();
+        var name = $"conn-{Guid.NewGuid():N}";
+
+        db.ConnectorConnections.Add(new ConnectorConnection { Id = Guid.CreateVersion7(), ProjectId = ProjectDefaults.DefaultProjectId, Name = name, ConnectorKey = "gmail", Auth = "signIn", Settings = [], Secrets = [], IsEnabled = true });
+        await db.SaveChangesAsync();
+
+        await ShouldNotBePublishedAsync(ConnectorJobData.Create(name, "listMessages", 1, JsonNode.Parse("{}")), "*not signed in*");
+    }
+
+    [Fact]
     public async Task Publish_OfWhatsAppWithoutItsPhoneNumber_ShouldPublishNothing()
     {
         await InitializeAsync();

@@ -95,5 +95,20 @@
       "notObject": "输入必须是 JSON 对象。",
       "runFailed": "无法运行该操作。"
     }
+  },
+  "signIn": {
+    "title": "登录",
+    "button": "使用 {{provider}} 登录",
+    "again": "使用 {{provider}} 重新登录",
+    "signedIn": "已登录",
+    "signedInAs": "已以 {{account}} 登录",
+    "notSignedIn": "尚未登录",
+    "needed": "需要重新登录",
+    "saveFirst": "保存连接后将打开 {{provider}} 登录页面。",
+    "noClient": "此服务器没有 {{provider}} 的 OAuth 客户端。管理员需设置 MilvaionConfig:Connectors:OAuth:Providers:{{provider}}:ClientId 和 ClientSecret。",
+    "callbackUrl": "需在提供方注册的重定向 URI：",
+    "connected": "连接 {{name}} 已登录。",
+    "failed": "登录失败：{{message}}",
+    "startFailed": "无法开始登录。"
   }
 }

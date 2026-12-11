@@ -9,7 +9,7 @@ A **connector** is a versioned set of actions. It is data, never code. The built
 | Part | Content |
 |---|---|
 | Connector | key, name, version, default base URL, settings, auth schemes, error rules, actions |
-| Auth scheme | type (none, bearer, basic, API key, OAuth 2 client credentials or refresh token, secret in the URL) and the secret slots it needs |
+| Auth scheme | type (none, bearer, basic, API key, OAuth 2 client credentials or refresh token, OAuth 2 sign-in (`oauth2`, see [app integrations](app-integrations.md)), secret in the URL) and the secret slots it needs |
 | Action | name, JSON Schema of the input and of the output, request template, retry |
 | Error rule | status codes and/or a JSON path with a value, permanent or transient, path of the message |
 

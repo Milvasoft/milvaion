@@ -53,6 +53,30 @@
           "description": "With the gmail.send or gmail.readonly scope."
         }
       ]
+    },
+    {
+      "key": "signIn",
+      "label": "Sign in with Google",
+      "type": "oauth2",
+      "provider": "google",
+      "scopes": [
+        "https://www.googleapis.com/auth/gmail.send",
+        "https://www.googleapis.com/auth/gmail.readonly",
+        "openid",
+        "email"
+      ],
+      "authorizeParams": {
+        "access_type": "offline",
+        "prompt": "consent"
+      },
+      "secrets": [
+        {
+          "name": "refreshToken",
+          "label": "Sign-in",
+          "required": false,
+          "description": "Kept by Milvaion when you sign in. Google's refresh token."
+        }
+      ]
     }
   ],
   "errors": [
@@ -255,6 +279,20 @@
         ],
         "onConnectionError": true
       }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newMessages",
+      "label": "New e-mail",
+      "description": "Each new message that matches the search (for example in:inbox is:unread). The item holds the message id; get the message with Get message.",
+      "action": "listMessages",
+      "input": {
+        "query": "in:inbox",
+        "maxResults": 50
+      },
+      "itemsPath": "messages",
+      "idPath": "id"
     }
   ]
 }

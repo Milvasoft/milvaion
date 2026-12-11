@@ -32,6 +32,24 @@
           "description": "A system user token with whatsapp_business_messaging."
         }
       ]
+    },
+    {
+      "key": "signIn",
+      "label": "Sign in with Facebook",
+      "type": "oauth2",
+      "provider": "meta",
+      "scopes": [
+        "whatsapp_business_messaging",
+        "whatsapp_business_management"
+      ],
+      "secrets": [
+        {
+          "name": "refreshToken",
+          "label": "Sign-in",
+          "required": false,
+          "description": "Kept by Milvaion when you sign in. Meta's long-lived token, renewed while the connection is used."
+        }
+      ]
     }
   ],
   "errors": [
