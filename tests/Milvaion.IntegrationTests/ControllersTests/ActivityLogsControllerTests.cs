@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Milvaion.Application.Dtos.ActivityLogDtos;
 using Milvaion.Application.Features.ActivityLogs.GetActivityLogList;
@@ -60,8 +61,8 @@ public class ActivityLogsControllerTests(CustomWebApplicationFactory factory, IT
     {
         // Arrange
         await SeedRootUserAndSuperAdminRoleAsync();
+        var client = await LoginWithEmptyActivityLogAsync();
         await SeedMultipleActivityLogsAsync(10);
-        var client = await _factory.CreateClient().LoginAsync();
         var request = new GetActivityLogListQuery
         {
             PageNumber = 1,
@@ -85,7 +86,7 @@ public class ActivityLogsControllerTests(CustomWebApplicationFactory factory, IT
     {
         // Arrange
         await SeedRootUserAndSuperAdminRoleAsync();
-        var client = await _factory.CreateClient().LoginAsync();
+        var client = await LoginWithEmptyActivityLogAsync();
         var request = new GetActivityLogListQuery();
 
         // Act
@@ -100,6 +101,18 @@ public class ActivityLogsControllerTests(CustomWebApplicationFactory factory, IT
     }
 
     #region Helper Methods
+
+    /// <summary>
+    /// Signs in, then empties the activity log: the sign-in is itself recorded as a Login activity.
+    /// </summary>
+    private async Task<HttpClient> LoginWithEmptyActivityLogAsync()
+    {
+        var client = await _factory.CreateClient().LoginAsync();
+
+        await _serviceProvider.GetRequiredService<MilvaionDbContext>().ActivityLogs.ExecuteDeleteAsync();
+
+        return client;
+    }
 
     private async Task SeedActivityLogsAsync()
     {
