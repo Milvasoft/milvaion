@@ -32,6 +32,8 @@ export const SECTIONS = [
 export const sectionOf = (type) => (type.app ? 'apps' : SECTIONS.find(s => s.ids?.includes(type.id))?.key ?? 'core')
 
 const FAVORITES_KEY = 'milvaion.workflow.favoriteSteps'
+// Longer than the slide-out, which ends the panel first; the timer covers reduced motion.
+const EXIT_FALLBACK_MS = 400
 
 /**
  * The panel that adds a step, on the right of the canvas. It opens on its sections (AI, apps, data,
@@ -42,8 +44,10 @@ const FAVORITES_KEY = 'milvaion.workflow.favoriteSteps'
  * @param {(type: object) => void} onPick
  * @param {() => void} onClose
  * @param {(() => void)|null} onAddTrigger Opens the workflow's triggers, when there are any to open.
+ * @param {boolean} leaving The panel is closing: it slides out, then onExited unmounts it.
+ * @param {(() => void)|null} onExited
  */
-function NodePalette({ onPick, onClose, onAddTrigger = null }) {
+function NodePalette({ onPick, onClose, onAddTrigger = null, leaving = false, onExited = null }) {
   const { t, i18n } = useTranslation('builder')
   const [query, setQuery] = useState('')
   const [section, setSection] = useState(null)
@@ -56,6 +60,14 @@ function NodePalette({ onPick, onClose, onAddTrigger = null }) {
   useEffect(() => {
     closeRef.current = onClose
   })
+
+  // The slide-out's end unmounts the panel; with no animation (reduced motion) this timer does.
+  useEffect(() => {
+    if (!leaving || !onExited) return undefined
+    const id = setTimeout(onExited, EXIT_FALLBACK_MS)
+
+    return () => clearTimeout(id)
+  }, [leaving, onExited])
 
   const all = useMemo(
     () => [...paletteTypes(), ...apps],
@@ -163,7 +175,9 @@ function NodePalette({ onPick, onClose, onAddTrigger = null }) {
     // The class wfb-palette keeps the builder's shortcuts and undo out of the panel's inputs.
     <aside
       ref={panelRef}
-      className="wfb-palette wfb-addpanel"
+      className={'wfb-palette wfb-addpanel' + (leaving ? ' is-leaving' : '')}
+      aria-hidden={leaving || undefined}
+      onAnimationEnd={event => { if (leaving && event.target === event.currentTarget) onExited?.() }}
       role="dialog"
       aria-label={t('addPanel.title')}
       onKeyDown={onKeyDown}
@@ -196,7 +210,13 @@ function NodePalette({ onPick, onClose, onAddTrigger = null }) {
         />
       </div>
 
-      <div className="wfb-addpanel-body" role="listbox" aria-label={t('addPanel.title')}>
+      <div
+        // A new key per page replays the page's slide: into a section from the right, back from the left.
+        key={searching ? 'search' : (section ?? 'root')}
+        className={'wfb-addpanel-body ' + (searching ? 'is-search' : section ? 'is-forward' : 'is-back')}
+        role="listbox"
+        aria-label={t('addPanel.title')}
+      >
         {searching && (
           <>
             {matches.length === 0 && <div className="wfb-palette-empty">{t('palette.noMatch', { query: query.trim() })}</div>}
@@ -295,6 +315,8 @@ function NodePalette({ onPick, onClose, onAddTrigger = null }) {
 NodePalette.propTypes = {
   onPick: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
+  leaving: PropTypes.bool,
+  onExited: PropTypes.func,
   onAddTrigger: PropTypes.func,
 }
 

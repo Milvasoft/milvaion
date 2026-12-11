@@ -2646,12 +2646,38 @@ body.wfb-resizing .wfb-config-panel--node {
   border-width: 0 0 0 1px;
   border-radius: 0;
   box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18);
-  animation: wfb-addpanel-in 160ms cubic-bezier(0.2, 0, 0, 1);
+  animation: wfb-addpanel-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Closing: it slides back out to the right, and nothing in it can be clicked meanwhile. */
+.wfb-palette.wfb-addpanel.is-leaving {
+  animation: wfb-addpanel-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
 }
 
 @keyframes wfb-addpanel-in {
-  from { transform: translateX(24px); opacity: 0; }
+  from { transform: translateX(100%); opacity: 0.4; }
   to { transform: none; opacity: 1; }
+}
+
+@keyframes wfb-addpanel-out {
+  from { transform: none; opacity: 1; }
+  to { transform: translateX(100%); opacity: 0; }
+}
+
+/* Each page of the panel slides in: a section from the right, the first page back from the left. */
+.wfb-addpanel-body.is-forward { animation: wfb-addpage-forward 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+.wfb-addpanel-body.is-back { animation: wfb-addpage-back 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+.wfb-addpanel-body.is-search { animation: wfb-addpage-fade 160ms ease-out; }
+
+@keyframes wfb-addpage-forward { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes wfb-addpage-back { from { transform: translateX(-32px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes wfb-addpage-fade { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wfb-palette.wfb-addpanel,
+  .wfb-palette.wfb-addpanel.is-leaving,
+  .wfb-addpanel-body { animation: none; }
 }
 
 .wfb-addpanel-head {

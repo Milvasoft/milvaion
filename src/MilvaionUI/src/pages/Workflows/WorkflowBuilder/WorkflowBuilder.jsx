@@ -308,6 +308,10 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
   // ── Palette ─────────────────────────────────────────────────────────────────
   const closePalette = useCallback(() => setPalette(null), [])
+  // The panel stays mounted after it closes, until its slide-out ends.
+  const [paletteMounted, setPaletteMounted] = useState(false)
+  if (palette && !paletteMounted) setPaletteMounted(true)
+  const unmountPalette = useCallback(() => setPaletteMounted(false), [])
 
   const togglePalette = () => {
     const rect = addButtonRef.current?.getBoundingClientRect()
@@ -1307,10 +1311,12 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
       {/* ── Canvas + Config Panel ── */}
       <div className="wfb-canvas-wrapper" ref={canvasRef} onDragOver={onCanvasDragOver} onDrop={onCanvasDrop}>
-        {palette && (
+        {paletteMounted && (
           <NodePalette
             onPick={addStep}
             onClose={closePalette}
+            leaving={!palette}
+            onExited={unmountPalette}
             onAddTrigger={embedded ? () => { setPalette(null); window.dispatchEvent(new CustomEvent(ADD_TRIGGER_EVENT)) } : null}
           />
         )}
