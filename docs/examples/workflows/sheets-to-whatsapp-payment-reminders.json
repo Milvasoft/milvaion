@@ -1,0 +1,54 @@
+{
+  "name": "Google Sheets → WhatsApp: payment reminders",
+  "description": "Every weekday at 09:00 reads the unpaid invoices from a Google Sheet and sends the list to the manager on WhatsApp.",
+  "tags": "example,google-sheets,whatsapp,file",
+  "isActive": false,
+  "cronExpression": "0 0 9 * * 1-5",
+  "timeZoneId": "Europe/Istanbul",
+  "steps": [
+    {
+      "tempId": "sheet", "key": "sheet", "stepName": "Download the sheet as CSV", "nodeType": "Task", "order": 0, "positionX": 0, "positionY": 0,
+      "config": { "inline": { "workerId": "http-worker-01", "jobType": "HttpRequestSenderJob" } },
+      "input": {
+        "Url": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/export?format=csv&gid=0",
+        "Method": "GET",
+        "MaxResponseLength": 2000000,
+        "TimeoutSeconds": 60
+      }
+    },
+    {
+      "tempId": "read", "key": "invoices", "stepName": "Read the invoices", "nodeType": "FileData", "order": 1, "positionX": 320, "positionY": 0,
+      "config": { "operation": "read", "file": "{{ steps.sheet.result.body }}", "format": "csv", "hasHeader": true, "maxRows": 5000 }
+    },
+    {
+      "tempId": "unpaid", "key": "unpaid", "stepName": "Pick the unpaid ones", "nodeType": "Transform", "order": 2, "positionX": 640, "positionY": 0,
+      "config": {
+        "mode": "jsonata",
+        "expression": "( $open := steps.invoices.result.rows[status != \"Paid\"]; { \"count\": $count($open), \"total\": $sum($open.amount), \"text\": $count($open) = 0 ? \"No unpaid invoices today.\" : \"Unpaid invoices (\" & $string($count($open)) & \"):\\n\" & $join($open.(\"• \" & customer & \" – \" & $string(amount) & \" TL, due \" & due), \"\\n\") } )"
+      }
+    },
+    {
+      "tempId": "whatsapp", "key": "whatsapp", "stepName": "Send on WhatsApp", "nodeType": "Task", "order": 3, "positionX": 960, "positionY": 0,
+      "config": { "inline": { "workerId": "http-worker-01", "jobType": "HttpRequestSenderJob" } },
+      "input": {
+        "Url": "https://graph.facebook.com/v21.0/{{secret:whatsapp-phone-number-id}}/messages",
+        "Method": "POST",
+        "Authentication": { "Type": "Bearer", "Credential": "{{secret:whatsapp-token}}" },
+        "Body": {
+          "Type": "Json",
+          "Content": {
+            "messaging_product": "whatsapp",
+            "to": "905XXXXXXXXX",
+            "type": "text",
+            "text": { "body": "{{ steps.unpaid.result.text }}" }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    { "sourceTempId": "sheet", "targetTempId": "read" },
+    { "sourceTempId": "read", "targetTempId": "unpaid" },
+    { "sourceTempId": "unpaid", "targetTempId": "whatsapp" }
+  ]
+}

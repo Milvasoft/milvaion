@@ -1,0 +1,66 @@
+{
+  "catalog": {
+    "label": "Fichier",
+    "description": "Lit un fichier CSV, Excel ou JSON en lignes, ou écrit des lignes dans un nouveau fichier, sans worker.",
+    "read": {
+      "label": "Lire un fichier",
+      "description": "Lit un fichier CSV, Excel ou JSON en lignes. Les étapes suivantes lisent steps.<key>.result.rows."
+    },
+    "write": {
+      "label": "Écrire un fichier",
+      "description": "Écrit des lignes dans un nouveau fichier CSV, Excel ou JSON. Les étapes suivantes joignent ou envoient steps.<key>.result.ref."
+    }
+  },
+  "operation": "Opération",
+  "operations": {
+    "read": "Lire un fichier",
+    "write": "Écrire un fichier"
+  },
+  "operationHints": {
+    "read": "Fichier → lignes : chaque ligne devient un objet nommé par ses colonnes.",
+    "write": "Lignes → fichier : un nouveau fichier est enregistré avec l’exécution."
+  },
+  "file": "Fichier",
+  "fileHint": "Une référence de fichier comme {{example}} ou un fichier envoyé, ou le contenu lui-même, comme le corps renvoyé par une étape HTTP.",
+  "format": "Format",
+  "formats": {
+    "auto": "Détecter depuis le fichier",
+    "csv": "CSV",
+    "xlsx": "Excel (.xlsx)",
+    "json": "JSON"
+  },
+  "hasHeader": "La première ligne contient les noms des colonnes",
+  "sheet": "Feuille",
+  "sheetPlaceholder": "Première feuille (nom ou numéro)",
+  "sheetName": "Nom de la feuille",
+  "delimiter": "Séparateur",
+  "delimiterAuto": "Détecter (, ; tab |)",
+  "skipRows": "Lignes à ignorer",
+  "skipRowsHint": "Lignes au-dessus du tableau, comme un titre.",
+  "maxRows": "Lignes au plus",
+  "maxRowsHint": "Jusqu’à {{max}}. Le résultat est coupé vers 900 Ko pour rester lisible par les étapes suivantes ; result.truncated l’indique alors.",
+  "inferTypes": "Lire les nombres et true/false comme des valeurs (pas du texte)",
+  "rows": "Lignes",
+  "rowsHint": "Une liste d’objets (une colonne par propriété) ou de listes, souvent {{example}} ou le résultat d’une Transform.",
+  "fileName": "Nom du fichier",
+  "columns": "Colonnes",
+  "columnsPlaceholder": "Toutes les propriétés des lignes",
+  "columnsHint": "Séparées par des virgules, dans l’ordre. Vide : toutes les propriétés.",
+  "readElsewhereRead": "Les étapes suivantes lisent les lignes avec {{expression}} ; une étape For each peut lancer un workflow par ligne.",
+  "readElsewhereWrite": "Les étapes suivantes utilisent le fichier avec {{expression}}, en pièce jointe ou pour un envoi.",
+  "incomplete": "Choisissez le fichier",
+  "problems": {
+    "operation": "{{name}} : choisissez lire ou écrire.",
+    "file": "{{name}} : indiquez le fichier à lire.",
+    "rows": "{{name}} : indiquez les lignes à écrire.",
+    "format": "{{name}} : choisissez un format dans la liste.",
+    "maxRows": "{{name}} : le nombre de lignes est un entier de 1 à {{max}}.",
+    "skipRows": "{{name}} : les lignes à ignorer valent 0 ou plus.",
+    "delimiter": "{{name}} : le séparateur est un seul caractère, ou tab."
+  },
+  "source": {
+    "upload": "Envoyer un fichier",
+    "expression": "D’une étape précédente"
+  },
+  "uploadHint": "Le fichier est conservé avec le projet (jusqu’à un an) et lu à chaque exécution."
+}

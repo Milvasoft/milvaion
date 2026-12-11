@@ -361,7 +361,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       jobId: '',
       stepName: type.defaultName,
       order: nextOrder(steps),
-      config: type.inline ? inlineConfig(type.preset ? workerOffering(type.preset.jobType) : '', type.preset?.jobType ?? '') : defaultConfig(type.value),
+      config: type.inline ? inlineConfig(type.preset ? workerOffering(type.preset.jobType) : '', type.preset?.jobType ?? '') : (type.config?.() ?? defaultConfig(type.value)),
       inputText: type.preset?.input ? JSON.stringify(type.preset.input, null, 2) : '',
       policy: null,
       delaySeconds: 0,

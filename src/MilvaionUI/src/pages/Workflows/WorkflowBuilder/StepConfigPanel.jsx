@@ -7,6 +7,7 @@ import { switchableTypes } from './nodeCatalog'
 import InlineTaskEditor from './InlineTaskEditor'
 import TransformEditor from './TransformEditor'
 import KvNodeEditor from './KvNodeEditor'
+import FileDataEditor from './FileDataEditor'
 import { jobTypeOfStep } from './inlineTasks'
 import NodeDataColumn from './NodeDataColumn'
 import ColumnResizer from './ColumnResizer'
@@ -276,6 +277,10 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
 
         {step.nodeType === NODE_TYPE.kvStore && (
           <KvNodeEditor step={step} onChange={config => update('config', config)} context={previewContext} />
+        )}
+
+        {step.nodeType === NODE_TYPE.fileData && (
+          <FileDataEditor step={step} onChange={config => update('config', config)} context={previewContext} />
         )}
 
         {step.nodeType === NODE_TYPE.condition && (

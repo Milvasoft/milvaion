@@ -1620,6 +1620,16 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     continue;
                 }
 
+                // Runs in ExecuteKvNodesAsync too: reading or writing a file is done before the pass is saved.
+                if (step.NodeType == WorkflowNodeType.FileData)
+                {
+                    context ??= CreateExpressionContext(run, (steps, edges), now);
+
+                    keys[stepId] = new WaitKey(null, null, null) { Input = WorkflowFileNodes.Serialize(WorkflowFileNodes.CreateRequest(step.Config, context, since)) };
+
+                    continue;
+                }
+
                 string correlation = null;
 
                 if (step.Config?["correlation"] is JsonNode template)
@@ -1647,7 +1657,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     }
 
     /// <summary>
-    /// Runs the KV nodes that started in this pass and gives each its outcome, so it is recorded as done with the pass.
+    /// Runs the KV and file data nodes that started in this pass and gives each its outcome, so it is recorded as done with the pass.
     /// Returns the runs that ran one: they are due again at once.
     /// </summary>
     private static async Task<HashSet<Guid>> ExecuteKvNodesAsync(AsyncServiceScope scope, List<WorkflowRun> runs, Dictionary<Guid, RunPass> passes, DateTime now, CancellationToken cancellationToken)
@@ -1661,10 +1671,14 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
             foreach (var (stepId, key) in pass.WaitKeys.ToList())
             {
-                if (key.Error != null || key.Immediate != null || pass.Steps.GetValueOrDefault(stepId)?.NodeType != WorkflowNodeType.KvStore)
+                var nodeType = pass.Steps.GetValueOrDefault(stepId)?.NodeType;
+
+                if (key.Error != null || key.Immediate != null || nodeType is not (WorkflowNodeType.KvStore or WorkflowNodeType.FileData))
                     continue;
 
-                var outcome = await Services.KeyValue.WorkflowKvSupport.ExecuteAsync(scope.ServiceProvider, run.ProjectId, key.Input, $"workflow:{run.Workflow?.Name ?? run.WorkflowId.ToString()}", now, cancellationToken);
+                var outcome = nodeType == WorkflowNodeType.FileData
+                    ? await Services.Files.WorkflowFileSupport.ExecuteAsync(scope.ServiceProvider, run.ProjectId, run.Id, key.Input, now, cancellationToken)
+                    : await Services.KeyValue.WorkflowKvSupport.ExecuteAsync(scope.ServiceProvider, run.ProjectId, key.Input, $"workflow:{run.Workflow?.Name ?? run.WorkflowId.ToString()}", now, cancellationToken);
 
                 pass.WaitKeys[stepId] = key with { Immediate = outcome };
                 ran.Add(run.Id);

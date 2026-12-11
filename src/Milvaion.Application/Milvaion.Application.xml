@@ -31579,6 +31579,117 @@
             The context with the given steps: what a Transform node reads as its document.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowFileRequest">
+            <summary>
+            What a file data node does, with its expressions evaluated when it starts.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowFileRequest.Operation">
+            <summary>read or write.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowFileRequest.File">
+            <summary>Read: a file ref (<c>milvaion://...</c>), or the content itself as text, such as the body an HTTP step returned.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowFileRequest.Format">
+            <summary>auto (read only), csv, xlsx or json.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowFileRequest.Sheet">
+            <summary>Excel sheet: read, its name or its number from 1 (the first sheet when empty); write, the name of the sheet.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowFileRequest.HasHeader">
+            <summary>Whether the first row (after the skipped ones) holds the column names.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowFileRequest.Delimiter">
+            <summary>CSV separator: a single character or <c>tab</c>. Read: found from the first line when empty; write: a comma.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowFileRequest.SkipRows">
+            <summary>Read: rows to skip before the header, such as a title above a table.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowFileRequest.MaxRows">
+            <summary>Read: the most rows returned.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowFileRequest.InferTypes">
+            <summary>Read: whether CSV numbers and true/false become numbers and booleans, and Excel cells keep their type.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowFileRequest.Rows">
+            <summary>Write: the rows, objects (one column per property) or arrays (one cell per item).</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowFileRequest.Columns">
+            <summary>Write: the columns and their order; every property of the rows when empty.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowFileRequest.FileName">
+            <summary>Write: the name of the file; <c>export.&lt;format&gt;</c> when empty.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowFileNodes">
+            <summary>
+            The file data node: reads a CSV, Excel or JSON file into rows, or writes rows to such a file, inside the engine.
+            </summary>
+            <remarks>
+            <para>Config: <c>operation</c> (read or write). A read takes <c>file</c>, a file ref or the content itself as text, and
+            optionally <c>format</c> (auto, csv, xlsx, json), <c>sheet</c>, <c>hasHeader</c>, <c>delimiter</c>, <c>skipRows</c>,
+            <c>maxRows</c> and <c>inferTypes</c>. A write takes <c>rows</c> and optionally <c>format</c> (csv, xlsx, json),
+            <c>columns</c>, <c>fileName</c>, <c>sheet</c> and <c>delimiter</c>. Every text may hold expressions.</para>
+            <para>A read's result is <c>{ file, format, sheet, sheets, columns, rowCount, totalRows, truncated, rows }</c>, so a later
+            step reads <c>steps.k.result.rows</c>. A write's is <c>{ ref, name, size, format, contentType, rowCount, columns }</c>:
+            <c>steps.k.result.ref</c> is the file for an e-mail attachment or an upload. It leaves by <c>success</c>; a failure by
+            <c>error</c> when that port has an edge, otherwise it fails the run.</para>
+            <para>When the engine pass that ran the node cannot be saved the node runs again on the next pass, so a write may then
+            store a second copy of the file.</para>
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowFileNodes.Operations">
+            <summary>The operations.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowFileNodes.ReadFormats">
+            <summary>Formats a read accepts.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowFileNodes.WriteFormats">
+            <summary>Formats a write makes.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowFileNodes.DefaultMaxRows">
+            <summary>Rows a read returns when maxRows is not set.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowFileNodes.MaxReadRows">
+            <summary>Most rows a read returns.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowFileNodes.MaxWriteRows">
+            <summary>Most rows a write takes.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowFileNodes.MaxReadBytes">
+            <summary>Largest file a read opens.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowFileNodes.MaxResultBytes">
+            <summary>
+            Largest result of a read, so later steps can still read it: an expression result is at most 1 MiB.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowFileNodes.Validate(System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            Checks the configuration of a file data node.
+            </summary>
+            <exception cref="T:System.FormatException">It is not valid. The message says where.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowFileNodes.CreateRequest(System.Text.Json.Nodes.JsonObject,Milvaion.Application.Workflows.WorkflowExpressionContext,System.DateTimeOffset)">
+            <summary>
+            The request of a node, with its expressions evaluated.
+            </summary>
+            <exception cref="T:System.FormatException">An expression cannot be evaluated or a value is out of range.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowFileNodes.Serialize(Milvaion.Application.Workflows.WorkflowFileRequest)">
+            <summary>The request as stored with the step run.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowFileNodes.Read(System.String)">
+            <summary>A stored request; null when the text is not one.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowFileNodes.ParseDelimiter(System.String)">
+            <summary>The separator a delimiter setting names: one character, or <c>tab</c> / <c>\t</c>; null when it is neither.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowFileNodes.Completed(System.DateTime,System.Text.Json.Nodes.JsonObject)">
+            <summary>A completed outcome with a result.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowFileNodes.Failed(System.DateTime,System.String)">
+            <summary>A failed outcome.</summary>
+        </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowForEachRequest">
             <summary>
             What a ForEach node runs, as it is stored in its step run when it starts: the input of the run of every item.

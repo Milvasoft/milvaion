@@ -653,6 +653,7 @@
 .wfb-agent-node     { --wfb-node-accent: #a855f7; }
 .wfb-transform-node { --wfb-node-accent: #84cc16; }
 .wfb-kv-node        { --wfb-node-accent: #06b6d4; }
+.wfb-filedata-node  { --wfb-node-accent: #10b981; }
 
 .wfb-node:hover {
   border-color: color-mix(in srgb, var(--wfb-node-accent) 55%, var(--border-color));

@@ -1,0 +1,47 @@
+{
+  "name": "API → Excel archive, WhatsApp on failure",
+  "description": "Every morning saves the day's exchange rates from a public API as an Excel file of the run; if any step fails, a WhatsApp message says so.",
+  "tags": "example,excel,whatsapp,file",
+  "isActive": false,
+  "cronExpression": "0 30 8 * * *",
+  "timeZoneId": "Europe/Istanbul",
+  "failureStrategy": "ContinueOnFailure",
+  "steps": [
+    {
+      "tempId": "rates", "key": "rates", "stepName": "Get the rates", "nodeType": "Task", "order": 0, "positionX": 0, "positionY": 0,
+      "config": { "inline": { "workerId": "http-worker-01", "jobType": "HttpRequestSenderJob" } },
+      "input": { "Url": "https://api.frankfurter.app/latest?from=TRY", "Method": "GET", "ResultFormat": "Body" }
+    },
+    {
+      "tempId": "rows", "key": "table", "stepName": "One row per currency", "nodeType": "Transform", "order": 1, "positionX": 320, "positionY": 0,
+      "config": { "mode": "jsonata", "expression": "$each(steps.rates.result.rates, function($v, $k) { { \"date\": steps.rates.result.date, \"currency\": $k, \"perTry\": $v, \"tryPer\": $round(1 / $v, 4) } })" }
+    },
+    {
+      "tempId": "write", "key": "archive", "stepName": "Save as Excel", "nodeType": "FileData", "order": 2, "positionX": 640, "positionY": 0,
+      "config": { "operation": "write", "rows": "{{ steps.table.result }}", "format": "xlsx", "fileName": "rates-{{ steps.rates.result.date }}.xlsx", "sheet": "Rates" }
+    },
+    {
+      "tempId": "alert", "key": "alert", "stepName": "WhatsApp: it failed", "nodeType": "Task", "order": 3, "positionX": 960, "positionY": 160,
+      "config": { "inline": { "workerId": "http-worker-01", "jobType": "HttpRequestSenderJob" } },
+      "input": {
+        "Url": "https://graph.facebook.com/v21.0/{{secret:whatsapp-phone-number-id}}/messages",
+        "Method": "POST",
+        "Authentication": { "Type": "Bearer", "Credential": "{{secret:whatsapp-token}}" },
+        "Body": {
+          "Type": "Json",
+          "Content": {
+            "messaging_product": "whatsapp",
+            "to": "905XXXXXXXXX",
+            "type": "text",
+            "text": { "body": "Rate archive failed: {{ steps.archive.error }}" }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    { "sourceTempId": "rates", "targetTempId": "rows" },
+    { "sourceTempId": "rows", "targetTempId": "write" },
+    { "sourceTempId": "write", "sourcePort": "error", "targetTempId": "alert" }
+  ]
+}

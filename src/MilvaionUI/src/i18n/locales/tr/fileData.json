@@ -1,0 +1,66 @@
+{
+  "catalog": {
+    "label": "Dosya",
+    "description": "CSV, Excel veya JSON dosyasını satırlara okur ya da satırları yeni bir dosyaya yazar. Worker gerekmez.",
+    "read": {
+      "label": "Dosya oku",
+      "description": "CSV, Excel veya JSON dosyasını satırlara okur. Sonraki adımlar steps.<key>.result.rows ile kullanır."
+    },
+    "write": {
+      "label": "Dosya yaz",
+      "description": "Satırları yeni bir CSV, Excel veya JSON dosyasına yazar. Sonraki adımlar steps.<key>.result.ref ile ekler ya da yükler."
+    }
+  },
+  "operation": "İşlem",
+  "operations": {
+    "read": "Dosya oku",
+    "write": "Dosya yaz"
+  },
+  "operationHints": {
+    "read": "Dosya → satırlar: her satır, sütun adlarıyla bir nesne olur.",
+    "write": "Satırlar → dosya: çalıştırmaya bağlı yeni bir dosya kaydedilir."
+  },
+  "file": "Dosya",
+  "fileHint": "{{example}} gibi bir dosya referansı ya da yüklenmiş bir dosya; veya içeriğin kendisi, örneğin bir HTTP adımının döndürdüğü gövde.",
+  "format": "Biçim",
+  "formats": {
+    "auto": "Dosyadan anla",
+    "csv": "CSV",
+    "xlsx": "Excel (.xlsx)",
+    "json": "JSON"
+  },
+  "hasHeader": "İlk satır sütun adlarını içeriyor",
+  "sheet": "Sayfa",
+  "sheetPlaceholder": "İlk sayfa (ad ya da numara)",
+  "sheetName": "Sayfa adı",
+  "delimiter": "Ayraç",
+  "delimiterAuto": "Otomatik (, ; tab |)",
+  "skipRows": "Atlanacak satır",
+  "skipRowsHint": "Tablonun üstündeki satırlar, örneğin bir başlık.",
+  "maxRows": "En çok satır",
+  "maxRowsHint": "En çok {{max}}. Sonraki adımlar okuyabilsin diye sonuç yaklaşık 900 KB'de kesilir; o zaman result.truncated bunu belirtir.",
+  "inferTypes": "Sayıları ve true/false değerlerini metin değil değer olarak oku",
+  "rows": "Satırlar",
+  "rowsHint": "Nesnelerden (her özellik bir sütun) ya da listelerden oluşan bir liste; genelde {{example}} veya bir Transform'un sonucu.",
+  "fileName": "Dosya adı",
+  "columns": "Sütunlar",
+  "columnsPlaceholder": "Satırların tüm özellikleri",
+  "columnsHint": "Virgülle ayrılmış, sırasıyla. Boş bırakırsan tüm özellikler yazılır.",
+  "readElsewhereRead": "Sonraki adımlar satırları {{expression}} ile okur; For each adımı her satır için bir iş akışı çalıştırabilir.",
+  "readElsewhereWrite": "Sonraki adımlar dosyayı {{expression}} ile e-posta eki ya da yükleme için kullanır.",
+  "incomplete": "Dosyayı seç",
+  "problems": {
+    "operation": "{{name}}: Okuma ya da yazma seç.",
+    "file": "{{name}}: Okunacak dosyayı belirt.",
+    "rows": "{{name}}: Yazılacak satırları belirt.",
+    "format": "{{name}}: Listeden bir biçim seç.",
+    "maxRows": "{{name}}: En çok satır 1 ile {{max}} arasında bir tam sayı olmalı.",
+    "skipRows": "{{name}}: Atlanacak satır 0 ya da daha fazla olmalı.",
+    "delimiter": "{{name}}: Ayraç tek bir karakter ya da tab olmalı."
+  },
+  "source": {
+    "upload": "Dosya yükle",
+    "expression": "Önceki adımdan"
+  },
+  "uploadHint": "Dosya projede saklanır (en çok bir yıl) ve iş akışı her çalıştığında okunur."
+}

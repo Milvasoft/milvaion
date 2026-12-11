@@ -12,8 +12,9 @@ import { t } from '../../../i18n'
 import { isInlineTask, inlineTaskProblem } from './inlineTasks'
 import { TRANSFORM_NODE_TYPE, defaultTransformConfig, transformProblem } from './transform'
 import { KV_NODE_TYPE, defaultKvConfig, kvProblem } from './kvNode'
+import { FILE_DATA_NODE_TYPE, defaultFileDataConfig, fileDataProblem } from './fileDataNode'
 
-export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5, approval: 6, forEach: 7, subWorkflow: 8, agent: 9, transform: TRANSFORM_NODE_TYPE, kvStore: KV_NODE_TYPE }
+export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5, approval: 6, forEach: 7, subWorkflow: 8, agent: 9, transform: TRANSFORM_NODE_TYPE, kvStore: KV_NODE_TYPE, fileData: FILE_DATA_NODE_TYPE }
 
 /** Steps whose input is sent on: a Task's to its job, a SubWorkflow's to the run it starts, a ForEach's to the run of each item. */
 export const takesInput = (step) => [NODE_TYPE.task, NODE_TYPE.subWorkflow, NODE_TYPE.forEach, NODE_TYPE.agent].includes(step?.nodeType)
@@ -141,6 +142,7 @@ export function defaultConfig(nodeType) {
     case NODE_TYPE.agent: return { connection: '', instructions: '', tools: [], maxTurns: 10, maxTokens: 100000 }
     case NODE_TYPE.transform: return defaultTransformConfig()
     case NODE_TYPE.kvStore: return defaultKvConfig()
+    case NODE_TYPE.fileData: return defaultFileDataConfig()
     default: return null
   }
 }
@@ -591,6 +593,12 @@ function configError(step, incoming) {
       const found = kvProblem(config)
 
       return found ? t(`kv:node.problems.${found.key}`, { name, ...found.values }) : null
+    }
+
+    case NODE_TYPE.fileData: {
+      const found = fileDataProblem(config)
+
+      return found ? t(`fileData:problems.${found.key}`, { name, ...found.values }) : null
     }
 
     case NODE_TYPE.approval: {

@@ -12,7 +12,7 @@ import '../FileList/FileList.css'
  * that came from elsewhere (a step output expression such as {{steps.export.output.file}}) is shown as it is and can
  * be replaced.
  */
-function FileField({ id, value, onChange, hint, disabled = false, ariaLabel }) {
+function FileField({ id, value, onChange, hint, disabled = false, ariaLabel, retentionDays }) {
   const { t } = useTranslation('files')
   const input = useRef(null)
   const [progress, setProgress] = useState(null)
@@ -42,7 +42,7 @@ function FileField({ id, value, onChange, hint, disabled = false, ariaLabel }) {
     setProgress(0)
 
     try {
-      const response = await fileService.upload(file, { onProgress: setProgress })
+      const response = await fileService.upload(file, { onProgress: setProgress, retentionDays })
       const stored = response?.data
 
       if (!stored?.ref) throw new Error(t('picker.uploadError'))
@@ -125,6 +125,8 @@ FileField.propTypes = {
   hint: PropTypes.shape({ accept: PropTypes.string, maxSizeMb: PropTypes.number }),
   disabled: PropTypes.bool,
   ariaLabel: PropTypes.string,
+  /** Days the upload is kept; 0 keeps it as long as the server allows. The server's default when not set. */
+  retentionDays: PropTypes.number,
 }
 
 export default FileField

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
-import { nodeCatalog } from './nodeCatalog'
+import { paletteTypes } from './nodeCatalog'
 
 const WIDTH = 320
 
@@ -28,7 +28,7 @@ function NodePalette({ anchor, onPick, onClose }) {
   const matches = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
-    const found = nodeCatalog.filter(type => {
+    const found = paletteTypes().filter(type => {
       const text = `${type.label} ${type.category} ${type.description} ${type.keywords}`.toLowerCase()
 
       return words.every(word => text.includes(word))

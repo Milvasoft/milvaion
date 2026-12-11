@@ -1,0 +1,66 @@
+{
+  "catalog": {
+    "label": "ファイル",
+    "description": "CSV・Excel・JSON ファイルを行として読み込むか、行を新しいファイルに書き出します。ワーカー不要です。",
+    "read": {
+      "label": "ファイルを読む",
+      "description": "CSV・Excel・JSON ファイルを行として読み込みます。後続のステップは steps.<key>.result.rows を使います。"
+    },
+    "write": {
+      "label": "ファイルに書く",
+      "description": "行を新しい CSV・Excel・JSON ファイルに書き出します。後続のステップは steps.<key>.result.ref を添付やアップロードに使います。"
+    }
+  },
+  "operation": "操作",
+  "operations": {
+    "read": "ファイルを読む",
+    "write": "ファイルに書く"
+  },
+  "operationHints": {
+    "read": "ファイル → 行：各行は列名をキーとするオブジェクトになります。",
+    "write": "行 → ファイル：新しいファイルが実行に保存されます。"
+  },
+  "file": "ファイル",
+  "fileHint": "{{example}} のようなファイル参照やアップロード済みファイル、または HTTP ステップが返した本文などの内容そのもの。",
+  "format": "形式",
+  "formats": {
+    "auto": "ファイルから判定",
+    "csv": "CSV",
+    "xlsx": "Excel (.xlsx)",
+    "json": "JSON"
+  },
+  "hasHeader": "最初の行が列名",
+  "sheet": "シート",
+  "sheetPlaceholder": "最初のシート（名前または番号）",
+  "sheetName": "シート名",
+  "delimiter": "区切り文字",
+  "delimiterAuto": "自動判定（, ; tab |）",
+  "skipRows": "スキップする行",
+  "skipRowsHint": "表の上にあるタイトルなどの行。",
+  "maxRows": "最大行数",
+  "maxRowsHint": "最大 {{max}}。後続のステップが読めるよう結果は約 900 KB で切られ、その場合は result.truncated が示します。",
+  "inferTypes": "数値と true/false をテキストではなく値として読む",
+  "rows": "行",
+  "rowsHint": "オブジェクト（プロパティごとに列）またはリストのリスト。通常は {{example}} や Transform の結果。",
+  "fileName": "ファイル名",
+  "columns": "列",
+  "columnsPlaceholder": "行のすべてのプロパティ",
+  "columnsHint": "カンマ区切りで順番どおり。空ならすべてのプロパティを書きます。",
+  "readElsewhereRead": "後続のステップは {{expression}} で行を読みます。For each ステップで行ごとにワークフローを実行できます。",
+  "readElsewhereWrite": "後続のステップは {{expression}} でファイルをメール添付やアップロードに使います。",
+  "incomplete": "ファイルを選択",
+  "problems": {
+    "operation": "{{name}}：読み込みか書き出しを選んでください。",
+    "file": "{{name}}：読むファイルを指定してください。",
+    "rows": "{{name}}：書く行を指定してください。",
+    "format": "{{name}}：一覧から形式を選んでください。",
+    "maxRows": "{{name}}：最大行数は 1 から {{max}} の整数です。",
+    "skipRows": "{{name}}：スキップする行は 0 以上です。",
+    "delimiter": "{{name}}：区切り文字は 1 文字または tab です。"
+  },
+  "source": {
+    "upload": "ファイルをアップロード",
+    "expression": "前のステップから"
+  },
+  "uploadHint": "ファイルはプロジェクトに保存され（最長 1 年）、ワークフローの実行ごとに読み込まれます。"
+}

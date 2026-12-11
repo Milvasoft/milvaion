@@ -1,0 +1,52 @@
+{
+  "name": "Excel → summary → Gmail",
+  "description": "Reads an uploaded Excel of orders, sums them per city, writes the summary to a new Excel and e-mails it through Gmail.",
+  "tags": "example,excel,gmail,file",
+  "isActive": false,
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "file": { "type": "string", "title": "Orders file (milvaion://…)", "pattern": "^milvaion://" },
+      "to": { "type": "string", "title": "Send the summary to" }
+    },
+    "required": ["file", "to"]
+  },
+  "steps": [
+    {
+      "tempId": "read", "key": "orders", "stepName": "Read the orders", "nodeType": "FileData", "order": 0, "positionX": 0, "positionY": 0,
+      "config": { "operation": "read", "file": "{{ input.file }}", "format": "auto", "hasHeader": true, "maxRows": 10000 }
+    },
+    {
+      "tempId": "sum", "key": "by_city", "stepName": "Sum per city", "nodeType": "Transform", "order": 1, "positionX": 320, "positionY": 0,
+      "config": {
+        "mode": "aggregate",
+        "source": "steps.orders.result.rows",
+        "groupBy": "city",
+        "aggregations": [
+          { "name": "orders", "function": "count", "field": "id" },
+          { "name": "total", "function": "sum", "field": "total" }
+        ]
+      }
+    },
+    {
+      "tempId": "write", "key": "summary", "stepName": "Write the summary", "nodeType": "FileData", "order": 2, "positionX": 640, "positionY": 0,
+      "config": { "operation": "write", "rows": "{{ steps.by_city.result }}", "format": "xlsx", "fileName": "summary-by-city.xlsx", "sheet": "Summary", "columns": ["city", "orders", "total"] }
+    },
+    {
+      "tempId": "mail", "key": "mail", "stepName": "E-mail it (Gmail)", "nodeType": "Task", "order": 3, "positionX": 960, "positionY": 0,
+      "config": { "inline": { "workerId": "email-worker-01", "jobType": "SendEmailJob" } },
+      "input": {
+        "ConfigName": "Gmail",
+        "To": ["{{ input.to }}"],
+        "Subject": "Orders by city ({{ steps.orders.result.rowCount }} orders)",
+        "Body": "The summary of {{ steps.orders.result.file.name }} is attached.",
+        "Attachments": [ { "File": "{{ steps.summary.result.ref }}" } ]
+      }
+    }
+  ],
+  "edges": [
+    { "sourceTempId": "read", "targetTempId": "sum" },
+    { "sourceTempId": "sum", "targetTempId": "write" },
+    { "sourceTempId": "write", "targetTempId": "mail" }
+  ]
+}

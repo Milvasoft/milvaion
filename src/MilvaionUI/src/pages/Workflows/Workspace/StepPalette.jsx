@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
-import { nodeCatalog } from '../WorkflowBuilder/nodeCatalog'
+import { paletteTypes } from '../WorkflowBuilder/nodeCatalog'
 import { ADD_STEP_EVENT, NODE_DRAG_TYPE } from '../WorkflowBuilder/nodeDrag'
 
 /**
@@ -14,7 +14,7 @@ function StepPalette() {
 
   const groups = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
-    const found = nodeCatalog.filter(type => {
+    const found = paletteTypes().filter(type => {
       const text = `${type.label} ${type.category} ${type.description} ${type.keywords}`.toLowerCase()
       return words.every(word => text.includes(word))
     })

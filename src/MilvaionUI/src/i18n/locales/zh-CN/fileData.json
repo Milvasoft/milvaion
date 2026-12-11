@@ -1,0 +1,66 @@
+{
+  "catalog": {
+    "label": "文件",
+    "description": "将 CSV、Excel 或 JSON 文件读取为行，或将行写入新文件，无需 worker。",
+    "read": {
+      "label": "读取文件",
+      "description": "将 CSV、Excel 或 JSON 文件读取为行。后续步骤读取 steps.<key>.result.rows。"
+    },
+    "write": {
+      "label": "写入文件",
+      "description": "将行写入新的 CSV、Excel 或 JSON 文件。后续步骤将 steps.<key>.result.ref 用作附件或上传。"
+    }
+  },
+  "operation": "操作",
+  "operations": {
+    "read": "读取文件",
+    "write": "写入文件"
+  },
+  "operationHints": {
+    "read": "文件 → 行：每一行成为以列名为键的对象。",
+    "write": "行 → 文件：新文件随本次运行保存。"
+  },
+  "file": "文件",
+  "fileHint": "文件引用（如 {{example}}）或已上传的文件，或内容本身，例如 HTTP 步骤返回的正文。",
+  "format": "格式",
+  "formats": {
+    "auto": "根据文件识别",
+    "csv": "CSV",
+    "xlsx": "Excel (.xlsx)",
+    "json": "JSON"
+  },
+  "hasHeader": "第一行是列名",
+  "sheet": "工作表",
+  "sheetPlaceholder": "第一个工作表（名称或编号）",
+  "sheetName": "工作表名称",
+  "delimiter": "分隔符",
+  "delimiterAuto": "自动识别（, ; tab |）",
+  "skipRows": "跳过的行数",
+  "skipRowsHint": "表格上方的行，例如标题。",
+  "maxRows": "最多行数",
+  "maxRowsHint": "最多 {{max}}。为让后续步骤仍能读取，结果在约 900 KB 处截断，此时 result.truncated 会注明。",
+  "inferTypes": "将数字和 true/false 读取为值（而非文本）",
+  "rows": "行",
+  "rowsHint": "对象（每个属性一列）或列表组成的列表，通常是 {{example}} 或 Transform 的结果。",
+  "fileName": "文件名",
+  "columns": "列",
+  "columnsPlaceholder": "行的所有属性",
+  "columnsHint": "以逗号分隔并按顺序。留空则写入所有属性。",
+  "readElsewhereRead": "后续步骤用 {{expression}} 读取行；For each 步骤可以为每一行运行一个工作流。",
+  "readElsewhereWrite": "后续步骤用 {{expression}} 将文件作为邮件附件或用于上传。",
+  "incomplete": "选择文件",
+  "problems": {
+    "operation": "{{name}}：请选择读取或写入。",
+    "file": "{{name}}：请指定要读取的文件。",
+    "rows": "{{name}}：请指定要写入的行。",
+    "format": "{{name}}：请从列表中选择格式。",
+    "maxRows": "{{name}}：最多行数为 1 到 {{max}} 的整数。",
+    "skipRows": "{{name}}：跳过的行数须为 0 或更多。",
+    "delimiter": "{{name}}：分隔符须为单个字符或 tab。"
+  },
+  "source": {
+    "upload": "上传文件",
+    "expression": "来自之前的步骤"
+  },
+  "uploadHint": "文件随项目保存（最长一年），每次运行工作流时读取。"
+}

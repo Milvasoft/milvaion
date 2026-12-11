@@ -1,4 +1,4 @@
-namespace Milvasoft.Milvaion.Sdk.Domain.Enums;
+﻿namespace Milvasoft.Milvaion.Sdk.Domain.Enums;
 
 /// <summary>
 /// Represents the type of a workflow node.
@@ -67,4 +67,9 @@ public enum WorkflowNodeType
     /// The value is fixed so that node types added beside it do not move it.
     /// </summary>
     KvStore = 30,
+
+    /// <summary>
+    /// Reads a CSV, Excel or JSON file into rows, or writes rows to such a file, inside the engine.
+    /// </summary>
+    FileData = 40,
 }

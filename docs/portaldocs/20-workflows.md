@@ -41,6 +41,7 @@ Every step in a workflow is one of these node types:
 | **ForEach** | Runs another workflow of the project once for every item of a list, some at a time, and waits for all of them. |
 | **Agent** | An AI agent: a model that uses jobs, workflows and tools of MCP servers until it answers. |
 | **Transform** | Reshapes the results of earlier steps with a JSONata expression, or a Filter, Map or Aggregate, inside the engine. Does not run a job. |
+| **File** | Reads a CSV, Excel or JSON file into rows, or writes rows to a new file, inside the engine. Does not run a job. The palette offers it as **Read file** and **Write file**. |
 
 > **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes*: they control flow without dispatching any job. **WaitForEvent**, **Approval**, **SubWorkflow**, **ForEach** and **Agent** wait: they stay `Running` until what they wait for happens, without holding a worker.
 
@@ -405,6 +406,39 @@ The simple modes need no JSONata; the server turns them into an expression:
 - The node takes `success` with its result, or `error` when the expression fails. It is evaluated once per run.
 - Limits: the expression up to 16 KB, the document it reads up to 4 MB, the result up to 1 MB, 2 seconds and a nesting depth of 200.
 - The configuration and the expression are checked when the workflow is saved. **Test with sample input** in the builder runs it on the server against the data of the last run: `POST /api/v1/workflows/transforms/preview` `{ config, sample }` answers `{ expression, result, error, durationMs }`.
+
+---
+
+## File Nodes
+
+A File node (`nodeType` 40) turns a file into rows that later steps can use, or rows into a file, without a worker.
+
+**Read** takes a file and returns its rows, each an object named by its columns:
+
+```json
+{ "operation": "read", "file": "{{ steps.download.result.ref }}", "format": "auto", "sheet": "Orders", "hasHeader": true, "maxRows": 1000 }
+```
+
+- `file` is a file ref (`milvaion://...`): an upload, or a file another step wrote. It can also be the content itself, such as the CSV or JSON body an HTTP step returned.
+- `format` is `auto` (from the file name, else the content), `csv`, `xlsx` or `json`. Old `.xls` files are refused; save them as `.xlsx` or CSV.
+- CSV: the separator (`,` `;` tab `|`) is found from the first line unless `delimiter` is set. UTF-8 and the Windows-1254 files Excel saves in Turkish are both read. `skipRows` skips lines above the table.
+- Excel: `sheet` is a sheet name or number; the first sheet by default. Dates become `2026-12-11`, numbers stay numbers.
+- With `inferTypes` (on by default), `12.5` and `true` become a number and a boolean; `007` and phone numbers stay text.
+- The result is `{ file, format, sheet, sheets, columns, rowCount, totalRows, truncated, rows }`. Later steps read `steps.<key>.result.rows`; a ForEach can run a workflow per row and a Transform can filter or sum them.
+- Limits: files up to 20 MB, up to `maxRows` rows (at most 10,000), and a result of about 900 KB so that expressions can still read it. When rows are left out, `truncated` is `true` and `totalRows` says how many there were.
+
+**Write** takes rows and saves a new file with the run:
+
+```json
+{ "operation": "write", "rows": "{{ steps.read.result.rows }}", "format": "xlsx", "fileName": "orders-{{ input.day }}.xlsx", "columns": ["id", "qty", "total"], "sheet": "Orders" }
+```
+
+- `rows` is a list of objects (a column per property) or of lists. `columns` chooses and orders the columns; every property is written when it is empty.
+- `format` is `csv` (UTF-8 with a BOM, so Excel opens it correctly), `xlsx` (a bold, frozen header row) or `json`.
+- The result is `{ ref, name, size, format, contentType, rowCount, columns }`: pass `steps.<key>.result.ref` to an e-mail attachment (`Attachments: [{ "File": "{{ steps.<key>.result.ref }}" }]` of the e-mail worker), a job that takes a file, or a later Read. Examples: `docs/examples/workflows`. The file appears under the run's files and expires like other run files.
+- Up to 100,000 rows. If the engine cannot save the pass that ran a write, the node runs again and a second copy of the file is stored.
+
+Both take `success`, or `error` when the file is missing, cannot be read or cannot be saved. The configuration is checked when the workflow is saved; expressions in it are evaluated when the node starts.
 
 ---
 

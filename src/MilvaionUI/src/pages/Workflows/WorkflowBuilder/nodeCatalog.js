@@ -1,6 +1,7 @@
 import { t } from '../../../i18n'
 import { TRANSFORM_NODE_TYPE } from './transform'
 import { KV_NODE_TYPE } from './kvNode'
+import { FILE_DATA_NODE_TYPE, defaultReadConfig, defaultWriteConfig } from './fileDataNode'
 
 /**
  * Every kind of node the builder can add. The palette and the step panel both read this, so a
@@ -38,9 +39,9 @@ const ownNode = (ns, id, value, categoryId, className, icon, keywords, keyBase, 
   { ...node(id, value, categoryId, className, icon, keywords, keyBase), ...extra },
   {
     category: { get: () => t(`builder:catalog.categories.${categoryId}`), enumerable: true },
-    label: { get: () => t(`${ns}:catalog.label`), enumerable: true },
-    description: { get: () => t(`${ns}:catalog.description`), enumerable: true },
-    defaultName: { get: () => (keyBase ? t(`${ns}:catalog.label`) : ''), enumerable: true },
+    label: { get: () => t(`${ns}:${extra.catalogKey ?? 'catalog'}.label`), enumerable: true },
+    description: { get: () => t(`${ns}:${extra.catalogKey ?? 'catalog'}.description`), enumerable: true },
+    defaultName: { get: () => (keyBase ? t(`${ns}:${extra.catalogKey ?? 'catalog'}.label`) : ''), enumerable: true },
   })
 
 export const nodeCatalog = [
@@ -63,9 +64,17 @@ export const nodeCatalog = [
   node('approval', 6, 'flowControl', 'approval', 'how_to_reg', 'approve reject human review sign off manager form decision', 'Approval'),
   ownNode('transform', 'transform', TRANSFORM_NODE_TYPE, 'flowControl', 'transform', 'data_object', 'transform jsonata map filter aggregate reshape convert group sum json data', 'Transform'),
   ownNode('kv', 'kvStore', KV_NODE_TYPE, 'actions', 'kv', 'database', 'kv key value store state watermark counter increment cache remember', 'KV store'),
+  // One node type, offered in the palette as two cards that start as a read or a write. The type
+  // itself is what the step panel and the cards show; the palette lists only the two cards.
+  ownNode('fileData', 'fileData', FILE_DATA_NODE_TYPE, 'actions', 'filedata', 'table_view', 'file csv excel xlsx json spreadsheet table rows', 'File', { hidden: true }),
+  ownNode('fileData', 'fileRead', FILE_DATA_NODE_TYPE, 'actions', 'filedata', 'upload_file', 'read file csv excel xlsx json spreadsheet table rows parse import open sheet', 'Read file', { variant: true, catalogKey: 'catalog.read', config: defaultReadConfig }),
+  ownNode('fileData', 'fileWrite', FILE_DATA_NODE_TYPE, 'actions', 'filedata', 'save', 'write file csv excel xlsx json spreadsheet export report save create table rows', 'Write file', { variant: true, catalogKey: 'catalog.write', config: defaultWriteConfig }),
 ]
 
-export const nodeTypeOf = (nodeType) => nodeCatalog.find(type => type.value === nodeType && !type.inline) ?? nodeCatalog[0]
+export const nodeTypeOf = (nodeType) => nodeCatalog.find(type => type.value === nodeType && !type.inline && !type.variant) ?? nodeCatalog[0]
 
 /** The types the step panel offers to switch to: variants such as an inline Task are a setting of their type. */
-export const switchableTypes = () => nodeCatalog.filter(type => !type.inline)
+export const switchableTypes = () => nodeCatalog.filter(type => !type.inline && !type.variant)
+
+/** The cards the palettes offer: a type shown only through its variants is left out. */
+export const paletteTypes = () => nodeCatalog.filter(type => !type.hidden)

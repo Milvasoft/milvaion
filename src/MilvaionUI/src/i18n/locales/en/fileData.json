@@ -1,0 +1,66 @@
+{
+  "catalog": {
+    "label": "File",
+    "description": "Reads a CSV, Excel or JSON file into rows, or writes rows to a new file, without a worker.",
+    "read": {
+      "label": "Read file",
+      "description": "Reads a CSV, Excel or JSON file into rows. Later steps read steps.<key>.result.rows."
+    },
+    "write": {
+      "label": "Write file",
+      "description": "Writes rows to a new CSV, Excel or JSON file. Later steps attach or upload steps.<key>.result.ref."
+    }
+  },
+  "operation": "Operation",
+  "operations": {
+    "read": "Read file",
+    "write": "Write file"
+  },
+  "operationHints": {
+    "read": "File → rows: each row becomes an object named by its column.",
+    "write": "Rows → file: a new file is saved with the run."
+  },
+  "file": "File",
+  "fileHint": "A file ref such as {{example}} or an uploaded file, or the content itself, such as the body an HTTP step returned.",
+  "format": "Format",
+  "formats": {
+    "auto": "Detect from the file",
+    "csv": "CSV",
+    "xlsx": "Excel (.xlsx)",
+    "json": "JSON"
+  },
+  "hasHeader": "The first row holds the column names",
+  "sheet": "Sheet",
+  "sheetPlaceholder": "First sheet (name or number)",
+  "sheetName": "Sheet name",
+  "delimiter": "Separator",
+  "delimiterAuto": "Detect (, ; tab |)",
+  "skipRows": "Rows to skip",
+  "skipRowsHint": "Rows above the table, such as a title.",
+  "maxRows": "Most rows",
+  "maxRowsHint": "Up to {{max}}. A result is cut at about 900 KB so later steps can still read it; result.truncated then says so.",
+  "inferTypes": "Read numbers and true/false as values (not text)",
+  "rows": "Rows",
+  "rowsHint": "A list of objects (one column per property) or of lists, usually {{example}} or a Transform's result.",
+  "fileName": "File name",
+  "columns": "Columns",
+  "columnsPlaceholder": "All properties of the rows",
+  "columnsHint": "Comma-separated, in order. Leave empty to write every property.",
+  "readElsewhereRead": "Later steps read the rows with {{expression}}; a For each step can run a workflow per row.",
+  "readElsewhereWrite": "Later steps use the file with {{expression}}, for an e-mail attachment or an upload.",
+  "incomplete": "Choose the file",
+  "problems": {
+    "operation": "{{name}}: Choose read or write.",
+    "file": "{{name}}: Name the file to read.",
+    "rows": "{{name}}: Name the rows to write.",
+    "format": "{{name}}: Choose a format from the list.",
+    "maxRows": "{{name}}: Most rows is a whole number from 1 to {{max}}.",
+    "skipRows": "{{name}}: Rows to skip is 0 or more.",
+    "delimiter": "{{name}}: The separator is one character, or tab."
+  },
+  "source": {
+    "upload": "Upload a file",
+    "expression": "From an earlier step"
+  },
+  "uploadHint": "The file is kept with the project (up to a year) and read each time the workflow runs."
+}

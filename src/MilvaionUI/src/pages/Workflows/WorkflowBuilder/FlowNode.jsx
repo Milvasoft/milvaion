@@ -14,6 +14,7 @@ import { subWorkflowLabel } from '../subWorkflows'
 import { inlineTaskOf } from './inlineTasks'
 import { transformProblem, transformSummary } from './transform'
 import { kvProblem, kvSummary } from './kvNode'
+import { fileDataProblem, fileDataSummary } from './fileDataNode'
 
 /** The second line of the card: what the node does. */
 function bodyOf(t, step, jobName, incomingCount, subWorkflowName) {
@@ -85,6 +86,12 @@ function bodyOf(t, step, jobName, incomingCount, subWorkflowName) {
       const summary = kvSummary(config)
 
       return summary && !kvProblem(config) ? { code: summary } : { problem: t('kv:node.incomplete') }
+    }
+
+    case NODE_TYPE.fileData: {
+      const summary = fileDataSummary(config)
+
+      return summary && !fileDataProblem(config) ? { code: summary } : { problem: t('fileData:incomplete') }
     }
 
     default: {
