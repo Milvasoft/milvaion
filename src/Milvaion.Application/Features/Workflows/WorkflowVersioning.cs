@@ -96,7 +96,22 @@ public static class WorkflowVersioning
     }
 
     /// <summary>
-    /// The definition a run of the given version executes. Falls back to the current one when the version is not known.
+    /// The definition a run executes: the copy a test run carries, otherwise the run's version of the workflow.
+    /// </summary>
+    public static WorkflowDefinition GetRunDefinition(Workflow workflow, WorkflowRun run)
+    {
+        if (run?.TestDefinition is { } test)
+        {
+            WorkflowUpgrader.Upgrade(test);
+
+            return test;
+        }
+
+        return workflow == null || run == null ? null : GetRunDefinition(workflow, run.WorkflowVersion);
+    }
+
+    /// <summary>
+    /// The definition of a version of the workflow: the published one, or a stored version.
     /// </summary>
     public static WorkflowDefinition GetRunDefinition(Workflow workflow, int version)
     {

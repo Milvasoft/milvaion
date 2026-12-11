@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211180006_AddConnectorOAuth";
+    public override string LastMigrationId => "20261211215751_AddWorkflowTestRuns";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3076,6 +3076,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Input")
                     .HasColumnType("jsonb");
 
+                b.Property<bool>("IsTest")
+                    .HasColumnType("boolean");
+
                 b.Property<DateTime?>("NextEvaluationAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -3104,6 +3107,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer");
 
                 b.Property<Dictionary<Guid, string>>("StepJobData")
+                    .HasColumnType("jsonb");
+
+                b.Property<WorkflowDefinition>("TestDefinition")
                     .HasColumnType("jsonb");
 
                 b.Property<int>("TriggerDepth")

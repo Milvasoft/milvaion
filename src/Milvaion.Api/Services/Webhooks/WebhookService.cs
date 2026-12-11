@@ -105,6 +105,7 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
                 WorkflowId = trigger.WorkflowId,
                 Reason = $"Webhook '{trigger.Name}'",
                 Input = input,
+                TriggerId = trigger.Id,
                 ShouldLogActivity = false
             }, cancellationToken);
 
@@ -113,7 +114,9 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
 
             accepted = true;
 
-            await dbContext.WorkflowTriggers.Where(t => t.Id == trigger.Id).ExecuteUpdateAsync(s => s.SetProperty(t => t.LastTriggeredAt, timeProvider.GetUtcNow().UtcDateTime), CancellationToken.None);
+            await dbContext.WorkflowTriggers.Where(t => t.Id == trigger.Id)
+                           .ExecuteUpdateAsync(s => s.SetProperty(t => t.FireCount, t => t.FireCount + 1)
+                                                     .SetProperty(t => t.LastTriggeredAt, timeProvider.GetUtcNow().UtcDateTime), CancellationToken.None);
 
             return trigger.ResponseTimeoutSeconds.HasValue
                 ? await WaitAsync(response.Data.Id, trigger, cancellationToken)
@@ -222,6 +225,7 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
                     WorkflowId = trigger.WorkflowId,
                     Reason = $"Webhook '{trigger.Name}' ({preset.Preset}{(item.Name == null ? string.Empty : $": {item.Name}")})",
                     Input = item.Input,
+                    TriggerId = trigger.Id,
                     ShouldLogActivity = false
                 }, cancellationToken);
 
@@ -240,7 +244,9 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
         }
 
         if (runs.Count > 0)
-            await dbContext.WorkflowTriggers.Where(t => t.Id == trigger.Id).ExecuteUpdateAsync(s => s.SetProperty(t => t.LastTriggeredAt, timeProvider.GetUtcNow().UtcDateTime), CancellationToken.None);
+            await dbContext.WorkflowTriggers.Where(t => t.Id == trigger.Id)
+                           .ExecuteUpdateAsync(s => s.SetProperty(t => t.FireCount, t => t.FireCount + runs.Count)
+                                                     .SetProperty(t => t.LastTriggeredAt, timeProvider.GetUtcNow().UtcDateTime), CancellationToken.None);
 
         return Results.Json(new { runs, ignored, duplicates });
     }
@@ -357,7 +363,7 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
     private async Task<JsonObject> GetResultsAsync(Guid runId, CancellationToken cancellationToken)
     {
         var run = await dbContext.WorkflowRuns.AsNoTracking().Include(r => r.Workflow).Include(r => r.StepOccurrences).FirstAsync(r => r.Id == runId, cancellationToken);
-        var definition = WorkflowVersioning.GetRunDefinition(run.Workflow, run.WorkflowVersion);
+        var definition = WorkflowVersioning.GetRunDefinition(run.Workflow, run);
         var sources = definition.Edges.Select(e => e.SourceStepId).ToHashSet();
         var results = new JsonObject();
 

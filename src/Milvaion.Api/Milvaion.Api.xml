@@ -2629,6 +2629,11 @@
             Triggers a workflow run (creates a WorkflowRun and dispatches root steps).
             </summary>
         </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.TestWorkflowAsync(Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommand,System.Threading.CancellationToken)">
+            <summary>
+            Runs the draft of a workflow, or one step of it, as a test: published runs, schedules and triggers are not affected.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.Controllers.WorkflowsController.CancelWorkflowAsync(Milvaion.Application.Features.Workflows.CancelWorkflow.CancelWorkflowCommand,System.Threading.CancellationToken)">
             <summary>
             Cancels a running workflow (cancels running steps, skips pending steps).
@@ -4721,6 +4726,18 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations._20261211180006_AddConnectorOAuth.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261211215751_AddWorkflowTestRuns">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261211215751_AddWorkflowTestRuns.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261211215751_AddWorkflowTestRuns.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261211215751_AddWorkflowTestRuns.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

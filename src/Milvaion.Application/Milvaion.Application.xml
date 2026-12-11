@@ -8803,6 +8803,11 @@
             The run this one repeats.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.IsTest">
+            <summary>
+            A test run from the editor, of the draft.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.ParentRunId">
             <summary>
             The run whose SubWorkflow or ForEach step started this one.
@@ -9204,6 +9209,11 @@
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto.RerunOfRunId">
             <summary>
             The run this one repeats.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto.IsTest">
+            <summary>
+            A test run from the editor, of the draft.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto.ParentRunId">
@@ -18930,6 +18940,64 @@
         <member name="M:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommandHandler.Handle(Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommand,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommand">
+            <summary>
+            Runs the draft of a workflow from the editor, before it is published: the whole draft, or one step of it. The run
+            carries a copy of the draft, so editing on does not change it, and published runs, schedules and triggers are not
+            affected. A workflow without a draft runs its published definition.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommand.WorkflowId">
+            <summary>
+            Workflow to test.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommand.StepKey">
+            <summary>
+            Key of the step to test alone (the key, since the editor's new steps get their ids only when saved). The steps
+            before it keep their results from their last completed run, and run only when they have none; the steps after it
+            do not run. Null runs the whole draft.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommand.Input">
+            <summary>
+            Input of the run. Checked against the draft's input schema.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommand.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommandValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommandHandler">
+            <summary>
+            Handles test runs.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal)">
+            <summary>
+            Handles test runs.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommandHandler.Handle(Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommandHandler.UpTo(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Guid)">
+            <summary>
+            The step and every step it depends on, with the edges between them: what a test of the step needs to run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.TestWorkflow.TestWorkflowCommandHandler.KeepResultsAsync(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            The steps before the tested one keep what they did in the workflow's last finished run that ran them.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand">
             <summary>
             Command to trigger a workflow run. Creates a WorkflowRun and dispatches root steps.
@@ -20450,9 +20518,14 @@
             <param name="definition">The definition.</param>
             <param name="existingJobIds">Jobs that exist.</param>
         </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.GetRunDefinition(Milvasoft.Milvaion.Sdk.Domain.Workflow,Milvasoft.Milvaion.Sdk.Domain.WorkflowRun)">
+            <summary>
+            The definition a run executes: the copy a test run carries, otherwise the run's version of the workflow.
+            </summary>
+        </member>
         <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.GetRunDefinition(Milvasoft.Milvaion.Sdk.Domain.Workflow,System.Int32)">
             <summary>
-            The definition a run of the given version executes. Falls back to the current one when the version is not known.
+            The definition of a version of the workflow: the published one, or a stored version.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.Find(Milvasoft.Milvaion.Sdk.Domain.Workflow,System.String)">

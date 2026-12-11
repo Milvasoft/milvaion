@@ -33,7 +33,7 @@ public class GetWorkflowRunAnalysisQueryHandler(IMilvaionRepositoryBase<Workflow
         var workflow = await _workflowRepository.GetByIdAsync(run.WorkflowId, projection: Workflow.Projections.Detail, cancellationToken: cancellationToken);
 
         // The run's version of the workflow, which may have been edited since.
-        var definition = workflow == null ? null : WorkflowVersioning.GetRunDefinition(workflow, run.WorkflowVersion);
+        var definition = workflow == null ? null : WorkflowVersioning.GetRunDefinition(workflow, run);
         var definitionSteps = definition?.Steps ?? [];
         var definitionEdges = definition?.Edges ?? [];
 

@@ -66,6 +66,11 @@ public class WorkflowRunListDto : MilvaionBaseDto<Guid>
     public Guid? RerunOfRunId { get; set; }
 
     /// <summary>
+    /// A test run from the editor, of the draft.
+    /// </summary>
+    public bool IsTest { get; set; }
+
+    /// <summary>
     /// The run whose SubWorkflow or ForEach step started this one.
     /// </summary>
     public Guid? ParentRunId { get; set; }
@@ -89,6 +94,7 @@ public class WorkflowRunListDto : MilvaionBaseDto<Guid>
         ScheduledAt = r.ScheduledAt,
         CreatedAt = r.CreatedAt,
         RerunOfRunId = r.RerunOfRunId,
+        IsTest = r.IsTest,
         ParentRunId = r.ParentRunId,
     };
 }

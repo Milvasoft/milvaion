@@ -1,6 +1,7 @@
 using Milvasoft.Attributes.Annotations;
 using Milvasoft.Core.EntityBases.Concrete.Auditing;
 using Milvasoft.Milvaion.Sdk.Domain.Enums;
+using Milvasoft.Milvaion.Sdk.Domain.JsonModels;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq.Expressions;
@@ -154,6 +155,18 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
     public Dictionary<Guid, string> StepJobData { get; set; }
 
     /// <summary>
+    /// A test run from the editor: it runs <see cref="TestDefinition"/>, a copy of the draft, not a published version.
+    /// Flow triggers do not start on it.
+    /// </summary>
+    public bool IsTest { get; set; }
+
+    /// <summary>
+    /// The definition a test run executes, copied when it starts so that further edits do not change it. Null for other runs.
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public WorkflowDefinition TestDefinition { get; set; }
+
+    /// <summary>
     /// Timestamp when this record was created.
     /// </summary>
     [Required]
@@ -194,6 +207,7 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
             TriggerReason = r.TriggerReason,
             RerunOfRunId = r.RerunOfRunId,
             ParentRunId = r.ParentRunId,
+            IsTest = r.IsTest,
             CreatedAt = r.CreatedAt,
         };
     }

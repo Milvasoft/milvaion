@@ -115,7 +115,8 @@ public sealed class FlowTriggerDispatcher(IServiceScopeFactory scopeFactory,
                                       .Include(r => r.Workflow)
                                       .Include(r => r.StepOccurrences)
                                       .AsSplitQuery()
-                                      .Where(r => ids.Contains(r.Id) && watched.Contains(r.WorkflowId))
+                                      // A test run from the editor starts nothing.
+                                      .Where(r => ids.Contains(r.Id) && watched.Contains(r.WorkflowId) && !r.IsTest)
                                       .ToListAsync(cancellationToken);
 
             var ends = runs.Where(r => FlowTriggerEvents.StateOf(r.Status, r.Error) != null)
@@ -152,7 +153,7 @@ public sealed class FlowTriggerDispatcher(IServiceScopeFactory scopeFactory,
         if (run.Workflow == null)
             return results;
 
-        var definition = WorkflowVersioning.GetRunDefinition(run.Workflow, run.WorkflowVersion);
+        var definition = WorkflowVersioning.GetRunDefinition(run.Workflow, run);
 
         if (definition?.Steps == null)
             return results;

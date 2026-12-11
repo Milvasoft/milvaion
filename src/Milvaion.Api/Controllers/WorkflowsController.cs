@@ -18,6 +18,7 @@ using Milvaion.Application.Features.Workflows.PublishWorkflow;
 using Milvaion.Application.Features.Workflows.RerunWorkflow;
 using Milvaion.Application.Features.Workflows.RestoreWorkflow;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
+using Milvaion.Application.Features.Workflows.TestWorkflow;
 using Milvaion.Application.Features.Workflows.UpdateWorkflow;
 using Milvaion.Application.Features.Workflows.Approvals;
 using Milvaion.Application.Features.Workflows.WorkflowEvents;
@@ -108,6 +109,13 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
     [HttpPost("workflow/trigger")]
     public Task<Response<TriggerWorkflowResponse>> TriggerWorkflowAsync(TriggerWorkflowCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Runs the draft of a workflow, or one step of it, as a test: published runs, schedules and triggers are not affected.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
+    [HttpPost("workflow/test")]
+    public Task<Response<TriggerWorkflowResponse>> TestWorkflowAsync(TestWorkflowCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
     /// Cancels a running workflow (cancels running steps, skips pending steps).

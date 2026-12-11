@@ -34,7 +34,7 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
         var workflow = await _workflowRepository.GetByIdAsync(run.WorkflowId, projection: Workflow.Projections.Detail, cancellationToken: cancellationToken);
 
         // The run's version of the workflow, which may have been edited since.
-        var definition = workflow == null ? null : WorkflowVersioning.GetRunDefinition(workflow, run.WorkflowVersion);
+        var definition = workflow == null ? null : WorkflowVersioning.GetRunDefinition(workflow, run);
 
         var stepOccurrences = await _occurrenceRepository.GetAllAsync(condition: o => o.WorkflowRunId == run.Id, projection: o => o, cancellationToken: cancellationToken);
 
@@ -190,6 +190,7 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
             TriggerReason = run.TriggerReason,
             ScheduledAt = run.ScheduledAt,
             RerunOfRunId = run.RerunOfRunId,
+            IsTest = run.IsTest,
             ParentRunId = run.ParentRunId,
             ParentStepId = run.ParentStepId,
             Depth = run.Depth,

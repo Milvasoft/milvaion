@@ -1087,7 +1087,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         if (workflow == null)
             return ([], []);
 
-        var definition = WorkflowVersioning.GetRunDefinition(workflow, run.WorkflowVersion);
+        var definition = WorkflowVersioning.GetRunDefinition(workflow, run);
 
         return (definition?.Steps?.ToDictionary(s => s.Id) ?? [], definition?.Edges ?? []);
     }
