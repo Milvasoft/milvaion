@@ -45,11 +45,11 @@
 .jdf-field .mv-select-control, .jdf-field .mv-dtp-control { width: 100%; }
 
 /* Switch */
-.jdf-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--surface-2, var(--bg-secondary)); cursor: pointer; min-height: 36px; box-sizing: border-box; }
+.jdf-switch-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--surface-2, var(--bg-secondary)); cursor: pointer; min-height: 36px; box-sizing: border-box; }
 .jdf-switch-row.is-disabled { opacity: .6; cursor: not-allowed; }
 .jdf-switch-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .jdf-switch-label { font-size: .82rem; font-weight: 500; color: var(--text-primary); }
-.jdf-switch-input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+.jdf-switch-input { position: absolute; top: 50%; right: 12px; opacity: 0; width: 0; height: 0; pointer-events: none; }
 .jdf-switch { position: relative; flex: none; width: 36px; height: 20px; border-radius: 20px; background: var(--surface-3, var(--bg-tertiary)); border: 1px solid var(--border-color); transition: background-color .2s, border-color .2s; }
 .jdf-switch-knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-muted); transition: transform .2s, background-color .2s; }
 .jdf-switch-input:checked + .jdf-switch { background: var(--accent-color); border-color: var(--accent-color); }

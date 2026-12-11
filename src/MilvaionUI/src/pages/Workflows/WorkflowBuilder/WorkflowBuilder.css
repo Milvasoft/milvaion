@@ -981,7 +981,8 @@
   background: var(--bg-secondary);
   border-left: 1px solid var(--border-color);
   border-radius: 0 0 8px 8px;
-  overflow: hidden;
+  /* clip, not hidden: a focused control inside must not scroll the panel itself and leave it half empty. */
+  overflow: clip;
 }
 
 /* Adım paneli üç sütun: gelen veri, parametreler, dönen veri. Yan sütunlar kapanınca
@@ -1407,7 +1408,8 @@
   color: var(--text-secondary);
 }
 
-.wfb-field > .wfb-check {
+/* A checkbox and its text, in a field or on its own. */
+.wfb-check {
   display: flex;
   align-items: center;
   gap: 0.5rem;

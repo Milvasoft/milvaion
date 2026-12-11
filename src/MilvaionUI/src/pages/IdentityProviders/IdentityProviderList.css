@@ -26,6 +26,9 @@
 }
 
 .identity-provider-list .form-group .provider-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   cursor: pointer;
 }
 
