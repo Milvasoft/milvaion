@@ -596,6 +596,8 @@
   display: flex;
   flex: 1;
   overflow: hidden;
+  /* clip, where supported: hidden still lets a focus scroll it, which shifted the canvas as the add panel slid in. */
+  overflow: clip;
   position: relative;
   min-height: 0;
 }

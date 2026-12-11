@@ -61,6 +61,12 @@ function NodePalette({ onPick, onClose, onAddTrigger = null, leaving = false, on
     closeRef.current = onClose
   })
 
+  // Focus without scrolling: while the panel slides in it is still outside the canvas, and a focus that
+  // scrolls would push the whole workspace sideways for a moment.
+  useEffect(() => {
+    searchRef.current?.focus({ preventScroll: true })
+  }, [])
+
   // The slide-out's end unmounts the panel; with no animation (reduced motion) this timer does.
   useEffect(() => {
     if (!leaving || !onExited) return undefined
@@ -201,7 +207,6 @@ function NodePalette({ onPick, onClose, onAddTrigger = null, leaving = false, on
         <Icon name="search" size={16} />
         <input
           ref={searchRef}
-          autoFocus
           type="text"
           value={query}
           onChange={e => setQuery(e.target.value)}
