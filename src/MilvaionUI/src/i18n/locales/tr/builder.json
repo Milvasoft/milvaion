@@ -2,7 +2,8 @@
   "catalog": {
     "categories": {
       "actions": "Eylemler",
-      "flowControl": "Akış kontrolü"
+      "flowControl": "Akış kontrolü",
+      "apps": "Uygulamalar"
     },
     "nodes": {
       "task": {
@@ -627,5 +628,13 @@
     "note": "Not",
     "connection": "Bağlantı",
     "more": "Diğer işlemler"
+  },
+  "apps": {
+    "connection": "Bağlantı",
+    "pickConnection": "Bir bağlantı seçin",
+    "noConnection": "Bu projede henüz {{app}} bağlantısı yok.",
+    "addConnection": "Bağlantı ekle",
+    "action": "Aksiyon",
+    "pickAction": "Bir aksiyon seçin"
   }
 }

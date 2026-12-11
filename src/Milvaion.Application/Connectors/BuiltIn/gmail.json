@@ -1,0 +1,298 @@
+{
+  "key": "gmail",
+  "name": "Gmail",
+  "version": 1,
+  "description": "Send and list e-mails of a Gmail account through the Gmail API.",
+  "icon": "mail",
+  "baseUrl": "https://gmail.googleapis.com",
+  "settings": [
+    {
+      "name": "clientId",
+      "label": "OAuth client id",
+      "description": "For the refresh token."
+    },
+    {
+      "name": "tokenUrl",
+      "label": "Token address",
+      "default": "https://oauth2.googleapis.com/token"
+    }
+  ],
+  "auth": [
+    {
+      "key": "token",
+      "label": "Access token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Access token",
+          "required": true,
+          "description": "Expires after an hour; use the refresh token for jobs that run unattended."
+        }
+      ]
+    },
+    {
+      "key": "oauth",
+      "label": "OAuth refresh token",
+      "type": "refreshToken",
+      "clientId": "${setting.clientId}",
+      "clientSecret": "${secret.clientSecret}",
+      "credential": "${secret.refreshToken}",
+      "tokenUrl": "${setting.tokenUrl}",
+      "secrets": [
+        {
+          "name": "clientSecret",
+          "label": "OAuth client secret",
+          "required": true
+        },
+        {
+          "name": "refreshToken",
+          "label": "Refresh token",
+          "required": true,
+          "description": "With the gmail.send or gmail.readonly scope."
+        }
+      ]
+    },
+    {
+      "key": "signIn",
+      "label": "Sign in with Google",
+      "type": "oauth2",
+      "provider": "google",
+      "scopes": [
+        "https://www.googleapis.com/auth/gmail.send",
+        "https://www.googleapis.com/auth/gmail.readonly",
+        "openid",
+        "email"
+      ],
+      "authorizeParams": {
+        "access_type": "offline",
+        "prompt": "consent"
+      },
+      "secrets": [
+        {
+          "name": "refreshToken",
+          "label": "Sign-in",
+          "required": false,
+          "description": "Kept by Milvaion when you sign in. Google's refresh token."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.error.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "sendMessage",
+      "title": "Send message",
+      "description": "Sends an e-mail. raw is the whole RFC 2822 message in base64, for example {{ base64(\"To: a@b.com\\r\\nSubject: Hi\\r\\n\\r\\nText\") }}.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "raw"
+        ],
+        "properties": {
+          "raw": {
+            "type": "string",
+            "description": "The message (headers, a blank line, the text) in base64 or base64url.",
+            "minLength": 1
+          },
+          "threadId": {
+            "type": "string",
+            "description": "Thread to add the message to. Its Subject must match."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "threadId": {
+            "type": "string"
+          },
+          "labelIds": {
+            "type": "array"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/gmail/v1/users/me/messages/send",
+        "body": {
+          "raw": "${input.raw}",
+          "threadId": "${input.threadId}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "listMessages",
+      "title": "List messages",
+      "description": "Lists the ids of messages that match a Gmail search, newest first.",
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Gmail search, for example \"from:shop@example.com is:unread\"."
+          },
+          "includeSpamTrash": {
+            "type": "boolean",
+            "description": "Also messages in Spam and Trash."
+          },
+          "maxResults": {
+            "type": "integer",
+            "description": "At most this many, up to 500.",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "pageToken": {
+            "type": "string",
+            "description": "nextPageToken of the previous page."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array"
+          },
+          "nextPageToken": {
+            "type": "string"
+          },
+          "resultSizeEstimate": {
+            "type": "integer"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/gmail/v1/users/me/messages",
+        "query": {
+          "q": "${input.query}",
+          "includeSpamTrash": "${input.includeSpamTrash}",
+          "maxResults": "${input.maxResults}",
+          "pageToken": "${input.pageToken}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "getMessage",
+      "title": "Get message",
+      "description": "Reads one message: headers, snippet and body parts.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the message, from List messages.",
+            "minLength": 1
+          },
+          "format": {
+            "type": "string",
+            "description": "How much to read.",
+            "enum": [
+              "full",
+              "metadata",
+              "minimal"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "threadId": {
+            "type": "string"
+          },
+          "snippet": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/gmail/v1/users/me/messages/${input.id}",
+        "query": {
+          "format": "${input.format}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newMessages",
+      "label": "New e-mail",
+      "description": "Each new message that matches the search (for example in:inbox is:unread). The item holds the message id; get the message with Get message.",
+      "action": "listMessages",
+      "input": {
+        "query": "in:inbox",
+        "maxResults": 50
+      },
+      "itemsPath": "messages",
+      "idPath": "id"
+    }
+  ]
+}

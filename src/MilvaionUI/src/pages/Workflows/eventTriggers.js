@@ -24,6 +24,7 @@ const DEFAULTS = {
   Polling: {
     intervalSeconds: '60', source: 'http', url: '', method: 'GET', headers: [], secretHeaders: [], body: '', timeoutSeconds: '30',
     jobId: '', dedupeKey: '',
+    connection: '', connectorTrigger: '', connectorAction: '', connectorInput: '', itemsPath: '', idPath: '',
   },
   Email: {
     host: '', port: '993', security: 'ssl', username: '', passwordSecret: '', folder: 'INBOX', fromContains: '', subjectContains: '',
@@ -64,6 +65,7 @@ export function eventFormFromTrigger(trigger) {
 
   if (trigger.kind === 'Polling') {
     const http = config.http ?? {}
+    const connector = config.connector ?? {}
 
     Object.assign(form, {
       intervalSeconds: toText(config.intervalSeconds ?? 60),
@@ -76,7 +78,15 @@ export function eventFormFromTrigger(trigger) {
       timeoutSeconds: toText(http.timeoutSeconds ?? 30),
       jobId: config.jobId ?? '',
       dedupeKey: config.dedupeKey ?? '',
+      connection: connector.connection ?? '',
+      connectorTrigger: connector.trigger ?? '',
+      connectorAction: connector.action ?? '',
+      connectorInput: connector.input ? JSON.stringify(connector.input, null, 2) : '',
+      itemsPath: connector.itemsPath ?? '',
+      idPath: connector.idPath ?? '',
     })
+
+    if (config.source === 'connector') form.timeoutSeconds = toText(connector.timeoutSeconds ?? 30)
 
     return form
   }
@@ -141,6 +151,42 @@ export function eventTriggerPayload(form) {
   return { value: { name, kind: form.kind, isEnabled: form.isEnabled !== false, rateLimitPerMinute: rate, config: config.value } }
 }
 
+const PATH_PATTERN = /^(\$\.)?[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/
+
+/** The settings of a polling trigger that watches a connector action, or `{ error }`. */
+function connectorPollingConfig(form, common, intervalSeconds) {
+  if (!form.connection?.trim()) return fail('connection')
+
+  const trigger = blankToNull(form.connectorTrigger)
+  const action = trigger ? null : blankToNull(form.connectorAction)
+  const itemsPath = blankToNull(form.itemsPath)
+  const idPath = blankToNull(form.idPath)
+
+  if (!trigger && !action) return fail('connectorAction')
+  if (!trigger && !idPath) return fail('idPath')
+  if ([itemsPath, idPath].some(p => p && !PATH_PATTERN.test(p))) return fail('path')
+
+  let input = null
+
+  if (form.connectorInput?.trim()) {
+    try {
+      input = JSON.parse(form.connectorInput)
+    } catch {
+      return fail('connectorInput')
+    }
+
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return fail('connectorInput')
+  }
+
+  const timeoutSeconds = readInt(form.timeoutSeconds, 1, 120)
+
+  if (timeoutSeconds === undefined) return fail('timeout')
+
+  const connector = compact({ connection: form.connection.trim(), trigger, action, input, itemsPath, idPath, timeoutSeconds })
+
+  return { value: compact({ ...common, intervalSeconds, source: 'connector', connector }) }
+}
+
 /** The settings of the form, or `{ error }`. */
 export function eventConfigFromForm(form) {
   let inputTemplate = null
@@ -178,6 +224,8 @@ export function eventConfigFromForm(form) {
       const dedupeKey = blankToNull(form.dedupeKey)
 
       if (dedupeKey && !/^\{\{[\s\S]*\}\}$/.test(dedupeKey)) return fail('dedupeKey')
+
+      if (form.source === 'connector') return connectorPollingConfig(form, common, intervalSeconds)
 
       if (form.source === 'job') {
         if (!form.jobId) return fail('job')
@@ -365,6 +413,7 @@ export function triggerSource(trigger) {
     case 'Flow':
       return `${c.sourceType ?? ''}${c.states?.length ? ` · ${c.states.join(', ')}` : ''}`
     case 'Polling':
+      if (c.source === 'connector') return `${c.connector?.connection ?? ''} · ${c.connector?.trigger ?? c.connector?.action ?? ''}`
       return c.source === 'job' ? t('workflows:triggers.summary.job', { seconds: c.intervalSeconds }) : `${c.http?.method ?? 'GET'} ${c.http?.url ?? ''}`
     case 'Email':
       return `${c.username ?? ''}@${c.host ?? ''} / ${c.folder ?? 'INBOX'}`

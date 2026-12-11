@@ -215,6 +215,12 @@ try
        .RequireRateLimiting(StartupExtensions.WebhookRateLimitPolicy)
        .ExcludeFromDescription();
 
+    // Meta checks a webhook's address with a GET when it is saved in an app.
+    app.MapGet(WebhookService.Path + "/{token}", (string token, HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.VerifyAsync(token, request, cancellation))
+       .AllowAnonymous()
+       .RequireRateLimiting(StartupExtensions.WebhookRateLimitPolicy)
+       .ExcludeFromDescription();
+
     // Map SignalR hub
     app.MapHub<JobsHub>(JobsHub.Route).RequireAuthorization();
 

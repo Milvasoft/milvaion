@@ -1224,7 +1224,7 @@
             Connector endpoints. A connection names the project secrets it sends; their values are never returned.
             </summary>
         </member>
-        <member name="M:Milvaion.Api.Controllers.ConnectorsController.#ctor(MediatR.IMediator)">
+        <member name="M:Milvaion.Api.Controllers.ConnectorsController.#ctor(MediatR.IMediator,Milvaion.Application.Interfaces.IConnectorOAuthService)">
             <summary>
             Connector endpoints. A connection names the project secrets it sends; their values are never returned.
             </summary>
@@ -1270,6 +1270,18 @@
             <summary>
             Runs an action of a saved connection once through the HTTP worker and returns the occurrence. It sends the
             request. Needs the ScheduledJobManagement.Trigger permission too.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ConnectorsController.StartOAuthAsync(Milvaion.Application.Features.Connectors.StartConnectorOAuthCommand,System.Threading.CancellationToken)">
+            <summary>
+            Starts signing a connection in with OAuth 2 and returns the address of the provider's sign-in page. Needs the
+            SecretManagement.Update permission too. The token is kept as a project secret the connection names.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ConnectorsController.OAuthCallbackAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Where the OAuth provider sends the user back. The one-time state of the sign-in is the proof, so it needs no
+            sign-in of its own. Redirects to the page the sign-in was started on.
             </summary>
         </member>
         <member name="M:Milvaion.Api.Controllers.ConnectorsController.RemoveConnectionAsync(Milvaion.Application.Features.Connectors.DeleteConnectorConnectionCommand,System.Threading.CancellationToken)">
@@ -4699,6 +4711,18 @@
         <member name="M:Milvaion.Api.Migrations._20261210225834_AddAuditTrail.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Milvaion.Api.Migrations._20261211180006_AddConnectorOAuth">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261211180006_AddConnectorOAuth.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261211180006_AddConnectorOAuth.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261211180006_AddConnectorOAuth.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.
@@ -5118,6 +5142,18 @@
         <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.HandleAsync(System.String,Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
             <summary>
             Triggers the workflow of the token.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.VerifyAsync(System.String,Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
+            <summary>
+            Answers the check Meta makes when the webhook's address is saved in an app: a GET with <c>hub.mode=subscribe</c>,
+            <c>hub.verify_token</c> and <c>hub.challenge</c>. The challenge is sent back when the token is the one in the secret.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.HandlePresetAsync(Milvaion.Domain.WorkflowTrigger,Milvaion.Application.Features.Workflows.WorkflowTriggers.WebhookPresetConfig,Microsoft.AspNetCore.Http.HttpRequest,System.Byte[],System.Threading.CancellationToken)">
+            <summary>
+            A request of a service: its own signature, then one run per event it carries that the webhook wants. Answers 200
+            once the events are handled, which services expect quickly; it does not wait for the runs.
             </summary>
         </member>
         <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.ReadBodyAsync(Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">

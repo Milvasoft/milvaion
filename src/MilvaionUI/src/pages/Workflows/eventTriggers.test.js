@@ -52,6 +52,20 @@ describe('a polling trigger', () => {
     expect(eventConfigFromForm(form('Polling', { source: 'job' })).error).toBeTruthy()
   })
 
+  it('watches a connector for new items', () => {
+    expect(eventConfigFromForm(form('Polling', { source: 'connector', connection: ' mail ', connectorTrigger: 'newMessages', connectorAction: 'ignored', connectorInput: '{ "query": "is:unread" }' })).value)
+      .toEqual({ intervalSeconds: 60, source: 'connector', connector: { connection: 'mail', trigger: 'newMessages', input: { query: 'is:unread' }, timeoutSeconds: 30 } })
+
+    const custom = eventConfigFromForm(form('Polling', { source: 'connector', connection: 'shop', connectorAction: 'listOrders', itemsPath: 'data.orders', idPath: 'id' })).value
+    expect(custom.connector).toMatchObject({ action: 'listOrders', itemsPath: 'data.orders', idPath: 'id' })
+
+    expect(eventConfigFromForm(form('Polling', { source: 'connector', connectorTrigger: 't' })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('Polling', { source: 'connector', connection: 'c' })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('Polling', { source: 'connector', connection: 'c', connectorAction: 'a' })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('Polling', { source: 'connector', connection: 'c', connectorAction: 'a', idPath: 'a[0]' })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('Polling', { source: 'connector', connection: 'c', connectorTrigger: 't', connectorInput: '[1]' })).error).toBeTruthy()
+  })
+
   it('names what is wrong', () => {
     expect(eventConfigFromForm(form('Polling', { ...http, intervalSeconds: '5' })).error).toBeTruthy()
     expect(eventConfigFromForm(form('Polling', { url: 'ftp://x' })).error).toBeTruthy()

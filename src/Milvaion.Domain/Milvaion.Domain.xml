@@ -832,6 +832,16 @@
             A disabled connection is refused wherever it is used.
             </summary>
         </member>
+        <member name="P:Milvaion.Domain.ConnectorConnection.AccountName">
+            <summary>
+            For an OAuth 2 sign-in: the account that signed in, such as an e-mail address or a page name.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ConnectorConnection.SignInError">
+            <summary>
+            For an OAuth 2 sign-in: why the token could not be refreshed, until someone signs in again. Null when it works.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.ContentManagement.Content">
             <summary>
             Key value pairs.

@@ -619,8 +619,14 @@
       "concurrency": "Les exécutions actives au plus doivent être de 1 à 100.",
       "bucket": "Indiquez le bucket.",
       "sftpSecret": "Choisissez le secret contenant le mot de passe ou la clé privée.",
-      "path": "Indiquez le répertoire, à partir de /.",
-      "kind": "Choisissez un type."
+      "path": "Les chemins sont des noms de propriétés joints par des points, comme data ou entry.id.",
+      "kind": "Choisissez un type.",
+      "connection": "Choisissez une connexion.",
+      "connectorAction": "Choisissez quoi surveiller, ou une action.",
+      "idPath": "Indiquez où se trouve l'id d'un élément.",
+      "connectorInput": "L'entrée doit être un objet JSON.",
+      "presetSecret": "Un webhook de service a besoin de son secret de signature.",
+      "verifyToken": "Meta a besoin du secret qui contient le jeton de vérification."
     },
     "addTrigger": "Ajouter un déclencheur",
     "introAll": "Un déclencheur démarre des exécutions de ce workflow : un webhook quand il est appelé ; les autres types quand un job ou un workflow se termine, qu'une vérification trouve quelque chose, ou qu'un e-mail, un message ou un fichier arrive. L'événement est l'entrée de l'exécution.",
@@ -762,7 +768,16 @@
       "patternHint": "* dans un répertoire, ** à travers les répertoires, ? un caractère, {csv,txt} l'un des mots.",
       "recursive": "Inclure les sous-répertoires",
       "maxFiles": "Fichiers au plus par vérification",
-      "moveTo": "Déplacer vers"
+      "moveTo": "Déplacer vers",
+      "sourceConnector": "Une application (connecteur)",
+      "connection": "Connexion",
+      "connectorTrigger": "Surveiller",
+      "connectorCustom": "Une autre action…",
+      "connectorAction": "Action",
+      "itemsPath": "Emplacement de la liste",
+      "idPath": "Emplacement de l'id d'un élément",
+      "connectorInput": "Entrée de l'action (JSON)",
+      "connectorHint": "Chaque élément que le déclencheur n'a pas vu lance une exécution avec { item, connection, action }. La première vérification note seulement ce qui existe."
     },
     "options": {
       "security": {
@@ -812,6 +827,36 @@
         "sftp": "SFTP",
         "s3": "Compatible S3"
       }
+    },
+    "preset": "Envoyé par",
+    "verifyTokenSecret": "Jeton de vérification (secret)",
+    "presetEvents": "Événements qui lancent une exécution",
+    "presetEventsHint": "Séparés par des virgules. Vide : tous les événements. Un nom finissant par .* prend tous ceux qui commencent ainsi.",
+    "presets": {
+      "none": "N'importe qui (signature Milvaion)",
+      "meta": "Meta : WhatsApp, Instagram, Facebook",
+      "stripe": "Stripe",
+      "github": "GitHub"
+    },
+    "presetHints": {
+      "meta": "Vérifie X-Hub-Signature-256 avec le secret de l'application, répond à la vérification de Meta et lance une exécution par changement de entry[].changes[].",
+      "stripe": "Vérifie Stripe-Signature avec le secret de signature du point de terminaison (tolérance de 5 minutes). Chaque événement lance une exécution, une seule fois.",
+      "github": "Vérifie X-Hub-Signature-256 avec le secret du webhook. Chaque livraison lance une exécution, une seule fois ; les pings reçoivent une réponse."
+    },
+    "presetSecrets": {
+      "meta": "Secret de l'application (secret)",
+      "stripe": "Secret de signature whsec_… (secret)",
+      "github": "Secret du webhook (secret)"
+    },
+    "presetEventsPlaceholder": {
+      "meta": "messages, comments",
+      "stripe": "checkout.session.completed, invoice.*",
+      "github": "push, pull_request"
+    },
+    "presetAddressHints": {
+      "meta": "Collez cette adresse comme URL de rappel dans les paramètres Webhooks de l'application, avec le jeton de vérification du secret, et abonnez-vous aux champs.",
+      "stripe": "Ajoutez cette adresse comme point de terminaison dans les paramètres Webhooks de Stripe et placez son secret de signature dans le secret du projet.",
+      "github": "Ajoutez cette adresse comme payload URL d'un webhook (type application/json) avec le même secret."
     }
   },
   "canvas": {

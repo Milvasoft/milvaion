@@ -97,5 +97,20 @@
       "notObject": "Girdi bir JSON nesnesi olmalıdır.",
       "runFailed": "Eylem çalıştırılamadı."
     }
+  },
+  "signIn": {
+    "title": "Giriş",
+    "button": "{{provider}} ile giriş yap",
+    "again": "{{provider}} ile yeniden giriş yap",
+    "signedIn": "Giriş yapıldı",
+    "signedInAs": "{{account}} olarak giriş yapıldı",
+    "notSignedIn": "Henüz giriş yapılmadı",
+    "needed": "Yeniden giriş gerekli",
+    "saveFirst": "Bağlantı kaydedilince {{provider}} giriş sayfası açılır.",
+    "noClient": "Bu sunucuda {{provider}} için OAuth istemcisi yok. Bir yönetici MilvaionConfig:Connectors:OAuth:Providers:{{provider}}:ClientId ve ClientSecret değerlerini ayarlar.",
+    "callbackUrl": "Sağlayıcıya kaydedilecek yönlendirme adresi:",
+    "connected": "{{name}} bağlantısına giriş yapıldı.",
+    "failed": "Giriş başarısız: {{message}}",
+    "startFailed": "Giriş başlatılamadı."
   }
 }

@@ -9,7 +9,7 @@ namespace Milvaion.Infrastructure.Services.Connectors;
 /// <summary>
 /// Builds the request of a connector job from the connection of the occurrence's own project.
 /// </summary>
-public class ConnectorJobExpander(IServiceScopeFactory scopeFactory) : IConnectorJobExpander
+public class ConnectorJobExpander(IServiceScopeFactory scopeFactory, IConnectorOAuthService oauthService = null) : IConnectorJobExpander
 {
     /// <inheritdoc/>
     public async Task<ConnectorJobRequest> ExpandAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken = default)
@@ -41,11 +41,18 @@ public class ConnectorJobExpander(IServiceScopeFactory scopeFactory) : IConnecto
         var action = connector.Actions.Find(a => a.Name == data.Action)
                      ?? throw new ConnectorException($"The connector '{connector.Key}' has no action '{data.Action}'. The job was not published to a worker.");
 
+        var settings = connection.ToSettings();
+        string accessToken = null;
+
+        // The server refreshes an OAuth 2 sign-in; the worker gets only the access token.
+        if (ConnectorRequestBuilder.AuthOf(connector, settings) is { Type: ConnectorAuthType.OAuth2 } auth)
+            accessToken = await (oauthService ?? throw new ConnectorException("This server cannot sign connections in.")).GetAccessTokenAsync(connection, auth, cancellationToken);
+
         // A step with a policy is retried by the engine.
-        return new ConnectorJobRequest(ConnectorRequestBuilder.Build(connector, action, connection.ToSettings(), data.Input, withRetry: job.MaxWorkerRetries != 0), projectId);
+        return new ConnectorJobRequest(ConnectorRequestBuilder.Build(connector, action, settings, data.Input, withRetry: job.MaxWorkerRetries != 0, accessToken: accessToken), projectId);
     }
 
-    private static async Task<ConnectorDefinition> FindAsync(MilvaionDbContext dbContext, int projectId, string key, int? version, CancellationToken cancellationToken)
+    internal static async Task<ConnectorDefinition> FindAsync(MilvaionDbContext dbContext, int projectId, string key, int? version, CancellationToken cancellationToken)
     {
         if (BuiltInConnectors.Find(key) is not null)
             return BuiltInConnectors.Find(key, version);

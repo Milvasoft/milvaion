@@ -185,9 +185,9 @@ function FlowNode({ id, data, selected }) {
 
       {/* The kind of node is the left of the card: a tile in its colour. */}
       {/* A step that talks to a known service shows the service's logo, as n8n does. */}
-      {hasServiceLogo(step.service) ? (
+      {hasServiceLogo(step.service || step.config?.app) ? (
         <div className="wfb-node-icon wfb-node-icon--service" title={type.label} aria-hidden="true">
-          <ServiceLogo service={step.service} size={20} />
+          <ServiceLogo service={step.service || step.config?.app} size={20} />
         </div>
       ) : (
         <div className="wfb-node-icon" title={type.label} aria-hidden="true">

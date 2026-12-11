@@ -10,11 +10,11 @@ import TableActions, { ActionButton } from '../../components/TableActions'
 import { formatDate } from '../../utils/dateUtils'
 import { copyText } from '../../utils/clipboard'
 import { getApiErrorMessage } from '../../utils/errorUtils'
-import { curlExample, triggerPayload, webhookUrl } from './webhookTrigger'
+import { WEBHOOK_PRESETS, curlExample, presetFormOf, triggerPayload, webhookUrl } from './webhookTrigger'
 import { TRIGGER_KINDS, defaultEventForm, eventConfigFromForm, eventFormFromTrigger, eventTriggerPayload, isScheduledKind, kindIcon, triggerSource, triggerState } from './eventTriggers'
 import EventTriggerFields from './EventTriggerFields'
 
-const emptyWebhookForm = () => ({ kind: 'Webhook', name: '', secretName: '', responseTimeoutSeconds: '', rateLimitPerMinute: '60', isEnabled: true })
+const emptyWebhookForm = () => ({ kind: 'Webhook', name: '', secretName: '', responseTimeoutSeconds: '', rateLimitPerMinute: '60', isEnabled: true, ...presetFormOf(null) })
 
 const formFor = (kind) => (kind === 'Webhook' ? emptyWebhookForm() : defaultEventForm(kind))
 
@@ -44,8 +44,14 @@ function TokenDialog({ token, onClose }) {
               <Icon name={copied === 'url' ? 'check' : 'content_copy'} size={14} /> {copied === 'url' ? t('common:actions.copied') : t('common:actions.copy')}
             </button>
           </div>
-          <p className="wft-hint">{token.signed ? t('triggers.signedHint') : t('triggers.callHint')}</p>
-          <pre className="wft-example">{curlExample(url, token.signed)}</pre>
+          {token.preset ? (
+            <p className="wft-hint">{t(`triggers.presetAddressHints.${token.preset}`)}</p>
+          ) : (
+            <>
+              <p className="wft-hint">{token.signed ? t('triggers.signedHint') : t('triggers.callHint')}</p>
+              <pre className="wft-example">{curlExample(url, token.signed)}</pre>
+            </>
+          )}
         </div>
         <div className="modal-footer">
           <button className="wfd-btn wfd-btn-primary" onClick={onClose}>{t('common:actions.done')}</button>
@@ -169,7 +175,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
 
     if (!trigger) setForm(formFor('Webhook'))
     else if (trigger.kind === 'Webhook') {
-      setForm({ kind: 'Webhook', name: trigger.name, secretName: trigger.secretName ?? '', responseTimeoutSeconds: trigger.responseTimeoutSeconds ?? '', rateLimitPerMinute: String(trigger.rateLimitPerMinute), isEnabled: trigger.isEnabled })
+      setForm({ kind: 'Webhook', name: trigger.name, secretName: trigger.secretName ?? '', responseTimeoutSeconds: trigger.responseTimeoutSeconds ?? '', rateLimitPerMinute: String(trigger.rateLimitPerMinute), isEnabled: trigger.isEnabled, ...presetFormOf(trigger.config) })
     } else setForm(eventFormFromTrigger(trigger))
 
     setFormError('')
@@ -189,7 +195,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
       await workflowService.updateTrigger(editing.id, { ...payload.value, isEnabled: form.isEnabled })
     } else {
       const created = (await workflowService.createTrigger({ workflowId, kind: 'Webhook', ...payload.value, isEnabled: form.isEnabled }))?.data
-      setToken({ ...created, signed: !!payload.value.secretName })
+      setToken({ ...created, signed: !!payload.value.secretName, preset: payload.value.config?.preset })
     }
 
     return true
@@ -258,7 +264,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
 
     try {
       const rotated = (await workflowService.rotateTrigger(trigger.id))?.data
-      setToken({ ...rotated, signed: !!trigger.secretName })
+      setToken({ ...rotated, signed: !!trigger.secretName, preset: trigger.config?.preset })
     } catch (err) {
       showError(getApiErrorMessage(err, t('triggers.rotateFailed')))
     }
@@ -324,7 +330,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
                     <td className="wft-source">
                       {webhook ? (
                         <span className="mv-table-muted">
-                          {trigger.secretName ? <span title={t('triggers.secretTitle', { name: trigger.secretName })}>{t('triggers.columns.signed')}</span> : t('triggers.secretNone')}
+                          {trigger.config?.preset ? <span>{t(`triggers.presets.${trigger.config.preset}`)}</span> : trigger.secretName ? <span title={t('triggers.secretTitle', { name: trigger.secretName })}>{t('triggers.columns.signed')}</span> : t('triggers.secretNone')}
                           {trigger.responseTimeoutSeconds ? ` · ${t('triggers.columns.waits')} ${t('common:time.units.sDecimal', { value: trigger.responseTimeoutSeconds })}` : ''}
                         </span>
                       ) : <span className="mv-table-muted" title={triggerSource(trigger)}>{triggerSource(trigger)}</span>}
@@ -375,7 +381,14 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
 
               {form.kind === 'Webhook' ? (
                 <>
-                  <label className="wft-label" htmlFor="wftSecret">{t('triggers.secret')}</label>
+                  <label className="wft-label" htmlFor="wftPreset">{t('triggers.preset')}</label>
+                  <Select id="wftPreset" value={form.preset} onChange={e => set('preset', e.target.value)}>
+                    <option value="">{t('triggers.presets.none')}</option>
+                    {WEBHOOK_PRESETS.map(p => <option key={p} value={p}>{t(`triggers.presets.${p}`)}</option>)}
+                  </Select>
+                  {form.preset && <span className="wft-hint">{t(`triggers.presetHints.${form.preset}`)}</span>}
+
+                  <label className="wft-label" htmlFor="wftSecret">{form.preset ? t(`triggers.presetSecrets.${form.preset}`) : t('triggers.secret')}</label>
                   {secretNames ? (
                     <Select id="wftSecret" value={form.secretName} onChange={e => set('secretName', e.target.value)}>
                       <option value="">{t('triggers.secretNone')}</option>
@@ -384,13 +397,37 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
                   ) : (
                     <input id="wftSecret" className="form-input" value={form.secretName} onChange={e => set('secretName', e.target.value)} placeholder={t('triggers.secretPlaceholder')} autoComplete="off" />
                   )}
-                  <span className="wft-hint">{t('triggers.secretHint')}</span>
+                  {!form.preset && <span className="wft-hint">{t('triggers.secretHint')}</span>}
+
+                  {form.preset === 'meta' && (
+                    <>
+                      <label className="wft-label" htmlFor="wftVerifyToken">{t('triggers.verifyTokenSecret')}</label>
+                      {secretNames ? (
+                        <Select id="wftVerifyToken" value={form.verifyTokenSecret} onChange={e => set('verifyTokenSecret', e.target.value)}>
+                          <option value="">—</option>
+                          {secretNames.map(name => <option key={name} value={name}>{name}</option>)}
+                        </Select>
+                      ) : (
+                        <input id="wftVerifyToken" className="form-input" value={form.verifyTokenSecret} onChange={e => set('verifyTokenSecret', e.target.value)} placeholder={t('triggers.secretPlaceholder')} autoComplete="off" />
+                      )}
+                    </>
+                  )}
+
+                  {form.preset && (
+                    <>
+                      <label className="wft-label" htmlFor="wftEvents">{t('triggers.presetEvents')}</label>
+                      <input id="wftEvents" className="form-input" value={form.events} onChange={e => set('events', e.target.value)} placeholder={t(`triggers.presetEventsPlaceholder.${form.preset}`)} autoComplete="off" />
+                      <span className="wft-hint">{t('triggers.presetEventsHint')}</span>
+                    </>
+                  )}
 
                   <div className="wft-row">
-                    <div>
-                      <label className="wft-label" htmlFor="wftWait">{t('triggers.wait')}</label>
-                      <input id="wftWait" className="form-input" type="number" min={1} max={60} value={form.responseTimeoutSeconds} onChange={e => set('responseTimeoutSeconds', e.target.value)} placeholder={t('triggers.waitPlaceholder')} />
-                    </div>
+                    {!form.preset ? (
+                      <div>
+                        <label className="wft-label" htmlFor="wftWait">{t('triggers.wait')}</label>
+                        <input id="wftWait" className="form-input" type="number" min={1} max={60} value={form.responseTimeoutSeconds} onChange={e => set('responseTimeoutSeconds', e.target.value)} placeholder={t('triggers.waitPlaceholder')} />
+                      </div>
+                    ) : <div />}
                     <div>
                       <label className="wft-label" htmlFor="wftRate">{t('triggers.rate')}</label>
                       <input id="wftRate" className="form-input" type="number" min={1} max={10000} value={form.rateLimitPerMinute} onChange={e => set('rateLimitPerMinute', e.target.value)} />

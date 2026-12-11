@@ -594,8 +594,14 @@
       "concurrency": "The most active runs must be 1 to 100.",
       "bucket": "Name the bucket.",
       "sftpSecret": "Choose the secret with the password or the private key.",
-      "path": "Name the directory, from /.",
-      "kind": "Choose a kind."
+      "path": "Paths are property names joined by dots, such as data or entry.id.",
+      "kind": "Choose a kind.",
+      "connection": "Choose a connection.",
+      "connectorAction": "Choose what to watch, or an action.",
+      "idPath": "Say where the id of an item is.",
+      "connectorInput": "The input must be a JSON object.",
+      "presetSecret": "A webhook for a service needs its signing secret.",
+      "verifyToken": "Meta needs the secret that holds the verify token."
     },
     "addTrigger": "Add trigger",
     "introAll": "A trigger starts runs of this workflow: a webhook when it is called; the other kinds when a job or workflow ends, a check finds something, or a mail, a message or a file arrives. The event is the input of the run.",
@@ -736,7 +742,16 @@
       "patternHint": "* within a directory, ** across directories, ? one character, {csv,txt} one of the words.",
       "recursive": "Include subdirectories",
       "maxFiles": "Most files per check",
-      "moveTo": "Move to"
+      "moveTo": "Move to",
+      "sourceConnector": "An app (connector)",
+      "connection": "Connection",
+      "connectorTrigger": "Watch for",
+      "connectorCustom": "Another action…",
+      "connectorAction": "Action",
+      "itemsPath": "Where the list is",
+      "idPath": "Where an item's id is",
+      "connectorInput": "Input of the action (JSON)",
+      "connectorHint": "Each item the trigger has not seen starts a run with { item, connection, action }. The first check only notes what is there."
     },
     "options": {
       "security": {
@@ -786,6 +801,36 @@
         "sftp": "SFTP",
         "s3": "S3 compatible"
       }
+    },
+    "preset": "Sent by",
+    "verifyTokenSecret": "Verify token (secret)",
+    "presetEvents": "Events that start a run",
+    "presetEventsHint": "Separated by commas. Empty: every event. A name ending in .* takes all that start with it.",
+    "presets": {
+      "none": "Anyone (Milvaion signature)",
+      "meta": "Meta: WhatsApp, Instagram, Facebook",
+      "stripe": "Stripe",
+      "github": "GitHub"
+    },
+    "presetHints": {
+      "meta": "Checks X-Hub-Signature-256 with the app secret, answers Meta's verification, and starts one run per change in entry[].changes[].",
+      "stripe": "Checks Stripe-Signature with the endpoint's signing secret (5 minutes tolerance). Each event starts one run, once.",
+      "github": "Checks X-Hub-Signature-256 with the webhook secret. Each delivery starts one run, once; pings are answered."
+    },
+    "presetSecrets": {
+      "meta": "App secret (secret)",
+      "stripe": "Signing secret whsec_… (secret)",
+      "github": "Webhook secret (secret)"
+    },
+    "presetEventsPlaceholder": {
+      "meta": "messages, comments",
+      "stripe": "checkout.session.completed, invoice.*",
+      "github": "push, pull_request"
+    },
+    "presetAddressHints": {
+      "meta": "Paste this address as the callback URL in the app's Webhooks settings, with the verify token from the secret, and subscribe to the fields.",
+      "stripe": "Add this address as an endpoint in Stripe's Webhooks settings and put its signing secret in the project secret.",
+      "github": "Add this address as the payload URL of a webhook (content type application/json) with the same secret."
     }
   },
   "canvas": {

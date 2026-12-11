@@ -69,4 +69,16 @@ public class ConnectorConnection : AuditableEntity<Guid>, IProjectScoped
     /// A disabled connection is refused wherever it is used.
     /// </summary>
     public bool IsEnabled { get; set; } = true;
+
+    /// <summary>
+    /// For an OAuth 2 sign-in: the account that signed in, such as an e-mail address or a page name.
+    /// </summary>
+    [MaxLength(200)]
+    public string AccountName { get; set; }
+
+    /// <summary>
+    /// For an OAuth 2 sign-in: why the token could not be refreshed, until someone signs in again. Null when it works.
+    /// </summary>
+    [MaxLength(500)]
+    public string SignInError { get; set; }
 }

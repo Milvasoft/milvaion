@@ -1,0 +1,101 @@
+{
+  "key": "discord",
+  "name": "Discord",
+  "version": 1,
+  "description": "Post messages to a Discord channel through its webhook.",
+  "icon": "forum",
+  "baseUrl": "${secret.url}",
+  "auth": [
+    {
+      "key": "url",
+      "label": "Webhook address",
+      "type": "url",
+      "secrets": [
+        {
+          "name": "url",
+          "label": "Webhook address",
+          "required": true,
+          "description": "The whole address, from the channel's Integrations > Webhooks."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        429
+      ],
+      "messagePath": "$.message"
+    },
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "sendMessage",
+      "title": "Send message",
+      "description": "Posts a message.",
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "Message text.",
+            "maxLength": 2000
+          },
+          "username": {
+            "type": "string",
+            "description": "Name to post as, instead of the webhook's."
+          },
+          "avatarUrl": {
+            "type": "string",
+            "description": "Address of the picture to post with."
+          },
+          "embeds": {
+            "type": "array",
+            "description": "Rich embeds, as Discord expects them.",
+            "items": {
+              "type": "object"
+            },
+            "maxItems": 10
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "request": {
+        "method": "POST",
+        "body": {
+          "content": "${input.content}",
+          "username": "${input.username}",
+          "avatar_url": "${input.avatarUrl}",
+          "embeds": "${input.embeds}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ]
+}

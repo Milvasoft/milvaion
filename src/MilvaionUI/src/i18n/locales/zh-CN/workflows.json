@@ -569,8 +569,14 @@
       "concurrency": "最多活动运行数必须为 1 到 100。",
       "bucket": "请指定存储桶。",
       "sftpSecret": "请选择包含密码或私钥的机密。",
-      "path": "请从 / 开始指定目录。",
-      "kind": "请选择类型。"
+      "path": "路径是用点连接的属性名，例如 data 或 entry.id。",
+      "kind": "请选择类型。",
+      "connection": "请选择一个连接。",
+      "connectorAction": "请选择要监视的内容或一个操作。",
+      "idPath": "请说明条目 ID 的位置。",
+      "connectorInput": "输入必须是 JSON 对象。",
+      "presetSecret": "服务的 Webhook 需要其签名密钥。",
+      "verifyToken": "Meta 需要保存验证令牌的密钥。"
     },
     "addTrigger": "添加触发器",
     "introAll": "触发器启动此工作流的运行：Webhook 在被调用时；其他类型在作业或工作流结束、检查发现内容，或邮件、消息、文件到达时。事件即运行的输入。",
@@ -710,7 +716,16 @@
       "patternHint": "* 匹配目录内，** 跨目录，? 匹配一个字符，{csv,txt} 匹配其中一个词。",
       "recursive": "包含子目录",
       "maxFiles": "每次检查最多文件数",
-      "moveTo": "移动到"
+      "moveTo": "移动到",
+      "sourceConnector": "应用（连接器）",
+      "connection": "连接",
+      "connectorTrigger": "监视",
+      "connectorCustom": "其他操作…",
+      "connectorAction": "操作",
+      "itemsPath": "列表位置",
+      "idPath": "条目 ID 位置",
+      "connectorInput": "操作输入 (JSON)",
+      "connectorHint": "触发器未见过的每个条目都会以 { item, connection, action } 启动一次运行。首次检查只记录已有条目。"
     },
     "options": {
       "security": {
@@ -760,6 +775,36 @@
         "sftp": "SFTP",
         "s3": "S3 兼容"
       }
+    },
+    "preset": "发送方",
+    "verifyTokenSecret": "验证令牌（密钥）",
+    "presetEvents": "启动运行的事件",
+    "presetEventsHint": "用逗号分隔。留空：所有事件。以 .* 结尾的名称匹配所有以其开头的事件。",
+    "presets": {
+      "none": "任何人（Milvaion 签名）",
+      "meta": "Meta：WhatsApp、Instagram、Facebook",
+      "stripe": "Stripe",
+      "github": "GitHub"
+    },
+    "presetHints": {
+      "meta": "使用应用密钥校验 X-Hub-Signature-256，响应 Meta 的验证，并为 entry[].changes[] 中的每个变更启动一次运行。",
+      "stripe": "使用端点签名密钥校验 Stripe-Signature（容差 5 分钟）。每个事件只启动一次运行。",
+      "github": "使用 Webhook 密钥校验 X-Hub-Signature-256。每次投递只启动一次运行；会响应 ping。"
+    },
+    "presetSecrets": {
+      "meta": "应用密钥（密钥）",
+      "stripe": "签名密钥 whsec_…（密钥）",
+      "github": "Webhook 密钥（密钥）"
+    },
+    "presetEventsPlaceholder": {
+      "meta": "messages, comments",
+      "stripe": "checkout.session.completed, invoice.*",
+      "github": "push, pull_request"
+    },
+    "presetAddressHints": {
+      "meta": "将此地址作为回调 URL 粘贴到应用的 Webhooks 设置中，填入密钥中的验证令牌，并订阅字段。",
+      "stripe": "在 Stripe 的 Webhooks 设置中将此地址添加为端点，并将其签名密钥放入项目密钥。",
+      "github": "将此地址作为 Webhook 的 Payload URL（application/json）添加，并使用相同的密钥。"
     }
   },
   "canvas": {

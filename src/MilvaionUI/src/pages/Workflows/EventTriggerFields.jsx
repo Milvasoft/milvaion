@@ -6,6 +6,7 @@ import Select from '../../components/Select'
 import JobSelect from '../../components/JobSelect'
 import JsonEditor from '../../components/JsonEditor'
 import workflowService from '../../services/workflowService'
+import connectorService from '../../services/connectorService'
 import { BROKERS, FLOW_STATES, HTTP_METHODS } from './eventTriggers'
 
 /* The fields of the form of each event trigger kind. The form is flat; eventTriggers.js turns it into settings. */
@@ -167,10 +168,12 @@ function PollingFields({ form, set, secretNames }) {
     <>
       <div className="wft-row">
         <Choice id="wftPollSource" label={t('triggers.fields.source')} value={form.source} onChange={v => set('source', v)}
-          options={[['http', t('triggers.fields.sourceHttp')], ['job', t('triggers.fields.sourceJobRun')]]} />
+          options={[['http', t('triggers.fields.sourceHttp')], ['job', t('triggers.fields.sourceJobRun')], ['connector', t('triggers.fields.sourceConnector')]]} />
         <Text id="wftInterval" type="number" min={10} max={86400} label={t('triggers.fields.interval')} value={form.intervalSeconds} onChange={v => set('intervalSeconds', v)} />
       </div>
-      {form.source === 'job' ? (
+      {form.source === 'connector' ? (
+        <ConnectorPollFields form={form} set={set} />
+      ) : form.source === 'job' ? (
         <div>
           <span className="wft-label">{t('triggers.fields.job')}</span>
           <JobSelect value={form.jobId} onChange={id => set('jobId', id ?? '')} />
@@ -194,10 +197,77 @@ function PollingFields({ form, set, secretNames }) {
           <Text id="wftTimeout" type="number" min={1} max={120} label={t('triggers.fields.timeout')} value={form.timeoutSeconds} onChange={v => set('timeoutSeconds', v)} />
         </>
       )}
-      <Text id="wftDedupe" label={t('triggers.fields.dedupeKey')} value={form.dedupeKey} onChange={v => set('dedupeKey', v)} placeholder="{{ input.response.body.lastId }}" hint={t('triggers.fields.dedupeKeyHint')} />
+      {form.source !== 'connector' && <Text id="wftDedupe" label={t('triggers.fields.dedupeKey')} value={form.dedupeKey} onChange={v => set('dedupeKey', v)} placeholder="{{ input.response.body.lastId }}" hint={t('triggers.fields.dedupeKeyHint')} />}
     </>
   )
 }
+
+const dataOf = (response) => response?.data?.data ?? response?.data ?? response
+
+/** A connection of the project and what of it to watch: a trigger its connector describes, or any action. */
+function ConnectorPollFields({ form, set }) {
+  const { t } = useTranslation('workflows')
+  const [connections, setConnections] = useState(null)
+  const [catalog, setCatalog] = useState([])
+
+  useEffect(() => {
+    let active = true
+    Promise.all([connectorService.getConnections(), connectorService.getCatalog()])
+      .then(([connectionResponse, catalogResponse]) => {
+        if (!active) return
+        setConnections(dataOf(connectionResponse) || [])
+        setCatalog(dataOf(catalogResponse) || [])
+      })
+      .catch(() => { if (active) setConnections([]) })
+    return () => { active = false }
+  }, [])
+
+  const connection = (connections || []).find(c => c.name === form.connection)
+  const definition = catalog.find(c => c.definition.key === connection?.connectorKey)?.definition
+  const triggers = definition?.triggers || []
+  const chosen = triggers.find(tr => tr.name === form.connectorTrigger)
+
+  return (
+    <>
+      <div className="wft-row">
+        <div>
+          <label className="wft-label" htmlFor="wftConnection">{t('triggers.fields.connection')}</label>
+          {connections && connections.length > 0 ? (
+            <Select id="wftConnection" value={form.connection} onChange={e => set('connection', e.target.value)}>
+              <option value="">—</option>
+              {connections.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+            </Select>
+          ) : (
+            <input id="wftConnection" className="form-input" value={form.connection} onChange={e => set('connection', e.target.value)} autoComplete="off" />
+          )}
+        </div>
+        <Choice id="wftConnectorTrigger" label={t('triggers.fields.connectorTrigger')} value={form.connectorTrigger}
+          onChange={v => set('connectorTrigger', v)}
+          options={[...triggers.map(tr => [tr.name, tr.label || tr.name]), ['', t('triggers.fields.connectorCustom')]]} />
+      </div>
+      {chosen?.description && <span className="wft-hint">{chosen.description}</span>}
+      {!form.connectorTrigger && (
+        <>
+          <Choice id="wftConnectorAction" label={t('triggers.fields.connectorAction')} value={form.connectorAction} onChange={v => set('connectorAction', v)}
+            options={[['', '—'], ...(definition?.actions || []).map(a => [a.name, a.label || a.name])]} />
+          <div className="wft-row">
+            <Text id="wftItemsPath" label={t('triggers.fields.itemsPath')} value={form.itemsPath} onChange={v => set('itemsPath', v)} placeholder="data" />
+            <Text id="wftIdPath" label={t('triggers.fields.idPath')} value={form.idPath} onChange={v => set('idPath', v)} placeholder="id" />
+          </div>
+        </>
+      )}
+      <div>
+        <label className="wft-label" htmlFor="wftConnectorInput">{t('triggers.fields.connectorInput')}</label>
+        <textarea id="wftConnectorInput" className="form-input wft-code" rows={4} value={form.connectorInput} onChange={e => set('connectorInput', e.target.value)}
+          placeholder={chosen?.input ? JSON.stringify(chosen.input) : '{}'} />
+        <span className="wft-hint">{t('triggers.fields.connectorHint')}</span>
+      </div>
+      <Text id="wftTimeout" type="number" min={1} max={120} label={t('triggers.fields.timeout')} value={form.timeoutSeconds} onChange={v => set('timeoutSeconds', v)} />
+    </>
+  )
+}
+
+ConnectorPollFields.propTypes = { form: PropTypes.object.isRequired, set: PropTypes.func.isRequired }
 
 PollingFields.propTypes = { form: PropTypes.object.isRequired, set: PropTypes.func.isRequired, secretNames: PropTypes.array }
 

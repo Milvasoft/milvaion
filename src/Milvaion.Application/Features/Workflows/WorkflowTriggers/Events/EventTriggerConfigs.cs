@@ -253,7 +253,7 @@ public sealed class PollingTriggerConfig : EventTriggerConfig
     /// <summary>Seconds between two checks.</summary>
     public int IntervalSeconds { get; set; } = 60;
 
-    /// <summary><c>http</c> or <c>job</c>.</summary>
+    /// <summary><c>http</c>, <c>job</c> or <c>connector</c>.</summary>
     public string Source { get; set; } = "http";
 
     /// <summary>The request, for <c>http</c>.</summary>
@@ -261,6 +261,9 @@ public sealed class PollingTriggerConfig : EventTriggerConfig
 
     /// <summary>The job to run, for <c>job</c>; its result is the event's <c>result</c>.</summary>
     public Guid? JobId { get; set; }
+
+    /// <summary>The connector action to call, for <c>connector</c>: each new item of its answer starts a run.</summary>
+    public ConnectorProbeConfig Connector { get; set; }
 
     /// <summary>
     /// One <c>{{ … }}</c> expression whose value names what was found, for example the id of the newest row. A run starts
@@ -279,15 +282,29 @@ public sealed class PollingTriggerConfig : EventTriggerConfig
 
         CheckRange(IntervalSeconds, MinIntervalSeconds, MaxIntervalSeconds, "intervalSeconds", errors);
 
-        Source = OneOf(Source ?? "http", "source", errors, "http", "job");
+        Source = OneOf(Source ?? "http", "source", errors, "http", "job", "connector");
         DedupeKey = Trim(DedupeKey);
 
         if (DedupeKey != null)
             EventTriggerExpressions.ValidateValue(DedupeKey, "dedupeKey", errors);
 
-        if (Source == "http")
+        if (Source == "connector")
         {
             JobId = null;
+            Http = null;
+
+            if (Connector == null)
+                errors.Add("connector: Choose the connection and what to watch.");
+            else
+                Connector.Validate(errors);
+
+            if (DedupeKey != null)
+                errors.Add("dedupeKey: A connector trigger tells items apart by their id.");
+        }
+        else if (Source == "http")
+        {
+            JobId = null;
+            Connector = null;
 
             if (Http == null)
                 errors.Add("http: The request is missing.");
@@ -297,11 +314,114 @@ public sealed class PollingTriggerConfig : EventTriggerConfig
         else if (Source == "job")
         {
             Http = null;
+            Connector = null;
 
             if (JobId is null || JobId == Guid.Empty)
                 errors.Add("jobId: Choose the job to run.");
         }
     }
+}
+
+/// <summary>
+/// What a connector polling trigger watches: an action of a connection that lists items, such as new e-mails or new
+/// comments. Each item the trigger has not seen starts a run with the item as its event; the first check only notes what
+/// is there.
+/// </summary>
+/// <remarks>
+/// The request is sent by the API, like the <c>http</c> source, with the connection's secrets or sign-in. The event is
+/// <c>{ item, connection, action }</c>.
+/// </remarks>
+public sealed partial class ConnectorProbeConfig
+{
+    /// <summary>Most runs one check starts; the rest start on the next checks.</summary>
+    public const int MaxRunsPerCheck = 50;
+
+    /// <summary>Name of the connection, of the trigger's project.</summary>
+    public string Connection { get; set; }
+
+    /// <summary>
+    /// A trigger the connector describes, such as newMessages. It names the action and where the items and their ids are.
+    /// Without it <see cref="Action"/> and <see cref="IdPath"/> are needed.
+    /// </summary>
+    public string Trigger { get; set; }
+
+    /// <summary>The action to call. Ignored when <see cref="Trigger"/> is set.</summary>
+    public string Action { get; set; }
+
+    /// <summary>Input of the action. With a trigger, it is laid over the trigger's own input.</summary>
+    public JsonObject Input { get; set; }
+
+    /// <summary>Where the list is in the answer, such as data or messages. Empty: the answer is the list.</summary>
+    public string ItemsPath { get; set; }
+
+    /// <summary>Where an item's id is, such as id.</summary>
+    public string IdPath { get; set; }
+
+    /// <summary>Seconds to wait for the answer.</summary>
+    public int TimeoutSeconds { get; set; } = 30;
+
+    /// <summary>
+    /// Adds what is wrong to <paramref name="errors"/>.
+    /// </summary>
+    public void Validate(List<string> errors)
+    {
+        Connection = Connection?.Trim();
+        Trigger = string.IsNullOrWhiteSpace(Trigger) ? null : Trigger.Trim();
+        Action = string.IsNullOrWhiteSpace(Action) ? null : Action.Trim();
+        ItemsPath = string.IsNullOrWhiteSpace(ItemsPath) ? null : ItemsPath.Trim();
+        IdPath = string.IsNullOrWhiteSpace(IdPath) ? null : IdPath.Trim();
+
+        if (string.IsNullOrEmpty(Connection) || !NamePattern().IsMatch(Connection))
+            errors.Add("connector.connection: Choose a connection.");
+
+        if (Trigger == null)
+        {
+            if (Action == null)
+                errors.Add("connector.action: Choose a trigger of the connector, or an action.");
+
+            if (IdPath == null)
+                errors.Add("connector.idPath: Say where the id of an item is.");
+        }
+
+        foreach (var (path, name) in new[] { (ItemsPath, "itemsPath"), (IdPath, "idPath") })
+        {
+            if (path != null && !PathPattern().IsMatch(path))
+                errors.Add($"connector.{name}: Use property names joined by dots, such as data or entry.id.");
+        }
+
+        if (TimeoutSeconds is < 1 or > 120)
+            errors.Add("connector.timeoutSeconds: It must be from 1 to 120.");
+    }
+
+    /// <summary>
+    /// The value at a dotted path, such as <c>data</c> or <c>$.entry.id</c>; null when it is not there.
+    /// </summary>
+    public static JsonNode At(JsonNode node, string path)
+    {
+        if (string.IsNullOrEmpty(path) || path == "$")
+            return node;
+
+        foreach (var part in (path.StartsWith("$.", StringComparison.Ordinal) ? path[2..] : path).Split('.'))
+        {
+            node = node switch
+            {
+                JsonObject obj => obj[part],
+                JsonArray array when int.TryParse(part, out var index) && index >= 0 && index < array.Count => array[index],
+                _ => null
+            };
+
+            if (node == null)
+                return null;
+        }
+
+        return node;
+    }
+
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")]
+    private static partial Regex NamePattern();
+
+    [GeneratedRegex(@"^(\$\.)?[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)*$")]
+    private static partial Regex PathPattern();
 }
 
 /// <summary>

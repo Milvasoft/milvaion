@@ -22,7 +22,8 @@ public sealed class EventTriggerTester(IServiceScopeFactory scopeFactory,
                                       ImapMailSource mailSource,
                                       FileSourceFactory fileSources,
                                       QueueConsumerFactory consumers,
-                                      TimeProvider timeProvider) : IEventTriggerTester
+                                      TimeProvider timeProvider,
+                                      ConnectorPollingSource connectorSource = null) : IEventTriggerTester
 {
     private const int _sampleSize = 3;
 
@@ -139,6 +140,15 @@ public sealed class EventTriggerTester(IServiceScopeFactory scopeFactory,
             return last == null
                 ? new WorkflowTriggerTestDto { Success = true, Message = "The job runs on every check. It has not ended yet, so there is no result to try the condition on." }
                 : Result(config, "The job runs on every check; this is its last result. The job was not run for the test.", [last]);
+        }
+
+        if (config.Source == "connector")
+        {
+            var items = await (connectorSource ?? throw new EventTriggerException("This server cannot call connectors.")).ListAsync(trigger, config.Connector, cancellationToken);
+
+            return Result(config,
+                          $"The action listed {items.Count} item(s); the first {Math.Min(items.Count, _sampleSize)} are shown. The first check of the trigger only notes them; items that come later start runs.",
+                          items.Take(_sampleSize).Select(i => (JsonNode)i.Event));
         }
 
         var @event = await httpSource.RequestAsync(trigger, config.Http, cancellationToken);

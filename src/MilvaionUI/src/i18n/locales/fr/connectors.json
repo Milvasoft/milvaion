@@ -99,5 +99,20 @@
       "notObject": "L'entrée doit être un objet JSON.",
       "runFailed": "L'action n'a pas pu être exécutée."
     }
+  },
+  "signIn": {
+    "title": "Connexion",
+    "button": "Se connecter avec {{provider}}",
+    "again": "Se reconnecter avec {{provider}}",
+    "signedIn": "Connecté",
+    "signedInAs": "Connecté en tant que {{account}}",
+    "notSignedIn": "Pas encore connecté",
+    "needed": "Reconnexion requise",
+    "saveFirst": "L'enregistrement de la connexion ouvre la page de connexion {{provider}}.",
+    "noClient": "Ce serveur n'a pas de client OAuth pour {{provider}}. Un administrateur définit MilvaionConfig:Connectors:OAuth:Providers:{{provider}}:ClientId et ClientSecret.",
+    "callbackUrl": "URI de redirection à enregistrer chez le fournisseur :",
+    "connected": "La connexion {{name}} est connectée.",
+    "failed": "La connexion a échoué : {{message}}",
+    "startFailed": "La connexion n'a pas pu démarrer."
   }
 }

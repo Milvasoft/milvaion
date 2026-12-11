@@ -1,0 +1,250 @@
+{
+  "key": "whatsapp",
+  "name": "WhatsApp",
+  "version": 1,
+  "description": "Send WhatsApp messages from a business phone number through the WhatsApp Cloud API.",
+  "icon": "chat",
+  "baseUrl": "https://graph.facebook.com",
+  "settings": [
+    {
+      "name": "phoneNumberId",
+      "label": "Phone number id",
+      "required": true,
+      "description": "From WhatsApp > API setup in the Meta app."
+    },
+    {
+      "name": "apiVersion",
+      "label": "Graph API version",
+      "default": "v21.0"
+    }
+  ],
+  "auth": [
+    {
+      "key": "token",
+      "label": "Access token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Access token",
+          "required": true,
+          "description": "A system user token with whatsapp_business_messaging."
+        }
+      ]
+    },
+    {
+      "key": "signIn",
+      "label": "Sign in with Facebook",
+      "type": "oauth2",
+      "provider": "meta",
+      "scopes": [
+        "whatsapp_business_messaging",
+        "whatsapp_business_management"
+      ],
+      "secrets": [
+        {
+          "name": "refreshToken",
+          "label": "Sign-in",
+          "required": false,
+          "description": "Kept by Milvaion when you sign in. Meta's long-lived token, renewed while the connection is used."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "jsonPath": "$.error.code",
+      "value": "4",
+      "messagePath": "$.error.message"
+    },
+    {
+      "jsonPath": "$.error.code",
+      "value": "17",
+      "messagePath": "$.error.message"
+    },
+    {
+      "jsonPath": "$.error.code",
+      "value": "32",
+      "messagePath": "$.error.message"
+    },
+    {
+      "jsonPath": "$.error.code",
+      "value": "613",
+      "messagePath": "$.error.message"
+    },
+    {
+      "jsonPath": "$.error.code",
+      "value": "80007",
+      "messagePath": "$.error.message"
+    },
+    {
+      "jsonPath": "$.error.code",
+      "value": "130429",
+      "messagePath": "$.error.message"
+    },
+    {
+      "jsonPath": "$.error.code",
+      "value": "131048",
+      "messagePath": "$.error.message"
+    },
+    {
+      "jsonPath": "$.error.code",
+      "value": "131056",
+      "messagePath": "$.error.message"
+    },
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.error.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "sendText",
+      "title": "Send text",
+      "description": "Sends a text message. Outside the 24-hour window after the customer's last message only templates are delivered.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "to",
+          "text"
+        ],
+        "properties": {
+          "to": {
+            "type": "string",
+            "description": "Phone number with the country code, digits only, for example 905551112233.",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "description": "Message text.",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "previewUrl": {
+            "type": "boolean",
+            "description": "Show a preview of the first link."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array"
+          },
+          "contacts": {
+            "type": "array"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/${setting.apiVersion}/${setting.phoneNumberId}/messages",
+        "body": {
+          "messaging_product": "whatsapp",
+          "recipient_type": "individual",
+          "to": "${input.to}",
+          "type": "text",
+          "text": {
+            "body": "${input.text}",
+            "preview_url": "${input.previewUrl}"
+          }
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "sendTemplate",
+      "title": "Send template",
+      "description": "Sends an approved message template, which may start a conversation.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "to",
+          "template",
+          "language"
+        ],
+        "properties": {
+          "to": {
+            "type": "string",
+            "description": "Phone number with the country code, digits only.",
+            "minLength": 1
+          },
+          "template": {
+            "type": "string",
+            "description": "Name of the approved template.",
+            "minLength": 1
+          },
+          "language": {
+            "type": "string",
+            "description": "Language code of the template, for example tr or en_US.",
+            "minLength": 1
+          },
+          "components": {
+            "type": "array",
+            "description": "Values of the template's parameters, as WhatsApp expects them.",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array"
+          },
+          "contacts": {
+            "type": "array"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/${setting.apiVersion}/${setting.phoneNumberId}/messages",
+        "body": {
+          "messaging_product": "whatsapp",
+          "recipient_type": "individual",
+          "to": "${input.to}",
+          "type": "template",
+          "template": {
+            "name": "${input.template}",
+            "language": {
+              "code": "${input.language}"
+            },
+            "components": "${input.components}"
+          }
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ]
+}

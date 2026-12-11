@@ -3154,13 +3154,70 @@
             Builds the request of a connector job from the connection of the occurrence's own project.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Connectors.ConnectorJobExpander.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory)">
+        <member name="M:Milvaion.Infrastructure.Services.Connectors.ConnectorJobExpander.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.IConnectorOAuthService)">
             <summary>
             Builds the request of a connector job from the connection of the occurrence's own project.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Connectors.ConnectorJobExpander.ExpandAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid,System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Connectors.ConnectorOAuthService">
+            <summary>
+            OAuth 2 sign-in of connector connections (authorization code with PKCE), and their access tokens.
+            </summary>
+            <remarks>
+            <para>The state of a sign-in is kept in the key-value store for a few minutes and can be used once. The refresh token
+            is a project secret, encrypted like any other; the connection's secret slot names it. An access token is cached in the
+            key-value store, encrypted, until shortly before it expires.</para>
+            <para>Meta (Facebook, Instagram, WhatsApp) has no refresh tokens. Its long-lived token is stored instead, and exchanged
+            for a new long-lived one when the cached token runs out, which keeps it alive as long as the connection is used.</para>
+            <para>Token requests go through the guarded HTTP client: no private or local address, no redirects. Tokens and codes are
+            never logged.</para>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Connectors.ConnectorOAuthService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Coordination.IKeyValueStore,Milvaion.Application.Interfaces.Secrets.ISecretCipher,System.Net.Http.IHttpClientFactory,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.ConnectorOAuthOptions},System.TimeProvider,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Connectors.ConnectorOAuthService})">
+            <summary>
+            OAuth 2 sign-in of connector connections (authorization code with PKCE), and their access tokens.
+            </summary>
+            <remarks>
+            <para>The state of a sign-in is kept in the key-value store for a few minutes and can be used once. The refresh token
+            is a project secret, encrypted like any other; the connection's secret slot names it. An access token is cached in the
+            key-value store, encrypted, until shortly before it expires.</para>
+            <para>Meta (Facebook, Instagram, WhatsApp) has no refresh tokens. Its long-lived token is stored instead, and exchanged
+            for a new long-lived one when the cached token runs out, which keeps it alive as long as the connection is used.</para>
+            <para>Token requests go through the guarded HTTP client: no private or local address, no redirects. Tokens and codes are
+            never logged.</para>
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Connectors.ConnectorOAuthService.ClientName">
+            <summary>
+            Name of the HTTP client.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Connectors.ConnectorOAuthService.MetaProvider">
+            <summary>
+            Provider whose long-lived token is exchanged instead of refreshed.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Connectors.ConnectorOAuthService.StartAsync(Milvaion.Domain.ConnectorConnection,Milvaion.Application.Connectors.ConnectorAuth,System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Connectors.ConnectorOAuthService.CompleteAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Connectors.ConnectorOAuthService.GetAccessTokenAsync(Milvaion.Domain.ConnectorConnection,Milvaion.Application.Connectors.ConnectorAuth,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Connectors.ConnectorOAuthService.SlotOf(Milvaion.Application.Connectors.ConnectorAuth)">
+            <summary>
+            The secret slot that holds the stored token: the scheme's first one.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Connectors.ConnectorOAuthService.SecretNameOf(Milvaion.Domain.ConnectorConnection)">
+            <summary>
+            Name of the project secret a connection's sign-in is kept in.
+            </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Coordination.CachedJobFields">
             <summary>
@@ -7405,7 +7462,7 @@
             One check of a polling, mail or file trigger, by the instance that holds its lease.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerChecker.#ctor(Milvaion.Infrastructure.Services.Triggers.EventTriggerFirer,Milvaion.Infrastructure.Services.Triggers.EventTriggerStore,Milvaion.Infrastructure.Services.Triggers.Sources.HttpPollingSource,Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource,Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource,Milvaion.Infrastructure.Services.Triggers.Sources.FileSourceFactory,System.TimeProvider,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Triggers.EventTriggerChecker})">
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerChecker.#ctor(Milvaion.Infrastructure.Services.Triggers.EventTriggerFirer,Milvaion.Infrastructure.Services.Triggers.EventTriggerStore,Milvaion.Infrastructure.Services.Triggers.Sources.HttpPollingSource,Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource,Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource,Milvaion.Infrastructure.Services.Triggers.Sources.FileSourceFactory,System.TimeProvider,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Triggers.EventTriggerChecker},Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource)">
             <summary>
             One check of a polling, mail or file trigger, by the instance that holds its lease.
             </summary>
@@ -7429,6 +7486,11 @@
             The watermark of a polling trigger after an event, and whether the event is new: null when it has no dedupe key.
             </summary>
             <exception cref="T:System.FormatException">The key cannot be evaluated.</exception>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Triggers.EventTriggerChecker.SeededWatermark">
+            <summary>
+            Value of the watermark once the first check noted the items that were there.
+            </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Triggers.FireOutcome">
             <summary>
@@ -7644,7 +7706,7 @@
             input on them. Nothing is started, acknowledged, marked, moved or deleted.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerTester.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Infrastructure.Services.Triggers.Sources.HttpPollingSource,Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource,Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource,Milvaion.Infrastructure.Services.Triggers.Sources.FileSourceFactory,Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory,System.TimeProvider)">
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerTester.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Infrastructure.Services.Triggers.Sources.HttpPollingSource,Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource,Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource,Milvaion.Infrastructure.Services.Triggers.Sources.FileSourceFactory,Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory,System.TimeProvider,Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource)">
             <summary>
             Tries the settings of an event trigger: reaches its source, looks at a few events and evaluates the condition and the
             input on them. Nothing is started, acknowledged, marked, moved or deleted.
@@ -7720,6 +7782,59 @@
             <summary>
             The key of a batch: the same messages delivered again are the same batch.
             </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource">
+            <summary>
+            Calls the listing action of a connector polling trigger from the API and returns the items of the answer.
+            </summary>
+            <remarks>
+            The request is the one a connector job would send (<see cref="T:Milvaion.Application.Connectors.ConnectorRequestBuilder"/>), with the connection's
+            secrets put in here instead of on a worker. It goes through the guarded client of the HTTP source: no link-local or
+            (unless allowed) private address, no redirects, a size limit on the answer.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,System.Net.Http.IHttpClientFactory,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.EventTriggerOptions},Milvaion.Application.Interfaces.IConnectorOAuthService)">
+            <summary>
+            Calls the listing action of a connector polling trigger from the API and returns the items of the answer.
+            </summary>
+            <remarks>
+            The request is the one a connector job would send (<see cref="T:Milvaion.Application.Connectors.ConnectorRequestBuilder"/>), with the connection's
+            secrets put in here instead of on a worker. It goes through the guarded client of the HTTP source: no link-local or
+            (unless allowed) private address, no redirects, a size limit on the answer.
+            </remarks>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource.Item">
+            <summary>
+            One item of the answer.
+            </summary>
+            <param name="Id">Its id, which makes it the same item next time.</param>
+            <param name="Event">The event of its run: <c>{ item, connection, action }</c>.</param>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource.Item.#ctor(System.String,System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            One item of the answer.
+            </summary>
+            <param name="Id">Its id, which makes it the same item next time.</param>
+            <param name="Event">The event of its run: <c>{ item, connection, action }</c>.</param>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource.Item.Id">
+            <summary>Its id, which makes it the same item next time.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource.Item.Event">
+            <summary>The event of its run: <c>{ item, connection, action }</c>.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource.ListAsync(Milvaion.Domain.WorkflowTrigger,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.ConnectorProbeConfig,System.Threading.CancellationToken)">
+            <summary>
+            Calls the action.
+            </summary>
+            <returns>The items, in the order of the answer.</returns>
+            <exception cref="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerException">The connection, the action or the answer cannot be used.</exception>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource.ItemsOf(System.Text.Json.Nodes.JsonNode,System.String,System.String,System.String,System.String)">
+            <summary>
+            The items of an answer, with their ids. Items without an id are left out.
+            </summary>
+            <exception cref="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerException">There is no list where the items should be.</exception>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.FoundFile">
             <summary>

@@ -517,6 +517,47 @@
   text-transform: uppercase;
 }
 
+/* Apps: connectors as logo cards. */
+.wsx .wsx-pal-apps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 6px;
+  padding: 2px 4px 6px;
+}
+
+.wsx .wsx-pal-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 4px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: grab;
+  transition: background var(--wsx-motion), border-color var(--wsx-motion);
+}
+
+.wsx .wsx-pal-app:hover {
+  border-color: var(--accent-color);
+  background: var(--bg-hover);
+}
+
+.wsx .wsx-pal-app > .icon {
+  color: var(--accent-text);
+}
+
+.wsx .wsx-pal-app-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: .72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .wsx .wsx-pal-item {
   display: flex;
   align-items: center;

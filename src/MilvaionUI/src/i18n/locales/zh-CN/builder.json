@@ -2,7 +2,8 @@
   "catalog": {
     "categories": {
       "actions": "操作",
-      "flowControl": "流程控制"
+      "flowControl": "流程控制",
+      "apps": "应用"
     },
     "nodes": {
       "task": {
@@ -613,5 +614,13 @@
     "note": "便签",
     "connection": "连接",
     "more": "更多操作"
+  },
+  "apps": {
+    "connection": "连接",
+    "pickConnection": "选择连接",
+    "noConnection": "此项目还没有 {{app}} 连接。",
+    "addConnection": "添加连接",
+    "action": "操作",
+    "pickAction": "选择操作"
   }
 }

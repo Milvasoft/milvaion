@@ -140,3 +140,26 @@
   margin-right: auto;
   color: var(--error-color);
 }
+
+.connector-signin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.connector-signin.is-ok { color: var(--success, #16a34a); }
+.connector-signin.is-error { color: var(--danger, #dc2626); }
+
+.connector-signin-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.connector-signin-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

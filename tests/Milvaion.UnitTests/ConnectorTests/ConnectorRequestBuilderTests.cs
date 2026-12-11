@@ -203,12 +203,32 @@ public class ConnectorRequestBuilderTests
     [Fact]
     public void BuiltIns_ShouldBeConsistent()
     {
-        BuiltInConnectors.All.Select(c => c.Key).Should().BeEquivalentTo("slack", "teams", "telegram", "google-chat", "google-sheets", "github", "jira", "webhook");
+        BuiltInConnectors.All.Select(c => c.Key).Should().BeEquivalentTo("slack", "teams", "telegram", "google-chat", "google-sheets", "github", "jira", "webhook",
+                                                                         "gmail", "google-calendar", "whatsapp", "instagram", "discord", "notion", "stripe");
 
         foreach (var connector in BuiltInConnectors.All)
         {
             connector.Actions.Should().NotBeEmpty();
             connector.Actions.Select(a => a.Name).Should().OnlyHaveUniqueItems();
+            connector.Triggers.Select(t => t.Name).Should().OnlyHaveUniqueItems();
+
+            // A trigger lists items with one of the actions, with input the action accepts.
+            foreach (var trigger in connector.Triggers)
+            {
+                var action = connector.Actions.Find(a => a.Name == trigger.Action);
+
+                action.Should().NotBeNull($"{connector.Key}/{trigger.Name}");
+                trigger.IdPath.Should().NotBeNullOrEmpty();
+                (trigger.Input ?? []).Select(p => p.Key).Should().BeSubsetOf(action!.InputSchema["properties"]!.AsObject().Select(p => p.Key), $"{connector.Key}/{trigger.Name}");
+            }
+
+            // A sign-in names the server's client; its token slot is filled by the sign-in, not typed.
+            foreach (var auth in connector.Auth.Where(a => a.Type == ConnectorAuthType.OAuth2))
+            {
+                auth.Provider.Should().BeOneOf("google", "meta");
+                auth.Scopes.Should().NotBeEmpty();
+                auth.Secrets.Should().ContainSingle().Which.Required.Should().BeFalse();
+            }
 
             foreach (var auth in connector.Auth)
             {
