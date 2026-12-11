@@ -17,6 +17,14 @@ using Milvasoft.Core.Utils.Converters;
 using Serilog;
 using System.Reflection;
 
+// Print the version and stop, without building the host: running this inside a live container must not start a
+// second instance that migrates, schedules or consumes next to the real one.
+if (args.Any(a => a is "--version" or "-v"))
+{
+    Console.WriteLine(Milvaion.Application.Utils.MilvaionVersion.Current);
+    return;
+}
+
 try
 {
     var builder = WebApplication.CreateBuilder(new WebApplicationOptions

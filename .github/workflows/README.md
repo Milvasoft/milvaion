@@ -55,8 +55,15 @@ The following workflows build and push Docker images to Docker Hub:
    - Version file: `src/Workers/SampleWorker/VERSION`
    - Image tags: `milvaion-sample-worker:latest`, `milvaion-sample-worker:{VERSION}`
 
-All of these wait for the `CI - Build & Test` run of the same commit (`wait-for-ci.yml`) and do not publish if it fails.
-A manual `workflow_dispatch` run skips the wait. After a flaky CI failure, re-run CI and then the failed publish run.
+None of these start on a push by themselves. **Docker Images** (`docker-images.yml`) is the single entry point: on a
+push to master it matches the changed files against each image's paths (the list is in its `changes` job), waits once
+for the `CI - Build & Test` run of the same commit and then calls only the image workflows that the push touched. If CI
+fails, nothing is published. Before this, every image workflow waited for CI in a job of its own; a release touching
+every image held all of the account's runners with waiting jobs and CI never got one.
+
+To publish by hand, run **Docker Images** with `images` set to `all` or to some keys (`api ui http-worker ...`), or run
+one image workflow directly. Manual runs do not wait for CI. After a flaky CI failure, re-run CI and then the failed
+Docker Images run. Signing retries a few times, because the public Rekor log rejects requests now and then.
 
 ### NuGet Package Publishes
 

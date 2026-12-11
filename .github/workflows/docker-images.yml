@@ -1,0 +1,360 @@
+name: Docker Images
+
+# The one entry point for publishing Docker images from master. It works out which images the push touched, waits
+# once for the CI run of the commit, then calls only those image workflows. The image workflows used to start on
+# the push themselves and each wait for CI in a job of its own; a release touching every image then held every
+# runner the account has with waiting jobs, and CI itself never got one.
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'src/Milvaion.Api/**'
+      - 'src/Milvaion.Ai/**'
+      - 'src/Milvaion.Application/**'
+      - 'src/Milvaion.Domain/**'
+      - 'src/Milvaion.Infrastructure/**'
+      - 'src/MilvaionUI/**'
+      - '**/Directory.Build.props'
+      - 'src/Milvaion.Api/VERSION'
+      - 'src/Workers/AiWorker/**'
+      - 'src/Sdk/**'
+      - 'src/Workers/CloudJobsWorker/**'
+      - 'src/Workers/CommandWorker/**'
+      - 'src/Workers/ContainerWorker/**'
+      - 'src/Workers/EmailWorker/**'
+      - 'src/Workers/FileTransferWorker/**'
+      - 'src/Workers/SampleHangfireWorker/**'
+      - 'src/Workers/HttpWorker/**'
+      - 'src/Workers/MilvaionMaintenanceWorker/**'
+      - 'src/Workers/MessagingWorker/**'
+      - 'src/Workers/NoSqlWorker/**'
+      - 'src/Workers/SampleQuartzWorker/**'
+      - 'src/Workers/ReporterWorker/**'
+      - 'src/Workers/SampleWorker/**'
+      - 'src/Workers/ScriptWorker/**'
+      - 'src/Workers/SqlWorker/**'
+      - 'src/Workers/SshWorker/**'
+      - 'src/Workers/StorageWorker/**'
+  workflow_dispatch:
+    inputs:
+      images:
+        description: 'Images to publish, space separated (e.g. api ui http-worker), or all'
+        required: true
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  changes:
+    name: Pick the images
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.pick.outputs.images }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Match the changed files against each image's paths
+        id: pick
+        env:
+          REQUESTED: ${{ github.event.inputs.images }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # One line per image: its key, then the paths that rebuild it. A pattern ending in /** matches the folder,
+          # one starting with **/ matches that file name anywhere, anything else is an exact path.
+          map=$(cat <<'EOF'
+          api src/Milvaion.Api/** src/Milvaion.Ai/** src/Milvaion.Application/** src/Milvaion.Domain/** src/Milvaion.Infrastructure/** src/MilvaionUI/** **/Directory.Build.props
+          ui src/MilvaionUI/** src/Milvaion.Api/VERSION
+          ai-worker src/Workers/AiWorker/** src/Milvaion.Ai/** src/Sdk/** **/Directory.Build.props
+          cloud-jobs-worker src/Workers/CloudJobsWorker/** src/Sdk/** **/Directory.Build.props
+          command-worker src/Workers/CommandWorker/** src/Sdk/** **/Directory.Build.props
+          container-worker src/Workers/ContainerWorker/** src/Sdk/** **/Directory.Build.props
+          email-worker src/Workers/EmailWorker/** src/Sdk/** **/Directory.Build.props
+          file-transfer-worker src/Workers/FileTransferWorker/** src/Sdk/** **/Directory.Build.props
+          sample-hangfire-worker src/Workers/SampleHangfireWorker/** src/Sdk/** **/Directory.Build.props
+          http-worker src/Workers/HttpWorker/** src/Sdk/** **/Directory.Build.props
+          maintenance-worker src/Workers/MilvaionMaintenanceWorker/** src/Sdk/** **/Directory.Build.props
+          messaging-worker src/Workers/MessagingWorker/** src/Sdk/** **/Directory.Build.props
+          nosql-worker src/Workers/NoSqlWorker/** src/Sdk/** **/Directory.Build.props
+          sample-quartz-worker src/Workers/SampleQuartzWorker/** src/Sdk/** **/Directory.Build.props
+          reporter-worker src/Workers/ReporterWorker/** src/Sdk/** **/Directory.Build.props
+          sample-worker src/Workers/SampleWorker/** src/Sdk/** **/Directory.Build.props
+          script-worker src/Workers/ScriptWorker/** src/Sdk/** **/Directory.Build.props
+          sql-worker src/Workers/SqlWorker/** src/Sdk/** **/Directory.Build.props
+          ssh-worker src/Workers/SshWorker/** src/Sdk/** **/Directory.Build.props
+          storage-worker src/Workers/StorageWorker/** src/Sdk/** **/Directory.Build.props
+          EOF
+          )
+          all=$(awk '{print $1}' <<< "$map" | xargs)
+
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$REQUESTED" = "all" ]; then picked="$all"; else picked="$REQUESTED"; fi
+          else
+            # A first push or a rewritten history has no usable 'before'; compare with the parent then.
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+              BEFORE=$(git rev-parse "$GITHUB_SHA~1")
+            fi
+            changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+            picked=""
+            set -f  # the patterns are matched below, never expanded against the checkout
+            while read -r key patterns; do
+              for pattern in $patterns; do
+                case "$pattern" in
+                  '**/'*) hit=$(grep -E "(^|/)${pattern#'**/'}$" <<< "$changed" | head -1) ;;
+                  *'/**') hit=$(grep -F "${pattern%'/**'}/" <<< "$changed" | grep -E "^${pattern%'/**'}/" | head -1) ;;
+                  *) hit=$(grep -Fx "$pattern" <<< "$changed" | head -1) ;;
+                esac
+                if [ -n "$hit" ]; then picked="$picked $key"; break; fi
+              done
+            done <<< "$map"
+          fi
+
+          picked=$(xargs <<< "$picked")
+          echo "Images to publish: ${picked:-none}"
+          # Padded with spaces so a job can test for ' key ' without matching a longer key.
+          echo "images= $picked " >> "$GITHUB_OUTPUT"
+
+  ci-gate:
+    name: Wait for CI
+    needs: changes
+    if: needs.changes.outputs.images != '  '
+    # The same wait as wait-for-ci.yml, inline: a reusable call would count against the limit on how many
+    # workflows one workflow may call, and this one already calls every image workflow.
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      actions: read
+    steps:
+      - name: Wait for the CI run of this commit
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Only a CI run that finished without success stops the publish. Not finding a run, or the
+          # GitHub API misbehaving, is not evidence of a broken commit, so those cases warn and continue.
+          not_found_deadline=$((SECONDS + 600))
+          deadline=$((SECONDS + 5400))
+
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            if ! run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --event push --limit 1 --json status,conclusion,url --jq '.[0] // empty'); then
+              sleep 30
+              continue
+            fi
+
+            if [ -z "$run" ]; then
+              if [ "$SECONDS" -ge "$not_found_deadline" ]; then
+                echo "::warning::No CI run found for $GITHUB_SHA. Continuing without a test result."
+                exit 0
+              fi
+
+              sleep 15
+              continue
+            fi
+
+            status=$(jq -r '.status' <<< "$run")
+            conclusion=$(jq -r '.conclusion' <<< "$run")
+            url=$(jq -r '.url' <<< "$run")
+
+            if [ "$status" = "completed" ]; then
+              if [ "$conclusion" = "success" ]; then
+                echo "CI passed: $url"
+                exit 0
+              fi
+
+              echo "::error::CI finished with '$conclusion', not publishing. $url"
+              exit 1
+            fi
+
+            echo "CI is $status: $url"
+            sleep 30
+          done
+
+          echo "::warning::CI did not finish in time. Continuing without a test result."
+
+  api:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' api ')
+    uses: ./.github/workflows/api-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  ui:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' ui ')
+    uses: ./.github/workflows/ui-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  ai_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' ai-worker ')
+    uses: ./.github/workflows/aiworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  cloud_jobs_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' cloud-jobs-worker ')
+    uses: ./.github/workflows/cloudjobsworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  command_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' command-worker ')
+    uses: ./.github/workflows/commandworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  container_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' container-worker ')
+    uses: ./.github/workflows/containerworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  email_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' email-worker ')
+    uses: ./.github/workflows/emailworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  file_transfer_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' file-transfer-worker ')
+    uses: ./.github/workflows/filetransferworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  sample_hangfire_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' sample-hangfire-worker ')
+    uses: ./.github/workflows/hangfireworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  http_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' http-worker ')
+    uses: ./.github/workflows/httpworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  maintenance_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' maintenance-worker ')
+    uses: ./.github/workflows/maintenanceworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  messaging_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' messaging-worker ')
+    uses: ./.github/workflows/messagingworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  nosql_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' nosql-worker ')
+    uses: ./.github/workflows/nosqlworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  sample_quartz_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' sample-quartz-worker ')
+    uses: ./.github/workflows/quartzworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  reporter_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' reporter-worker ')
+    uses: ./.github/workflows/reporterworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  sample_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' sample-worker ')
+    uses: ./.github/workflows/sampleworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  script_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' script-worker ')
+    uses: ./.github/workflows/scriptworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  sql_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' sql-worker ')
+    uses: ./.github/workflows/sqlworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  ssh_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' ssh-worker ')
+    uses: ./.github/workflows/sshworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  storage_worker:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' storage-worker ')
+    uses: ./.github/workflows/storageworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write

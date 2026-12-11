@@ -1,25 +1,15 @@
 name: Milvaion UI Docker Build & Push
 
 on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'src/MilvaionUI/**'
-      # Released together with the API: the same version tag on both images.
-      - 'src/Milvaion.Api/VERSION'
+  # Started by docker-images.yml once CI has passed for the pushed commit, or by hand.
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  ci-gate:
-    uses: ./.github/workflows/wait-for-ci.yml
-    permissions:
-      actions: read
-
   build:
-    needs: ci-gate
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -123,7 +113,13 @@ jobs:
           IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/milvaion-ui:${{ needs.build.outputs.version }}
         run: |
           digest=$(docker buildx imagetools inspect "$IMAGE" --format '{{json .Manifest}}' | jq -r .digest)
-          cosign sign --yes "${IMAGE%:*}@${digest}"
+          # The public Rekor log fails now and then (HTTP 500/429), mostly when many images sign at once.
+          for attempt in 1 2 3 4; do
+            cosign sign --yes "${IMAGE%:*}@${digest}" && exit 0
+            echo "::warning::Signing attempt $attempt failed, retrying."
+            sleep $((attempt * 30))
+          done
+          exit 1
 
       - name: Image digest
         run: echo "Image pushed with version ${{ needs.build.outputs.version }}"

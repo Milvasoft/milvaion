@@ -2384,6 +2384,34 @@
             <param name="cancellation"></param>
             <returns></returns>
         </member>
+        <member name="T:Milvaion.Api.Controllers.VersionController">
+            <summary>
+            The version of the running API, for deploy checks and monitoring.
+            </summary>
+            <remarks>
+            Anonymous, like the health checks: it reports the release only, the same text the image tag carries.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.VersionController.GetVersion">
+            <summary>
+            Gets the version of the running API, for example <c>{"version":"2.5.2"}</c>.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Api.Controllers.VersionController.VersionResponse">
+            <summary>
+            The version of the running API.
+            </summary>
+            <param name="Version">The release, as written in <c>src/Milvaion.Api/VERSION</c>.</param>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.VersionController.VersionResponse.#ctor(System.String)">
+            <summary>
+            The version of the running API.
+            </summary>
+            <param name="Version">The release, as written in <c>src/Milvaion.Api/VERSION</c>.</param>
+        </member>
+        <member name="P:Milvaion.Api.Controllers.VersionController.VersionResponse.Version">
+            <summary>The release, as written in <c>src/Milvaion.Api/VERSION</c>.</summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.WorkerFilesController">
             <summary>
             Files for workers, with the worker's API key (<c>WorkerGateway.Connect</c>), whatever transport the worker uses for
