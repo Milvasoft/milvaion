@@ -75,6 +75,7 @@ public class KvWorkflowTests
     [InlineData("""{"operation": "set", "key": "k"}""", "Config.value")]
     [InlineData("""{"operation": "set", "key": "k", "value": 1, "ttlSeconds": -1}""", "Config.ttlSeconds")]
     [InlineData("""{"operation": "get", "key": "k", "namespace": "Bad NS"}""", "Config.namespace")]
+    [InlineData("""{"operation": "divide", "key": "k", "by": 0}""", "Config.by")]
     public void Validate_ShouldRejectBadConfig(string config, string path)
         => FluentActions.Invoking(() => WorkflowKvNodes.Validate(JsonNode.Parse(config).AsObject())).Should().Throw<FormatException>().WithMessage($"{path}*");
 
@@ -123,6 +124,30 @@ public class KvWorkflowTests
 
         JsonNode.Parse(delete.Result)!["exists"]!.GetValue<bool>().Should().BeFalse();
     }
+
+    [Fact]
+    public async Task Execute_ShouldDecrementMultiplyAndDivide_AndFailADivisionByZero()
+    {
+        var store = new KvStore(new KvStoreTests.InMemoryKvRepository());
+        var at = _now.UtcDateTime;
+
+        async Task<WorkflowNodeOutcome> Run(string operation, decimal by)
+            => await WorkflowKvNodes.ExecuteAsync(store, 1, new WorkflowKvRequest { Operation = operation, Key = "k", By = by }, "workflow:w", at, default);
+
+        JsonNode.Parse((await Run("increment", 10)).Result)!["value"]!.GetValue<decimal>().Should().Be(10);
+        JsonNode.Parse((await Run("decrement", 4)).Result)!["value"]!.GetValue<decimal>().Should().Be(6);
+        JsonNode.Parse((await Run("multiply", 3)).Result)!["value"]!.GetValue<decimal>().Should().Be(18);
+        JsonNode.Parse((await Run("divide", 4)).Result)!["value"]!.GetValue<decimal>().Should().Be(4.5m);
+
+        var byZero = await Run("divide", 0);
+
+        byZero.Status.Should().Be(WorkflowStepStatus.Failed);
+        byZero.Error.Should().Contain("divided by 0");
+    }
+
+    [Fact]
+    public void Validate_ShouldAcceptAnExpressionAsTheAmountOfADivision()
+        => FluentActions.Invoking(() => WorkflowKvNodes.Validate(JsonNode.Parse("""{"operation": "divide", "key": "k", "by": "{{ input.n }}"}""")!.AsObject())).Should().NotThrow();
 
     [Fact]
     public async Task Execute_GetOfAMissingKey_ShouldCompleteOrFailAsConfigured()

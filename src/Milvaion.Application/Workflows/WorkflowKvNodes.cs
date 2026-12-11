@@ -10,7 +10,7 @@ namespace Milvaion.Application.Workflows;
 /// </summary>
 public sealed record WorkflowKvRequest
 {
-    /// <summary>get, set, increment or delete.</summary>
+    /// <summary>get, set, increment, decrement, multiply, divide or delete.</summary>
     public string Operation { get; init; }
 
     /// <summary>Namespace; <c>default</c> when empty.</summary>
@@ -22,7 +22,7 @@ public sealed record WorkflowKvRequest
     /// <summary>The value a set writes.</summary>
     public JsonNode Value { get; init; }
 
-    /// <summary>What an increment adds.</summary>
+    /// <summary>The amount of an arithmetic operation: what an increment adds, a decrement subtracts, a multiply multiplies by and a divide divides by.</summary>
     public decimal By { get; init; } = 1;
 
     /// <summary>Seconds until the entry expires.</summary>
@@ -36,22 +36,33 @@ public sealed record WorkflowKvRequest
 }
 
 /// <summary>
-/// The KV node: reads, sets, increments or deletes a value of the project's key/value store inside the engine.
+/// The KV node: reads, sets, calculates with (increment, decrement, multiply, divide) or deletes a value of the project's key/value store inside the engine.
 /// </summary>
 /// <remarks>
-/// <para>Config: <c>operation</c> (get, set, increment or delete), <c>key</c>, optional <c>namespace</c>, <c>value</c>
-/// (set), <c>by</c> (increment, default 1), <c>ttlSeconds</c> (set and increment), <c>expectedVersion</c> (set and delete)
+/// <para>Config: <c>operation</c> (get, set, increment, decrement, multiply, divide or delete), <c>key</c>, optional
+/// <c>namespace</c>, <c>value</c> (set), <c>by</c> (the amount of the arithmetic operations, default 1; a divide by 0 is
+/// refused), <c>ttlSeconds</c> (set and the arithmetic operations), <c>expectedVersion</c> (set and delete)
 /// and <c>failIfMissing</c> (get). Every text may hold expressions.</para>
 /// <para>The result is <c>{ exists, namespace, key, value, version }</c>: <c>steps.k.result.value</c> is the value. It leaves by
 /// <c>success</c>; a failure (a version conflict, a missing key with <c>failIfMissing</c>) by <c>error</c> when that port
 /// has an edge, otherwise it fails the run like a failed task.</para>
 /// <para>The operation runs when the node starts and its outcome is recorded at once. When the engine pass that ran it
-/// cannot be saved the node runs again on the next pass, so an increment may count twice after such a failure.</para>
+/// cannot be saved the node runs again on the next pass, so an arithmetic operation may apply twice after such a failure.</para>
 /// </remarks>
 public static class WorkflowKvNodes
 {
     /// <summary>The operations.</summary>
-    public static readonly string[] Operations = ["get", "set", "increment", "delete"];
+    public static readonly string[] Operations = ["get", "set", "increment", "decrement", "multiply", "divide", "delete"];
+
+    /// <summary>The arithmetic operation of an operation name, or null when it is not one.</summary>
+    public static KvArithmetic? ArithmeticOf(string operation) => operation switch
+    {
+        "increment" => KvArithmetic.Add,
+        "decrement" => KvArithmetic.Subtract,
+        "multiply" => KvArithmetic.Multiply,
+        "divide" => KvArithmetic.Divide,
+        _ => null,
+    };
 
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
 
@@ -84,6 +95,9 @@ public static class WorkflowKvNodes
         CheckNumber(config["ttlSeconds"], "Config.ttlSeconds", 0, KvRules.MaxTtlSeconds);
         CheckNumber(config["expectedVersion"], "Config.expectedVersion", 0, long.MaxValue);
         CheckNumber(config["by"], "Config.by", -1_000_000_000_000m, 1_000_000_000_000m);
+
+        if (operation == "divide" && config["by"] is JsonNode by && by.GetValueKind() != JsonValueKind.String && ReadDecimal(by, "Config.by") == 0)
+            throw new FormatException("Config.by: A number cannot be divided by 0.");
 
         // Every text is a template; parsing them reports malformed expressions now rather than at run time.
         WorkflowTemplates.Find(config, "Config");
@@ -154,7 +168,7 @@ public static class WorkflowKvNodes
                 ExpectedVersion = request.ExpectedVersion,
                 UpdatedBy = updatedBy,
             }, cancellationToken),
-            "increment" => await store.IncrementAsync(projectId, request.Namespace, request.Key, request.By, request.TtlSeconds, updatedBy, cancellationToken),
+            "increment" or "decrement" or "multiply" or "divide" => await store.CalculateAsync(projectId, request.Namespace, request.Key, ArithmeticOf(request.Operation).Value, request.By, request.TtlSeconds, updatedBy, cancellationToken),
             "delete" => await store.DeleteAsync(projectId, request.Namespace, request.Key, request.ExpectedVersion, cancellationToken),
             _ => new KvResult(KvOutcome.Invalid, null, $"Unknown operation '{request.Operation}'."),
         };

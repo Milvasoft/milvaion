@@ -147,7 +147,15 @@ public static partial class KvRules
     /// The value of a counter after adding <paramref name="by"/>. A missing or expired entry counts from 0.
     /// </summary>
     /// <exception cref="ArgumentException">The current value is not a number, or the sum does not fit.</exception>
-    public static decimal Increment(string currentJson, decimal by)
+    public static decimal Increment(string currentJson, decimal by) => Calculate(currentJson, KvArithmetic.Add, by);
+
+    /// <summary>
+    /// The value of a number after an arithmetic operation with <paramref name="operand"/>. A missing or expired entry
+    /// counts as 0.
+    /// </summary>
+    /// <exception cref="ArgumentException">The current value is not a number, the operand is 0 for a division, or the
+    /// result does not fit.</exception>
+    public static decimal Calculate(string currentJson, KvArithmetic operation, decimal operand)
     {
         var current = 0m;
 
@@ -156,12 +164,21 @@ public static partial class KvRules
             var node = Parse(currentJson);
 
             if (node?.GetValueKind() != JsonValueKind.Number || !decimal.TryParse(node.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture, out current))
-                throw new ArgumentException("Only a number can be incremented.");
+                throw new ArgumentException(operation == KvArithmetic.Add ? "Only a number can be incremented." : "Only a number can be calculated with.");
         }
+
+        if (operation == KvArithmetic.Divide && operand == 0)
+            throw new ArgumentException("A number cannot be divided by 0.");
 
         try
         {
-            return current + by;
+            return operation switch
+            {
+                KvArithmetic.Subtract => current - operand,
+                KvArithmetic.Multiply => current * operand,
+                KvArithmetic.Divide => current / operand,
+                _ => current + operand,
+            };
         }
         catch (OverflowException)
         {

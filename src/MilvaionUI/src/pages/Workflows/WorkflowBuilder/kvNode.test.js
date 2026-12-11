@@ -34,6 +34,16 @@ describe('kvNode', () => {
     expect(operationOf({})).toBe('get')
   })
 
+  it('calculates with an amount: decrement, multiply and divide, never by 0', () => {
+    expect(switchOperation({ operation: 'get', key: 'k' }, 'decrement')).toEqual({ operation: 'decrement', key: 'k', namespace: '', by: 1 })
+    expect(switchOperation({ operation: 'increment', key: 'k', by: 5, ttlSeconds: 60 }, 'multiply')).toEqual({ operation: 'multiply', key: 'k', namespace: '', by: 5, ttlSeconds: 60 })
+    expect(switchOperation({ operation: 'get', key: 'k' }, 'divide').by).toBe(2)
+    expect(kvProblem({ operation: 'divide', key: 'k', by: 0 })?.key).toBe('divideByZero')
+    expect(kvProblem({ operation: 'divide', key: 'k', by: '{{ input.n }}' })).toBeNull()
+    expect(kvProblem({ operation: 'multiply', key: 'k', by: 0 })).toBeNull()
+    expect(kvProblem({ operation: 'decrement', key: 'k', by: 'x' })?.key).toBe('by')
+  })
+
   it('summarizes and writes the kv() expression', () => {
     expect(kvSummary({ operation: 'increment', key: 'runs' })).toBe('increment runs')
     expect(kvSummary({ operation: 'get', key: 'k', namespace: 'billing' })).toBe('get billing/k')

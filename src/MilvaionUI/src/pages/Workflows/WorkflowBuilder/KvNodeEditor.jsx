@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import Select from '../../../components/Select'
 import { TemplateInput } from './ExpressionField'
-import { KV_OPERATIONS, kvExpression, kvProblem, operationOf, switchOperation } from './kvNode'
+import { KV_OPERATIONS, isArithmetic, kvExpression, kvProblem, operationOf, switchOperation } from './kvNode'
 
 /** Reads a number field: empty is none, text with an expression stays text. */
 const numberOrText = (raw) => {
@@ -58,18 +58,19 @@ function KvNodeEditor({ step, onChange, context }) {
         </div>
       )}
 
-      {operation === 'increment' && (
+      {/* The amount: what is added, subtracted, multiplied by or divided by. It may be an expression. */}
+      {isArithmetic(operation) && (
         <div className="wfb-field">
-          <label>{t('node.by')}</label>
-          <input className="wfb-input" value={config.by ?? ''} placeholder="1" aria-label={t('node.by')} onChange={e => set({ by: numberOrText(e.target.value) })} />
+          <label>{t(`node.byLabels.${operation}`)}</label>
+          <TemplateInput value={config.by == null ? '' : String(config.by)} onChange={by => set({ by: numberOrText(by) })} context={context} placeholder={operation === 'multiply' || operation === 'divide' ? '2' : '1'} ariaLabel={t(`node.byLabels.${operation}`)} />
         </div>
       )}
 
-      {(operation === 'set' || operation === 'increment') && (
+      {(operation === 'set' || isArithmetic(operation)) && (
         <div className="wfb-field">
           <label>{t('node.ttl')}</label>
           <input className="wfb-input" value={config.ttlSeconds ?? ''} placeholder={t('expiry.never')} aria-label={t('node.ttl')} onChange={e => set({ ttlSeconds: numberOrText(e.target.value) })} />
-          <span className="wfb-hint">{t(operation === 'increment' ? 'node.ttlHintIncrement' : 'node.ttlHint')}</span>
+          <span className="wfb-hint">{t(isArithmetic(operation) ? 'node.ttlHintIncrement' : 'node.ttlHint')}</span>
         </div>
       )}
 
@@ -88,7 +89,7 @@ function KvNodeEditor({ step, onChange, context }) {
         </label>
       )}
 
-      {found && <span className="wfb-hint wfb-hint--problem">{t(`node.problems.${found.key}`, found.values)}</span>}
+      {found && <span className="wfb-hint wfb-hint--problem">{t(`node.problems.${found.key}`, { ...found.values, name: step.stepName || step.key })}</span>}
 
       {config.key && !found && (
         <span className="wfb-hint">{t('node.readElsewhere', { expression: kvExpression(config.key, config.namespace) })}</span>

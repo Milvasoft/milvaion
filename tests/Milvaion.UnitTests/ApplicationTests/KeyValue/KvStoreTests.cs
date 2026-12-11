@@ -87,6 +87,28 @@ public class KvStoreTests
     }
 
     [Fact]
+    public async Task Calculate_ShouldSubtractMultiplyAndDivide_StartingAtZero()
+    {
+        (await Store.CalculateAsync(_project, null, "n", KvArithmetic.Subtract, 4, null, null)).Entry.Value.Should().Be("-4");
+        (await Store.CalculateAsync(_project, null, "n", KvArithmetic.Multiply, -2.5m, null, null)).Entry.Value.Should().Be("10");
+        (await Store.CalculateAsync(_project, null, "n", KvArithmetic.Divide, 4, null, null)).Entry.Value.Should().Be("2.5");
+        (await Store.CalculateAsync(_project, null, "n", KvArithmetic.Add, 0.5m, null, null)).Entry.Value.Should().Be("3");
+        (await Store.CalculateAsync(_project, null, "fresh", KvArithmetic.Multiply, 7, null, null)).Entry.Value.Should().Be("0");
+    }
+
+    [Fact]
+    public async Task Calculate_DivideByZero_ShouldBeInvalid_AndLeaveTheValue()
+    {
+        await Store.CalculateAsync(_project, null, "n", KvArithmetic.Add, 9, null, null);
+
+        var result = await Store.CalculateAsync(_project, null, "n", KvArithmetic.Divide, 0, null, null);
+
+        result.Outcome.Should().Be(KvOutcome.Invalid);
+        result.Message.Should().Contain("divided by 0");
+        (await Store.GetAsync(_project, null, "n")).Entry.Value.Should().Be("9");
+    }
+
+    [Fact]
     public async Task Increment_OfANonNumber_ShouldBeInvalid()
     {
         await Store.SetAsync(_project, new KvWrite { Key = "name", Value = JsonValue.Create("Ada") });

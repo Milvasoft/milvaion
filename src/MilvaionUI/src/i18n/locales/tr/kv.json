@@ -83,16 +83,28 @@
       "get": "Oku",
       "set": "Yaz",
       "increment": "Artır",
+      "decrement": "Azalt",
+      "multiply": "Çarp",
+      "divide": "Böl",
       "delete": "Sil"
     },
     "operationHints": {
       "get": "Değeri okur. Anahtar yoksa exists: false ve value null döner.",
       "set": "Değeri yazar; anahtar yoksa oluşturur.",
       "increment": "Değere atomik olarak bir sayı ekler; olmayan anahtar 0'dan başlar.",
+      "decrement": "Değerden bir sayıyı tek adımda çıkarır; anahtar yoksa 0'dan başlar.",
+      "multiply": "Değeri bir sayıyla tek adımda çarpar; anahtar yoksa 0'dan başlar.",
+      "divide": "Değeri bir sayıya tek adımda böler; anahtar yoksa 0'dan başlar. 0'a bölme yapılmaz.",
       "delete": "Anahtarı siler. Anahtarın olmaması hata değildir."
     },
     "valueHint": "JSON ya da şablon. Tek bir {{ }} ifadesi türünü korur (sayı sayı kalır).",
     "by": "Eklenecek",
+    "byLabels": {
+      "increment": "Eklenecek",
+      "decrement": "Çıkarılacak",
+      "multiply": "Çarpan",
+      "divide": "Bölen"
+    },
     "ttl": "Şu süre sonra bitsin (saniye)",
     "ttlHint": "Boş: anahtarın süresi dolmaz.",
     "ttlHintIncrement": "Yalnızca anahtar oluşturulurken uygulanır; sonraki artırmalar bitişi korur.",
@@ -102,14 +114,15 @@
     "readElsewhere": "Diğer adımlar da {{expression}} ile okuyabilir.",
     "incomplete": "Bir anahtar girin",
     "problems": {
-      "operation": "'{{name}}' adımı: oku, yaz, artır ya da sil seçin.",
+      "operation": "'{{name}}' adımı: oku, yaz, artır, azalt, çarp, böl veya sil seçin.",
       "key": "'{{name}}' adımı: bir anahtar girin.",
       "keyFormat": "'{{name}}' adımı: anahtar 1-200 harf, rakam, '.', '_', '-', ':', '/' ya da '@' olur ve harf ya da rakamla başlar.",
       "namespace": "'{{name}}' adımı: ad alanı 1-100 küçük harf, rakam, '.', '-' ya da '_' olur.",
       "value": "'{{name}}' adımı: yazılacak değeri girin.",
       "ttl": "'{{name}}' adımı: bitiş süresi en çok on yıllık saniye olmalı.",
       "version": "'{{name}}' adımı: beklenen sürüm tam sayı olmalı.",
-      "by": "'{{name}}' adımı: eklenecek miktar sayı olmalı."
+      "by": "'{{name}}' adımı: miktar bir sayı olmalı.",
+      "divideByZero": "'{{name}}' adımı: bir sayı 0'a bölünemez."
     }
   }
 }

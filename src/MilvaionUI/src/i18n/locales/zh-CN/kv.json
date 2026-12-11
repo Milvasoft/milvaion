@@ -83,16 +83,28 @@
       "get": "读取",
       "set": "设置",
       "increment": "递增",
+      "decrement": "递减",
+      "multiply": "乘以",
+      "divide": "除以",
       "delete": "删除"
     },
     "operationHints": {
       "get": "读取值。键不存在时返回 exists: false 和 value null。",
       "set": "写入值，键不存在时创建它。",
       "increment": "以原子方式为值加上一个数；不存在的键从 0 开始。",
+      "decrement": "以原子方式从值中减去一个数；键不存在时从 0 开始。",
+      "multiply": "以原子方式将值乘以一个数；键不存在时从 0 开始。",
+      "divide": "以原子方式将值除以一个数；键不存在时从 0 开始。不能除以 0。",
       "delete": "删除键。键不存在不算错误。"
     },
     "valueHint": "JSON 或模板。只有一个 {{ }} 表达式时保留其类型（数字仍为数字）。",
     "by": "增加",
+    "byLabels": {
+      "increment": "加上",
+      "decrement": "减去",
+      "multiply": "乘数",
+      "divide": "除数"
+    },
     "ttl": "过期时间（秒）",
     "ttlHint": "留空：键不会过期。",
     "ttlHintIncrement": "仅在创建键时生效；之后的递增保留其过期时间。",
@@ -102,14 +114,15 @@
     "readElsewhere": "其他步骤也可以用 {{expression}} 读取它。",
     "incomplete": "请设置键",
     "problems": {
-      "operation": "步骤“{{name}}”：请选择读取、设置、递增或删除。",
+      "operation": "步骤“{{name}}”：请选择读取、设置、递增、递减、乘以、除以或删除。",
       "key": "步骤“{{name}}”：请输入键。",
       "keyFormat": "步骤“{{name}}”：键为 1 到 200 个字母、数字、'.'、'_'、'-'、':'、'/' 或 '@'，并以字母或数字开头。",
       "namespace": "步骤“{{name}}”：命名空间为 1 到 100 个小写字母、数字、'.'、'-' 或 '_'。",
       "value": "步骤“{{name}}”：请输入要设置的值。",
       "ttl": "步骤“{{name}}”：过期时间必须是不超过十年的秒数。",
       "version": "步骤“{{name}}”：预期版本必须是整数。",
-      "by": "步骤“{{name}}”：增加的数量必须是数字。"
+      "by": "步骤“{{name}}”：数量必须是数字。",
+      "divideByZero": "步骤“{{name}}”：数字不能除以 0。"
     }
   }
 }

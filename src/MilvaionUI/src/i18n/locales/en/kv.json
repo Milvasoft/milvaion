@@ -83,16 +83,28 @@
       "get": "Get",
       "set": "Set",
       "increment": "Increment",
+      "decrement": "Decrement",
+      "multiply": "Multiply",
+      "divide": "Divide",
       "delete": "Delete"
     },
     "operationHints": {
       "get": "Reads the value. A missing key returns exists: false and value null.",
       "set": "Writes the value, creating the key when it is missing.",
       "increment": "Adds a number to the value atomically; a missing key starts at 0.",
+      "decrement": "Subtracts a number from the value atomically; a missing key starts at 0.",
+      "multiply": "Multiplies the value by a number atomically; a missing key starts at 0.",
+      "divide": "Divides the value by a number atomically; a missing key starts at 0. Dividing by 0 is refused.",
       "delete": "Removes the key. A missing key is not an error."
     },
     "valueHint": "JSON or a template. A single {{ }} expression keeps its type (a number stays a number).",
     "by": "Add",
+    "byLabels": {
+      "increment": "Add",
+      "decrement": "Subtract",
+      "multiply": "Multiply by",
+      "divide": "Divide by"
+    },
     "ttl": "Expires after (seconds)",
     "ttlHint": "Empty: the key does not expire.",
     "ttlHintIncrement": "Applies only when the key is created; later increments keep its expiry.",
@@ -102,14 +114,15 @@
     "readElsewhere": "Other steps can also read it with {{expression}}.",
     "incomplete": "Set a key",
     "problems": {
-      "operation": "Step '{{name}}': choose get, set, increment or delete.",
+      "operation": "Step '{{name}}': choose get, set, increment, decrement, multiply, divide or delete.",
       "key": "Step '{{name}}': enter a key.",
       "keyFormat": "Step '{{name}}': a key is 1-200 letters, digits, '.', '_', '-', ':', '/' or '@' and starts with a letter or digit.",
       "namespace": "Step '{{name}}': a namespace is 1-100 lowercase letters, digits, '.', '-' or '_'.",
       "value": "Step '{{name}}': enter the value to set.",
       "ttl": "Step '{{name}}': the expiry must be a number of seconds up to ten years.",
       "version": "Step '{{name}}': the expected version must be a whole number.",
-      "by": "Step '{{name}}': the amount to add must be a number."
+      "by": "Step '{{name}}': the amount must be a number.",
+      "divideByZero": "Step '{{name}}': a number cannot be divided by 0."
     }
   }
 }

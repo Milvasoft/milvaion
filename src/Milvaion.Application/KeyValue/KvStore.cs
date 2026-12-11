@@ -101,6 +101,24 @@ public sealed record KvWrite
 }
 
 /// <summary>
+/// An arithmetic operation on a number of the store.
+/// </summary>
+public enum KvArithmetic
+{
+    /// <summary>Adds the operand.</summary>
+    Add,
+
+    /// <summary>Subtracts the operand.</summary>
+    Subtract,
+
+    /// <summary>Multiplies by the operand.</summary>
+    Multiply,
+
+    /// <summary>Divides by the operand, which may not be 0.</summary>
+    Divide,
+}
+
+/// <summary>
 /// The key/value store: read, set (optionally only at a version), increment and delete, with time to live.
 /// </summary>
 public interface IKvStore
@@ -116,6 +134,12 @@ public interface IKvStore
     /// sets a new expiry; null keeps the current one.
     /// </summary>
     Task<KvResult> IncrementAsync(int projectId, string ns, string key, decimal by, long? ttlSeconds, string updatedBy, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Adds, subtracts, multiplies or divides a number by <paramref name="operand"/> atomically; a missing entry starts at 0.
+    /// <paramref name="ttlSeconds"/> sets a new expiry; null keeps the current one.
+    /// </summary>
+    Task<KvResult> CalculateAsync(int projectId, string ns, string key, KvArithmetic operation, decimal operand, long? ttlSeconds, string updatedBy, CancellationToken cancellationToken = default);
 
     /// <summary>Deletes an entry, optionally only at a version.</summary>
     Task<KvResult> DeleteAsync(int projectId, string ns, string key, long? expectedVersion, CancellationToken cancellationToken = default);
@@ -169,7 +193,11 @@ public sealed class KvStore(IKvRepository repository, TimeProvider timeProvider 
     }
 
     /// <inheritdoc/>
-    public async Task<KvResult> IncrementAsync(int projectId, string ns, string key, decimal by, long? ttlSeconds, string updatedBy, CancellationToken cancellationToken = default)
+    public Task<KvResult> IncrementAsync(int projectId, string ns, string key, decimal by, long? ttlSeconds, string updatedBy, CancellationToken cancellationToken = default)
+        => CalculateAsync(projectId, ns, key, KvArithmetic.Add, by, ttlSeconds, updatedBy, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<KvResult> CalculateAsync(int projectId, string ns, string key, KvArithmetic operation, decimal operand, long? ttlSeconds, string updatedBy, CancellationToken cancellationToken = default)
     {
         if (!TryNormalize(ns, key, out ns, out key, out var invalid))
             return invalid;
@@ -188,7 +216,7 @@ public sealed class KvStore(IKvRepository repository, TimeProvider timeProvider 
             return await WriteAsync(projectId, ns, key, updatedBy, null, (current, now) =>
             {
                 var live = KvRules.IsLive(current, now);
-                var json = KvRules.NumberJson(KvRules.Increment(live ? current.Value : null, by));
+                var json = KvRules.NumberJson(KvRules.Calculate(live ? current.Value : null, operation, operand));
                 var expires = ttlSeconds is > 0 ? KvRules.ExpiresAt(ttlSeconds, now) : live ? current.ExpiresAt : null;
 
                 return (json, KvValueType.Number, json.Length, expires);

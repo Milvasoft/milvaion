@@ -1,5 +1,5 @@
 /**
- * KV nodes: they read, set, increment or delete a value of the project's key/value store inside
+ * KV nodes: they read, set, calculate with (increment, decrement, multiply, divide) or delete a value of the project's key/value store inside
  * the engine, without a worker. The result is `{ exists, namespace, key, value, version }`, so a
  * later step reads `steps.<key>.result.value`. Expressions elsewhere read a value with
  * `kv('key')` or `kv('key', 'namespace')`. No React in here; the server makes the same checks.
@@ -7,7 +7,13 @@
 
 export const KV_NODE_TYPE = 30
 
-export const KV_OPERATIONS = ['get', 'set', 'increment', 'delete']
+export const KV_OPERATIONS = ['get', 'set', 'increment', 'decrement', 'multiply', 'divide', 'delete']
+
+/** Operations that change a number by an amount (`by`). */
+export const KV_ARITHMETIC = ['increment', 'decrement', 'multiply', 'divide']
+
+/** Whether an operation changes a number by an amount. */
+export const isArithmetic = (operation) => KV_ARITHMETIC.includes(operation)
 
 const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,199}$/
 const NAMESPACE_PATTERN = /^[a-z0-9][a-z0-9._-]{0,99}$/
@@ -30,7 +36,11 @@ export function switchOperation(config, operation) {
 
   switch (operation) {
     case 'set': return { ...base, value: config?.value ?? '', ...(config?.ttlSeconds != null ? { ttlSeconds: config.ttlSeconds } : {}) }
-    case 'increment': return { ...base, by: config?.by ?? 1 }
+    case 'increment':
+    case 'decrement':
+    case 'multiply':
+    case 'divide':
+      return { ...base, by: config?.by ?? (operation === 'multiply' || operation === 'divide' ? 2 : 1), ...(config?.ttlSeconds != null ? { ttlSeconds: config.ttlSeconds } : {}) }
     case 'delete': return base
     default: return base
   }
@@ -69,6 +79,7 @@ export function kvProblem(config) {
   if (!isNumberOrTemplate(config.ttlSeconds, 0, MAX_TTL_SECONDS)) return problem('ttl')
   if (!isNumberOrTemplate(config.expectedVersion, 0, Number.MAX_SAFE_INTEGER)) return problem('version')
   if (!isNumberOrTemplate(config.by, -1e12, 1e12)) return problem('by')
+  if (operation === 'divide' && !hasTemplate(config.by) && config.by !== '' && config.by != null && Number(config.by) === 0) return problem('divideByZero')
 
   return null
 }

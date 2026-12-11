@@ -27411,6 +27411,14 @@
             </summary>
             <exception cref="T:System.ArgumentException">The current value is not a number, or the sum does not fit.</exception>
         </member>
+        <member name="M:Milvaion.Application.KeyValue.KvRules.Calculate(System.String,Milvaion.Application.KeyValue.KvArithmetic,System.Decimal)">
+            <summary>
+            The value of a number after an arithmetic operation with <paramref name="operand"/>. A missing or expired entry
+            counts as 0.
+            </summary>
+            <exception cref="T:System.ArgumentException">The current value is not a number, the operand is 0 for a division, or the
+            result does not fit.</exception>
+        </member>
         <member name="M:Milvaion.Application.KeyValue.KvRules.NumberJson(System.Decimal)">
             <summary>
             A number as compact JSON: no trailing zeros, no exponent.
@@ -27516,6 +27524,23 @@
         <member name="P:Milvaion.Application.KeyValue.KvWrite.UpdatedBy">
             <summary>Who writes.</summary>
         </member>
+        <member name="T:Milvaion.Application.KeyValue.KvArithmetic">
+            <summary>
+            An arithmetic operation on a number of the store.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.KeyValue.KvArithmetic.Add">
+            <summary>Adds the operand.</summary>
+        </member>
+        <member name="F:Milvaion.Application.KeyValue.KvArithmetic.Subtract">
+            <summary>Subtracts the operand.</summary>
+        </member>
+        <member name="F:Milvaion.Application.KeyValue.KvArithmetic.Multiply">
+            <summary>Multiplies by the operand.</summary>
+        </member>
+        <member name="F:Milvaion.Application.KeyValue.KvArithmetic.Divide">
+            <summary>Divides by the operand, which may not be 0.</summary>
+        </member>
         <member name="T:Milvaion.Application.KeyValue.IKvStore">
             <summary>
             The key/value store: read, set (optionally only at a version), increment and delete, with time to live.
@@ -27531,6 +27556,12 @@
             <summary>
             Adds <paramref name="by"/> to a number atomically; a missing entry starts at 0. <paramref name="ttlSeconds"/>
             sets a new expiry; null keeps the current one.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.KeyValue.IKvStore.CalculateAsync(System.Int32,System.String,System.String,Milvaion.Application.KeyValue.KvArithmetic,System.Decimal,System.Nullable{System.Int64},System.String,System.Threading.CancellationToken)">
+            <summary>
+            Adds, subtracts, multiplies or divides a number by <paramref name="operand"/> atomically; a missing entry starts at 0.
+            <paramref name="ttlSeconds"/> sets a new expiry; null keeps the current one.
             </summary>
         </member>
         <member name="M:Milvaion.Application.KeyValue.IKvStore.DeleteAsync(System.Int32,System.String,System.String,System.Nullable{System.Int64},System.Threading.CancellationToken)">
@@ -27553,6 +27584,9 @@
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Application.KeyValue.KvStore.IncrementAsync(System.Int32,System.String,System.String,System.Decimal,System.Nullable{System.Int64},System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Application.KeyValue.KvStore.CalculateAsync(System.Int32,System.String,System.String,Milvaion.Application.KeyValue.KvArithmetic,System.Decimal,System.Nullable{System.Int64},System.String,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Application.KeyValue.KvStore.DeleteAsync(System.Int32,System.String,System.String,System.Nullable{System.Int64},System.Threading.CancellationToken)">
@@ -31783,7 +31817,7 @@
             </summary>
         </member>
         <member name="P:Milvaion.Application.Workflows.WorkflowKvRequest.Operation">
-            <summary>get, set, increment or delete.</summary>
+            <summary>get, set, increment, decrement, multiply, divide or delete.</summary>
         </member>
         <member name="P:Milvaion.Application.Workflows.WorkflowKvRequest.Namespace">
             <summary>Namespace; <c>default</c> when empty.</summary>
@@ -31795,7 +31829,7 @@
             <summary>The value a set writes.</summary>
         </member>
         <member name="P:Milvaion.Application.Workflows.WorkflowKvRequest.By">
-            <summary>What an increment adds.</summary>
+            <summary>The amount of an arithmetic operation: what an increment adds, a decrement subtracts, a multiply multiplies by and a divide divides by.</summary>
         </member>
         <member name="P:Milvaion.Application.Workflows.WorkflowKvRequest.TtlSeconds">
             <summary>Seconds until the entry expires.</summary>
@@ -31808,21 +31842,25 @@
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowKvNodes">
             <summary>
-            The KV node: reads, sets, increments or deletes a value of the project's key/value store inside the engine.
+            The KV node: reads, sets, calculates with (increment, decrement, multiply, divide) or deletes a value of the project's key/value store inside the engine.
             </summary>
             <remarks>
-            <para>Config: <c>operation</c> (get, set, increment or delete), <c>key</c>, optional <c>namespace</c>, <c>value</c>
-            (set), <c>by</c> (increment, default 1), <c>ttlSeconds</c> (set and increment), <c>expectedVersion</c> (set and delete)
+            <para>Config: <c>operation</c> (get, set, increment, decrement, multiply, divide or delete), <c>key</c>, optional
+            <c>namespace</c>, <c>value</c> (set), <c>by</c> (the amount of the arithmetic operations, default 1; a divide by 0 is
+            refused), <c>ttlSeconds</c> (set and the arithmetic operations), <c>expectedVersion</c> (set and delete)
             and <c>failIfMissing</c> (get). Every text may hold expressions.</para>
             <para>The result is <c>{ exists, namespace, key, value, version }</c>: <c>steps.k.result.value</c> is the value. It leaves by
             <c>success</c>; a failure (a version conflict, a missing key with <c>failIfMissing</c>) by <c>error</c> when that port
             has an edge, otherwise it fails the run like a failed task.</para>
             <para>The operation runs when the node starts and its outcome is recorded at once. When the engine pass that ran it
-            cannot be saved the node runs again on the next pass, so an increment may count twice after such a failure.</para>
+            cannot be saved the node runs again on the next pass, so an arithmetic operation may apply twice after such a failure.</para>
             </remarks>
         </member>
         <member name="F:Milvaion.Application.Workflows.WorkflowKvNodes.Operations">
             <summary>The operations.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowKvNodes.ArithmeticOf(System.String)">
+            <summary>The arithmetic operation of an operation name, or null when it is not one.</summary>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowKvNodes.Validate(System.Text.Json.Nodes.JsonObject)">
             <summary>
