@@ -635,7 +635,10 @@
     "noConnection": "Bu projede henüz {{app}} bağlantısı yok.",
     "addConnection": "Bağlantı ekle",
     "action": "Aksiyon",
-    "pickAction": "Bir aksiyon seçin"
+    "pickAction": "Bir aksiyon seçin",
+    "inputs": "Girdiler",
+    "inputsHint": "Bir değer sabit olabilir ya da bir ifadeyle çalıştırma girdisinden veya önceki bir adımdan okunabilir.",
+    "noWorker": "Uygulama adımlarını çalıştıran bir worker çevrimiçi değil. Bu adımın çalışması için HTTP worker'ı başlatın."
   },
   "addPanel": {
     "title": "Sırada ne olacak?",

@@ -635,7 +635,10 @@
     "noConnection": "There is no {{app}} connection in this project yet.",
     "addConnection": "Add one",
     "action": "Action",
-    "pickAction": "Pick an action"
+    "pickAction": "Pick an action",
+    "inputs": "Inputs",
+    "inputsHint": "A value can be fixed, or read from the run input or an earlier step with an expression.",
+    "noWorker": "No worker that runs app steps is online. Start the HTTP worker to run this step."
   },
   "addPanel": {
     "title": "What happens next?",

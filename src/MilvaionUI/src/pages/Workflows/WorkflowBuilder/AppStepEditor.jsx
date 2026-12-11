@@ -2,18 +2,22 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import Select from '../../../components/Select'
+import JobDataPanel from '../../../components/JobDataForm'
 import connectorService from '../../../services/connectorService'
+import InputEditor from './InputEditor'
 import { AppLogo } from './NodePalette'
-import { connectorCallOf, connectorKeyOf, withConnectorCall } from './connectorSteps'
+import { connectorCallOf, connectorKeyOf, httpWorkerOf, withConnectorCall, withConnectorInput } from './connectorSteps'
+import { inlineTaskOf, withInlineTask } from './inlineTasks'
 import { useAppTypes } from './useAppTypes'
 
 const dataOf = (response) => response?.data?.data ?? response?.data ?? []
 
 /**
- * The app part of a Task step that calls a connector: which connection of the app it uses and which
- * action it runs. The input stays in the job data below, under `input`.
+ * A Task step that calls a connector, as its user sees it: the app, which connection it uses, which action
+ * it runs and that action's inputs. The worker and the HTTP job underneath are not shown: the step picks
+ * the worker that runs app calls by itself, and says so only when there is none.
  */
-function AppStepEditor({ step, onChange }) {
+function AppStepEditor({ step, onChange, workers = [], context }) {
   const { t } = useTranslation('builder')
   const apps = useAppTypes()
   const [connections, setConnections] = useState(null)
@@ -28,6 +32,16 @@ function AppStepEditor({ step, onChange }) {
 
     return () => { alive = false }
   }, [])
+
+  // The worker is chosen for the user: the first online one that runs app calls.
+  const task = inlineTaskOf(step)
+  const httpWorker = httpWorkerOf(workers)
+  const workerMissing = !task?.workerId && !httpWorker
+
+  useEffect(() => {
+    if (call && task && !task.workerId && httpWorker) onChange(withInlineTask(step, { workerId: httpWorker }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [httpWorker, task?.workerId])
 
   if (!call) return null
 
@@ -81,6 +95,31 @@ function AppStepEditor({ step, onChange }) {
           {action?.description && <span className="wfb-hint">{action.description}</span>}
         </div>
       )}
+
+      {/* The action's inputs, a form from its input schema; JSON for expressions too long for a field. */}
+      <div className="wfb-field">
+        <label>{t('apps.inputs')}</label>
+        <JobDataPanel
+          schema={action?.inputSchema}
+          value={JSON.stringify(call.input, null, 2)}
+          onChange={text => {
+            try { onChange(withConnectorInput(step, JSON.parse(text))) } catch { /* the JSON view reports it */ }
+          }}
+          jobName={action?.title || call.action}
+          jsonView={(
+            <InputEditor
+              text={JSON.stringify(call.input, null, 2)}
+              onChange={text => {
+                try { onChange(withConnectorInput(step, JSON.parse(text))) } catch { /* kept until it parses */ }
+              }}
+              context={context}
+            />
+          )}
+        />
+        <span className="wfb-hint">{t('apps.inputsHint')}</span>
+      </div>
+
+      {workerMissing && <span className="wfb-data-note wfb-data-note--problem">{t('apps.noWorker')}</span>}
     </>
   )
 }

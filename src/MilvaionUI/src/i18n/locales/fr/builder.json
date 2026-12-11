@@ -649,7 +649,10 @@
     "noConnection": "Ce projet n'a pas encore de connexion {{app}}.",
     "addConnection": "En ajouter une",
     "action": "Action",
-    "pickAction": "Choisir une action"
+    "pickAction": "Choisir une action",
+    "inputs": "Entrées",
+    "inputsHint": "Une valeur peut être fixe, ou lue dans l'entrée de l'exécution ou une étape précédente avec une expression.",
+    "noWorker": "Aucun worker qui exécute les étapes d'application n'est en ligne. Démarrez le worker HTTP pour exécuter cette étape."
   },
   "addPanel": {
     "title": "Et ensuite ?",

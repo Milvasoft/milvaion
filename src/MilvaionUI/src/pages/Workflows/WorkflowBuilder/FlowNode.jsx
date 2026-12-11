@@ -12,9 +12,18 @@ import { isWaitingNode } from '../approvals'
 import { useWorkflow } from '../workflowLookup'
 import { subWorkflowLabel } from '../subWorkflows'
 import { inlineTaskOf } from './inlineTasks'
+import { connectorCallOf } from './connectorSteps'
+import { knownAppTypes } from './useAppTypes'
 import { transformProblem, transformSummary } from './transform'
 import { kvProblem, kvSummary } from './kvNode'
 import { fileDataProblem, fileDataSummary } from './fileDataNode'
+
+/** "sendMessage" as "Send message", for an action whose app has not loaded yet. */
+const actionLabel = (name) => {
+  const words = name.replace(/[_-]+/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().trim()
+
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
 
 /** The second line of the card: what the node does. */
 function bodyOf(t, step, jobName, incomingCount, subWorkflowName) {
@@ -97,6 +106,14 @@ function bodyOf(t, step, jobName, incomingCount, subWorkflowName) {
     default: {
       // An inline task names its job type; the job behind it is the workflow's own.
       const inline = inlineTaskOf(step)
+      const call = inline && connectorCallOf(step)
+
+      // An app step names its action, as the app calls it; the HTTP job under it is not the user's concern.
+      if (call) {
+        const action = knownAppTypes().flatMap(type => type.app?.actions ?? []).find(a => a.name === call.action)
+
+        return call.action ? { text: action?.title || actionLabel(call.action), strong: true } : { problem: t('apps.pickAction') }
+      }
 
       if (inline) return inline.jobType ? { text: `${inline.jobType} · ${inline.workerId}`, strong: true } : { problem: t('inlineTasks:flowNode.noJobType') }
 

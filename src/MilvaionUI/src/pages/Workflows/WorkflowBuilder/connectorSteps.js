@@ -128,5 +128,14 @@ export function withConnectorCall(step, { connection, action }, definition) {
   return { ...step, inputText: JSON.stringify(data, null, 2) }
 }
 
+/** The step with another input for its connector action; the connection and the action stay. */
+export function withConnectorInput(step, input) {
+  const call = connectorCallOf(step)
+
+  if (!call) return step
+
+  return { ...step, inputText: JSON.stringify({ ...call.data, input: input ?? {} }, null, 2) }
+}
+
 /** The connector key of a connection by name, from the project's connections. */
 export const connectorKeyOf = (connections, name) => (connections ?? []).find(c => c.name === name)?.connectorKey ?? null

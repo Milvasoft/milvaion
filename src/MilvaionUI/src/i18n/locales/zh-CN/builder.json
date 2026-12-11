@@ -621,7 +621,10 @@
     "noConnection": "此项目还没有 {{app}} 连接。",
     "addConnection": "添加连接",
     "action": "操作",
-    "pickAction": "选择操作"
+    "pickAction": "选择操作",
+    "inputs": "输入",
+    "inputsHint": "值可以是固定的，也可以用表达式从运行输入或之前的步骤读取。",
+    "noWorker": "没有在线的可运行应用步骤的 worker。请启动 HTTP worker 以运行此步骤。"
   },
   "addPanel": {
     "title": "接下来做什么？",

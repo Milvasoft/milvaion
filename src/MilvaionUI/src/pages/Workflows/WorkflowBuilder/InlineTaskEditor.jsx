@@ -50,6 +50,10 @@ function InlineTaskEditor({ step, jobs, workers = [], onChange, onJobResolved, c
     }
   }
 
+  // An app step shows only what its user picks: the connection, the action and its inputs.
+  if (inline && connectorCallOf(step))
+    return <AppStepEditor step={step} onChange={onChange} workers={workers} context={context} />
+
   return (
     <>
       <div className="wfb-field">
@@ -83,9 +87,6 @@ function InlineTaskEditor({ step, jobs, workers = [], onChange, onJobResolved, c
 
       {inline && (
         <>
-          {/* A step that calls an app (a connector) picks its connection and action here. */}
-          {connectorCallOf(step) && <AppStepEditor step={step} onChange={onChange} />}
-
           <div className="wfb-field">
             <label>{t('editor.worker')}</label>
             <Select className="wfb-select" value={task.workerId} onChange={e => onChange(withInlineTask(step, { workerId: e.target.value }))} aria-label={t('editor.worker')}>
