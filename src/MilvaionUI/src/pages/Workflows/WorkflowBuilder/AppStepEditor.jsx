@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import Select from '../../../components/Select'
+import InfoTip from '../../../components/InfoTip'
 import JobDataPanel from '../../../components/JobDataForm'
 import connectorService from '../../../services/connectorService'
 import InputEditor from './InputEditor'
@@ -82,7 +83,7 @@ function AppStepEditor({ step, onChange, workers = [], context }) {
 
       {definition && (
         <div className="wfb-field">
-          <label htmlFor="wfb-app-action">{t('apps.action')}</label>
+          <label htmlFor="wfb-app-action"><InfoTip text={action?.description} />{t('apps.action')}</label>
           <Select
             id="wfb-app-action"
             className="wfb-select"
@@ -92,13 +93,12 @@ function AppStepEditor({ step, onChange, workers = [], context }) {
             {!action && <option value={call.action}>{call.action || t('apps.pickAction')}</option>}
             {definition.actions.map(a => <option key={a.name} value={a.name}>{a.title || a.name}</option>)}
           </Select>
-          {action?.description && <span className="wfb-hint">{action.description}</span>}
         </div>
       )}
 
       {/* The action's inputs, a form from its input schema; JSON for expressions too long for a field. */}
       <div className="wfb-field">
-        <label>{t('apps.inputs')}</label>
+        <label><InfoTip text={t('apps.inputsHint')} />{t('apps.inputs')}</label>
         <JobDataPanel
           schema={action?.inputSchema}
           value={JSON.stringify(call.input, null, 2)}
@@ -116,7 +116,6 @@ function AppStepEditor({ step, onChange, workers = [], context }) {
             />
           )}
         />
-        <span className="wfb-hint">{t('apps.inputsHint')}</span>
       </div>
 
       {workerMissing && <span className="wfb-data-note wfb-data-note--problem">{t('apps.noWorker')}</span>}

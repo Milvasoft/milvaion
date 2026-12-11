@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import calendarService from '../../services/calendarService'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import DateTimePicker from '../../components/DateTimePicker'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
@@ -303,7 +304,7 @@ function CalendarList() {
               </div>
 
               <div className="form-group">
-                <label>{t('form.weekdays')}</label>
+                <label><InfoTip text={t('form.weekdaysHint')} />{t('form.weekdays')}</label>
                 <div className="calendar-weekdays">
                   {WEEKDAYS.map((name, day) => (
                     <button
@@ -317,7 +318,6 @@ function CalendarList() {
                     </button>
                   ))}
                 </div>
-                <span className="field-hint">{t('form.weekdaysHint')}</span>
               </div>
 
               <div className="form-group">
@@ -343,7 +343,7 @@ function CalendarList() {
               </div>
 
               <div className="form-group">
-                <label>{t('form.dateRanges')}</label>
+                <label><InfoTip text={t('form.datesHint')} />{t('form.dateRanges')}</label>
                 <div className="calendar-add-row">
                   <DateTimePicker mode="date" value={newRange.start} onChange={(e) => setNewRange(prev => ({ ...prev, start: e.target.value }))} aria-label={t('form.rangeStart')} />
                   <DateTimePicker mode="date" value={newRange.end} min={newRange.start || undefined} onChange={(e) => setNewRange(prev => ({ ...prev, end: e.target.value }))} aria-label={t('form.rangeEnd')} />
@@ -364,7 +364,6 @@ function CalendarList() {
                     ))}
                   </div>
                 )}
-                <span className="field-hint">{t('form.datesHint')}</span>
               </div>
 
               {editing?.jobs?.length > 0 && (

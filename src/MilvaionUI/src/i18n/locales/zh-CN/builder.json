@@ -76,7 +76,8 @@
     "missingPort": "{{port}}（不存在）",
     "connect": "连接到步骤",
     "connectPlaceholder": "连接到步骤…",
-    "dragHint": "尚未连接。要连接，请从卡片侧面的圆点拖到另一个步骤。"
+    "dragHint": "尚未连接。要连接，请从卡片侧面的圆点拖到另一个步骤。",
+    "backTo": "返回 {{name}}"
   },
   "ports": {
     "missing": "此端口已不存在"

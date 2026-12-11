@@ -1,5 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
+import InfoTip from '../../../components/InfoTip'
 import Select from '../../../components/Select'
 import DraftInput from './DraftInput'
 import ExpressionField, { TemplateInput } from './ExpressionField'
@@ -37,7 +38,7 @@ export function SwitchEditor({ step, onChange, context, steps, fieldsOf }) {
 
   return (
     <div className="wfb-field">
-      <label>{t('switch.cases')}</label>
+      <label><InfoTip text={<Trans t={t} i18nKey="switch.hint" components={{ port: <strong>default</strong> }} />} />{t('switch.cases')}</label>
 
       {cases.map((item, index) => (
         <div key={index} className="wfb-input-row">
@@ -74,10 +75,6 @@ export function SwitchEditor({ step, onChange, context, steps, fieldsOf }) {
           <Icon name="add" size={13} /> {t('switch.add')}
         </button>
       </div>
-
-      <span className="wfb-hint">
-        <Trans t={t} i18nKey="switch.hint" components={{ port: <strong>default</strong> }} />
-      </span>
     </div>
   )
 }
@@ -96,7 +93,7 @@ export function MergeEditor({ step, onChange, incoming }) {
 
   return (
     <div className="wfb-field">
-      <label>{t('merge.goOnAfter')}</label>
+      <label><InfoTip text={mode === 'all' ? t('merge.allHint') : t('merge.othersRun')} />{t('merge.goOnAfter')}</label>
       <Select className="wfb-select" value={mode} onChange={e => setMode(e.target.value)} aria-label={t('merge.mode')}>
         <option value="all">{t('merge.all')}</option>
         <option value="any">{t('merge.any')}</option>
@@ -117,8 +114,6 @@ export function MergeEditor({ step, onChange, incoming }) {
 
       <span className="wfb-hint">
         {incoming === 0 ? t('merge.noIncoming') : t('merge.incoming', { count: incoming })}
-        {' '}
-        {mode === 'all' ? t('merge.allHint') : t('merge.othersRun')}
       </span>
     </div>
   )
@@ -144,7 +139,7 @@ export function DelayEditor({ step, onChange, context }) {
 
   return (
     <div className="wfb-field">
-      <label>{t('delay.wait')}</label>
+      <label><InfoTip text={kind === 'seconds' ? t('delay.secondsHint') : t('delay.dateHint')} />{t('delay.wait')}</label>
       <Select className="wfb-select" value={kind} onChange={e => setKind(e.target.value)} aria-label={t('delay.kind')}>
         <option value="seconds">{t('delay.forSeconds')}</option>
         <option value="until">{t('delay.untilDate')}</option>
@@ -167,12 +162,6 @@ export function DelayEditor({ step, onChange, context }) {
           ariaLabel={t('delay.date')}
         />
       )}
-
-      <span className="wfb-hint">
-        {kind === 'seconds'
-          ? t('delay.secondsHint')
-          : t('delay.dateHint')}
-      </span>
     </div>
   )
 }
@@ -195,7 +184,7 @@ export function WaitForEventEditor({ step, onChange, context }) {
   return (
     <>
       <div className="wfb-field">
-        <label htmlFor={`event-${step.tempId}`}>{t('event.name')}</label>
+        <label htmlFor={`event-${step.tempId}`}><InfoTip text={<Trans t={t} i18nKey="event.nameHint" components={{ endpoint: <code>POST /api/v1/workflows/events</code> }} />} />{t('event.name')}</label>
         <input
           id={`event-${step.tempId}`}
           className="wfb-input"
@@ -204,13 +193,10 @@ export function WaitForEventEditor({ step, onChange, context }) {
           placeholder="order.paid"
           onChange={e => set('eventName', e.target.value)}
         />
-        <span className="wfb-hint">
-          <Trans t={t} i18nKey="event.nameHint" components={{ endpoint: <code>POST /api/v1/workflows/events</code> }} />
-        </span>
       </div>
 
       <div className="wfb-field">
-        <label>{t('event.correlation')}</label>
+        <label><InfoTip text={t('event.correlationHint')} />{t('event.correlation')}</label>
         <TemplateInput
           value={config.correlation ?? ''}
           onChange={value => set('correlation', value)}
@@ -218,9 +204,6 @@ export function WaitForEventEditor({ step, onChange, context }) {
           placeholder="{{ input.orderId }}"
           ariaLabel={t('event.correlation')}
         />
-        <span className="wfb-hint">
-          {t('event.correlationHint')}
-        </span>
       </div>
 
       <div className="wfb-field">
@@ -272,6 +255,7 @@ export function PolicyEditor({ policy, onChange }) {
     <div className="wfb-field">
       <label className="wfb-check">
         <input type="checkbox" checked={!!policy} onChange={e => onChange(e.target.checked ? newPolicy : null)} />
+        <InfoTip text={policy ? t('policy.hintOn') : t('policy.hintOff')} />
         {t('policy.toggle')}
       </label>
 
@@ -297,12 +281,6 @@ export function PolicyEditor({ policy, onChange }) {
           </label>
         </div>
       )}
-
-      <span className="wfb-hint">
-        {policy
-          ? t('policy.hintOn')
-          : t('policy.hintOff')}
-      </span>
     </div>
   )
 }

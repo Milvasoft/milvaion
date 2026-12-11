@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
+import InfoTip from '../../../components/InfoTip'
 import Select from '../../../components/Select'
 import JobSelect from '../../../components/JobSelect'
 import aiConnectionService from '../../../services/aiConnectionService'
@@ -270,7 +271,7 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
       </div>
 
       <div className="wfb-field">
-        <label htmlFor={`agent-instructions-${step.tempId}`}>{t('agent.instructions')}</label>
+        <label htmlFor={`agent-instructions-${step.tempId}`}><InfoTip text={t('agent.instructionsHint')} />{t('agent.instructions')}</label>
         <textarea
           id={`agent-instructions-${step.tempId}`}
           className="wfb-input wfb-agent-instructions"
@@ -280,9 +281,7 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
           placeholder={t('agent.instructionsPlaceholder')}
           spellCheck
         />
-        <span className={`wfb-hint${(config.instructions ?? '').includes('{{') ? ' wfb-hint--problem' : ''}`}>
-          {t('agent.instructionsHint')}
-        </span>
+        {(config.instructions ?? '').includes('{{') && <span className="wfb-hint wfb-hint--problem">{t('agent.instructionsHint')}</span>}
       </div>
 
       <InputEditor
@@ -295,7 +294,7 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
       />
 
       <div className="wfb-field">
-        <label>{t('agent.tools')}</label>
+        <label><InfoTip text={t('agent.toolsHint')} />{t('agent.tools')}</label>
         {tools.length === 0 && <span className="wfb-hint">{t('agent.noTools')}</span>}
         {tools.map((tool, index) => (
           <ToolCard
@@ -316,13 +315,10 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
           <button type="button" className="wfb-btn-xs" onClick={() => addTool('Workflow')}><Icon name="add" size={13} /> {t('agent.kinds.workflow')}</button>
           <button type="button" className="wfb-btn-xs" onClick={() => addTool('Mcp')}><Icon name="add" size={13} /> {t('agent.kinds.mcp')}</button>
         </div>
-        <span className="wfb-hint">
-          {t('agent.toolsHint')}
-        </span>
       </div>
 
       <div className="wfb-field">
-        <label>{t('agent.decisions')}</label>
+        <label><InfoTip text={t('agent.decisionsHint')} />{t('agent.decisions')}</label>
         <label className="wfb-check">
           <input type="radio" name={`approve-${step.tempId}`} checked={everyCall} onChange={() => { const next = { ...config }; delete next.approveTools; setConfig(next) }} />
           {t('agent.everyCall')}
@@ -331,14 +327,11 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
           <input type="radio" name={`approve-${step.tempId}`} checked={!everyCall} onChange={() => setConfig({ ...config, approveTools: tools.flatMap(toolNames) })} />
           {t('agent.markedCalls', { option: t('agent.askBefore') })}
         </label>
-        <span className="wfb-hint">
-          {t('agent.decisionsHint')}
-          {!everyCall && (config.approveTools?.length ?? 0) === 0 && ` ${t('agent.noCallWaits')}`}
-        </span>
+        {!everyCall && (config.approveTools?.length ?? 0) === 0 && <span className="wfb-hint">{t('agent.noCallWaits')}</span>}
       </div>
 
       <div className="wfb-field">
-        <label>{t('agent.limits')}</label>
+        <label><InfoTip text={t('agent.limitsHint')} />{t('agent.limits')}</label>
         <div className="wfb-policy">
           {[['maxTurns', 10], ['maxTokens', 100000], ['maxOutputTokens', 4096]].map(([field, fallback]) => (
             <label key={field}>
@@ -354,7 +347,6 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
             </label>
           ))}
         </div>
-        <span className="wfb-hint">{t('agent.limitsHint')}</span>
       </div>
 
       <span className="wfb-hint">

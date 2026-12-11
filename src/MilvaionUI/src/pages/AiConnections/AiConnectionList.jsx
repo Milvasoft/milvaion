@@ -3,6 +3,7 @@ import { useTranslation, Trans } from 'react-i18next'
 import aiConnectionService from '../../services/aiConnectionService'
 import secretService from '../../services/secretService'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import Modal from '../../components/Modal'
 import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
@@ -345,7 +346,7 @@ function AiConnectionList() {
 
               <div className="ai-connection-row">
                 <div className="form-group">
-                  <label htmlFor="aiName">{t('common:fields.name')} {!editing && '*'}</label>
+                  <label htmlFor="aiName"><InfoTip text={editing ? t('connections.form.nameHintEdit') : t('connections.form.nameHintNew')} />{t('common:fields.name')} {!editing && '*'}</label>
                   <input
                     id="aiName"
                     type="text"
@@ -357,7 +358,6 @@ function AiConnectionList() {
                     autoComplete="off"
                     spellCheck={false}
                   />
-                  <span className="field-hint">{editing ? t('connections.form.nameHintEdit') : t('connections.form.nameHintNew')}</span>
                 </div>
 
                 {canChooseSecretTarget && (
@@ -378,7 +378,7 @@ function AiConnectionList() {
               {canChooseSecretTarget && (
                 <>
                   <div className="form-group">
-                    <label htmlFor="aiSecret">{t('connections.form.secret')} {!isCompatible && '*'}</label>
+                    <label htmlFor="aiSecret"><InfoTip text={t('connections.form.secretHint')} />{t('connections.form.secret')} {!isCompatible && '*'}</label>
                     {secretOptions ? (
                       <Select id="aiSecret" className="form-input" value={formData.secretName} onChange={(e) => setField('secretName', e.target.value)}>
                         <option value="">{isCompatible ? t('connections.form.noKey') : t('connections.form.chooseSecret')}</option>
@@ -387,22 +387,20 @@ function AiConnectionList() {
                     ) : (
                       <input id="aiSecret" type="text" className="form-input" value={formData.secretName} onChange={(e) => setField('secretName', e.target.value)} placeholder={t('connections.form.secretPlaceholder')} autoComplete="off" spellCheck={false} />
                     )}
-                    <span className="field-hint">{t('connections.form.secretHint')}</span>
                   </div>
 
                   <div className="form-group">
-                    <label htmlFor="aiBaseUrl">{t('connections.form.baseUrl')} {isCompatible && '*'}</label>
+                    <label htmlFor="aiBaseUrl"><InfoTip text={t('connections.form.baseUrlHint')} />{t('connections.form.baseUrl')} {isCompatible && '*'}</label>
                     <input id="aiBaseUrl" type="text" className="form-input" value={formData.baseUrl} onChange={(e) => setField('baseUrl', e.target.value)} placeholder={isCompatible ? 'http://ollama:11434/v1' : t('connections.form.baseUrlPlaceholder')} autoComplete="off" spellCheck={false} />
-                    <span className="field-hint">{t('connections.form.baseUrlHint')}</span>
                   </div>
 
                   {canAllowPrivateAddress && (
                     <div className="form-group">
                       <label className="ai-connection-check">
                         <input type="checkbox" checked={formData.allowPrivateAddress} onChange={(e) => setField('allowPrivateAddress', e.target.checked)} />
+                        <InfoTip text={t('connections.form.allowPrivateHint')} />
                         <span>{t('connections.form.allowPrivate')}</span>
                       </label>
-                      <span className="field-hint">{t('connections.form.allowPrivateHint')}</span>
                     </div>
                   )}
                 </>
@@ -442,9 +440,9 @@ function AiConnectionList() {
               <div className="form-group">
                 <label className="ai-connection-check">
                   <input type="checkbox" checked={formData.isEnabled} onChange={(e) => setField('isEnabled', e.target.checked)} />
+                  <InfoTip text={t('connections.form.enabledHint')} />
                   <span>{t('common:values.enabled')}</span>
                 </label>
-                <span className="field-hint">{t('connections.form.enabledHint')}</span>
               </div>
 
               {editing?.auditInfo && <AuditInfoCard auditInfo={editing.auditInfo} inline />}

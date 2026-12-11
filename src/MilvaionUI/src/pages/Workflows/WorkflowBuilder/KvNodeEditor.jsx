@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import Select from '../../../components/Select'
+import InfoTip from '../../../components/InfoTip'
 import { TemplateInput } from './ExpressionField'
 import { KV_OPERATIONS, isArithmetic, kvExpression, kvProblem, operationOf, switchOperation } from './kvNode'
 
@@ -33,11 +34,10 @@ function KvNodeEditor({ step, onChange, context }) {
   return (
     <>
       <div className="wfb-field">
-        <label>{t('node.operation')}</label>
+        <label><InfoTip text={t(`node.operationHints.${operation}`)} />{t('node.operation')}</label>
         <Select className="wfb-select" value={operation} onChange={e => onChange(switchOperation(config, e.target.value))} aria-label={t('node.operation')}>
           {KV_OPERATIONS.map(op => <option key={op} value={op}>{t(`node.operations.${op}`)}</option>)}
         </Select>
-        <span className="wfb-hint">{t(`node.operationHints.${operation}`)}</span>
       </div>
 
       <div className="wfb-field">
@@ -52,9 +52,8 @@ function KvNodeEditor({ step, onChange, context }) {
 
       {operation === 'set' && (
         <div className="wfb-field">
-          <label>{t('columns.value')}</label>
+          <label><InfoTip text={t('node.valueHint')} />{t('columns.value')}</label>
           <TemplateInput value={typeof config.value === 'string' ? config.value : JSON.stringify(config.value ?? '')} onChange={value => set({ value })} context={context} rows={3} placeholder="{{ steps.load.result.lastId }}" ariaLabel={t('columns.value')} />
-          <span className="wfb-hint">{t('node.valueHint')}</span>
         </div>
       )}
 
@@ -68,17 +67,15 @@ function KvNodeEditor({ step, onChange, context }) {
 
       {(operation === 'set' || isArithmetic(operation)) && (
         <div className="wfb-field">
-          <label>{t('node.ttl')}</label>
+          <label><InfoTip text={t(isArithmetic(operation) ? 'node.ttlHintIncrement' : 'node.ttlHint')} />{t('node.ttl')}</label>
           <input className="wfb-input" value={config.ttlSeconds ?? ''} placeholder={t('expiry.never')} aria-label={t('node.ttl')} onChange={e => set({ ttlSeconds: numberOrText(e.target.value) })} />
-          <span className="wfb-hint">{t(isArithmetic(operation) ? 'node.ttlHintIncrement' : 'node.ttlHint')}</span>
         </div>
       )}
 
       {(operation === 'set' || operation === 'delete') && (
         <div className="wfb-field">
-          <label>{t('node.expectedVersion')}</label>
+          <label><InfoTip text={t('node.expectedVersionHint')} />{t('node.expectedVersion')}</label>
           <input className="wfb-input" value={config.expectedVersion ?? ''} aria-label={t('node.expectedVersion')} onChange={e => set({ expectedVersion: numberOrText(e.target.value) })} />
-          <span className="wfb-hint">{t('node.expectedVersionHint')}</span>
         </div>
       )}
 

@@ -566,6 +566,8 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
+  /* A name that wraps to two lines must not push its box below its neighbour's. */
+  align-items: end;
 }
 
 .wft-row > div {

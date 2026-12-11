@@ -3,6 +3,7 @@ import { useTranslation, Trans } from 'react-i18next'
 import gitSyncService from '../../services/gitSyncService'
 import secretService from '../../services/secretService'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
@@ -316,9 +317,8 @@ function GitSyncPage() {
               <input id="gitBranch" className="form-input" value={form.branch} onChange={(e) => setForm(p => ({ ...p, branch: e.target.value }))} spellCheck={false} />
             </div>
             <div className="form-group">
-              <label htmlFor="gitPath">{t('form.path')}</label>
+              <label htmlFor="gitPath"><InfoTip text={t('form.pathHint')} />{t('form.path')}</label>
               <input id="gitPath" className="form-input" value={form.path} onChange={(e) => setForm(p => ({ ...p, path: e.target.value }))} placeholder="milvaion/prod" spellCheck={false} />
-              <span className="field-hint">{t('form.pathHint')}</span>
             </div>
           </div>
 
@@ -331,28 +331,25 @@ function GitSyncPage() {
             </div>
             {form.authKind !== 'None' && (
               <div className="form-group">
-                <label htmlFor="gitSecret">{t('form.secret')} *</label>
+                <label htmlFor="gitSecret"><InfoTip text={t(form.authKind === 'Token' ? 'form.secretHintToken' : 'form.secretHintSsh')} />{t('form.secret')} *</label>
                 <input id="gitSecret" className="form-input" list="gitSecrets" value={form.secretName} onChange={(e) => setForm(p => ({ ...p, secretName: e.target.value }))} spellCheck={false} autoComplete="off" />
                 <datalist id="gitSecrets">{secrets.map(name => <option key={name} value={name} />)}</datalist>
-                <span className="field-hint">{t(form.authKind === 'Token' ? 'form.secretHintToken' : 'form.secretHintSsh')}</span>
               </div>
             )}
           </div>
 
           {form.authKind === 'Token' && (
             <div className="form-group">
-              <label htmlFor="gitUser">{t('form.tokenUser')}</label>
+              <label htmlFor="gitUser"><InfoTip text={t('form.tokenUserHint')} />{t('form.tokenUser')}</label>
               <input id="gitUser" className="form-input" value={form.tokenUserName} onChange={(e) => setForm(p => ({ ...p, tokenUserName: e.target.value }))} placeholder="x-access-token" spellCheck={false} />
-              <span className="field-hint">{t('form.tokenUserHint')}</span>
             </div>
           )}
 
           <div className="form-group">
-            <label htmlFor="gitPolicy">{t('form.policy')}</label>
+            <label htmlFor="gitPolicy"><InfoTip text={t(`policyHints.${form.conflictPolicy}`)} />{t('form.policy')}</label>
             <select id="gitPolicy" className="form-input" value={form.conflictPolicy} onChange={(e) => setForm(p => ({ ...p, conflictPolicy: e.target.value }))}>
               {CONFLICT_POLICIES.map(policy => <option key={policy} value={policy}>{t(`policies.${policy}`)}</option>)}
             </select>
-            <span className="field-hint">{t(`policyHints.${form.conflictPolicy}`)}</span>
           </div>
 
           <label className="git-sync-check">

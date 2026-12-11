@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
+import InfoTip from '../../../components/InfoTip'
 import Select from '../../../components/Select'
 import { useLocalStorageState } from '../../../hooks/useLocalStorageState'
 import ValuePreviews from './ExpressionPreview'
@@ -209,7 +210,7 @@ function InputEditor({ text, onChange, context, schemaFields = [], emptyNote, ti
   return (
     <div className="wfb-field">
       <div className="wfb-field-header">
-        <label>{title}</label>
+        <label><InfoTip text={<>{hint} {t('input.expressionsHint', { example: '{{ steps.load.result.id }}' })}</>} />{title}</label>
         <div className="wfb-data-views wfb-data-views--inline" role="group" aria-label={t('input.editorLabel')}>
           <button
             type="button"
@@ -248,10 +249,6 @@ function InputEditor({ text, onChange, context, schemaFields = [], emptyNote, ti
               : <ValuePreviews value={parsed.value} context={context} />}
           </>
         )}
-
-      <span className="wfb-hint">
-        {hint} {t('input.expressionsHint', { example: '{{ steps.load.result.id }}' })}
-      </span>
     </div>
   )
 }

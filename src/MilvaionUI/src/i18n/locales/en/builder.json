@@ -76,7 +76,8 @@
     "missingPort": "{{port}} (does not exist)",
     "connect": "Connect to a step",
     "connectPlaceholder": "Connect to a step…",
-    "dragHint": "Not connected yet. To connect it, drag from the dot on the side of its card to another step."
+    "dragHint": "Not connected yet. To connect it, drag from the dot on the side of its card to another step.",
+    "backTo": "Back to {{name}}"
   },
   "ports": {
     "missing": "This port does not exist any more"

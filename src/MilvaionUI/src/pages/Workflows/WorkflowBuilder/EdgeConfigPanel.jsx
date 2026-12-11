@@ -7,7 +7,7 @@ import { drawnPort, drawnPorts, storedPort } from './workflowDoc'
  * The panel of a selected connection: where it starts and ends, the port it leaves from and
  * its label. Everything the canvas does by dragging can be done here without a mouse.
  */
-function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose }) {
+function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose, onBack = null, backLabel = '' }) {
   const { t } = useTranslation('builder')
 
   if (!edge) return null
@@ -22,8 +22,14 @@ function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose }) {
   const setTarget = (id) => onChange({ ...edge, target: id, targetHandle: null })
 
   return (
-    <div className="wfb-config-panel">
+    <div className="wfb-config-panel wfb-config-panel--edge">
       <div className="wfb-config-header">
+        {/* Opened from a step's list of connections: back to that step. */}
+        {onBack && (
+          <button type="button" className="wfb-config-back" onClick={onBack} title={t('connection.backTo', { name: backLabel })} aria-label={t('connection.backTo', { name: backLabel })}>
+            <Icon name="arrow_back" size={18} />
+          </button>
+        )}
         <h3><Icon name="trending_flat" size={18} /> {t('connection.title')}</h3>
         <button className="wfb-config-close" onClick={onClose} title={t('common:actions.close')}>
           <Icon name="chevron_right" size={20} />

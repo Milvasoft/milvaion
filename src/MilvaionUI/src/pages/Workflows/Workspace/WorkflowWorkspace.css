@@ -425,6 +425,8 @@
 
 /* The dock opens again as soon as the panel starts to leave, not after. */
 .wsx .wsx-main:has(.wfb-config-presence:not(.is-leaving) .wfb-config-panel--node) .wsx-dock.is-open { height: calc(var(--wsx-dock-tabs-h) + 1px); }
+/* A connection's panel folds it the same way: it is opened from a step's panel, or like one. */
+.wsx .wsx-main:has(.wfb-config-panel--edge) .wsx-dock.is-open { height: calc(var(--wsx-dock-tabs-h) + 1px); }
 
 /* ---------- Problems and logs (dock) ---------- */
 .wsx .wsx-count--warn {
@@ -523,7 +525,9 @@
 
 /* Folded under a step's panel, the dock's toggle offers to open it. */
 .wsx .wsx-main:has(.wfb-config-presence:not(.is-leaving) .wfb-config-panel--node) .wsx-dock-toggle .material-symbols-outlined,
-.wsx .wsx-main:has(.wfb-config-presence:not(.is-leaving) .wfb-config-panel--node) .wsx-dock-toggle svg {
+.wsx .wsx-main:has(.wfb-config-presence:not(.is-leaving) .wfb-config-panel--node) .wsx-dock-toggle svg,
+.wsx .wsx-main:has(.wfb-config-panel--edge) .wsx-dock-toggle .material-symbols-outlined,
+.wsx .wsx-main:has(.wfb-config-panel--edge) .wsx-dock-toggle svg {
   transform: rotate(180deg);
 }
 

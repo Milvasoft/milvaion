@@ -2,6 +2,7 @@ import { useCallback, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocalStorageState } from '../../../hooks/useLocalStorageState'
 import Icon from '../../../components/Icon'
+import InfoTip from '../../../components/InfoTip'
 import Select from '../../../components/Select'
 import { switchableTypes } from './nodeCatalog'
 import InlineTaskEditor from './InlineTaskEditor'
@@ -230,7 +231,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         </div>
 
         <div className="wfb-field">
-          <label>{t('panel.key')}</label>
+          <label><InfoTip text={t('panel.keyHint', { reference: `steps.${step.key}` })} />{t('panel.key')}</label>
           <DraftInput
             value={step.key}
             aria-label={t('panel.key')}
@@ -239,7 +240,6 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
               : allSteps.some(s => s.tempId !== step.tempId && s.key === key) ? t('panel.keyTaken') : null}
             onCommit={key => onRenameKey(step.tempId, key)}
           />
-          <span className="wfb-hint">{t('panel.keyHint', { reference: `steps.${step.key}` })}</span>
         </div>
 
         <StepConnections

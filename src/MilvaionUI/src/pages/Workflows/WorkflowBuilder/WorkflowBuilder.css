@@ -3000,3 +3000,11 @@ body.wfb-resizing .wfb-config-panel--node {
   color: var(--text-primary);
   font-weight: 600;
 }
+
+/* Back to the step a connection was opened from. */
+.wfb-config-back {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; margin-right: 4px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--text-secondary); cursor: pointer;
+}
+.wfb-config-back:hover { background: var(--bg-hover); color: var(--text-primary); }

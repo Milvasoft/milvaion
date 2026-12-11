@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useTranslation, Trans } from 'react-i18next'
 import kvService from '../../services/kvService'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import Modal from '../../components/Modal'
 import JsonEditor from '../../components/JsonEditor'
 import { useModal } from '../../hooks/useModal'
@@ -334,7 +335,7 @@ function KvList() {
               />
 
               <div className="form-group">
-                <label htmlFor="kvTtl">{t('form.ttl')}</label>
+                <label htmlFor="kvTtl">{!editing?.expiresAt && <InfoTip text={t('form.ttlHint')} />}{t('form.ttl')}</label>
                 <div className="kv-ttl-row">
                   <input
                     id="kvTtl"
@@ -349,9 +350,9 @@ function KvList() {
                     {Object.keys(TTL_UNITS).map(unit => <option key={unit} value={unit}>{t(`form.units.${unit}`)}</option>)}
                   </select>
                 </div>
-                <span className="field-hint">
-                  {editing?.expiresAt ? t('form.ttlHintKeep', { at: formatDateTimeIntl(editing.expiresAt) }) : t('form.ttlHint')}
-                </span>
+                {editing?.expiresAt && (
+                  <span className="field-hint">{t('form.ttlHintKeep', { at: formatDateTimeIntl(editing.expiresAt) })}</span>
+                )}
               </div>
 
               {editing && (

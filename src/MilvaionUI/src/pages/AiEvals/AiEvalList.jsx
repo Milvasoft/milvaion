@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import aiEvalService from '../../services/aiEvalService'
 import aiConnectionService from '../../services/aiConnectionService'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import Modal from '../../components/Modal'
 import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
@@ -235,8 +236,7 @@ function AiEvalList() {
               ))}
               <button className="btn-cancel" onClick={() => addItem('cases', emptyCase())}>{t('evals.form.addCase')}</button>
 
-              <h3>{t('evals.form.metrics')}</h3>
-              <p className="field-hint">{t('evals.form.metricsHint')}</p>
+              <h3><InfoTip text={t('evals.form.metricsHint')} />{t('evals.form.metrics')}</h3>
               {form.metrics.map((metric, i) => {
                 const type = Number(metric.type)
                 return (

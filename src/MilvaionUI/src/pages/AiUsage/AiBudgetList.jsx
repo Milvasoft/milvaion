@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import aiUsageService from '../../services/aiUsageService'
 import workflowService from '../../services/workflowService'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import Modal from '../../components/Modal'
 import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
@@ -216,30 +217,23 @@ function AiBudgetList() {
               </div>
 
               <div className="form-group">
-                <label htmlFor="budgetLimit">{t('budgets.form.limit')} *</label>
+                <label htmlFor="budgetLimit"><InfoTip text={t('budgets.form.limitHint')} />{t('budgets.form.limit')} *</label>
                 <input id="budgetLimit" type="number" min="0" step="any" className="form-input" value={formData.limit} onChange={(e) => setField('limit', e.target.value)} />
-                <span className="field-hint">{t('budgets.form.limitHint')}</span>
               </div>
 
               <div className="form-group">
-                <label htmlFor="budgetPeriod">{t('budgets.form.period')}</label>
+                <label htmlFor="budgetPeriod"><InfoTip text={t('budgets.form.periodHint')} />{t('budgets.form.period')}</label>
                 <Select id="budgetPeriod" className="form-input" value={formData.period} onChange={(e) => setField('period', Number(e.target.value))}>
                   {Object.entries(PERIODS).map(([value, key]) => <option key={value} value={value}>{t(`budgets.periods.${key}`)}</option>)}
                 </Select>
-                <span className="field-hint">{t('budgets.form.periodHint')}</span>
               </div>
 
               <div className="form-group">
-                <label htmlFor="budgetAction">{t('budgets.form.whenReached')}</label>
+                <label htmlFor="budgetAction"><InfoTip text={Number(formData.action) === 1 ? t('budgets.form.stopHint') : t('budgets.form.warnHint')} />{t('budgets.form.whenReached')}</label>
                 <Select id="budgetAction" className="form-input" value={formData.action} onChange={(e) => setField('action', Number(e.target.value))}>
                   <option value={0}>{t('budgets.form.warnOption')}</option>
                   <option value={1}>{t('budgets.form.stopOption')}</option>
                 </Select>
-                <span className="field-hint">
-                  {Number(formData.action) === 1
-                    ? t('budgets.form.stopHint')
-                    : t('budgets.form.warnHint')}
-                </span>
               </div>
 
               <div className="form-group">

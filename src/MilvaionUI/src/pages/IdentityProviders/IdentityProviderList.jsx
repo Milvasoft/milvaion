@@ -7,6 +7,7 @@ import projectService from '../../services/projectService'
 import { getProjectState } from '../../services/projectState'
 import { oidcRedirectUri, oidcPostLogoutRedirectUri } from '../../services/oidcClient'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import Modal from '../../components/Modal'
 import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
@@ -49,9 +50,9 @@ const withValues = (defaults, values) => {
 function Field({ id, label, hint, warning, children }) {
   return (
     <div className="form-group">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{hint && !warning && <InfoTip text={hint} />}{label}</label>
       {children}
-      {hint && <span className={'field-hint' + (warning ? ' is-warning' : '')}>{hint}</span>}
+      {hint && warning && <span className="field-hint is-warning">{hint}</span>}
     </div>
   )
 }
@@ -221,10 +222,11 @@ function IdentityProviderList() {
     )
   }
 
-  const checkField = (checked, onChange, label) => (
+  const checkField = (checked, onChange, label, hint) => (
     <div className="form-group">
       <label className="provider-check">
         <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} disabled={readOnly} />
+        {hint && <InfoTip text={hint} />}
         <span>{label}</span>
       </label>
     </div>
@@ -396,12 +398,10 @@ function IdentityProviderList() {
                     {textField('oidc', 'rolePrefix', t('form.oidc.rolePrefix'), { hint: t('form.oidc.rolePrefixHint') })}
                   </div>
                   {checkField(formData.oidc.requireHttpsMetadata, (value) => setOidc('requireHttpsMetadata', value), t('form.oidc.requireHttps'))}
-                  {checkField(formData.oidc.endProviderSession, (value) => setOidc('endProviderSession', value), t('form.oidc.endProviderSession'))}
-                  <span className="field-hint">
-                    {formData.oidc.endProviderSession
+                  {checkField(formData.oidc.endProviderSession, (value) => setOidc('endProviderSession', value), t('form.oidc.endProviderSession'),
+                    formData.oidc.endProviderSession
                       ? t('form.oidc.endProviderSessionOn')
-                      : t('form.oidc.endProviderSessionOff')}
-                  </span>
+                      : t('form.oidc.endProviderSessionOff'))}
                   <span className="field-hint">
                     {t('form.oidc.redirectUri')} <code>{oidcRedirectUri()}</code><br />
                     {t('form.oidc.postLogoutRedirectUri')} <code>{oidcPostLogoutRedirectUri()}</code>
@@ -431,11 +431,7 @@ function IdentityProviderList() {
                 </>
               )}
 
-              <h3 className="provider-section">{t('mappings.title')}</h3>
-              <span className="field-hint">
-                {t('mappings.hint')}
-              </span>
-              <br />
+              <h3 className="provider-section"><InfoTip text={t('mappings.hint')} />{t('mappings.title')}</h3>
 
               {formData.roleMappings.map((mapping, index) => (
                 <div className="role-mapping" key={index}>

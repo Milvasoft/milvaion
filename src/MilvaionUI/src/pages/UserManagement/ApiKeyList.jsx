@@ -4,6 +4,7 @@ import { t as translate } from '../../i18n'
 import apiKeyService from '../../services/apiKeyService'
 import permissionService from '../../services/permissionService'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
@@ -461,7 +462,7 @@ function ApiKeyList() {
 
               {!editingApiKey && keyProjects.length > 0 && (
                 <div className="form-group">
-                  <label htmlFor="apiKeyProject">{t('apiKeys.form.project')}</label>
+                  <label htmlFor="apiKeyProject"><InfoTip text={t('apiKeys.form.projectHint')} />{t('apiKeys.form.project')}</label>
                   <Select
                     id="apiKeyProject"
                     className="form-input"
@@ -471,9 +472,6 @@ function ApiKeyList() {
                   >
                     {keyProjects.map(p => <option key={p.slug} value={p.slug}>{p.name}</option>)}
                   </Select>
-                  <span className="field-hint">
-                    {t('apiKeys.form.projectHint')}
-                  </span>
                 </div>
               )}
               {editingApiKey && projectState.enabled && (
@@ -509,7 +507,7 @@ function ApiKeyList() {
 
               {!editingApiKey && (
                 <div className="form-group">
-                  <label htmlFor="apiKeyExpiry">{t('apiKeys.columns.expires')}</label>
+                  <label htmlFor="apiKeyExpiry"><InfoTip text={t('apiKeys.form.expiryHint')} />{t('apiKeys.columns.expires')}</label>
                   <Select
                     id="apiKeyExpiry"
                     className="form-input"
@@ -525,18 +523,15 @@ function ApiKeyList() {
                       </option>
                     ))}
                   </Select>
-                  <span className="field-hint">{t('apiKeys.form.expiryHint')}</span>
                 </div>
               )}
 
               <div className="form-group">
                 <label>
+                  <InfoTip text={t('apiKeys.form.permissionsHint')} />
                   {t('roles.form.permissions')}
                   <span className="selected-count">{t('users.form.selectedCount', { count: formData.permissionIdList.length })}</span>
                 </label>
-                <span className="field-hint">
-                  {t('apiKeys.form.permissionsHint')}
-                </span>
 
                 {permissionsLoading ? (
                   <div className="permissions-loading">{t('roles.form.loadingPermissions')}</div>

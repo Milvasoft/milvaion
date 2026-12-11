@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
+import InfoTip from '../../../components/InfoTip'
 import Select from '../../../components/Select'
 import { TemplateInput } from './ExpressionField'
 import FileField from '../../../components/JobDataForm/FileField'
@@ -76,7 +77,7 @@ function FileDataEditor({ step, onChange, context }) {
       {operation === 'read' ? (
         <>
           <div className="wfb-field">
-            <label>{t('file')}</label>
+            <label><InfoTip text={source === 'upload' ? t('uploadHint') : t('fileHint', { example: '{{ steps.download.result.ref }}' })} />{t('file')}</label>
             <div className="jdf-view" role="tablist" aria-label={t('file')}>
               {[['upload', 'upload_file'], ['expression', 'data_object']].map(([mode, icon]) => (
                 <button key={mode} type="button" role="tab" aria-selected={source === mode} className={source === mode ? 'is-on' : ''} onClick={() => chooseSource(mode)}>
@@ -85,15 +86,9 @@ function FileDataEditor({ step, onChange, context }) {
               ))}
             </div>
             {source === 'upload' ? (
-              <>
-                <FileField value={isFileRef(config.file) ? config.file : undefined} onChange={ref => set({ file: ref ?? '' })} hint={{ accept: READABLE, maxSizeMb: 20 }} retentionDays={0} ariaLabel={t('file')} />
-                <span className="wfb-hint">{t('uploadHint')}</span>
-              </>
+              <FileField value={isFileRef(config.file) ? config.file : undefined} onChange={ref => set({ file: ref ?? '' })} hint={{ accept: READABLE, maxSizeMb: 20 }} retentionDays={0} ariaLabel={t('file')} />
             ) : (
-              <>
-                <TemplateInput value={config.file ?? ''} onChange={file => set({ file })} context={context} rows={2} placeholder="{{ steps.download.result.ref }}" ariaLabel={t('file')} />
-                <span className="wfb-hint">{t('fileHint', { example: '{{ steps.download.result.ref }}' })}</span>
-              </>
+              <TemplateInput value={config.file ?? ''} onChange={file => set({ file })} context={context} rows={2} placeholder="{{ steps.download.result.ref }}" ariaLabel={t('file')} />
             )}
           </div>
 
@@ -124,15 +119,13 @@ function FileDataEditor({ step, onChange, context }) {
           )}
 
           <div className="wfb-field">
-            <label>{t('skipRows')}</label>
+            <label><InfoTip text={t('skipRowsHint')} />{t('skipRows')}</label>
             <input className="wfb-input" value={config.skipRows ?? ''} placeholder="0" aria-label={t('skipRows')} onChange={e => set({ skipRows: numberOrText(e.target.value) })} />
-            <span className="wfb-hint">{t('skipRowsHint')}</span>
           </div>
 
           <div className="wfb-field">
-            <label>{t('maxRows')}</label>
+            <label><InfoTip text={t('maxRowsHint', { max: MAX_READ_ROWS })} />{t('maxRows')}</label>
             <input className="wfb-input" value={config.maxRows ?? ''} placeholder={String(DEFAULT_MAX_ROWS)} aria-label={t('maxRows')} onChange={e => set({ maxRows: numberOrText(e.target.value) })} />
-            <span className="wfb-hint">{t('maxRowsHint', { max: MAX_READ_ROWS })}</span>
           </div>
 
           <label className="wfb-check">
@@ -143,9 +136,8 @@ function FileDataEditor({ step, onChange, context }) {
       ) : (
         <>
           <div className="wfb-field">
-            <label>{t('rows')}</label>
+            <label><InfoTip text={t('rowsHint', { example: '{{ steps.read.result.rows }}' })} />{t('rows')}</label>
             <TemplateInput value={asText(config.rows)} onChange={rows => set({ rows })} context={context} rows={3} placeholder="{{ steps.load.result.rows }}" ariaLabel={t('rows')} />
-            <span className="wfb-hint">{t('rowsHint', { example: '{{ steps.read.result.rows }}' })}</span>
           </div>
 
           <div className="wfb-field">
@@ -161,7 +153,7 @@ function FileDataEditor({ step, onChange, context }) {
           </div>
 
           <div className="wfb-field">
-            <label>{t('columns')}</label>
+            <label><InfoTip text={t('columnsHint')} />{t('columns')}</label>
             <input
               className="wfb-input"
               value={Array.isArray(config.columns) ? config.columns.join(', ') : config.columns ?? ''}
@@ -169,7 +161,6 @@ function FileDataEditor({ step, onChange, context }) {
               aria-label={t('columns')}
               onChange={e => set({ columns: e.target.value.trim() ? e.target.value.split(',').map(c => c.trim()).filter(Boolean) : undefined })}
             />
-            <span className="wfb-hint">{t('columnsHint')}</span>
           </div>
 
           {format === 'xlsx' && (

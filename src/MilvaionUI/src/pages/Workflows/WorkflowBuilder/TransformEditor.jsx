@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
+import InfoTip from '../../../components/InfoTip'
 import Select from '../../../components/Select'
 import workflowService from '../../../services/workflowService'
 import {
@@ -76,16 +77,15 @@ function TransformEditor({ step, onChange, context }) {
   return (
     <>
       <div className="wfb-field">
-        <label>{t('editor.mode')}</label>
+        <label><InfoTip text={t(`modeHints.${mode}`)} />{t('editor.mode')}</label>
         <Select className="wfb-select" value={mode} onChange={e => { setPreview(null); onChange(switchMode(config, e.target.value)) }} aria-label={t('editor.mode')}>
           {['jsonata', 'filter', 'map', 'aggregate'].map(m => <option key={m} value={m}>{t(`modes.${m}`)}</option>)}
         </Select>
-        <span className="wfb-hint">{t(`modeHints.${mode}`)}</span>
       </div>
 
       {mode === 'jsonata' && (
         <div className="wfb-field">
-          <label>{t('editor.expression')}</label>
+          <label><InfoTip text={t('editor.expressionHint')} />{t('editor.expression')}</label>
           <textarea
             className="wfb-input wfb-code-input"
             rows={8}
@@ -95,15 +95,13 @@ function TransformEditor({ step, onChange, context }) {
             onChange={e => set({ expression: e.target.value })}
             aria-label={t('editor.expression')}
           />
-          <span className="wfb-hint">{t('editor.expressionHint')}</span>
         </div>
       )}
 
       {mode !== 'jsonata' && (
         <div className="wfb-field">
-          <label>{t('editor.source')}</label>
+          <label><InfoTip text={t('editor.sourceHint')} />{t('editor.source')}</label>
           <TextInput value={config.source} onChange={source => set({ source })} placeholder="steps.load.result.items" label={t('editor.source')} />
-          <span className="wfb-hint">{t('editor.sourceHint')}</span>
         </div>
       )}
 

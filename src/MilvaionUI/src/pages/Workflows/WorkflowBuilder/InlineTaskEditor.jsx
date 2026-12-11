@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
+import InfoTip from '../../../components/InfoTip'
 import Select from '../../../components/Select'
 import JobSelect from '../../../components/JobSelect'
 import JobDataPanel from '../../../components/JobDataForm'
@@ -57,7 +58,7 @@ function InlineTaskEditor({ step, jobs, workers = [], onChange, onJobResolved, c
   return (
     <>
       <div className="wfb-field">
-        <label>{t('editor.runs')}</label>
+        <label><InfoTip text={inline ? t('editor.inlineHint') : t('editor.existingHint')} />{t('editor.runs')}</label>
         <div className="jdf-view" role="tablist" aria-label={t('editor.runs')}>
           <button type="button" role="tab" aria-selected={!inline} className={!inline ? 'is-on' : ''} onClick={() => inline && onChange(asExistingJob(step))}>
             <Icon name="work" size={16} />{t('editor.existingJob')}
@@ -66,7 +67,6 @@ function InlineTaskEditor({ step, jobs, workers = [], onChange, onJobResolved, c
             <Icon name="bolt" size={16} />{t('editor.inlineTask')}
           </button>
         </div>
-        <span className="wfb-hint">{inline ? t('editor.inlineHint') : t('editor.existingHint')}</span>
         {problem && <span className="wfb-data-note wfb-data-note--problem">{problem}</span>}
       </div>
 
@@ -113,7 +113,7 @@ function InlineTaskEditor({ step, jobs, workers = [], onChange, onJobResolved, c
           </div>
 
           <div className="wfb-field">
-            <label>{t('editor.jobData')}</label>
+            <label><InfoTip text={t('editor.jobDataHint')} />{t('editor.jobData')}</label>
             <JobDataPanel
               schema={worker?.jobDataDefinitions?.[task.jobType]}
               value={step.inputText || '{}'}
@@ -128,7 +128,6 @@ function InlineTaskEditor({ step, jobs, workers = [], onChange, onJobResolved, c
                 />
               )}
             />
-            <span className="wfb-hint">{t('editor.jobDataHint')}</span>
           </div>
         </>
       )}

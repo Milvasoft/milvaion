@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useTranslation, Trans } from 'react-i18next'
 import auditForwarderService from '../../services/auditForwarderService'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import Modal from '../../components/Modal'
 import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
@@ -163,7 +164,7 @@ function AuditForwarderList() {
 
   const field = (key, label, options = {}) => (
     <div className="form-group">
-      <label htmlFor={`forwarder-${key}`}>{label}</label>
+      <label htmlFor={`forwarder-${key}`}>{options.hint && <InfoTip text={options.hint} />}{label}</label>
       <input
         id={`forwarder-${key}`}
         type={options.secret ? 'password' : options.type || 'text'}
@@ -174,17 +175,15 @@ function AuditForwarderList() {
         autoComplete={options.secret ? 'new-password' : 'off'}
         spellCheck={false}
       />
-      {options.hint && <span className="field-hint">{options.hint}</span>}
     </div>
   )
 
   const choice = (key, label, list, hint) => (
     <div className="form-group">
-      <label htmlFor={`forwarder-${key}`}>{label}</label>
+      <label htmlFor={`forwarder-${key}`}>{hint && <InfoTip text={hint} />}{label}</label>
       <Select id={`forwarder-${key}`} value={formData.settings[key]} onChange={(e) => setSetting(key, Number(e.target.value))}>
         {list.map(item => <option key={item.value} value={item.value}>{item.labelKey ? t(item.labelKey) : item.label}</option>)}
       </Select>
-      {hint && <span className="field-hint">{hint}</span>}
     </div>
   )
 
@@ -333,7 +332,7 @@ function AuditForwarderList() {
               {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="form-group">
-                <label htmlFor="forwarderType">{t('common:fields.type')}</label>
+                <label htmlFor="forwarderType"><InfoTip text={t(`form.typeHint.${pick(FORWARDER_TYPES, formData.type).key}`)} />{t('common:fields.type')}</label>
                 <Select
                   id="forwarderType"
                   value={formData.type}
@@ -342,7 +341,6 @@ function AuditForwarderList() {
                 >
                   {FORWARDER_TYPES.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
                 </Select>
-                <span className="field-hint">{t(`form.typeHint.${pick(FORWARDER_TYPES, formData.type).key}`)}</span>
               </div>
 
               <div className="form-group">
@@ -361,7 +359,7 @@ function AuditForwarderList() {
               {settingsFields()}
 
               <div className="form-group">
-                <label>{t('form.outcomes')}</label>
+                <label><InfoTip text={t('form.outcomesHint')} />{t('form.outcomes')}</label>
                 <div className="audit-outcome-checks">
                   {OUTCOMES.map(outcome => (
                     <label key={outcome.value} className="provider-check">
@@ -370,7 +368,6 @@ function AuditForwarderList() {
                     </label>
                   ))}
                 </div>
-                <span className="field-hint">{t('form.outcomesHint')}</span>
               </div>
 
               <div className="form-group">
@@ -384,9 +381,9 @@ function AuditForwarderList() {
                 <div className="form-group">
                   <label className="provider-check">
                     <input type="checkbox" checked={formData.sendExistingLogs} onChange={(e) => setFormData(prev => ({ ...prev, sendExistingLogs: e.target.checked }))} />
+                    <InfoTip text={t('form.sendExistingHint')} />
                     <span>{t('form.sendExisting', { count: lastChainIndex })}</span>
                   </label>
-                  <span className="field-hint">{t('form.sendExistingHint')}</span>
                 </div>
               )}
 

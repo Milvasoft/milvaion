@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
+import InfoTip from '../../../components/InfoTip'
 import roleService from '../../../services/roleService'
 import notificationChannelService from '../../../services/notificationChannelService'
 import { TemplateInput } from './ExpressionField'
@@ -37,7 +38,7 @@ function NameList({ id, label, names, options, placeholder, onChange, hint }) {
 
   return (
     <div className="wfb-field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}><InfoTip text={hint} />{label}</label>
       {names.length > 0 && (
         <div className="wfb-names">
           {names.map(name => (
@@ -68,7 +69,6 @@ function NameList({ id, label, names, options, placeholder, onChange, hint }) {
           <Icon name="add" size={13} /> {t('common:actions.add')}
         </button>
       </div>
-      {hint && <span className="wfb-hint">{hint}</span>}
     </div>
   )
 }
@@ -121,7 +121,7 @@ export function ApprovalEditor({ step, onChange, context }) {
   return (
     <>
       <div className="wfb-field">
-        <label>{t('approval.title')}</label>
+        <label><InfoTip text={t('approval.titleHint')} />{t('approval.title')}</label>
         <TemplateInput
           value={config.title ?? ''}
           onChange={value => set('title', value)}
@@ -129,7 +129,6 @@ export function ApprovalEditor({ step, onChange, context }) {
           placeholder={t('approval.titlePlaceholder', { example: '{{ steps.invoice.result.total }}' })}
           ariaLabel={t('approval.title')}
         />
-        <span className="wfb-hint">{t('approval.titleHint')}</span>
       </div>
 
       <div className="wfb-field">

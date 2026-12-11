@@ -559,7 +559,7 @@
     "secretNone": "None: anyone with the address may call it",
     "secretPlaceholder": "Name of a secret of this project",
     "secretHint": "With a secret, each request carries an HMAC-SHA256 signature of its timestamp and body.",
-    "wait": "Answer with the result (max. seconds)",
+    "wait": "Reply with result (s)",
     "waitPlaceholder": "Empty: answer at once",
     "rate": "Requests a minute",
     "addressOnce": "The address is shown once, after saving.",

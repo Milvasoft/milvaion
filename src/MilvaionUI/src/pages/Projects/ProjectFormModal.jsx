@@ -4,6 +4,7 @@ import { useTranslation, Trans } from 'react-i18next'
 import projectService from '../../services/projectService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { ProjectBadge } from '../../components/ProjectSwitcher'
+import InfoTip from '../../components/InfoTip'
 import { FormError, FormModal } from './projectUi'
 import { PROJECT_COLORS, SLUG_PATTERN, messageOf, slugFromName } from './projectFormat'
 
@@ -66,7 +67,14 @@ function ProjectFormModal({ project, onClose, onSaved }) {
       </div>
 
       <div className="form-group">
-        <label htmlFor="projectSlug">{t('form.slug')} {isNew && '*'}</label>
+        <label htmlFor="projectSlug">
+          <InfoTip
+            text={isNew
+              ? <Trans t={t} i18nKey="form.slugHintNew" values={{ header: 'X-Milvaion-Project' }} components={{ code: <code /> }} />
+              : t('form.slugHintEdit')}
+          />
+          {t('form.slug')} {isNew && '*'}
+        </label>
         <input
           id="projectSlug"
           className="form-input"
@@ -77,11 +85,6 @@ function ProjectFormModal({ project, onClose, onSaved }) {
           autoComplete="off"
           maxLength={40}
         />
-        <span className="field-hint">
-          {isNew
-            ? <Trans t={t} i18nKey="form.slugHintNew" values={{ header: 'X-Milvaion-Project' }} components={{ code: <code /> }} />
-            : t('form.slugHintEdit')}
-        </span>
       </div>
 
       <div className="form-group">

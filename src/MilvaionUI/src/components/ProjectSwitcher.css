@@ -97,22 +97,36 @@
 }
 
 .project-switcher-menu {
-  position: absolute;
-  z-index: 60;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  min-width: 240px;
+  /* Drawn on the page, placed under the button by the component, above everything the sidebar sits next to. */
+  position: fixed;
+  z-index: 1100;
   padding: 0.35rem;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--bg-card);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-lg);
+  transform-origin: top left;
+  animation: project-menu-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.project-switcher.is-collapsed .project-switcher-menu {
-  left: 0;
-  right: auto;
+.project-switcher-menu.is-leaving {
+  animation: project-menu-out 140ms ease-in forwards;
+  pointer-events: none;
+}
+
+@keyframes project-menu-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes project-menu-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-switcher-menu,
+  .project-switcher-menu.is-leaving { animation: none; }
 }
 
 .project-switcher-menu ul {

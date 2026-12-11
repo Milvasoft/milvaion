@@ -6,6 +6,7 @@ import connectorService from '../../services/connectorService'
 import secretService from '../../services/secretService'
 import occurrenceService from '../../services/occurrenceService'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import Modal from '../../components/Modal'
 import Select from '../../components/Select'
 import JsonEditor from '../../components/JsonEditor'
@@ -473,10 +474,9 @@ function ConnectorList() {
 
               <div className="ai-connection-row">
                 <div className="form-group">
-                  <label htmlFor="connName">{t('common:fields.name')} {!editing && '*'}</label>
+                  <label htmlFor="connName"><InfoTip text={editing ? t('form.nameLocked') : t('form.nameHint')} />{t('common:fields.name')} {!editing && '*'}</label>
                   <input id="connName" type="text" className="form-input" value={formData.name} onChange={(e) => setField('name', e.target.value)}
                     placeholder={t('form.namePlaceholder')} disabled={!!editing} autoComplete="off" spellCheck={false} />
-                  <span className="field-hint">{editing ? t('form.nameLocked') : t('form.nameHint')}</span>
                 </div>
                 <div className="form-group">
                   <label htmlFor="connConnector">{t('connections.columns.connector')} *</label>
@@ -497,10 +497,9 @@ function ConnectorList() {
                 <>
                   {!hasSecretUrl(formDefinition) && (
                     <div className="form-group">
-                      <label htmlFor="connBaseUrl">{t('form.baseUrl')} {!formDefinition.baseUrl && '*'}</label>
+                      <label htmlFor="connBaseUrl"><InfoTip text={t('form.baseUrlHint')} />{t('form.baseUrl')} {!formDefinition.baseUrl && '*'}</label>
                       <input id="connBaseUrl" type="text" className="form-input" value={formData.baseUrl} onChange={(e) => setField('baseUrl', e.target.value)}
                         placeholder={formDefinition.baseUrl || 'https://…'} autoComplete="off" spellCheck={false} />
-                      <span className="field-hint">{t('form.baseUrlHint')}</span>
                     </div>
                   )}
 
@@ -515,10 +514,9 @@ function ConnectorList() {
 
                   {(formDefinition.settings || []).map(setting => (
                     <div className="form-group" key={setting.name}>
-                      <label htmlFor={`setting-${setting.name}`}>{setting.label || setting.name} {setting.required && '*'}</label>
+                      <label htmlFor={`setting-${setting.name}`}>{setting.description && <InfoTip text={setting.description} />}{setting.label || setting.name} {setting.required && '*'}</label>
                       <input id={`setting-${setting.name}`} type="text" className="form-input" value={formData.settings[setting.name] || ''}
                         onChange={(e) => setMapField('settings', setting.name, e.target.value)} placeholder={setting.default || ''} autoComplete="off" spellCheck={false} />
-                      {setting.description && <span className="field-hint">{setting.description}</span>}
                     </div>
                   ))}
 
@@ -547,7 +545,7 @@ function ConnectorList() {
 
                   {!isSignIn(formAuth) && (formAuth?.secrets || []).map(slot => (
                     <div className="form-group" key={slot.name}>
-                      <label htmlFor={`secret-${slot.name}`}>{slot.label || slot.name} {slot.required && '*'}</label>
+                      <label htmlFor={`secret-${slot.name}`}><InfoTip text={slot.description || t('form.secretHint')} />{slot.label || slot.name} {slot.required && '*'}</label>
                       {secretOptions(formData.secrets[slot.name]) ? (
                         <Select id={`secret-${slot.name}`} className="form-input" value={formData.secrets[slot.name] || ''} onChange={(e) => setMapField('secrets', slot.name, e.target.value)}>
                           <option value="">{t('form.chooseSecret')}</option>
@@ -557,7 +555,6 @@ function ConnectorList() {
                         <input id={`secret-${slot.name}`} type="text" className="form-input" value={formData.secrets[slot.name] || ''}
                           onChange={(e) => setMapField('secrets', slot.name, e.target.value)} placeholder={t('form.secretNamePlaceholder')} autoComplete="off" spellCheck={false} />
                       )}
-                      <span className="field-hint">{slot.description || t('form.secretHint')}</span>
                     </div>
                   ))}
                 </>
@@ -570,9 +567,9 @@ function ConnectorList() {
               <div className="form-group">
                 <label className="ai-connection-check">
                   <input type="checkbox" checked={formData.isEnabled} onChange={(e) => setField('isEnabled', e.target.checked)} />
+                  <InfoTip text={t('form.disabledHint')} />
                   <span>{t('common:values.enabled')}</span>
                 </label>
-                <span className="field-hint">{t('form.disabledHint')}</span>
               </div>
 
               {editing?.auditInfo && <AuditInfoCard auditInfo={editing.auditInfo} inline />}
@@ -599,9 +596,8 @@ function ConnectorList() {
               {importError && <div className="form-error"><Icon name="error" size={16} /><span>{importError}</span></div>}
               <div className="ai-connection-row">
                 <div className="form-group">
-                  <label htmlFor="importKey">{t('catalog.key')} *</label>
+                  <label htmlFor="importKey"><InfoTip text={t('import.keyHint')} />{t('catalog.key')} *</label>
                   <input id="importKey" type="text" className="form-input" value={importData.key} onChange={(e) => setImportData(prev => ({ ...prev, key: e.target.value }))} placeholder={t('import.keyPlaceholder')} autoComplete="off" spellCheck={false} />
-                  <span className="field-hint">{t('import.keyHint')}</span>
                 </div>
                 <div className="form-group">
                   <label htmlFor="importName">{t('common:fields.name')}</label>
@@ -613,10 +609,9 @@ function ConnectorList() {
                 <input id="importFile" type="file" accept=".json,.yaml,.yml,application/json,application/yaml" className="form-input" onChange={(e) => handleFile(e.target.files?.[0])} />
               </div>
               <div className="form-group">
-                <label htmlFor="importUrl">{t('import.url')}</label>
+                <label htmlFor="importUrl"><InfoTip text={t('import.urlHint')} />{t('import.url')}</label>
                 <input id="importUrl" type="text" className="form-input" value={importData.url} disabled={!!importData.document}
                   onChange={(e) => setImportData(prev => ({ ...prev, url: e.target.value }))} placeholder="https://…/openapi.yaml" autoComplete="off" spellCheck={false} />
-                <span className="field-hint">{t('import.urlHint')}</span>
               </div>
             </div>
             <div className="form-modal-footer">
@@ -711,11 +706,10 @@ function ActionTester({ connection, definition, onClose }) {
           {problem && <div className="form-error"><Icon name="error" size={16} /><span>{problem}</span></div>}
 
           <div className="form-group">
-            <label htmlFor="testAction">{t('tester.action')}</label>
+            <label htmlFor="testAction">{action?.description && <InfoTip text={action.description} />}{t('tester.action')}</label>
             <Select id="testAction" className="form-input" value={actionName} onChange={(e) => chooseAction(e.target.value)}>
               {definition.actions.map(a => <option key={a.name} value={a.name}>{a.title || a.name}</option>)}
             </Select>
-            {action?.description && <span className="field-hint">{action.description}</span>}
           </div>
 
           <JsonEditor label={t('catalog.input')} name="testInput" value={inputText} rows={8} onChange={(e) => setInputText(e.target.value)}

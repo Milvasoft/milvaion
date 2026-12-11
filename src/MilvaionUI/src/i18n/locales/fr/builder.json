@@ -76,7 +76,8 @@
     "missingPort": "{{port}} (n'existe pas)",
     "connect": "Connecter à une étape",
     "connectPlaceholder": "Connecter à une étape…",
-    "dragHint": "Pas encore reliée. Pour la relier, faites glisser le point sur le côté de sa carte vers une autre étape."
+    "dragHint": "Pas encore reliée. Pour la relier, faites glisser le point sur le côté de sa carte vers une autre étape.",
+    "backTo": "Retour à {{name}}"
   },
   "ports": {
     "missing": "Ce port n'existe plus"

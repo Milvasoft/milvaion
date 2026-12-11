@@ -584,7 +584,7 @@
     "secretNone": "Aucun : toute personne disposant de l'adresse peut l'appeler",
     "secretPlaceholder": "Nom d'un secret de ce projet",
     "secretHint": "Avec un secret, chaque requête porte une signature HMAC-SHA256 de son horodatage et de son corps.",
-    "wait": "Répondre avec le résultat (secondes max.)",
+    "wait": "Répondre avec le résultat (s)",
     "waitPlaceholder": "Vide : répondre tout de suite",
     "rate": "Requêtes par minute",
     "addressOnce": "L'adresse n'est affichée qu'une fois, après l'enregistrement.",

@@ -76,7 +76,8 @@
     "missingPort": "{{port}} (mevcut değil)",
     "connect": "Bir adıma bağla",
     "connectPlaceholder": "Bir adıma bağla…",
-    "dragHint": "Henüz bağlı değil. Bağlamak için kartın yanındaki noktadan başka bir adıma sürükleyin."
+    "dragHint": "Henüz bağlı değil. Bağlamak için kartın yanındaki noktadan başka bir adıma sürükleyin.",
+    "backTo": "{{name}} adımına dön"
   },
   "ports": {
     "missing": "Bu port artık mevcut değil"

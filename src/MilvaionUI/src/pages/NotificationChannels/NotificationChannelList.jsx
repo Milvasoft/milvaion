@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation, Trans } from 'react-i18next'
 import notificationChannelService from '../../services/notificationChannelService'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import Modal from '../../components/Modal'
 import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
@@ -184,7 +185,7 @@ function NotificationChannelList() {
 
     return (
       <div className="form-group">
-        <label htmlFor={`channel-${key}`}>{label}</label>
+        <label htmlFor={`channel-${key}`}>{options.hint && <InfoTip text={options.hint} />}{label}</label>
         <input
           id={`channel-${key}`}
           type={options.secret ? 'password' : options.type || 'text'}
@@ -195,7 +196,6 @@ function NotificationChannelList() {
           autoComplete={options.secret ? 'new-password' : 'off'}
           spellCheck={false}
         />
-        {options.hint && <span className="field-hint">{options.hint}</span>}
       </div>
     )
   }
@@ -363,7 +363,7 @@ function NotificationChannelList() {
               </div>
 
               <div className="form-group">
-                <label htmlFor="channelName">{t('common:fields.name')} *</label>
+                <label htmlFor="channelName"><InfoTip text={t('form.nameHint')} />{t('common:fields.name')} *</label>
                 <input
                   id="channelName"
                   type="text"
@@ -373,11 +373,10 @@ function NotificationChannelList() {
                   placeholder={t('form.namePlaceholder')}
                   autoComplete="off"
                 />
-                <span className="field-hint">{t('form.nameHint')}</span>
               </div>
 
               <div className="form-group">
-                <label htmlFor="channelProject">{t('form.project')}</label>
+                <label htmlFor="channelProject"><InfoTip text={t('form.projectHint')} />{t('form.project')}</label>
                 <Select
                   id="channelProject"
                   value={formData.projectId ?? ''}
@@ -387,7 +386,6 @@ function NotificationChannelList() {
                   {(canManageAll || formData.projectId === null) && <option value="">{t('form.allProjects')}</option>}
                   {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
                 </Select>
-                <span className="field-hint">{t('form.projectHint')}</span>
               </div>
 
               <div className="form-group">

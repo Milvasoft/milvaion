@@ -5,6 +5,7 @@ import workflowService from '../../services/workflowService'
 import secretService from '../../services/secretService'
 import ModalPortal from '../../components/ModalPortal'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import Select from '../../components/Select'
 import JsonView from '../../components/JsonView'
 import TableActions, { ActionButton } from '../../components/TableActions'
@@ -393,11 +394,10 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
 
               {!editing && (
                 <>
-                  <label className="wft-label" htmlFor="wftKind">{t('triggers.chooseKind')}</label>
+                  <label className="wft-label" htmlFor="wftKind"><InfoTip text={t(`triggers.kindHints.${form.kind}`)} />{t('triggers.chooseKind')}</label>
                   <Select id="wftKind" value={form.kind} onChange={e => changeKind(e.target.value)}>
                     {TRIGGER_KINDS.map(kind => <option key={kind} value={kind}>{kindName(kind)}</option>)}
                   </Select>
-                  <span className="wft-hint">{t(`triggers.kindHints.${form.kind}`)}</span>
                 </>
               )}
 
@@ -406,14 +406,13 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
 
               {form.kind === 'Webhook' ? (
                 <>
-                  <label className="wft-label" htmlFor="wftPreset">{t('triggers.preset')}</label>
+                  <label className="wft-label" htmlFor="wftPreset">{form.preset && <InfoTip text={t(`triggers.presetHints.${form.preset}`)} />}{t('triggers.preset')}</label>
                   <Select id="wftPreset" value={form.preset} onChange={e => set('preset', e.target.value)}>
                     <option value="">{t('triggers.presets.none')}</option>
                     {WEBHOOK_PRESETS.map(p => <option key={p} value={p}>{t(`triggers.presets.${p}`)}</option>)}
                   </Select>
-                  {form.preset && <span className="wft-hint">{t(`triggers.presetHints.${form.preset}`)}</span>}
 
-                  <label className="wft-label" htmlFor="wftSecret">{form.preset ? t(`triggers.presetSecrets.${form.preset}`) : t('triggers.secret')}</label>
+                  <label className="wft-label" htmlFor="wftSecret">{!form.preset && <InfoTip text={t('triggers.secretHint')} />}{form.preset ? t(`triggers.presetSecrets.${form.preset}`) : t('triggers.secret')}</label>
                   {secretNames ? (
                     <Select id="wftSecret" value={form.secretName} onChange={e => set('secretName', e.target.value)}>
                       <option value="">{t('triggers.secretNone')}</option>
@@ -422,7 +421,6 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
                   ) : (
                     <input id="wftSecret" className="form-input" value={form.secretName} onChange={e => set('secretName', e.target.value)} placeholder={t('triggers.secretPlaceholder')} autoComplete="off" />
                   )}
-                  {!form.preset && <span className="wft-hint">{t('triggers.secretHint')}</span>}
 
                   {form.preset === 'meta' && (
                     <>
@@ -440,18 +438,16 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
 
                   {form.preset && (
                     <>
-                      <label className="wft-label" htmlFor="wftEvents">{t('triggers.presetEvents')}</label>
+                      <label className="wft-label" htmlFor="wftEvents"><InfoTip text={t('triggers.presetEventsHint')} />{t('triggers.presetEvents')}</label>
                       <input id="wftEvents" className="form-input" value={form.events} onChange={e => set('events', e.target.value)} placeholder={t(`triggers.presetEventsPlaceholder.${form.preset}`)} autoComplete="off" />
-                      <span className="wft-hint">{t('triggers.presetEventsHint')}</span>
                     </>
                   )}
 
                   <div className="wft-row">
                     {!form.preset ? (
                       <div>
-                        <label className="wft-label" htmlFor="wftWait">{t('triggers.wait')}</label>
+                        <label className="wft-label" htmlFor="wftWait"><InfoTip text={t('triggers.waitHint')} />{t('triggers.wait')}</label>
                         <input id="wftWait" className="form-input" type="number" min={1} max={60} value={form.responseTimeoutSeconds} onChange={e => set('responseTimeoutSeconds', e.target.value)} placeholder={t('triggers.waitPlaceholder')} />
-                        <span className="wft-hint">{t('triggers.waitHint')}</span>
                       </div>
                     ) : <div />}
                     <div>

@@ -261,6 +261,9 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
   const selectStep = useCallback((tempId) => setSelection({ nodes: [tempId], edges: [] }), [])
   const selectEdge = useCallback((edgeId) => setSelection({ nodes: [], edges: [edgeId] }), [])
+  // A connection opened from a step's panel goes back to that step; one picked on the canvas does not.
+  const [edgeBackTo, setEdgeBackTo] = useState(null)
+  useEffect(() => { if (selection.edges.length === 0) setEdgeBackTo(null) }, [selection])
   const clearSelection = useCallback(() => setSelection(noSelection), [])
 
   const handleDeleteStep = useCallback((tempId) => commit(d => without(d, [tempId], [])), [commit])
@@ -1724,7 +1727,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
             edges={edges}
             schemasMap={schemasMap}
             onChange={updateStep}
-            onSelectEdge={selectEdge}
+            onSelectEdge={edgeId => { setEdgeBackTo(panelStep.tempId); selectEdge(edgeId) }}
             onDeleteEdge={handleDeleteEdge}
             onClose={clearSelection}
             workflowId={id ?? null}
@@ -1745,6 +1748,8 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
             onChange={updateEdge}
             onDelete={handleDeleteEdge}
             onClose={clearSelection}
+            onBack={edgeBackTo && steps.some(s => s.tempId === edgeBackTo) ? () => selectStep(edgeBackTo) : null}
+            backLabel={steps.find(s => s.tempId === edgeBackTo)?.stepName ?? ''}
           />
         )}
       </div>

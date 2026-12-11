@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import Select from '../../components/Select'
 import JobSelect from '../../components/JobSelect'
 import JsonEditor from '../../components/JsonEditor'
@@ -16,9 +17,8 @@ const CONDITION_EXAMPLE = '{{ input.response.status == 200 }}'
 function Text({ id, label, value, onChange, placeholder, type = 'text', hint, min, max }) {
   return (
     <div>
-      <label className="wft-label" htmlFor={id}>{label}</label>
+      <label className="wft-label" htmlFor={id}><InfoTip text={hint} />{label}</label>
       <input id={id} className="form-input" type={type} min={min} max={max} value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={placeholder} autoComplete="off" />
-      {hint && <span className="wft-hint">{hint}</span>}
     </div>
   )
 }
@@ -28,10 +28,10 @@ Text.propTypes = {
   placeholder: PropTypes.string, type: PropTypes.string, hint: PropTypes.string, min: PropTypes.number, max: PropTypes.number,
 }
 
-function Choice({ id, label, value, onChange, options }) {
+function Choice({ id, label, value, onChange, options, hint }) {
   return (
     <div>
-      <label className="wft-label" htmlFor={id}>{label}</label>
+      <label className="wft-label" htmlFor={id}><InfoTip text={hint} />{label}</label>
       <Select id={id} value={value} onChange={e => onChange(e.target.value)}>
         {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
       </Select>
@@ -39,7 +39,7 @@ function Choice({ id, label, value, onChange, options }) {
   )
 }
 
-Choice.propTypes = { id: PropTypes.string.isRequired, label: PropTypes.string.isRequired, value: PropTypes.string, onChange: PropTypes.func.isRequired, options: PropTypes.array.isRequired }
+Choice.propTypes = { id: PropTypes.string.isRequired, label: PropTypes.string.isRequired, value: PropTypes.string, onChange: PropTypes.func.isRequired, options: PropTypes.array.isRequired, hint: PropTypes.string }
 
 function Check({ label, checked, onChange }) {
   return <label className="wft-check"><input type="checkbox" checked={!!checked} onChange={e => onChange(e.target.checked)} /> {label}</label>
@@ -53,7 +53,7 @@ function Secret({ id, label, value, onChange, secretNames, hint, optional }) {
 
   return (
     <div>
-      <label className="wft-label" htmlFor={id}>{label}</label>
+      <label className="wft-label" htmlFor={id}><InfoTip text={hint} />{label}</label>
       {secretNames ? (
         <Select id={id} value={value ?? ''} onChange={e => onChange(e.target.value)}>
           <option value="">{optional ? t('triggers.secretNone') : '—'}</option>
@@ -62,7 +62,6 @@ function Secret({ id, label, value, onChange, secretNames, hint, optional }) {
       ) : (
         <input id={id} className="form-input" value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={t('triggers.secretPlaceholder')} autoComplete="off" />
       )}
-      {hint && <span className="wft-hint">{hint}</span>}
     </div>
   )
 }
@@ -79,7 +78,7 @@ function Pairs({ label, rows, onChange, valueLabel, secretNames, secret, hint })
 
   return (
     <div className="wft-pairs">
-      <span className="wft-label">{label}</span>
+      <span className="wft-label"><InfoTip text={hint} />{label}</span>
       {rows.map((row, index) => (
         <div className="wft-pair" key={index}>
           <input className="form-input" value={row.key} onChange={e => setRow(index, 'key', e.target.value)} placeholder={t('triggers.fields.headerName')} aria-label={t('triggers.fields.headerName')} autoComplete="off" />
@@ -99,7 +98,6 @@ function Pairs({ label, rows, onChange, valueLabel, secretNames, secret, hint })
       <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm wft-pair-add" onClick={() => onChange([...rows, { key: '', value: '' }])}>
         <Icon name="add" size={14} /> {t('triggers.fields.addRow')}
       </button>
-      {hint && <span className="wft-hint">{hint}</span>}
     </div>
   )
 }
@@ -146,7 +144,7 @@ function FlowFields({ form, set, workflowId }) {
           </Select>
         </div>
       )}
-      <span className="wft-label">{t('triggers.fields.states')}</span>
+      <span className="wft-label"><InfoTip text={t('triggers.fields.statesHint')} />{t('triggers.fields.states')}</span>
       <div className="wft-chips" role="group" aria-label={t('triggers.fields.states')}>
         {FLOW_STATES.filter(s => form.sourceType === 'workflow' || s !== 'partial').map(state => (
           <button key={state} type="button" className={'wft-chip' + (form.states.includes(state) ? ' is-on' : '')} aria-pressed={form.states.includes(state)} onClick={() => toggleState(state)}>
@@ -154,7 +152,6 @@ function FlowFields({ form, set, workflowId }) {
           </button>
         ))}
       </div>
-      <span className="wft-hint">{t('triggers.fields.statesHint')}</span>
     </>
   )
 }
@@ -175,9 +172,8 @@ function PollingFields({ form, set, secretNames }) {
         <ConnectorPollFields form={form} set={set} />
       ) : form.source === 'job' ? (
         <div>
-          <span className="wft-label">{t('triggers.fields.job')}</span>
+          <span className="wft-label"><InfoTip text={t('triggers.fields.jobProbeHint')} />{t('triggers.fields.job')}</span>
           <JobSelect value={form.jobId} onChange={id => set('jobId', id ?? '')} />
-          <span className="wft-hint">{t('triggers.fields.jobProbeHint')}</span>
         </div>
       ) : (
         <>
@@ -242,10 +238,9 @@ function ConnectorPollFields({ form, set }) {
           )}
         </div>
         <Choice id="wftConnectorTrigger" label={t('triggers.fields.connectorTrigger')} value={form.connectorTrigger}
-          onChange={v => set('connectorTrigger', v)}
+          onChange={v => set('connectorTrigger', v)} hint={chosen?.description}
           options={[...triggers.map(tr => [tr.name, tr.label || tr.name]), ['', t('triggers.fields.connectorCustom')]]} />
       </div>
-      {chosen?.description && <span className="wft-hint">{chosen.description}</span>}
       {!form.connectorTrigger && (
         <>
           <Choice id="wftConnectorAction" label={t('triggers.fields.connectorAction')} value={form.connectorAction} onChange={v => set('connectorAction', v)}
@@ -257,10 +252,9 @@ function ConnectorPollFields({ form, set }) {
         </>
       )}
       <div>
-        <label className="wft-label" htmlFor="wftConnectorInput">{t('triggers.fields.connectorInput')}</label>
+        <label className="wft-label" htmlFor="wftConnectorInput"><InfoTip text={t('triggers.fields.connectorHint')} />{t('triggers.fields.connectorInput')}</label>
         <textarea id="wftConnectorInput" className="form-input wft-code" rows={4} value={form.connectorInput} onChange={e => set('connectorInput', e.target.value)}
           placeholder={chosen?.input ? JSON.stringify(chosen.input) : '{}'} />
-        <span className="wft-hint">{t('triggers.fields.connectorHint')}</span>
       </div>
       <Text id="wftTimeout" type="number" min={1} max={120} label={t('triggers.fields.timeout')} value={form.timeoutSeconds} onChange={v => set('timeoutSeconds', v)} />
     </>

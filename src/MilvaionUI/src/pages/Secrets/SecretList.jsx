@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useTranslation, Trans } from 'react-i18next'
 import secretService from '../../services/secretService'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
@@ -292,7 +293,7 @@ function SecretList() {
               {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="form-group">
-                <label htmlFor="secretName">{t('common:fields.name')} {!editing && '*'}</label>
+                <label htmlFor="secretName">{editing && <InfoTip text={t('form.nameHintEdit')} />}{t('common:fields.name')} {!editing && '*'}</label>
                 <input
                   id="secretName"
                   type="text"
@@ -304,11 +305,11 @@ function SecretList() {
                   autoComplete="off"
                   spellCheck={false}
                 />
-                <span className="field-hint">
-                  {editing
-                    ? t('form.nameHintEdit')
-                    : <Trans t={t} i18nKey="form.nameHintNew" values={{ reference: referenceFor(formData.name.trim().toLowerCase() || t('form.nameExample')) }} components={{ code: <code /> }} />}
-                </span>
+                {!editing && (
+                  <span className="field-hint">
+                    <Trans t={t} i18nKey="form.nameHintNew" values={{ reference: referenceFor(formData.name.trim().toLowerCase() || t('form.nameExample')) }} components={{ code: <code /> }} />
+                  </span>
+                )}
               </div>
 
               <div className="form-group">
@@ -324,7 +325,7 @@ function SecretList() {
               </div>
 
               <div className="form-group">
-                <label htmlFor="secretValue">{editing ? t('form.newValue') : `${t('common:fields.value')} *`}</label>
+                <label htmlFor="secretValue"><InfoTip text={t('form.valueHint')} />{editing ? t('form.newValue') : `${t('common:fields.value')} *`}</label>
                 <div className="secret-value-row">
                   <input
                     id="secretValue"
@@ -341,7 +342,6 @@ function SecretList() {
                     <Icon name={showValue ? 'visibility_off' : 'visibility'} size={18} />
                   </button>
                 </div>
-                <span className="field-hint">{t('form.valueHint')}</span>
               </div>
 
               {editing?.auditInfo && <AuditInfoCard auditInfo={editing.auditInfo} inline />}

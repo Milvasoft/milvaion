@@ -3,6 +3,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { FieldsContext } from './stepFields'
 import { Link } from 'react-router-dom'
 import Icon from '../../../components/Icon'
+import InfoTip from '../../../components/InfoTip'
 import Select from '../../../components/Select'
 import workflowService from '../../../services/workflowService'
 import InputEditor from './InputEditor'
@@ -50,7 +51,7 @@ function ItemsField({ step, config, context, onConfig, onItemSample }) {
       </div>
 
       <div className="wfb-field">
-        <label htmlFor={`concurrency-${step.tempId}`}>{t('subWorkflow.concurrency')}</label>
+        <label htmlFor={`concurrency-${step.tempId}`}><InfoTip text={t('subWorkflow.concurrencyHint', { max: MAX_CONCURRENCY })} />{t('subWorkflow.concurrency')}</label>
         <input
           id={`concurrency-${step.tempId}`}
           className="wfb-input"
@@ -60,7 +61,6 @@ function ItemsField({ step, config, context, onConfig, onItemSample }) {
           value={config.concurrency ?? 5}
           onChange={e => onConfig({ ...config, concurrency: e.target.value === '' ? 5 : Number(e.target.value) })}
         />
-        <span className="wfb-hint">{t('subWorkflow.concurrencyHint', { max: MAX_CONCURRENCY })}</span>
       </div>
     </>
   )
@@ -130,7 +130,7 @@ function SubWorkflowEditor({ step, workflowId, onChange, context, itemContext = 
 
       {config.workflowId && (
         <div className="wfb-field">
-          <label htmlFor={`subworkflow-version-${step.tempId}`}>{t('subWorkflow.version')}</label>
+          <label htmlFor={`subworkflow-version-${step.tempId}`}><InfoTip text={t('subWorkflow.versionHint')} />{t('subWorkflow.version')}</label>
           <Select
             id={`subworkflow-version-${step.tempId}`}
             className="wfb-select"
@@ -142,9 +142,6 @@ function SubWorkflowEditor({ step, workflowId, onChange, context, itemContext = 
             {versionsOf(target).map(v => <option key={v} value={v}>{v === target?.version ? t('subWorkflow.versionPublished', { version: v }) : t('subWorkflow.versionN', { version: v })}</option>)}
             {config.version != null && !versionsOf(target).includes(config.version) && <option value={config.version}>{t('subWorkflow.versionN', { version: config.version })}</option>}
           </Select>
-          <span className="wfb-hint">
-            {t('subWorkflow.versionHint')}
-          </span>
         </div>
       )}
 

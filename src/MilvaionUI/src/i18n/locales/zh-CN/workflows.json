@@ -534,7 +534,7 @@
     "secretNone": "无：知道地址的任何人都可以调用",
     "secretPlaceholder": "此项目中某个机密的名称",
     "secretHint": "使用机密时，每个请求都会携带其时间戳和正文的 HMAC-SHA256 签名。",
-    "wait": "在响应中返回结果（最多秒数）",
+    "wait": "返回结果（秒）",
     "waitPlaceholder": "留空：立即响应",
     "rate": "每分钟请求数",
     "addressOnce": "地址会在保存后显示一次。",

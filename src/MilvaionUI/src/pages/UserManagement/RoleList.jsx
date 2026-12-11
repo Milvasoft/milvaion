@@ -4,6 +4,7 @@ import { t as translate } from '../../i18n'
 import roleService from '../../services/roleService'
 import permissionService from '../../services/permissionService'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
@@ -389,7 +390,15 @@ function RoleList() {
               </div>
 
               <div className="form-group">
-                <label htmlFor="roleScope">{t('roles.columns.scope')}</label>
+                <label htmlFor="roleScope">
+                  <InfoTip
+                    text={(formData.scope === ROLE_SCOPES.project
+                      ? t('roles.form.scopeProjectHint')
+                      : t('roles.form.scopeInstanceHint'))
+                      + (editingRole ? ` ${t('roles.form.scopeLocked')}` : '')}
+                  />
+                  {t('roles.columns.scope')}
+                </label>
                 <Select
                   id="roleScope"
                   className="form-input"
@@ -404,12 +413,6 @@ function RoleList() {
                   <option value={ROLE_SCOPES.instance}>{t('roles.form.scopeInstance')}</option>
                   <option value={ROLE_SCOPES.project}>{t('roles.form.scopeProject')}</option>
                 </Select>
-                <span className="field-hint">
-                  {formData.scope === ROLE_SCOPES.project
-                    ? t('roles.form.scopeProjectHint')
-                    : t('roles.form.scopeInstanceHint')}
-                  {editingRole ? ` ${t('roles.form.scopeLocked')}` : ''}
-                </span>
               </div>
 
               <div className="form-group">
