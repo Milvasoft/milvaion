@@ -35,7 +35,7 @@ import CustomEdge from './CustomEdge'
 import StepConfigPanel from './StepConfigPanel'
 import EdgeConfigPanel from './EdgeConfigPanel'
 import NodePalette from './NodePalette'
-import { ADD_STEP_EVENT, DOCK_CLAIM_EVENT, NODE_DRAG_TYPE, SHOW_PROBLEM_EVENT } from './nodeDrag'
+import { ADD_STEP_EVENT, ADD_TRIGGER_EVENT, DOCK_CLAIM_EVENT, NODE_DRAG_TYPE, SHOW_PROBLEM_EVENT } from './nodeDrag'
 import { nodeCatalog } from './nodeCatalog'
 import { Switch } from '../../../components/JobDataForm/fields'
 import '../../../components/JobDataForm/JobDataForm.css'
@@ -380,8 +380,11 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
         ? [...d.edges, newEdge(d.edges, { source: source.tempId, sourceHandle: storedPort(source, from.handleId), target: tempId })]
         : d.edges,
     }))
-    selectStep(tempId)
-    setPalette(null)
+    // A drop from the panel keeps it open for the next step; a click adds one and opens it.
+    if (!dropAt) {
+      selectStep(tempId)
+      setPalette(null)
+    }
   }
 
   const appStep = (definition) => {
@@ -1304,6 +1307,13 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
       {/* ── Canvas + Config Panel ── */}
       <div className="wfb-canvas-wrapper" ref={canvasRef} onDragOver={onCanvasDragOver} onDrop={onCanvasDrop}>
+        {palette && (
+          <NodePalette
+            onPick={addStep}
+            onClose={closePalette}
+            onAddTrigger={embedded ? () => { setPalette(null); window.dispatchEvent(new CustomEvent(ADD_TRIGGER_EVENT)) } : null}
+          />
+        )}
         <ReactFlow
           nodes={nodes}
           edges={flowEdges}
@@ -1576,7 +1586,6 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
       {menu && <CanvasContextMenu anchor={menu.anchor} title={menuTitle} items={menuItems()} onClose={closeMenu} />}
 
-      {palette && <NodePalette anchor={palette.anchor} onPick={addStep} onClose={closePalette} />}
 
       <Modal {...modalProps} />
     </div>

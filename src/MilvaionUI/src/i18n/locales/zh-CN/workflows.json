@@ -863,6 +863,10 @@
       "versionsNote": "已发布版本：v{{version}}。恢复某个版本会将其放入画布上的草稿。",
       "collapse": "收起面板",
       "expand": "展开面板"
-    }
+    },
+    "olderRun": "上一次运行",
+    "newerRun": "下一次运行",
+    "pickRun": "选择运行",
+    "runOf": "第 {{index}} / {{count}} 次"
   }
 }

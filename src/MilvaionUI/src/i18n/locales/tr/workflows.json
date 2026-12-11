@@ -890,6 +890,10 @@
       "versionsNote": "Yayındaki sürüm: v{{version}}. Bir sürümü geri yüklemek onu tuvaldeki taslağa koyar.",
       "collapse": "Paneli daralt",
       "expand": "Paneli genişlet"
-    }
+    },
+    "olderRun": "Önceki çalıştırma",
+    "newerRun": "Sonraki çalıştırma",
+    "pickRun": "Çalıştırma seç",
+    "runOf": "{{index}} / {{count}}"
   }
 }

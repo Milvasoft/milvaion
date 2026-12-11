@@ -636,5 +636,46 @@
     "addConnection": "Bağlantı ekle",
     "action": "Aksiyon",
     "pickAction": "Bir aksiyon seçin"
+  },
+  "addPanel": {
+    "title": "Sırada ne olacak?",
+    "back": "Geri",
+    "close": "Kapat",
+    "favorites": "Favoriler",
+    "favorite": "Favorilere ekle",
+    "unfavorite": "Favorilerden çıkar",
+    "favoritesHint": "En çok kullandığın adımları yıldızla: burada durur, sürüklemeye hazır olur.",
+    "hint": "Eklemek için tıkla ya da tuvale sürükle.",
+    "noApps": "Henüz uygulama yok.",
+    "trigger": {
+      "label": "Tetikleyici ekle",
+      "description": "İş akışını ne başlatır: webhook, zamanlama, e-posta, mesaj ya da dosya. Bir iş akışının birden çok tetikleyicisi olabilir."
+    },
+    "sections": {
+      "ai": {
+        "label": "Yapay zekâ",
+        "description": "Düşünen ve araç kullanan bir ajan: özetler, karar verir, arar, yazar."
+      },
+      "apps": {
+        "label": "Bir uygulamada işlem",
+        "description": "Gmail, WhatsApp, Google Takvim ya da Notion gibi bir serviste bir şey yap."
+      },
+      "data": {
+        "label": "Veri",
+        "description": "Veriyi dönüştür, süz ya da çevir; CSV, Excel ve JSON dosyası oku ve yaz; değer sakla."
+      },
+      "flow": {
+        "label": "Akış",
+        "description": "Dallan, birleştir, döngüye gir, bekle ya da başka bir iş akışını çağır."
+      },
+      "core": {
+        "label": "Çekirdek",
+        "description": "Bir worker üzerinde iş çalıştır: HTTP istekleri, betikler, SQL, web kazıma ve daha fazlası."
+      },
+      "human": {
+        "label": "İnsan onayı",
+        "description": "Devam etmeden önce birinin onayını ya da dışarıdan bir olayı bekle."
+      }
+    }
   }
 }

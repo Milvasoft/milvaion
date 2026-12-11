@@ -6,9 +6,9 @@
   --wsx-motion: 240ms cubic-bezier(0.2, 0, 0, 1);
   --wsx-dock-tabs-h: 38px;
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas: "top top" "explorer main";
+  grid-template-areas: "top" "main";
   /* The window less the page's own padding, like the builder. */
   height: calc(100vh - 3rem);
   border: 1px solid var(--border-color);
@@ -32,15 +32,6 @@
 
 .wsx {
   transition: grid-template-columns var(--wsx-motion);
-}
-
-/* The explorer folds to nothing instead of leaving the grid, so opening and closing it slides. */
-.wsx.wsx--no-explorer {
-  grid-template-columns: 0 minmax(0, 1fr);
-}
-
-.wsx.wsx--no-explorer .wsx-explorer {
-  border-right-color: transparent;
 }
 
 /* ---------- Top bar ---------- */
@@ -152,120 +143,6 @@
   gap: 8px;
 }
 
-/* ---------- Explorer ---------- */
-.wsx .wsx-explorer {
-  grid-area: explorer;
-  /* As wide as its column, which folds to 0 when closed: what is outside is cut, so nothing of the
-     list shows under the canvas or the run. The sections keep their width, so the text slides away
-     instead of wrapping while the column folds. */
-  min-width: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  border-right: 1px solid var(--border-color);
-  background: var(--bg-secondary);
-}
-
-.wsx .wsx-explorer > * {
-  min-width: 260px;
-}
-
-.wsx .wsx-ex-section {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.wsx .wsx-ex-runs {
-  flex: 1.3 1 0;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.wsx .wsx-ex-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 12px 6px;
-  color: var(--text-muted);
-  font-size: .7rem;
-  font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-
-.wsx .wsx-ex-search {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 10px 8px;
-  padding: 6px 8px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  background: var(--input-bg, var(--bg-primary));
-  color: var(--text-muted);
-}
-
-.wsx .wsx-ex-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: .82rem;
-}
-
-.wsx .wsx-ex-list {
-  flex: 1;
-  min-height: 0;
-  padding: 0 6px 8px;
-  overflow-y: auto;
-}
-
-.wsx .wsx-wf {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  font-size: .84rem;
-  text-decoration: none;
-}
-
-.wsx .wsx-wf:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.wsx .wsx-wf.is-active {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.wsx .wsx-wf-name {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.wsx .wsx-wf-dot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border: 1.5px solid var(--text-muted);
-  border-radius: 50%;
-}
-
-.wsx .wsx-wf-dot.is-on {
-  border-color: var(--success-color);
-  background: var(--success-color);
-}
-
 .wsx .wsx-run {
   display: block;
   margin-bottom: 2px;
@@ -372,7 +249,6 @@
 /* While a step's panel is open it gets the height: the dock folds to its tab row
    (the rule is under "Leaving" below, as it lets the dock open again while they leave). */
 
-
 .wsx .wsx-dock-tabs {
   position: relative;
   /* The tab row is the handle: drag it up or down to size the dock. */
@@ -469,7 +345,6 @@
     height: calc(100vh - 6rem);
   }
 
-  .wsx .wsx-explorer { display: none; }
   .wsx .wsx-title .wv-badge { display: none; }
 }
 
@@ -501,113 +376,6 @@
     transition: none !important;
   }
 }
-
-/* ---------- Step palette (explorer, edit mode) ---------- */
-.wsx .wsx-ex-palette {
-  flex: 1.4 1 0;
-  border-top: 1px solid var(--border-color);
-}
-
-.wsx .wsx-pal-group {
-  padding: 10px 8px 4px;
-  color: var(--text-muted);
-  font-size: .68rem;
-  font-weight: 600;
-  letter-spacing: .05em;
-  text-transform: uppercase;
-}
-
-/* Apps: connectors as logo cards. */
-.wsx .wsx-pal-apps {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
-  gap: 6px;
-  padding: 2px 4px 6px;
-}
-
-.wsx .wsx-pal-app {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 8px 4px 6px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm, 6px);
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  cursor: grab;
-  transition: background var(--wsx-motion), border-color var(--wsx-motion);
-}
-
-.wsx .wsx-pal-app:hover {
-  border-color: var(--accent-color);
-  background: var(--bg-hover);
-}
-
-.wsx .wsx-pal-app > .icon {
-  color: var(--accent-text);
-}
-
-.wsx .wsx-pal-app-name {
-  max-width: 100%;
-  overflow: hidden;
-  font-size: .72rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.wsx .wsx-pal-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 5px 8px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm, 6px);
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: .82rem;
-  text-align: left;
-  cursor: grab;
-  transition: background var(--wsx-motion), border-color var(--wsx-motion);
-}
-
-.wsx .wsx-pal-item:hover {
-  border-color: var(--border-color);
-  background: var(--bg-hover);
-}
-
-.wsx .wsx-pal-item:active { cursor: grabbing; }
-
-.wsx .wsx-pal-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  background: var(--bg-tertiary, var(--bg-hover));
-  color: var(--accent-text, var(--accent-color));
-}
-
-.wsx .wsx-pal-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.wsx .wsx-pal-grip {
-  color: var(--text-muted);
-  opacity: 0;
-  transition: opacity var(--wsx-motion);
-}
-
-.wsx .wsx-pal-item:hover .wsx-pal-grip { opacity: 1; }
 
 /* ---------- Last run (dock) ---------- */
 .wsx .wsx-last-run-head {
@@ -836,4 +604,63 @@
   display: flex;
   justify-content: center;
   margin-bottom: 12px;
+}
+
+/* ---------- Run picker (runs mode, beside the mode tabs) ---------- */
+.wsx .wsx-runpick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.wsx .wsx-runpick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-card, var(--bg-secondary));
+  color: var(--text-primary);
+  font-size: .8rem;
+  cursor: pointer;
+}
+
+.wsx .wsx-runpick-btn:hover,
+.wsx .wsx-runpick-btn.is-open { border-color: var(--accent-color, var(--primary-color)); }
+
+.wsx .wsx-runpick-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  max-height: min(480px, 70vh);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-card, var(--bg-secondary));
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+
+.wsx .wsx-runpick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: .75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.wsx .wsx-runpick-list {
+  overflow-y: auto;
+  padding: 4px;
 }

@@ -19,11 +19,11 @@ import WorkflowTriggers from '../WorkflowTriggers'
 import VersionHistory from '../VersionHistory'
 import WorkflowDiffView from '../WorkflowDiffView'
 import { parseVersions } from '../workflowView'
-import { RelativeTime, RunStatusBadge } from '../WorkflowViewParts'
+import { RunStatusBadge } from '../WorkflowViewParts'
 import { DOCK_TABS, isRunsMode, lastStartedRun, pickDockTab, workspacePaths } from './workspace'
 import LastRunPanel from './LastRunPanel'
-import StepPalette from './StepPalette'
-import { DOCK_CLAIM_EVENT } from '../WorkflowBuilder/nodeDrag'
+import RunPicker from './RunPicker'
+import { ADD_TRIGGER_EVENT, DOCK_CLAIM_EVENT } from '../WorkflowBuilder/nodeDrag'
 import ProblemsPanel from './ProblemsPanel'
 import RunLogsPanel from './RunLogsPanel'
 import '../WorkflowDetail.css'
@@ -38,25 +38,6 @@ const FINAL_RUN_STATUS = new Set([2, 3, 4, 5])   // Completed, Failed, Cancelled
 const RUNS_SHOWN = 30
 
 /** A run as a row of the run list: status, when, how long. */
-function RunItem({ run, active, to }) {
-  const { t } = useTranslation('workflows')
-
-  return (
-    <Link to={to} className={'wsx-run' + (active ? ' is-active' : '')} aria-current={active ? 'page' : undefined}>
-      <div className="wsx-run-top">
-        <RunStatusBadge status={run.status} />
-        <code className="wsx-mono">{run.id.substring(0, 8)}</code>
-      </div>
-      <div className="wsx-run-sub">
-        {run.startTime ? <RelativeTime value={run.startTime} /> : run.scheduledAt ? <span title={formatDate(run.scheduledAt)}><Icon name="schedule" size={12} /> {formatDate(run.scheduledAt)}</span> : '—'}
-        <span>{run.durationMs ? formatDurationMs(run.durationMs) : ''}</span>
-        <span className="wsx-dim">v{run.workflowVersion}</span>
-      </div>
-      <div className="wsx-run-reason" title={run.triggerReason || undefined}>{run.triggerReason || t('detail.runs.noReason')}</div>
-    </Link>
-  )
-}
-
 /**
  * The workspace: one screen for a workflow. The canvas edits it, the same place follows its
  * runs, and the dock under the canvas holds what used to be tabs of the detail page (runs,
@@ -76,10 +57,7 @@ function WorkflowWorkspace() {
 
   const [workflow, setWorkflow] = useState(null)
   const [actionsSlot, setActionsSlot] = useState(null)
-  const [workflows, setWorkflows] = useState([])
   const [runs, setRuns] = useState(null)
-  const [search, setSearch] = useState('')
-  const [explorerOpen, setExplorerOpen] = useLocalStorageState('milvaion.workspace.explorer', true)
   const [dockOpen, setDockOpen] = useLocalStorageState('milvaion.workspace.dock', true)
   const [dockTab, setDockTab] = useState(() => pickDockTab(searchParams.get('tab')))
   // What would stop the canvas from being published, as the builder reports it.
@@ -154,6 +132,20 @@ function WorkflowWorkspace() {
     event.preventDefault()
   }
   const [showTrigger, setShowTrigger] = useState(false)
+  // Bumped when the add-step panel asks for a new trigger: the triggers tab opens its form.
+  const [triggerAdd, setTriggerAdd] = useState(0)
+
+  useEffect(() => {
+    const onAddTrigger = () => {
+      setDockTab('triggers')
+      setDockOpen(true)
+      window.dispatchEvent(new CustomEvent(DOCK_CLAIM_EVENT))
+      setTriggerAdd(n => n + 1)
+    }
+    window.addEventListener(ADD_TRIGGER_EVENT, onAddTrigger)
+
+    return () => window.removeEventListener(ADD_TRIGGER_EVENT, onAddTrigger)
+  }, [setDockOpen])
   // Bumped to load the builder again, e.g. after a version was restored into the draft.
   const [builderKey, setBuilderKey] = useState(0)
 
@@ -271,22 +263,6 @@ function WorkflowWorkspace() {
     return () => clearInterval(timer)
   }, [loadWorkflow, loadRuns])
 
-  useEffect(() => {
-    let active = true
-
-    workflowService.getAll({ rowCount: 500 })
-      .then(response => { if (active) setWorkflows(response?.data || []) })
-      .catch(err => console.error('Failed to load workflows:', err))
-
-    return () => { active = false }
-  }, [id])
-
-  const shownWorkflows = useMemo(() => {
-    const needle = search.trim().toLocaleLowerCase()
-
-    return needle ? workflows.filter(w => (w.name || '').toLocaleLowerCase().includes(needle)) : workflows
-  }, [workflows, search])
-
   // Runs mode without a run: the newest one, or an empty state when there is none.
   if (runsMode && !runId && runs?.length) return <Navigate to={paths.run(runs[0].id)} replace />
 
@@ -360,7 +336,7 @@ function WorkflowWorkspace() {
       )
     }
 
-    if (dockTab === 'triggers') return <WorkflowTriggers workflowId={id} showConfirm={showConfirm} showError={showError} />
+    if (dockTab === 'triggers') return <WorkflowTriggers workflowId={id} showConfirm={showConfirm} showError={showError} addRequest={triggerAdd} />
 
     if (!workflow) return <div className="wsx-empty">{t('detail.runs.loading')}</div>
 
@@ -394,14 +370,11 @@ function WorkflowWorkspace() {
   const tabCount = { runs: runs?.length ?? null, versions: workflow ? versions.length + 1 : null, problems: problems.length || null }
 
   return (
-    <div className={'wsx' + (explorerOpen ? '' : ' wsx--no-explorer')}>
+    <div className="wsx">
       <header className="wsx-top">
         <Link to="/workflows" className="wsx-icon-btn" title={t('workspace.allWorkflows')} aria-label={t('workspace.allWorkflows')}>
           <Icon name="arrow_back" size={20} />
         </Link>
-        <button type="button" className="wsx-icon-btn" onClick={() => setExplorerOpen(open => !open)} aria-pressed={explorerOpen} title={t('workspace.toggleExplorer')} aria-label={t('workspace.toggleExplorer')}>
-          <Icon name="left_panel_open" size={20} />
-        </button>
         <div className="wsx-title">
           <Icon name="account_tree" size={18} />
           <span className="wsx-name">{id ? (workflow?.name ?? '…') : t('workspace.newWorkflow')}</span>
@@ -422,56 +395,12 @@ function WorkflowWorkspace() {
         </div>
       </header>
 
-      {(
-        <aside className="wsx-explorer" aria-label={t('workspace.explorer')} aria-hidden={!explorerOpen} inert={!explorerOpen}>
-          {runsMode && id && (
-            <section className="wsx-ex-section wsx-ex-runs">
-              <div className="wsx-ex-head">
-                <span>{t('workspace.runs')}</span>
-                <button type="button" className="wsx-icon-btn wsx-icon-btn--sm" onClick={loadRuns} title={t('workspace.refresh')} aria-label={t('workspace.refresh')}>
-                  <Icon name="refresh" size={16} />
-                </button>
-              </div>
-              <div className="wsx-ex-list">
-                {runs === null && <div className="wsx-empty">{t('detail.runs.loading')}</div>}
-                {runs?.length === 0 && <div className="wsx-empty">{t('detail.runs.empty')}</div>}
-                {runs?.map(run => <RunItem key={run.id} run={run} active={run.id === runId} to={paths.run(run.id)} />)}
-              </div>
-            </section>
-          )}
-
-          <section className="wsx-ex-section">
-            <div className="wsx-ex-head">
-              <span>{t('workspace.workflows')}</span>
-              <Link to="/workflows/new/builder" className="wsx-icon-btn wsx-icon-btn--sm" title={t('workspace.newWorkflow')} aria-label={t('workspace.newWorkflow')}>
-                <Icon name="add" size={16} />
-              </Link>
-            </div>
-            <div className="wsx-ex-search">
-              <Icon name="search" size={16} />
-              <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('workspace.search')} aria-label={t('workspace.search')} />
-            </div>
-            <div className="wsx-ex-list">
-              {shownWorkflows.map(w => (
-                <Link key={w.id} to={runsMode ? workspacePaths(w.id).runs : workspacePaths(w.id).edit} className={'wsx-wf' + (w.id === id ? ' is-active' : '')}>
-                  <span className={'wsx-wf-dot' + (w.isActive ? ' is-on' : '')} />
-                  <span className="wsx-wf-name">{w.name}</span>
-                </Link>
-              ))}
-              {shownWorkflows.length === 0 && <div className="wsx-empty">{t('workspace.noWorkflows')}</div>}
-            </div>
-          </section>
-
-          {!runsMode && <StepPalette />}
-        </aside>
-      )}
-
       <main className="wsx-main">
         <div className="wsx-stage">
           {runsMode ? (
             runId ? (
               <div className="wsx-run-view">
-                <div className="wsx-modes">{modeTabs}</div>
+                <div className="wsx-modes">{modeTabs}<RunPicker runs={runs} runId={runId} pathOf={paths.run} onRefresh={loadRuns} /></div>
                 <WorkflowRunDetail key={runId} embedded />
               </div>
             ) : (

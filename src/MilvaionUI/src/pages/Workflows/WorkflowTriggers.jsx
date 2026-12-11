@@ -152,7 +152,7 @@ function TriggerState({ trigger }) {
 TriggerState.propTypes = { trigger: PropTypes.object.isRequired }
 
 /** The triggers of a workflow: webhooks (POST /hooks/{token}) and event triggers (flow, polling, mail, queue, file). */
-function WorkflowTriggers({ workflowId, showConfirm, showError }) {
+function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }) {
   const { t } = useTranslation('workflows')
   const [triggers, setTriggers] = useState(null)
   const [error, setError] = useState(null)
@@ -174,6 +174,15 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
   }, [workflowId, t])
 
   useEffect(() => { load() }, [load])
+
+  // The builder's add-step panel asked for a new trigger.
+  useEffect(() => {
+    if (addRequest > 0) {
+      setEditing(null)
+      setFormError('')
+      setForm(formFor('Webhook'))
+    }
+  }, [addRequest])
 
   const open = (trigger) => {
     setEditing(trigger)
@@ -467,6 +476,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
 
 WorkflowTriggers.propTypes = {
   workflowId: PropTypes.string.isRequired,
+  addRequest: PropTypes.number,
   showConfirm: PropTypes.func.isRequired,
   showError: PropTypes.func.isRequired,
 }

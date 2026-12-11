@@ -650,5 +650,46 @@
     "addConnection": "En ajouter une",
     "action": "Action",
     "pickAction": "Choisir une action"
+  },
+  "addPanel": {
+    "title": "Et ensuite ?",
+    "back": "Retour",
+    "close": "Fermer",
+    "favorites": "Favoris",
+    "favorite": "Ajouter aux favoris",
+    "unfavorite": "Retirer des favoris",
+    "favoritesHint": "Ajoutez une étoile aux étapes que vous utilisez le plus : elles restent ici, prêtes à glisser.",
+    "hint": "Cliquez pour ajouter, ou glissez sur le canevas.",
+    "noApps": "Aucune application pour le moment.",
+    "trigger": {
+      "label": "Ajouter un déclencheur",
+      "description": "Ce qui lance le workflow : un webhook, une planification, un e-mail, un message ou un fichier. Un workflow peut en avoir plusieurs."
+    },
+    "sections": {
+      "ai": {
+        "label": "IA",
+        "description": "Un agent qui réfléchit et utilise des outils : résumer, décider, chercher, écrire."
+      },
+      "apps": {
+        "label": "Action dans une application",
+        "description": "Faire quelque chose dans un service comme Gmail, WhatsApp, Google Agenda ou Notion."
+      },
+      "data": {
+        "label": "Données",
+        "description": "Transformer, filtrer ou convertir des données ; lire et écrire des fichiers CSV, Excel et JSON ; garder des valeurs."
+      },
+      "flow": {
+        "label": "Flux",
+        "description": "Brancher, fusionner, boucler, attendre ou appeler un autre workflow."
+      },
+      "core": {
+        "label": "Essentiel",
+        "description": "Exécuter une tâche sur un worker : requêtes HTTP, scripts, SQL, extraction web et plus."
+      },
+      "human": {
+        "label": "Validation humaine",
+        "description": "Attendre une approbation ou un événement extérieur avant de continuer."
+      }
+    }
   }
 }

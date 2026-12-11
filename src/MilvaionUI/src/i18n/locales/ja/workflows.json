@@ -863,6 +863,10 @@
       "versionsNote": "公開中のバージョン: v{{version}}。バージョンを復元すると、キャンバスの下書きに入ります。",
       "collapse": "パネルを折りたたむ",
       "expand": "パネルを広げる"
-    }
+    },
+    "olderRun": "前の実行",
+    "newerRun": "次の実行",
+    "pickRun": "実行を選択",
+    "runOf": "{{index}} / {{count}}"
   }
 }

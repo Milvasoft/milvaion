@@ -622,5 +622,46 @@
     "addConnection": "添加连接",
     "action": "操作",
     "pickAction": "选择操作"
+  },
+  "addPanel": {
+    "title": "接下来做什么？",
+    "back": "返回",
+    "close": "关闭",
+    "favorites": "收藏",
+    "favorite": "添加到收藏",
+    "unfavorite": "从收藏中移除",
+    "favoritesHint": "为常用步骤加星标：它们会留在这里，随时可拖动。",
+    "hint": "点击添加，或拖到画布上。",
+    "noApps": "暂无应用。",
+    "trigger": {
+      "label": "添加触发器",
+      "description": "启动工作流的方式：Webhook、计划、邮件、消息或文件。一个工作流可以有多个触发器。"
+    },
+    "sections": {
+      "ai": {
+        "label": "AI",
+        "description": "会思考并使用工具的智能体：总结、决策、搜索、撰写。"
+      },
+      "apps": {
+        "label": "应用中的操作",
+        "description": "在 Gmail、WhatsApp、Google 日历或 Notion 等服务中执行操作。"
+      },
+      "data": {
+        "label": "数据",
+        "description": "整理、筛选或转换数据；读写 CSV、Excel 和 JSON 文件；保存值。"
+      },
+      "flow": {
+        "label": "流程",
+        "description": "分支、合并、循环、等待或调用另一个工作流。"
+      },
+      "core": {
+        "label": "核心",
+        "description": "在 Worker 上运行作业：HTTP 请求、脚本、SQL、网页抓取等。"
+      },
+      "human": {
+        "label": "人工审核",
+        "description": "继续之前等待审批或外部事件。"
+      }
+    }
   }
 }

@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
 import ServiceLogo, { hasServiceLogo } from '../../../components/ServiceLogo'
+import useLocalStorageState from '../../../hooks/useLocalStorageState'
 import { paletteTypes } from './nodeCatalog'
+import { NODE_DRAG_TYPE } from './nodeDrag'
 import { useAppTypes } from './useAppTypes'
 
 /** The logo of an app, or its symbol when the brand has none here (an imported connector). */
@@ -11,22 +13,43 @@ export function AppLogo({ type, size = 20 }) {
   return hasServiceLogo(type.service) ? <ServiceLogo service={type.service} size={size} /> : <Icon name={type.icon} size={size} />
 }
 
-const WIDTH = 320
+AppLogo.propTypes = { type: PropTypes.object.isRequired, size: PropTypes.number }
 
 /**
- * Searchable list of the nodes that can be added, grouped by category. Apps (the connectors of the
- * catalog) come last, as logo cards; picking one adds a Task step that calls the app.
+ * The sections of the panel, in order, and the node types each holds (by catalog id). Apps are every
+ * connector; a type not listed here goes under Core.
+ */
+export const SECTIONS = [
+  { key: 'ai', icon: 'smart_toy', ids: ['agent'] },
+  { key: 'apps', icon: 'apps', apps: true },
+  { key: 'data', icon: 'data_object', ids: ['transform', 'fileRead', 'fileWrite', 'kvStore'] },
+  { key: 'flow', icon: 'alt_route', ids: ['condition', 'switch', 'merge', 'forEach', 'subWorkflow', 'delay'] },
+  { key: 'core', icon: 'work', ids: ['task', 'inlineTask', 'webScrape'] },
+  { key: 'human', icon: 'how_to_reg', ids: ['approval', 'waitForEvent'] },
+]
+
+/** The section a node type or an app belongs to. */
+export const sectionOf = (type) => (type.app ? 'apps' : SECTIONS.find(s => s.ids?.includes(type.id))?.key ?? 'core')
+
+const FAVORITES_KEY = 'milvaion.workflow.favoriteSteps'
+
+/**
+ * The panel that adds a step, on the right of the canvas. It opens on its sections (AI, apps, data,
+ * flow, core, human review); a section lists its steps, a search lists every match. Favorites stay on
+ * top as a compact list. A step is clicked to add it (after the port it was opened from, if any) or
+ * dragged onto the canvas to add it where it is dropped; a drop keeps the panel open for the next one.
  *
- * @param {{left: number, top: number}} anchor Where to open, in window coordinates.
  * @param {(type: object) => void} onPick
  * @param {() => void} onClose
+ * @param {(() => void)|null} onAddTrigger Opens the workflow's triggers, when there are any to open.
  */
-function NodePalette({ anchor, onPick, onClose }) {
+function NodePalette({ onPick, onClose, onAddTrigger = null }) {
   const { t, i18n } = useTranslation('builder')
   const [query, setQuery] = useState('')
-  const [highlight, setHighlight] = useState(0)
-  const [position, setPosition] = useState({ left: anchor.left, top: anchor.top })
+  const [section, setSection] = useState(null)
+  const [favorites, setFavorites] = useLocalStorageState(FAVORITES_KEY, [])
   const panelRef = useRef(null)
+  const searchRef = useRef(null)
   const closeRef = useRef(onClose)
   const apps = useAppTypes()
 
@@ -34,146 +57,245 @@ function NodePalette({ anchor, onPick, onClose }) {
     closeRef.current = onClose
   })
 
-  const matches = useMemo(() => {
-    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const all = useMemo(
+    () => [...paletteTypes(), ...apps],
+    // The catalog's texts are read in the language in use.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [apps, i18n.language],
+  )
 
-    const found = [...paletteTypes(), ...apps].filter(type => {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const searching = words.length > 0
+
+  const matches = useMemo(() => {
+    if (!searching) return []
+    const found = all.filter(type => {
       const text = `${type.label} ${type.category} ${type.description} ${type.keywords}`.toLowerCase()
 
       return words.every(word => text.includes(word))
     })
+    const named = (type) => words.every(word => type.label.toLowerCase().includes(word))
 
-    // A node whose name matches comes before one that only mentions the words, within its category.
-    const named = (type) => words.length > 0 && words.every(word => type.label.toLowerCase().includes(word))
-    const categories = [...new Set(found.map(t => t.category))]
-
-    return categories.flatMap(category => {
-      const inCategory = found.filter(t => t.category === category)
-
-      return [...inCategory.filter(named), ...inCategory.filter(t => !named(t))]
-    })
-    // The catalog's texts are read in the language in use, so a change of language searches again.
+    return [...found.filter(named), ...found.filter(type => !named(type))]
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, i18n.language, apps])
+  }, [all, query])
 
-  // Runs of one category, so that apps can be laid out as a grid of cards.
-  const groups = useMemo(() => {
-    const result = []
+  const favoriteTypes = useMemo(
+    () => (Array.isArray(favorites) ? favorites : []).map(id => all.find(type => type.id === id)).filter(Boolean),
+    [favorites, all],
+  )
 
-    matches.forEach((type, index) => {
-      if (result.at(-1)?.category !== type.category) result.push({ category: type.category, apps: Boolean(type.app), items: [] })
-      result.at(-1).items.push({ type, index })
-    })
+  const isFavorite = (type) => favoriteTypes.some(f => f.id === type.id)
+  const toggleFavorite = (type) => setFavorites(prev => {
+    const list = Array.isArray(prev) ? prev : []
 
-    return result
-  }, [matches])
+    return list.includes(type.id) ? list.filter(id => id !== type.id) : [...list, type.id]
+  })
 
-  // Never past the edge of the window.
-  useLayoutEffect(() => {
-    const height = panelRef.current?.offsetHeight ?? 0
-
-    setPosition({
-      left: Math.max(8, Math.min(anchor.left, window.innerWidth - WIDTH - 8)),
-      top: Math.max(8, Math.min(anchor.top, window.innerHeight - height - 8)),
-    })
-  }, [anchor])
-
+  // A click outside closes it; a drag from it does not (the drop adds the step and keeps it open).
   useEffect(() => {
     const onMouseDown = (event) => {
-      // The toolbar button closes the palette itself; closing here too would let it reopen.
       if (panelRef.current?.contains(event.target) || event.target.closest?.('.wfb-toolbar-btn--add')) return
-
       closeRef.current()
     }
-
-    // Capture: the canvas stops mousedown from bubbling.
     document.addEventListener('mousedown', onMouseDown, true)
 
     return () => document.removeEventListener('mousedown', onMouseDown, true)
   }, [])
 
   const onKeyDown = (event) => {
-    if (event.key === 'ArrowDown') {
+    if (event.key === 'Escape') {
       event.preventDefault()
-      setHighlight(h => Math.min(h + 1, matches.length - 1))
-    } else if (event.key === 'ArrowUp') {
+      if (query) setQuery('')
+      else if (section) setSection(null)
+      else onClose()
+    } else if (event.key === 'Enter' && searching && matches[0]) {
       event.preventDefault()
-      setHighlight(h => Math.max(h - 1, 0))
-    } else if (event.key === 'Enter') {
-      event.preventDefault()
-      if (matches[highlight]) onPick(matches[highlight])
-    } else if (event.key === 'Escape') {
-      event.preventDefault()
-      onClose()
+      onPick(matches[0])
     }
   }
 
-  return createPortal(
-    <div
-      ref={panelRef}
-      className="wfb-palette"
-      style={{ ...position, width: WIDTH }}
-      role="dialog"
-      aria-label={t('palette.title')}
-      onKeyDown={onKeyDown}
+  const onDragStart = (event, type) => {
+    event.dataTransfer.setData(NODE_DRAG_TYPE, type.id)
+    event.dataTransfer.effectAllowed = 'copy'
+  }
+
+  const star = (type) => (
+    <button
+      type="button"
+      className={'wfb-add-star' + (isFavorite(type) ? ' is-on' : '')}
+      onClick={event => { event.stopPropagation(); toggleFavorite(type) }}
+      title={t(isFavorite(type) ? 'addPanel.unfavorite' : 'addPanel.favorite')}
+      aria-label={t(isFavorite(type) ? 'addPanel.unfavorite' : 'addPanel.favorite')}
+      aria-pressed={isFavorite(type)}
     >
+      <Icon name="star" size={16} />
+    </button>
+  )
+
+  /** A step with its description, as in a section or the search. */
+  const item = (type) => (
+    <div
+      key={type.id}
+      role="option"
+      aria-selected="false"
+      tabIndex={0}
+      draggable
+      className="wfb-add-item"
+      onDragStart={event => onDragStart(event, type)}
+      onClick={() => onPick(type)}
+      onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onPick(type) } }}
+      title={t('addPanel.hint')}
+    >
+      <span className="wfb-add-item-icon">{type.app ? <AppLogo type={type} size={20} /> : <Icon name={type.icon} size={18} />}</span>
+      <span className="wfb-add-item-text">
+        <span className="wfb-add-item-label">{type.label}</span>
+        <span className="wfb-add-item-desc">{type.description}</span>
+      </span>
+      {star(type)}
+    </div>
+  )
+
+  const current = SECTIONS.find(s => s.key === section)
+  const inSection = current ? all.filter(type => sectionOf(type) === current.key) : []
+
+  return (
+    // The class wfb-palette keeps the builder's shortcuts and undo out of the panel's inputs.
+    <aside
+      ref={panelRef}
+      className="wfb-palette wfb-addpanel"
+      role="dialog"
+      aria-label={t('addPanel.title')}
+      onKeyDown={onKeyDown}
+      // A drag over the panel is not a drop on the canvas behind it.
+      onDragOver={event => event.stopPropagation()}
+      onDrop={event => event.stopPropagation()}
+    >
+      <div className="wfb-addpanel-head">
+        {current && !searching ? (
+          <button type="button" className="wfb-addpanel-back" onClick={() => setSection(null)} aria-label={t('addPanel.back')} title={t('addPanel.back')}>
+            <Icon name="arrow_back" size={18} />
+          </button>
+        ) : null}
+        <span className="wfb-addpanel-title">{current && !searching ? t(`addPanel.sections.${current.key}.label`) : t('addPanel.title')}</span>
+        <button type="button" className="wfb-addpanel-close" onClick={onClose} aria-label={t('addPanel.close')} title={t('addPanel.close')}>
+          <Icon name="close" size={18} />
+        </button>
+      </div>
+
       <div className="wfb-palette-search">
         <Icon name="search" size={16} />
         <input
+          ref={searchRef}
           autoFocus
           type="text"
           value={query}
-          onChange={e => { setQuery(e.target.value); setHighlight(0) }}
+          onChange={e => setQuery(e.target.value)}
           placeholder={t('palette.searchPlaceholder')}
           aria-label={t('palette.search')}
         />
       </div>
 
-      <div className="wfb-palette-list" role="listbox">
-        {matches.length === 0 && <div className="wfb-palette-empty">{t('palette.noMatch', { query: query.trim() })}</div>}
+      <div className="wfb-addpanel-body" role="listbox" aria-label={t('addPanel.title')}>
+        {searching && (
+          <>
+            {matches.length === 0 && <div className="wfb-palette-empty">{t('palette.noMatch', { query: query.trim() })}</div>}
+            {matches.map(item)}
+          </>
+        )}
 
-        {groups.map(group => (
-          <div key={group.category} className={group.apps ? 'wfb-palette-group wfb-palette-group--apps' : 'wfb-palette-group'}>
-            <div className="wfb-palette-category">{group.category}</div>
-            <div className={group.apps ? 'wfb-palette-apps' : undefined}>
-              {group.items.map(({ type, index }) => (group.apps ? (
-                <button
-                  key={type.id}
-                  type="button"
-                  role="option"
-                  aria-selected={index === highlight}
-                  className={`wfb-palette-app${index === highlight ? ' is-highlighted' : ''}`}
-                  title={type.description}
-                  onMouseEnter={() => setHighlight(index)}
-                  onClick={() => onPick(type)}
-                >
-                  <AppLogo type={type} size={24} />
-                  <span className="wfb-palette-app-name">{type.label}</span>
-                </button>
-              ) : (
-                <button
-                  key={type.id}
-                  type="button"
-                  role="option"
-                  aria-selected={index === highlight}
-                  className={`wfb-palette-item${index === highlight ? ' is-highlighted' : ''}`}
-                  onMouseEnter={() => setHighlight(index)}
-                  onClick={() => onPick(type)}
-                >
-                  <Icon name={type.icon} size={16} />
-                  <span className="wfb-palette-text">
-                    <span className="wfb-palette-label">{type.label}</span>
-                    <span className="wfb-palette-desc">{type.description}</span>
+        {!searching && !current && (
+          <>
+            {favoriteTypes.length > 0 && (
+              <div className="wfb-add-favs">
+                <div className="wfb-palette-category">{t('addPanel.favorites')}</div>
+                {favoriteTypes.map(type => (
+                  <div
+                    key={type.id}
+                    role="option"
+                    aria-selected="false"
+                    tabIndex={0}
+                    draggable
+                    className="wfb-add-fav"
+                    onDragStart={event => onDragStart(event, type)}
+                    onClick={() => onPick(type)}
+                    onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); onPick(type) } }}
+                    title={`${type.description}\n${t('addPanel.hint')}`}
+                  >
+                    <span className="wfb-add-fav-icon">{type.app ? <AppLogo type={type} size={16} /> : <Icon name={type.icon} size={16} />}</span>
+                    <span className="wfb-add-fav-label">{type.label}</span>
+                    {star(type)}
+                    <Icon name="drag_indicator" size={14} className="wfb-add-grip" />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {SECTIONS.map(s => (
+              <button key={s.key} type="button" className="wfb-add-section" onClick={() => setSection(s.key)}>
+                <span className="wfb-add-section-icon"><Icon name={s.icon} size={20} /></span>
+                <span className="wfb-add-item-text">
+                  <span className="wfb-add-item-label">{t(`addPanel.sections.${s.key}.label`)}</span>
+                  <span className="wfb-add-item-desc">{t(`addPanel.sections.${s.key}.description`)}</span>
+                </span>
+                <Icon name="chevron_right" size={18} className="wfb-add-chevron" />
+              </button>
+            ))}
+
+            {onAddTrigger && (
+              <>
+                <div className="wfb-add-divider" />
+                <button type="button" className="wfb-add-section" onClick={onAddTrigger}>
+                  <span className="wfb-add-section-icon"><Icon name="bolt" size={20} /></span>
+                  <span className="wfb-add-item-text">
+                    <span className="wfb-add-item-label">{t('addPanel.trigger.label')}</span>
+                    <span className="wfb-add-item-desc">{t('addPanel.trigger.description')}</span>
                   </span>
+                  <Icon name="chevron_right" size={18} className="wfb-add-chevron" />
                 </button>
-              )))}
+              </>
+            )}
+
+            {favoriteTypes.length === 0 && <p className="wfb-add-tip"><Icon name="star" size={14} /> {t('addPanel.favoritesHint')}</p>}
+          </>
+        )}
+
+        {!searching && current && (
+          current.apps ? (
+            <div className="wfb-add-apps">
+              {inSection.length === 0 && <div className="wfb-palette-empty">{t('addPanel.noApps')}</div>}
+              {inSection.map(type => (
+                <div
+                  key={type.id}
+                  role="option"
+                  aria-selected="false"
+                  tabIndex={0}
+                  draggable
+                  className="wfb-add-app"
+                  onDragStart={event => onDragStart(event, type)}
+                  onClick={() => onPick(type)}
+                  onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); onPick(type) } }}
+                  title={`${type.description}\n${t('addPanel.hint')}`}
+                >
+                  <AppLogo type={type} size={28} />
+                  <span className="wfb-add-app-name">{type.label}</span>
+                  {star(type)}
+                </div>
+              ))}
             </div>
-          </div>
-        ))}
+          ) : inSection.map(item)
+        )}
       </div>
-    </div>,
-    document.body
+
+      <div className="wfb-addpanel-foot">{t('addPanel.hint')}</div>
+    </aside>
   )
+}
+
+NodePalette.propTypes = {
+  onPick: PropTypes.func.isRequired,
+  onClose: PropTypes.func.isRequired,
+  onAddTrigger: PropTypes.func,
 }
 
 export default NodePalette

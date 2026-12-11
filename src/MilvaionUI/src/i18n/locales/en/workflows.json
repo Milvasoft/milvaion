@@ -890,6 +890,10 @@
       "versionsNote": "Published version: v{{version}}. Restoring a version puts it into the draft on the canvas.",
       "collapse": "Collapse the panel",
       "expand": "Expand the panel"
-    }
+    },
+    "olderRun": "Older run",
+    "newerRun": "Newer run",
+    "pickRun": "Pick a run",
+    "runOf": "{{index}} of {{count}}"
   }
 }

@@ -917,6 +917,10 @@
       "versionsNote": "Version publiée : v{{version}}. Restaurer une version la place dans le brouillon du canevas.",
       "collapse": "Réduire le panneau",
       "expand": "Agrandir le panneau"
-    }
+    },
+    "olderRun": "Exécution précédente",
+    "newerRun": "Exécution suivante",
+    "pickRun": "Choisir une exécution",
+    "runOf": "{{index}} sur {{count}}"
   }
 }

@@ -20,3 +20,6 @@ export const SHOW_PROBLEM_EVENT = 'milvaion:workspace-show-problem'
  * step panel or the settings share the height, and the last one asked for wins: the builder closes its panel.
  */
 export const DOCK_CLAIM_EVENT = 'milvaion:workspace-dock-claim'
+
+/** Fired by the builder's add-step panel: the workspace opens its triggers tab with a new trigger's form. */
+export const ADD_TRIGGER_EVENT = 'milvaion:workspace-add-trigger'

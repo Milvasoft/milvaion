@@ -622,5 +622,46 @@
     "addConnection": "追加する",
     "action": "アクション",
     "pickAction": "アクションを選択"
+  },
+  "addPanel": {
+    "title": "次に何をしますか？",
+    "back": "戻る",
+    "close": "閉じる",
+    "favorites": "お気に入り",
+    "favorite": "お気に入りに追加",
+    "unfavorite": "お気に入りから削除",
+    "favoritesHint": "よく使うステップに星を付けると、ここに表示されすぐにドラッグできます。",
+    "hint": "クリックで追加、またはキャンバスへドラッグします。",
+    "noApps": "まだアプリはありません。",
+    "trigger": {
+      "label": "トリガーを追加",
+      "description": "ワークフローを開始するもの：Webhook、スケジュール、メール、メッセージ、ファイル。複数設定できます。"
+    },
+    "sections": {
+      "ai": {
+        "label": "AI",
+        "description": "考えてツールを使うエージェント：要約、判断、検索、作成。"
+      },
+      "apps": {
+        "label": "アプリでの操作",
+        "description": "Gmail、WhatsApp、Google カレンダー、Notion などのサービスで操作します。"
+      },
+      "data": {
+        "label": "データ",
+        "description": "データの整形・抽出・変換、CSV・Excel・JSON ファイルの読み書き、値の保持。"
+      },
+      "flow": {
+        "label": "フロー",
+        "description": "分岐、合流、ループ、待機、別のワークフローの呼び出し。"
+      },
+      "core": {
+        "label": "コア",
+        "description": "ワーカーでジョブを実行：HTTP リクエスト、スクリプト、SQL、Web スクレイピングなど。"
+      },
+      "human": {
+        "label": "人による確認",
+        "description": "続行前に承認や外部イベントを待ちます。"
+      }
+    }
   }
 }

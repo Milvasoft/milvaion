@@ -636,5 +636,46 @@
     "addConnection": "Add one",
     "action": "Action",
     "pickAction": "Pick an action"
+  },
+  "addPanel": {
+    "title": "What happens next?",
+    "back": "Back",
+    "close": "Close",
+    "favorites": "Favorites",
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "favoritesHint": "Star the steps you use most: they stay here, ready to drag.",
+    "hint": "Click to add, or drag onto the canvas.",
+    "noApps": "No apps yet.",
+    "trigger": {
+      "label": "Add a trigger",
+      "description": "What starts the workflow: a webhook, a schedule, a mail, a message or a file. A workflow can have several."
+    },
+    "sections": {
+      "ai": {
+        "label": "AI",
+        "description": "An agent that thinks and uses tools: summarize, decide, search, write."
+      },
+      "apps": {
+        "label": "Action in an app",
+        "description": "Do something in a service such as Gmail, WhatsApp, Google Calendar or Notion."
+      },
+      "data": {
+        "label": "Data",
+        "description": "Reshape, filter or convert data; read and write CSV, Excel and JSON files; keep values."
+      },
+      "flow": {
+        "label": "Flow",
+        "description": "Branch, merge, loop, wait or call another workflow."
+      },
+      "core": {
+        "label": "Core",
+        "description": "Run a job on a worker: HTTP requests, scripts, SQL, web scraping and more."
+      },
+      "human": {
+        "label": "Human review",
+        "description": "Wait for someone to approve, or for an outside event, before going on."
+      }
+    }
   }
 }
