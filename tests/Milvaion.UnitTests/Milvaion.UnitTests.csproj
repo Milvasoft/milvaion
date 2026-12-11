@@ -30,6 +30,7 @@
 	  <PackageReference Include="PgpCore" Version="8.1.2" />
 	  <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
 	  <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
+    <PackageReference Include="AngleSharp" Version="1.11.1" />
 	  <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
       <PrivateAssets>all</PrivateAssets>
@@ -42,6 +43,8 @@
     <Compile Include="..\..\src\Workers\HttpWorker\Options\HttpWorkerOptions.cs" Link="WorkerTests\Linked\HttpWorkerOptions.cs" />
     <Compile Include="..\..\src\Workers\HttpWorker\Jobs\RequestSenderJob.cs" Link="WorkerTests\Linked\RequestSenderJob.cs" />
     <Compile Include="..\..\src\Workers\HttpWorker\Security\HttpTargetPolicy.cs" Link="WorkerTests\Linked\HttpTargetPolicy.cs" />
+    <Compile Include="..\..\src\Workers\HttpWorker\Jobs\WebScrapeJob.cs" Link="WorkerTests\Linked\WebScrapeJob.cs" />
+    <Compile Include="..\..\src\Workers\HttpWorker\Scraping\*.cs" LinkBase="WorkerTests\Linked\Scraping" />
     <Compile Include="..\..\src\Workers\SqlWorker\Options\SqlWorkerOptions.cs" Link="WorkerTests\Linked\SqlWorkerOptions.cs" />
     <Compile Include="..\..\src\Workers\SqlWorker\Jobs\SqlJobData.cs" Link="WorkerTests\Linked\SqlJobData.cs" />
     <Compile Include="..\..\src\Workers\SqlWorker\Services\SqlStatementGuard.cs" Link="WorkerTests\Linked\SqlStatementGuard.cs" />

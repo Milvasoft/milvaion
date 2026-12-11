@@ -1,5 +1,6 @@
 ﻿using HttpWorker.Jobs;
 using HttpWorker.Options;
+using HttpWorker.Scraping;
 using HttpWorker.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,6 +40,7 @@ builder.Services.AddSerilog((sp, loggerConfig) =>
 
 builder.Services.Configure<HttpWorkerOptions>(builder.Configuration.GetSection(HttpWorkerOptions.SectionKey));
 builder.Services.AddSingleton<HttpTargetPolicy>();
+builder.Services.AddSingleton<IPageRenderer, CdpBrowserRenderer>();
 
 // Register HttpClient with connection pooling for standard requests
 builder.Services.AddHttpClient(HttpRequestSenderJob.DefaultClientName).ConfigurePrimaryHttpMessageHandler(sp =>

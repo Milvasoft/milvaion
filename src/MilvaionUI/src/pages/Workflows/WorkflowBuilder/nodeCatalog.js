@@ -47,6 +47,11 @@ export const nodeCatalog = [
   node('task', 0, 'actions', 'step', 'work', 'job step run execute worker existing', ''),
   // A Task that picks its worker and job type itself; the server makes the job behind it.
   ownNode('inlineTasks', 'inlineTask', 0, 'actions', 'step', 'bolt', 'inline task new job worker type define without job', '', { inline: true }),
+  // A ready inline Task: the HTTP worker's WebScrapeJob with a starting input.
+  ownNode('webScrape', 'webScrape', 0, 'actions', 'step', 'travel_explore', 'scrape scraping web page website crawl html css selector extract browser price product list', 'Web scrape', {
+    inline: true,
+    preset: { jobType: 'WebScrapeJob', input: { Url: 'https://example.com', Render: 'Auto', Fields: { title: 'h1' }, IncludeMetadata: true } },
+  }),
   node('subWorkflow', 8, 'actions', 'subworkflow', 'account_tree', 'child nested call workflow reuse run another', 'Sub-workflow'),
   node('forEach', 7, 'actions', 'foreach', 'repeat', 'loop each list items map batch iterate parallel workflow', 'For each'),
   node('agent', 9, 'actions', 'agent', 'smart_toy', 'ai llm model assistant tools gpt claude agentic mcp', 'Agent'),

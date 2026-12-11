@@ -27,6 +27,28 @@ public class HttpWorkerOptions
     /// Limits on what job data can make this worker do.
     /// </summary>
     public HttpWorkerSecurityOptions Security { get; set; } = new();
+
+    /// <summary>
+    /// The headless browser that WebScrapeJob uses for pages built by JavaScript.
+    /// </summary>
+    public HttpWorkerBrowserOptions Browser { get; set; } = new();
+}
+
+/// <summary>
+/// A Chrome or Chromium reachable over the DevTools protocol, such as the chromedp/headless-shell image.
+/// </summary>
+public class HttpWorkerBrowserOptions
+{
+    /// <summary>
+    /// DevTools address, e.g. http://chrome:9222 (or a ws:// URL of the browser). Empty: no browser; pages are read
+    /// over plain HTTP only.
+    /// </summary>
+    public string Endpoint { get; set; }
+
+    /// <summary>
+    /// Pages open in the browser at once on this worker; further pages wait.
+    /// </summary>
+    public int MaxConcurrentPages { get; set; } = 4;
 }
 
 /// <summary>

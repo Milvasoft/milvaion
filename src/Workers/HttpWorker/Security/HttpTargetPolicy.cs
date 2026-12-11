@@ -190,6 +190,40 @@ public sealed class HttpTargetPolicy
         }
     }
 
+    /// <summary>
+    /// Whether a request to this URL may go out: the host rules, and every address the host resolves to. Used where
+    /// the connection is not ours to dial, such as requests of a headless browser.
+    /// </summary>
+    public async Task<bool> IsUrlAllowedAsync(Uri uri, CancellationToken cancellationToken = default)
+    {
+        if (!RestrictsTargets)
+            return true;
+
+        try
+        {
+            EnsureHostAllowed(uri.IdnHost);
+        }
+        catch (HttpTargetBlockedException)
+        {
+            return false;
+        }
+
+        if (IPAddress.TryParse(uri.IdnHost, out var literal))
+            return IsAddressAllowed(literal);
+
+        try
+        {
+            var addresses = await Dns.GetHostAddressesAsync(uri.IdnHost, cancellationToken);
+
+            // The browser may dial any of them, so all must be allowed
+            return addresses.Length > 0 && addresses.All(IsAddressAllowed);
+        }
+        catch (SocketException)
+        {
+            return false;
+        }
+    }
+
     private void EnsureHostAllowed(string host)
     {
         if (_security.AllowedHosts is not { Count: > 0 })

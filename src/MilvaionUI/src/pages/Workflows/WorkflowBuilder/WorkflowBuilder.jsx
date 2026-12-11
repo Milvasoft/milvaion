@@ -324,6 +324,13 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
    * on from the workspace's palette; otherwise the open palette says where (after a port, or at a point),
    * or it goes in the middle of what is in view.
    */
+  // A worker that offers the job type, preferring one that is online; '' leaves the choice to the user.
+  const workerOffering = (jobType) => {
+    const offering = workers.filter(w => !w.metadata?.isExternal && (w.jobNames || []).includes(jobType))
+
+    return (offering.find(w => /active|online/i.test(String(w.status ?? ''))) ?? offering[0])?.workerId ?? ''
+  }
+
   const addStep = (type, dropAt = null) => {
     const from = dropAt ? null : palette?.from
     const source = from ? steps.find(s => s.tempId === from.stepId) : null
@@ -354,8 +361,8 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       jobId: '',
       stepName: type.defaultName,
       order: nextOrder(steps),
-      config: type.inline ? inlineConfig() : defaultConfig(type.value),
-      inputText: '',
+      config: type.inline ? inlineConfig(type.preset ? workerOffering(type.preset.jobType) : '', type.preset?.jobType ?? '') : defaultConfig(type.value),
+      inputText: type.preset?.input ? JSON.stringify(type.preset.input, null, 2) : '',
       policy: null,
       delaySeconds: 0,
       ...freePosition(steps, wanted),

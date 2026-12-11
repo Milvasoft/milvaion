@@ -1,0 +1,6 @@
+{
+  "catalog": {
+    "label": "Web scrape",
+    "description": "Reads a web page into data: values by CSS selector, product lists, next pages and the page's metadata. Can run the page's JavaScript in a browser."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "catalog": {
+    "label": "Web kazıma",
+    "description": "Bir web sayfasını veriye çevirir: CSS seçiciyle değerler, ürün listeleri, sonraki sayfalar ve sayfanın bilgileri. Gerekirse sayfanın JavaScript'ini bir tarayıcıda çalıştırır."
+  }
+}

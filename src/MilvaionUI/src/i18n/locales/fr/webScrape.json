@@ -1,0 +1,6 @@
+{
+  "catalog": {
+    "label": "Extraction web",
+    "description": "Transforme une page web en données : valeurs par sélecteur CSS, listes de produits, pages suivantes et métadonnées de la page. Peut exécuter le JavaScript de la page dans un navigateur."
+  }
+}
