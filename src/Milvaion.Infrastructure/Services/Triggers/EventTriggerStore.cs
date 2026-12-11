@@ -124,6 +124,10 @@ public sealed class EventTriggerStore(IServiceScopeFactory scopeFactory, TimePro
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var error = change.Error is { Length: > MaxErrorLength } text ? text[..MaxErrorLength] : change.Error;
 
+        // An update without a column to set is refused by EF Core; there is nothing to write.
+        if (!change.Checked && error == null && !change.ClearError && !change.SetWatermark && !change.SetRuntimeState)
+            return;
+
         await dbContext.WorkflowTriggers.IgnoreQueryFilters([MilvaionDbContext.ProjectFilterName])
                                         .Where(t => t.Id == triggerId && (instanceId == null || t.LeasedBy == instanceId))
                                         .ExecuteUpdateAsync(s =>

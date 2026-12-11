@@ -18,6 +18,11 @@ public static partial class AuditForwarderRules
     [GeneratedRegex(@"^[!#$%&'*+\-.^_`|~0-9A-Za-z]{1,100}$")]
     private static partial Regex HeaderNamePattern();
 
+    // Headers the request sets itself: a credential put there would be dropped or would change where and how it is sent.
+    private static bool IsReservedHeader(string name)
+        => name.StartsWith("Content-", StringComparison.OrdinalIgnoreCase)
+           || ((string[])["Host", "Transfer-Encoding", "Connection", "User-Agent"]).Contains(name, StringComparer.OrdinalIgnoreCase);
+
     [GeneratedRegex(@"^[\x21-\x7E]{1,48}$")]
     private static partial Regex AppNamePattern();
 
@@ -50,7 +55,7 @@ public static partial class AuditForwarderRules
 
                 var hasName = !string.IsNullOrWhiteSpace(settings.AuthHeaderName);
 
-                if (hasName && !HeaderNamePattern().IsMatch(settings.AuthHeaderName.Trim()))
+                if (hasName && (!HeaderNamePattern().IsMatch(settings.AuthHeaderName.Trim()) || IsReservedHeader(settings.AuthHeaderName.Trim())))
                     return MessageKey.AuditForwarderInvalidHeader;
 
                 if (!string.IsNullOrEmpty(settings.AuthHeaderValue) && (!hasName || settings.AuthHeaderValue.Contains('\r') || settings.AuthHeaderValue.Contains('\n')))

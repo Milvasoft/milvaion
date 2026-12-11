@@ -60,12 +60,24 @@ internal static class RuntimeBasePathExtensions
         {
             app.MapFallbackToFile("index.html");
 
+            // An API path that matched no endpoint (unknown route, wrong method, wrong content type) answers as the
+            // API would, not with the dashboard's page: the more specific route takes it before the catch-all.
+            app.MapFallback($"{Milvaion.Application.Utils.Constants.GlobalConstant.RoutePrefix}/{{*path}}", ApiNotFound);
+
             return app;
         }
 
         app.MapFallback("{*path:nonfile}", async context => await WriteAssetAsync(context, assets.Index));
+        app.MapFallback($"{Milvaion.Application.Utils.Constants.GlobalConstant.RoutePrefix}/{{*path}}", ApiNotFound);
 
         return app;
+    }
+
+    private static Task ApiNotFound(HttpContext context)
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+
+        return Task.CompletedTask;
     }
 
     private static async Task WriteAssetAsync(HttpContext context, RuntimeBasePathAssets.Asset asset)

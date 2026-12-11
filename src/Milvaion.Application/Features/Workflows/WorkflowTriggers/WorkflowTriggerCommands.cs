@@ -565,7 +565,8 @@ public static class EventTriggerRules
     {
         var json = config.ToJson();
 
-        if (json != trigger.Config)
+        // Compared as JSON: Postgres hands jsonb back with its own spacing and key order.
+        if (!SameJson(json, trigger.Config))
         {
             trigger.Config = json;
             trigger.NextCheckAt = null;
@@ -576,6 +577,24 @@ public static class EventTriggerRules
         }
 
         trigger.SourceId = config is FlowTriggerConfig flow ? flow.SourceId : null;
+    }
+
+    private static bool SameJson(string left, string right)
+    {
+        if (left == right)
+            return true;
+
+        if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right))
+            return false;
+
+        try
+        {
+            return System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(left), System.Text.Json.Nodes.JsonNode.Parse(right));
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
     }
 }
 

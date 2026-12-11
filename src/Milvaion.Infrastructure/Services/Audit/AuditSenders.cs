@@ -64,7 +64,8 @@ public static class AuditSenders
         };
 
         if (!string.IsNullOrWhiteSpace(settings.AuthHeaderName) && !string.IsNullOrEmpty(settings.AuthHeaderValue))
-            request.Headers.TryAddWithoutValidation(settings.AuthHeaderName.Trim(), settings.AuthHeaderValue);
+            if (!request.Headers.TryAddWithoutValidation(settings.AuthHeaderName.Trim(), settings.AuthHeaderValue))
+                throw new AuditDeliveryException($"The request cannot carry the credential in the '{settings.AuthHeaderName.Trim()}' header; choose another header name.");
 
         request.Headers.UserAgent.Add(new ProductInfoHeaderValue("Milvaion", MilvaionVersion.Current));
 
