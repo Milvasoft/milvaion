@@ -2,12 +2,20 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
+import ServiceLogo, { hasServiceLogo } from '../../../components/ServiceLogo'
 import { nodeCatalog } from './nodeCatalog'
+import { useAppTypes } from './useAppTypes'
+
+/** The logo of an app, or its symbol when the brand has none here (an imported connector). */
+export function AppLogo({ type, size = 20 }) {
+  return hasServiceLogo(type.service) ? <ServiceLogo service={type.service} size={size} /> : <Icon name={type.icon} size={size} />
+}
 
 const WIDTH = 320
 
 /**
- * Searchable list of the nodes that can be added, grouped by category.
+ * Searchable list of the nodes that can be added, grouped by category. Apps (the connectors of the
+ * catalog) come last, as logo cards; picking one adds a Task step that calls the app.
  *
  * @param {{left: number, top: number}} anchor Where to open, in window coordinates.
  * @param {(type: object) => void} onPick
@@ -20,6 +28,7 @@ function NodePalette({ anchor, onPick, onClose }) {
   const [position, setPosition] = useState({ left: anchor.left, top: anchor.top })
   const panelRef = useRef(null)
   const closeRef = useRef(onClose)
+  const apps = useAppTypes()
 
   useEffect(() => {
     closeRef.current = onClose
@@ -28,7 +37,7 @@ function NodePalette({ anchor, onPick, onClose }) {
   const matches = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
-    const found = nodeCatalog.filter(type => {
+    const found = [...nodeCatalog, ...apps].filter(type => {
       const text = `${type.label} ${type.category} ${type.description} ${type.keywords}`.toLowerCase()
 
       return words.every(word => text.includes(word))
@@ -45,7 +54,19 @@ function NodePalette({ anchor, onPick, onClose }) {
     })
     // The catalog's texts are read in the language in use, so a change of language searches again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, i18n.language])
+  }, [query, i18n.language, apps])
+
+  // Runs of one category, so that apps can be laid out as a grid of cards.
+  const groups = useMemo(() => {
+    const result = []
+
+    matches.forEach((type, index) => {
+      if (result.at(-1)?.category !== type.category) result.push({ category: type.category, apps: Boolean(type.app), items: [] })
+      result.at(-1).items.push({ type, index })
+    })
+
+    return result
+  }, [matches])
 
   // Never past the edge of the window.
   useLayoutEffect(() => {
@@ -111,25 +132,42 @@ function NodePalette({ anchor, onPick, onClose }) {
       <div className="wfb-palette-list" role="listbox">
         {matches.length === 0 && <div className="wfb-palette-empty">{t('palette.noMatch', { query: query.trim() })}</div>}
 
-        {matches.map((type, index) => (
-          <div key={type.id}>
-            {type.category !== matches[index - 1]?.category && (
-              <div className="wfb-palette-category">{type.category}</div>
-            )}
-            <button
-              type="button"
-              role="option"
-              aria-selected={index === highlight}
-              className={`wfb-palette-item${index === highlight ? ' is-highlighted' : ''}`}
-              onMouseEnter={() => setHighlight(index)}
-              onClick={() => onPick(type)}
-            >
-              <Icon name={type.icon} size={16} />
-              <span className="wfb-palette-text">
-                <span className="wfb-palette-label">{type.label}</span>
-                <span className="wfb-palette-desc">{type.description}</span>
-              </span>
-            </button>
+        {groups.map(group => (
+          <div key={group.category} className={group.apps ? 'wfb-palette-group wfb-palette-group--apps' : 'wfb-palette-group'}>
+            <div className="wfb-palette-category">{group.category}</div>
+            <div className={group.apps ? 'wfb-palette-apps' : undefined}>
+              {group.items.map(({ type, index }) => (group.apps ? (
+                <button
+                  key={type.id}
+                  type="button"
+                  role="option"
+                  aria-selected={index === highlight}
+                  className={`wfb-palette-app${index === highlight ? ' is-highlighted' : ''}`}
+                  title={type.description}
+                  onMouseEnter={() => setHighlight(index)}
+                  onClick={() => onPick(type)}
+                >
+                  <AppLogo type={type} size={24} />
+                  <span className="wfb-palette-app-name">{type.label}</span>
+                </button>
+              ) : (
+                <button
+                  key={type.id}
+                  type="button"
+                  role="option"
+                  aria-selected={index === highlight}
+                  className={`wfb-palette-item${index === highlight ? ' is-highlighted' : ''}`}
+                  onMouseEnter={() => setHighlight(index)}
+                  onClick={() => onPick(type)}
+                >
+                  <Icon name={type.icon} size={16} />
+                  <span className="wfb-palette-text">
+                    <span className="wfb-palette-label">{type.label}</span>
+                    <span className="wfb-palette-desc">{type.description}</span>
+                  </span>
+                </button>
+              )))}
+            </div>
           </div>
         ))}
       </div>

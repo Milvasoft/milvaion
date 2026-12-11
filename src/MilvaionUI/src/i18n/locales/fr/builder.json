@@ -2,7 +2,8 @@
   "catalog": {
     "categories": {
       "actions": "Actions",
-      "flowControl": "Contrôle de flux"
+      "flowControl": "Contrôle de flux",
+      "apps": "Applications"
     },
     "nodes": {
       "task": {
@@ -641,5 +642,13 @@
     "note": "Note",
     "connection": "Connexion",
     "more": "Autres actions"
+  },
+  "apps": {
+    "connection": "Connexion",
+    "pickConnection": "Choisir une connexion",
+    "noConnection": "Ce projet n'a pas encore de connexion {{app}}.",
+    "addConnection": "En ajouter une",
+    "action": "Action",
+    "pickAction": "Choisir une action"
   }
 }

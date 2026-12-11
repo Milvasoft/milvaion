@@ -203,7 +203,8 @@ public class ConnectorRequestBuilderTests
     [Fact]
     public void BuiltIns_ShouldBeConsistent()
     {
-        BuiltInConnectors.All.Select(c => c.Key).Should().BeEquivalentTo("slack", "teams", "telegram", "google-chat", "google-sheets", "github", "jira", "webhook");
+        BuiltInConnectors.All.Select(c => c.Key).Should().BeEquivalentTo("slack", "teams", "telegram", "google-chat", "google-sheets", "github", "jira", "webhook",
+                                                                         "gmail", "google-calendar", "whatsapp", "instagram", "discord", "notion", "stripe");
 
         foreach (var connector in BuiltInConnectors.All)
         {

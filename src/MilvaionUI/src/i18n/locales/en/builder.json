@@ -2,7 +2,8 @@
   "catalog": {
     "categories": {
       "actions": "Actions",
-      "flowControl": "Flow control"
+      "flowControl": "Flow control",
+      "apps": "Apps"
     },
     "nodes": {
       "task": {
@@ -627,5 +628,13 @@
     "note": "Note",
     "connection": "Connection",
     "more": "More actions"
+  },
+  "apps": {
+    "connection": "Connection",
+    "pickConnection": "Pick a connection",
+    "noConnection": "There is no {{app}} connection in this project yet.",
+    "addConnection": "Add one",
+    "action": "Action",
+    "pickAction": "Pick an action"
   }
 }

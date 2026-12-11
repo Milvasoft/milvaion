@@ -47,6 +47,41 @@ public class ConnectorDispatchTests(ServicesWebApplicationFactory factory, ITest
     }
 
     [Theory]
+    [InlineData("instagram", "replyToComment", """{"commentId":"180","message":"Thanks!"}""", "https://graph.facebook.com/v21.0/180/replies")]
+    [InlineData("gmail", "listMessages", """{"query":"is:unread"}""", "https://gmail.googleapis.com/gmail/v1/users/me/messages")]
+    [InlineData("notion", "createPage", """{"parent":{"page_id":"p1"},"properties":{}}""", "https://api.notion.com/v1/pages")]
+    [InlineData("stripe", "createCustomer", """{"email":"a@b.com"}""", "https://api.stripe.com/v1/customers")]
+    public async Task Publish_OfAnApp_ShouldSendItsTokenToItsOwnHost(string connector, string action, string input, string url)
+    {
+        await InitializeAsync();
+
+        var (name, token) = await SeedConnectionAsync(ProjectDefaults.DefaultProjectId, connector: connector);
+        var (job, occurrence) = await SeedJobAsync(ConnectorJobData.Create(name, action, 1, JsonNode.Parse(input)));
+
+        await using var rabbit = await RabbitQueue.BindAsync(_factory, job);
+
+        (await Publisher.PublishJobAsync(job, occurrence.CorrelationId)).Should().BeTrue();
+
+        var data = JsonNode.Parse(JsonDocument.Parse(await rabbit.GetAsync()).RootElement.GetProperty("jobData").GetString())!;
+
+        data["url"]!.GetValue<string>().Should().Be(url);
+        data["followRedirects"]!.GetValue<bool>().Should().BeFalse();
+        data["authentication"]!["type"]!.GetValue<string>().Should().Be("Bearer");
+        data["authentication"]!["credential"]!.GetValue<string>().Should().Be(token);
+        (await GetDbContext().ScheduledJobs.AsNoTracking().SingleAsync(j => j.Id == job.Id)).JobData.Should().NotContain(token);
+    }
+
+    [Fact]
+    public async Task Publish_OfWhatsAppWithoutItsPhoneNumber_ShouldPublishNothing()
+    {
+        await InitializeAsync();
+
+        var (name, _) = await SeedConnectionAsync(ProjectDefaults.DefaultProjectId, connector: "whatsapp");
+
+        await ShouldNotBePublishedAsync(ConnectorJobData.Create(name, "sendText", 1, JsonNode.Parse("""{"to":"905551112233","text":"hi"}""")), "*Phone number id*");
+    }
+
+    [Theory]
     [InlineData("sendMessage", """{"channel":"#ops","text":"{{secret:other}}"}""", "*secret reference*")]
     [InlineData("sendMessage", """{"channel":"#ops","text":"hi","url":"https://evil.com"}""", "*not known*")]
     [InlineData("sendMessage", """{"channel":"#ops"}""", "*text is required*")]

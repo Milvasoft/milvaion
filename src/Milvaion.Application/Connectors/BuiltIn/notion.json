@@ -1,0 +1,113 @@
+{
+  "key": "notion",
+  "name": "Notion",
+  "version": 1,
+  "description": "Add pages to a Notion database or under a page.",
+  "icon": "description",
+  "baseUrl": "https://api.notion.com",
+  "settings": [
+    {
+      "name": "notionVersion",
+      "label": "Notion API version",
+      "default": "2022-06-28"
+    }
+  ],
+  "auth": [
+    {
+      "key": "token",
+      "label": "Integration token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Integration token",
+          "required": true,
+          "description": "Share the database or page with the integration first."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        409,
+        429
+      ],
+      "messagePath": "$.message"
+    },
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404
+      ],
+      "permanent": true,
+      "messagePath": "$.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "createPage",
+      "title": "Create page",
+      "description": "Creates a page: a row of a database, or a page under another page.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "parent",
+          "properties"
+        ],
+        "properties": {
+          "parent": {
+            "type": "object",
+            "description": "Where the page goes: {\"database_id\": \"…\"} or {\"page_id\": \"…\"}."
+          },
+          "properties": {
+            "type": "object",
+            "description": "Values of the page, as Notion expects them, for example {\"Name\": {\"title\": [{\"text\": {\"content\": \"Hi\"}}]}}."
+          },
+          "children": {
+            "type": "array",
+            "description": "Blocks of the page's content.",
+            "items": {
+              "type": "object"
+            },
+            "maxItems": 100
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v1/pages",
+        "headers": {
+          "Notion-Version": "${setting.notionVersion}"
+        },
+        "body": {
+          "parent": "${input.parent}",
+          "properties": "${input.properties}",
+          "children": "${input.children}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ]
+}

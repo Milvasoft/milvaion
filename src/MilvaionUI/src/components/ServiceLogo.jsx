@@ -1,4 +1,4 @@
-import { siDiscord, siGithub, siGmail, siGooglechat, siGooglesheets, siJira, siNotion, siStripe, siTelegram, siWhatsapp } from 'simple-icons'
+import { siDiscord, siGithub, siGmail, siGooglecalendar, siGooglechat, siGooglesheets, siInstagram, siJira, siNotion, siStripe, siTelegram, siWhatsapp } from 'simple-icons'
 import Icon from './Icon'
 
 // Brand marks come from simple-icons (CC0). Brands that asked simple-icons to drop their logo (Slack, Microsoft)
@@ -11,6 +11,8 @@ const brands = {
   jira: siJira,
   'google-sheets': siGooglesheets,
   'google-chat': siGooglechat,
+  'google-calendar': siGooglecalendar,
+  instagram: siInstagram,
   discord: siDiscord,
   notion: siNotion,
   stripe: siStripe,

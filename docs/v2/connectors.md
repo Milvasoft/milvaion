@@ -69,7 +69,7 @@ A second import under the same key adds a version. Existing jobs keep the versio
 
 ## Built in
 
-Slack, Teams, Telegram, Google Chat, Google Sheets, GitHub, Jira and a generic webhook. No vendor logos.
+Slack, Teams, Telegram, Google Chat, Google Sheets, GitHub, Jira, a generic webhook, and the apps of [app integrations](app-integrations.md): Gmail, Google Calendar, WhatsApp, Instagram, Discord, Notion and Stripe. The workflow builder lists every connector as an app card. Logos come from simple-icons (CC0); brands that are not there, such as Slack and Microsoft, get a symbol.
 
 ## Permissions and API
 

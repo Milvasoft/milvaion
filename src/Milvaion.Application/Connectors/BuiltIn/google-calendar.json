@@ -1,0 +1,250 @@
+{
+  "key": "google-calendar",
+  "name": "Google Calendar",
+  "version": 1,
+  "description": "List and create events of a Google calendar.",
+  "icon": "calendar_month",
+  "baseUrl": "https://www.googleapis.com",
+  "settings": [
+    {
+      "name": "clientId",
+      "label": "OAuth client id",
+      "description": "For the refresh token."
+    },
+    {
+      "name": "tokenUrl",
+      "label": "Token address",
+      "default": "https://oauth2.googleapis.com/token"
+    }
+  ],
+  "auth": [
+    {
+      "key": "token",
+      "label": "Access token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Access token",
+          "required": true,
+          "description": "Expires after an hour; use the refresh token for jobs that run unattended."
+        }
+      ]
+    },
+    {
+      "key": "oauth",
+      "label": "OAuth refresh token",
+      "type": "refreshToken",
+      "clientId": "${setting.clientId}",
+      "clientSecret": "${secret.clientSecret}",
+      "credential": "${secret.refreshToken}",
+      "tokenUrl": "${setting.tokenUrl}",
+      "secrets": [
+        {
+          "name": "clientSecret",
+          "label": "OAuth client secret",
+          "required": true
+        },
+        {
+          "name": "refreshToken",
+          "label": "Refresh token",
+          "required": true,
+          "description": "With the calendar.events scope."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.error.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "listEvents",
+      "title": "List events",
+      "description": "Lists the events of a calendar in a time range.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "calendarId"
+        ],
+        "properties": {
+          "calendarId": {
+            "type": "string",
+            "description": "Id of the calendar; primary for the account's own.",
+            "minLength": 1
+          },
+          "timeMin": {
+            "type": "string",
+            "description": "Events that end after this time, RFC 3339 (2026-01-31T09:00:00Z)."
+          },
+          "timeMax": {
+            "type": "string",
+            "description": "Events that start before this time, RFC 3339."
+          },
+          "query": {
+            "type": "string",
+            "description": "Free text the events contain."
+          },
+          "maxResults": {
+            "type": "integer",
+            "description": "At most this many, up to 2500.",
+            "minimum": 1,
+            "maximum": 2500
+          },
+          "pageToken": {
+            "type": "string",
+            "description": "nextPageToken of the previous page."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array"
+          },
+          "nextPageToken": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/calendar/v3/calendars/${input.calendarId}/events",
+        "query": {
+          "timeMin": "${input.timeMin}",
+          "timeMax": "${input.timeMax}",
+          "q": "${input.query}",
+          "maxResults": "${input.maxResults}",
+          "pageToken": "${input.pageToken}",
+          "singleEvents": "true",
+          "orderBy": "startTime"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "createEvent",
+      "title": "Create event",
+      "description": "Adds an event to a calendar.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "calendarId",
+          "summary",
+          "start",
+          "end"
+        ],
+        "properties": {
+          "calendarId": {
+            "type": "string",
+            "description": "Id of the calendar; primary for the account's own.",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string",
+            "description": "Title.",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "description": "Text."
+          },
+          "location": {
+            "type": "string",
+            "description": "Place."
+          },
+          "start": {
+            "type": "string",
+            "description": "Start, RFC 3339 (2026-01-31T09:00:00+03:00).",
+            "minLength": 1
+          },
+          "end": {
+            "type": "string",
+            "description": "End, RFC 3339.",
+            "minLength": 1
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "IANA time zone, for example Europe/Istanbul."
+          },
+          "attendees": {
+            "type": "array",
+            "description": "Guests, as objects with an email.",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "htmlLink": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/calendar/v3/calendars/${input.calendarId}/events",
+        "body": {
+          "summary": "${input.summary}",
+          "description": "${input.description}",
+          "location": "${input.location}",
+          "start": {
+            "dateTime": "${input.start}",
+            "timeZone": "${input.timeZone}"
+          },
+          "end": {
+            "dateTime": "${input.end}",
+            "timeZone": "${input.timeZone}"
+          },
+          "attendees": "${input.attendees}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ]
+}

@@ -2,7 +2,8 @@
   "catalog": {
     "categories": {
       "actions": "アクション",
-      "flowControl": "フロー制御"
+      "flowControl": "フロー制御",
+      "apps": "アプリ"
     },
     "nodes": {
       "task": {
@@ -613,5 +614,13 @@
     "note": "メモ",
     "connection": "接続",
     "more": "その他の操作"
+  },
+  "apps": {
+    "connection": "接続",
+    "pickConnection": "接続を選択",
+    "noConnection": "このプロジェクトにはまだ {{app}} の接続がありません。",
+    "addConnection": "追加する",
+    "action": "アクション",
+    "pickAction": "アクションを選択"
   }
 }

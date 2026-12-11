@@ -55,8 +55,41 @@ public sealed class ConnectorWorkerTests : IDisposable
         { "jira", "addComment", """{"issue":"OPS-1","body":"b"}""", "POST /rest/api/2/issue/OPS-1/comment", "Basic bWVAZXhhbXBsZS5jb206dG9rZW4tdmFsdWU=", """{"body":"b"}""" },
         { "google-sheets", "appendRows", """{"spreadsheetId":"abc","range":"Sheet1!A:C","values":[[1,"x"]]}""", "POST /v4/spreadsheets/abc/values/Sheet1%21A%3AC:append?valueInputOption=USER_ENTERED", "Bearer fresh", """{"values":[[1,"x"]]}""" },
         { "google-sheets", "readRange", """{"spreadsheetId":"abc","range":"A1:B2"}""", "GET /v4/spreadsheets/abc/values/A1%3AB2", "Bearer fresh", "" },
-        { "webhook", "post", """{"body":{"any":[1]}}""", "POST /", null, """{"any":[1]}""" }
+        { "webhook", "post", """{"body":{"any":[1]}}""", "POST /", null, """{"any":[1]}""" },
+        { "gmail", "sendMessage", """{"raw":"VG86IGFAYi5jb20NCg0KSGk="}""", "POST /gmail/v1/users/me/messages/send", "Bearer token-value", """{"raw":"VG86IGFAYi5jb20NCg0KSGk="}""" },
+        { "gmail", "listMessages", """{"query":"is:unread from:shop","maxResults":5}""", "GET /gmail/v1/users/me/messages?q=is%3Aunread%20from%3Ashop&maxResults=5", "Bearer token-value", "" },
+        { "gmail", "getMessage", """{"id":"m1","format":"metadata"}""", "GET /gmail/v1/users/me/messages/m1?format=metadata", "Bearer token-value", "" },
+        { "google-calendar", "listEvents", """{"calendarId":"primary","timeMin":"2026-01-01T00:00:00Z"}""", "GET /calendar/v3/calendars/primary/events?timeMin=2026-01-01T00%3A00%3A00Z&singleEvents=true&orderBy=startTime", "Bearer token-value", "" },
+        { "google-calendar", "createEvent", """{"calendarId":"a@b.com","summary":"Demo","start":"2026-01-31T09:00:00+03:00","end":"2026-01-31T10:00:00+03:00","attendees":[{"email":"c@d.com"}]}""", "POST /calendar/v3/calendars/a%40b.com/events", "Bearer token-value", """{"summary":"Demo","start":{"dateTime":"2026-01-31T09:00:00+03:00"},"end":{"dateTime":"2026-01-31T10:00:00+03:00"},"attendees":[{"email":"c@d.com"}]}""" },
+        { "whatsapp", "sendText", """{"to":"905551112233","text":"Merhaba"}""", "POST /v21.0/value/messages", "Bearer token-value", """{"messaging_product":"whatsapp","recipient_type":"individual","to":"905551112233","type":"text","text":{"body":"Merhaba"}}""" },
+        { "whatsapp", "sendTemplate", """{"to":"905551112233","template":"reminder","language":"tr"}""", "POST /v21.0/value/messages", "Bearer token-value", """{"messaging_product":"whatsapp","recipient_type":"individual","to":"905551112233","type":"template","template":{"name":"reminder","language":{"code":"tr"}}}""" },
+        { "instagram", "listMedia", """{"accountId":"178","limit":10}""", "GET /v21.0/178/media?limit=10", "Bearer token-value", "" },
+        { "instagram", "listComments", """{"mediaId":"179","fields":"id,text,username"}""", "GET /v21.0/179/comments?fields=id%2Ctext%2Cusername", "Bearer token-value", "" },
+        { "instagram", "replyToComment", """{"commentId":"180","message":"Teşekkürler!"}""", "POST /v21.0/180/replies", "Bearer token-value", """{"message":"Teşekkürler!"}""" },
+        { "discord", "sendMessage", """{"content":"Deploy done","username":"Milvaion"}""", "POST /hook", null, """{"content":"Deploy done","username":"Milvaion"}""" },
+        { "notion", "createPage", """{"parent":{"database_id":"db1"},"properties":{"Name":{"title":[{"text":{"content":"Hi"}}]}}}""", "POST /v1/pages", "Bearer token-value", """{"parent":{"database_id":"db1"},"properties":{"Name":{"title":[{"text":{"content":"Hi"}}]}}}""" },
+        { "stripe", "listCharges", """{"customer":"cus_1","limit":3,"createdAfter":1700000000}""", "GET /v1/charges?customer=cus_1&limit=3&created%5Bgt%5D=1700000000", "Bearer token-value", "" },
+        { "stripe", "createCustomer", """{"email":"a@b.com","name":"Ada"}""", "POST /v1/customers", "Bearer token-value", "email=a%40b.com&name=Ada" }
     };
+
+    [Fact]
+    public async Task Notion_ShouldSendItsVersionHeader()
+    {
+        await RunAsync("notion", "createPage", """{"parent":{"page_id":"p1"},"properties":{}}""");
+
+        _requests[^1].Headers.GetValueOrDefault("Notion-Version").Should().Be("2022-06-28");
+    }
+
+    [Fact]
+    public async Task Stripe_ShouldSendTheIdempotencyKeyOnlyWhenGiven()
+    {
+        await RunAsync("stripe", "createCustomer", """{"email":"a@b.com","idempotencyKey":"run-1"}""");
+        await RunAsync("stripe", "createCustomer", """{"email":"a@b.com"}""");
+
+        _requests[0].Headers.GetValueOrDefault("Idempotency-Key").Should().Be("run-1");
+        _requests[0].Body.Should().Be("email=a%40b.com", "the key is a header, not a field");
+        _requests[1].Headers.Should().NotContainKey("Idempotency-Key");
+    }
 
     [Theory]
     [MemberData(nameof(Actions))]
@@ -104,6 +137,15 @@ public sealed class ConnectorWorkerTests : IDisposable
     [InlineData("github", "createIssue", """{"owner":"o","repo":"r","title":"t"}""", 500, "{}", false, "500")]
     [InlineData("jira", "getIssue", """{"issue":"A-1"}""", 400, """{"errorMessages":["No such issue"]}""", true, "No such issue")]
     [InlineData("webhook", "post", """{"body":{}}""", 302, "", false, "302")]
+    [InlineData("whatsapp", "sendText", """{"to":"1","text":"t"}""", 400, """{"error":{"message":"Recipient not in allowed list","code":131030}}""", true, "Recipient not in allowed list")]
+    [InlineData("whatsapp", "sendText", """{"to":"1","text":"t"}""", 400, """{"error":{"message":"Rate limit hit","code":130429}}""", false, "Rate limit hit")]
+    [InlineData("instagram", "listComments", """{"mediaId":"1"}""", 400, """{"error":{"message":"Application request limit reached","code":4}}""", false, "Application request limit reached")]
+    [InlineData("instagram", "replyToComment", """{"commentId":"1","message":"m"}""", 403, """{"error":{"message":"Permissions error","code":10}}""", true, "Permissions error")]
+    [InlineData("gmail", "listMessages", """{}""", 401, """{"error":{"code":401,"message":"Invalid Credentials"}}""", true, "Invalid Credentials")]
+    [InlineData("stripe", "createCustomer", """{"email":"x"}""", 402, """{"error":{"message":"Your card was declined."}}""", true, "Your card was declined.")]
+    [InlineData("stripe", "listCharges", """{}""", 401, """{"error":{"message":"Invalid API Key provided"}}""", true, "Invalid API Key provided")]
+    [InlineData("notion", "createPage", """{"parent":{},"properties":{}}""", 400, """{"object":"error","message":"body failed validation"}""", true, "body failed validation")]
+    [InlineData("discord", "sendMessage", """{"content":"c"}""", 404, """{"message":"Unknown Webhook","code":10015}""", true, "Unknown Webhook")]
     public async Task Error_ShouldBeMapped(string key, string action, string input, int status, string body, bool permanent, string message)
     {
         for (var i = 0; i < 6; i++)

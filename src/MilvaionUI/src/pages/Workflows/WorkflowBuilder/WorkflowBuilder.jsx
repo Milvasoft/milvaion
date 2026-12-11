@@ -42,6 +42,8 @@ import '../../../components/JobDataForm/JobDataForm.css'
 import usePresence from '../../../hooks/usePresence'
 import CanvasContextMenu from './CanvasContextMenu'
 import { inlineConfig, inlineFromJob, isInlineTask } from './inlineTasks'
+import { appStepFields, isAppTypeId } from './connectorSteps'
+import { knownAppTypes, loadAppTypes } from './useAppTypes'
 import useHistory from './useHistory'
 import useSampleRun from './useSampleRun'
 import { keepNodeState } from './flowNodes'
@@ -356,6 +358,9 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       order: nextOrder(steps),
       config: type.inline ? inlineConfig() : defaultConfig(type.value),
       inputText: '',
+      // An app: a Task on the HTTP worker that calls the connector's first action. The app is kept in the
+      // configuration, so the panel knows it before a connection is picked.
+      ...(type.app ? appStep(type.app) : {}),
       policy: null,
       delaySeconds: 0,
       ...freePosition(steps, wanted),
@@ -372,6 +377,16 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     setPalette(null)
   }
 
+  const appStep = (definition) => {
+    const { config, inputText } = appStepFields(definition, workers)
+
+    return { config: { ...config, app: definition.key }, inputText, service: definition.key }
+  }
+
+  // A node type or an app, by the id a palette sends.
+  const typeById = async (id) => nodeCatalog.find(t => t.id === id)
+    ?? (isAppTypeId(id) ? (knownAppTypes().find(t => t.id === id) ?? (await loadAppTypes()).find(t => t.id === id)) : null)
+
   // A node type dragged from the workspace's palette is dropped on the canvas where the pointer is.
   const onCanvasDragOver = (event) => {
     if (!event.dataTransfer.types.includes(NODE_DRAG_TYPE)) return
@@ -380,10 +395,11 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   }
 
   const onCanvasDrop = (event) => {
-    const type = nodeCatalog.find(t => t.id === event.dataTransfer.getData(NODE_DRAG_TYPE))
-    if (!type) return
+    const id = event.dataTransfer.getData(NODE_DRAG_TYPE)
+    if (!nodeCatalog.some(t => t.id === id) && !isAppTypeId(id)) return
     event.preventDefault()
-    addStep(type, screenToFlowPosition({ x: event.clientX, y: event.clientY }))
+    const at = screenToFlowPosition({ x: event.clientX, y: event.clientY })
+    typeById(id).then(type => type && addStepRef.current(type, at))
   }
 
   // The workspace's palette adds a step on a click too: in the middle of what is in view.
@@ -393,8 +409,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     if (!embedded) return undefined
 
     const onAdd = (event) => {
-      const type = nodeCatalog.find(t => t.id === event.detail?.typeId)
-      if (type) addStepRef.current(type)
+      typeById(event.detail?.typeId).then(type => type && addStepRef.current(type))
     }
 
     window.addEventListener(ADD_STEP_EVENT, onAdd)

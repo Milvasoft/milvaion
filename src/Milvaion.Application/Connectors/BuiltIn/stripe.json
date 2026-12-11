@@ -1,0 +1,167 @@
+{
+  "key": "stripe",
+  "name": "Stripe",
+  "version": 1,
+  "description": "Read charges and add customers of a Stripe account.",
+  "icon": "payments",
+  "baseUrl": "https://api.stripe.com",
+  "auth": [
+    {
+      "key": "token",
+      "label": "Secret key",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Secret key",
+          "required": true,
+          "description": "A restricted key with only the access the actions need is safer."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        402,
+        403,
+        404,
+        409
+      ],
+      "permanent": true,
+      "messagePath": "$.error.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "listCharges",
+      "title": "List charges",
+      "description": "Lists charges, newest first.",
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "customer": {
+            "type": "string",
+            "description": "Only the charges of this customer id."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "At most this many, up to 100.",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "startingAfter": {
+            "type": "string",
+            "description": "Id of the last charge of the previous page."
+          },
+          "createdAfter": {
+            "type": "integer",
+            "description": "Only charges created after this Unix time."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array"
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/charges",
+        "query": {
+          "customer": "${input.customer}",
+          "limit": "${input.limit}",
+          "starting_after": "${input.startingAfter}",
+          "created[gt]": "${input.createdAfter}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "createCustomer",
+      "title": "Create customer",
+      "description": "Adds a customer.",
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "E-mail address."
+          },
+          "name": {
+            "type": "string",
+            "description": "Full name or business name."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone number."
+          },
+          "description": {
+            "type": "string",
+            "description": "Note for yourself."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Stripe creates one customer for repeated calls with the same key, for example {{ run.id }}."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v1/customers",
+        "bodyType": "form",
+        "headers": {
+          "Idempotency-Key": "${input.idempotencyKey}"
+        },
+        "body": {
+          "email": "${input.email}",
+          "name": "${input.name}",
+          "phone": "${input.phone}",
+          "description": "${input.description}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ]
+}

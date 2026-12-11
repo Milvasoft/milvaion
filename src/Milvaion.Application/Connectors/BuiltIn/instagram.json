@@ -1,0 +1,269 @@
+{
+  "key": "instagram",
+  "name": "Instagram",
+  "version": 1,
+  "description": "Read the posts and comments of an Instagram business account and reply to comments through the Graph API. For a token from Instagram Login, set the base URL to https://graph.instagram.com.",
+  "icon": "photo_camera",
+  "baseUrl": "https://graph.facebook.com",
+  "settings": [
+    {
+      "name": "apiVersion",
+      "label": "Graph API version",
+      "default": "v21.0"
+    }
+  ],
+  "auth": [
+    {
+      "key": "token",
+      "label": "Access token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Access token",
+          "required": true,
+          "description": "A page or user token with instagram_basic and instagram_manage_comments."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "jsonPath": "$.error.code",
+      "value": "4",
+      "messagePath": "$.error.message"
+    },
+    {
+      "jsonPath": "$.error.code",
+      "value": "17",
+      "messagePath": "$.error.message"
+    },
+    {
+      "jsonPath": "$.error.code",
+      "value": "32",
+      "messagePath": "$.error.message"
+    },
+    {
+      "jsonPath": "$.error.code",
+      "value": "613",
+      "messagePath": "$.error.message"
+    },
+    {
+      "jsonPath": "$.error.code",
+      "value": "80007",
+      "messagePath": "$.error.message"
+    },
+    {
+      "jsonPath": "$.error.code",
+      "value": "130429",
+      "messagePath": "$.error.message"
+    },
+    {
+      "jsonPath": "$.error.code",
+      "value": "131048",
+      "messagePath": "$.error.message"
+    },
+    {
+      "jsonPath": "$.error.code",
+      "value": "131056",
+      "messagePath": "$.error.message"
+    },
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.error.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "listMedia",
+      "title": "List posts",
+      "description": "Lists the posts of an Instagram business account, newest first.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "accountId"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "description": "Id of the Instagram business account.",
+            "minLength": 1
+          },
+          "fields": {
+            "type": "string",
+            "description": "Fields to read, separated by commas."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "At most this many per page.",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "after": {
+            "type": "string",
+            "description": "Cursor of the next page, from paging.cursors.after."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array"
+          },
+          "paging": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/${setting.apiVersion}/${input.accountId}/media",
+        "query": {
+          "fields": "${input.fields}",
+          "limit": "${input.limit}",
+          "after": "${input.after}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "listComments",
+      "title": "List comments",
+      "description": "Lists the comments of a post.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "mediaId"
+        ],
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "description": "Id of the post, from List posts.",
+            "minLength": 1
+          },
+          "fields": {
+            "type": "string",
+            "description": "Fields to read, separated by commas, for example id,text,username,timestamp. Without it: id, text and timestamp."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "At most this many per page.",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "after": {
+            "type": "string",
+            "description": "Cursor of the next page, from paging.cursors.after."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array"
+          },
+          "paging": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/${setting.apiVersion}/${input.mediaId}/comments",
+        "query": {
+          "fields": "${input.fields}",
+          "limit": "${input.limit}",
+          "after": "${input.after}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "replyToComment",
+      "title": "Reply to comment",
+      "description": "Posts a public reply under a comment.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "commentId",
+          "message"
+        ],
+        "properties": {
+          "commentId": {
+            "type": "string",
+            "description": "Id of the comment.",
+            "minLength": 1
+          },
+          "message": {
+            "type": "string",
+            "description": "Reply text.",
+            "minLength": 1,
+            "maxLength": 2200
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/${setting.apiVersion}/${input.commentId}/replies",
+        "body": {
+          "message": "${input.message}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ]
+}

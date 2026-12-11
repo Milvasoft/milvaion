@@ -7,6 +7,8 @@ import JobDataPanel from '../../../components/JobDataForm'
 import jobService from '../../../services/jobService'
 import InputEditor from './InputEditor'
 import { asExistingJob, inlineConfig, inlineFromJob, inlineTaskOf, isInlineTask, withInlineTask } from './inlineTasks'
+import AppStepEditor from './AppStepEditor'
+import { connectorCallOf } from './connectorSteps'
 
 /**
  * What a Task step runs: a job made beforehand, or an inline task that picks its worker and job
@@ -81,6 +83,9 @@ function InlineTaskEditor({ step, jobs, workers = [], onChange, onJobResolved, c
 
       {inline && (
         <>
+          {/* A step that calls an app (a connector) picks its connection and action here. */}
+          {connectorCallOf(step) && <AppStepEditor step={step} onChange={onChange} />}
+
           <div className="wfb-field">
             <label>{t('editor.worker')}</label>
             <Select className="wfb-select" value={task.workerId} onChange={e => onChange(withInlineTask(step, { workerId: e.target.value }))} aria-label={t('editor.worker')}>
