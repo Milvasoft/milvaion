@@ -163,5 +163,13 @@
     "label": "Language",
     "choose": "Choose language",
     "changed": "Language changed to {{language}}."
+  },
+  "secretPicker": {
+    "new": "Add a new secret",
+    "name": "Secret name",
+    "value": "Value",
+    "create": "Add",
+    "required": "Enter a name and a value.",
+    "failed": "The secret could not be added."
   }
 }

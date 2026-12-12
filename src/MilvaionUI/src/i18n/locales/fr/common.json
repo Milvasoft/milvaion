@@ -167,5 +167,13 @@
     "label": "Langue",
     "choose": "Choisir la langue",
     "changed": "La langue est maintenant {{language}}."
+  },
+  "secretPicker": {
+    "new": "Ajouter un secret",
+    "name": "Nom du secret",
+    "value": "Valeur",
+    "create": "Ajouter",
+    "required": "Saisissez un nom et une valeur.",
+    "failed": "Le secret n'a pas pu être ajouté."
   }
 }

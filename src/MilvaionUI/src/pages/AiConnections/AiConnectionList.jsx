@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useTranslation, Trans } from 'react-i18next'
 import aiConnectionService from '../../services/aiConnectionService'
 import secretService from '../../services/secretService'
+import SecretPicker from '../../components/SecretPicker'
 import Icon from '../../components/Icon'
 import InfoTip from '../../components/InfoTip'
 import Modal from '../../components/Modal'
@@ -256,9 +257,6 @@ function AiConnectionList() {
   if (error && connections.length === 0 && !searchTerm) return <div className="error">{error}</div>
 
   // Keeps a secret that was deleted meanwhile visible in the list.
-  const secretOptions = secretNames && formData.secretName && !secretNames.includes(formData.secretName)
-    ? [formData.secretName, ...secretNames]
-    : secretNames
 
   return (
     <div className="page role-list secret-list ai-connection-list">
@@ -398,14 +396,11 @@ function AiConnectionList() {
                 <>
                   <div className="form-group">
                     <label htmlFor="aiSecret"><InfoTip text={t('connections.form.secretHint')} />{t('connections.form.secret')} {!isCompatible && '*'}</label>
-                    {secretOptions ? (
-                      <Select id="aiSecret" className="form-input" value={formData.secretName} onChange={(e) => setField('secretName', e.target.value)}>
-                        <option value="">{isCompatible ? t('connections.form.noKey') : t('connections.form.chooseSecret')}</option>
-                        {secretOptions.map(name => <option key={name} value={name}>{name}</option>)}
-                      </Select>
-                    ) : (
-                      <input id="aiSecret" type="text" className="form-input" value={formData.secretName} onChange={(e) => setField('secretName', e.target.value)} placeholder={t('connections.form.secretPlaceholder')} autoComplete="off" spellCheck={false} />
-                    )}
+                    <SecretPicker id="aiSecret" value={formData.secretName} onChange={(value) => setField('secretName', value)}
+                      names={secretNames} onNamesChange={setSecretNames}
+                      emptyLabel={isCompatible ? t('connections.form.noKey') : t('connections.form.chooseSecret')}
+                      placeholder={t('connections.form.secretPlaceholder')}
+                      suggestedName={`${(formData.name || 'ai').trim()}-api-key`.toLowerCase()} />
                   </div>
 
                   <div className="form-group">

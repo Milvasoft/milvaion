@@ -163,5 +163,13 @@
     "label": "Dil",
     "choose": "Dil seçin",
     "changed": "Dil {{language}} olarak değiştirildi."
+  },
+  "secretPicker": {
+    "new": "Yeni secret ekle",
+    "name": "Secret adı",
+    "value": "Değer",
+    "create": "Ekle",
+    "required": "Bir ad ve değer girin.",
+    "failed": "Secret eklenemedi."
   }
 }

@@ -44,6 +44,7 @@ A connection tells a connector where to go and which secrets to send. Create one
 
 - A connection belongs to a project. Jobs of that project use it by name.
 - Credentials are kept in [project secrets](30-secret-references.md#dashboard-secrets-db). The connection holds their names only.
+- The **+** next to a secret list adds a new secret without leaving the form: type its name and value, and it is created and chosen. This needs `SecretManagement.Create`. AI connections have the same shortcut.
 - The base URL can be changed, for example for GitHub Enterprise. Teams and Google Chat have none: their webhook address is the secret.
 - Jobs that use a disabled connection fail before they are sent to a worker.
 

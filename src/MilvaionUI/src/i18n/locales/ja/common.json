@@ -159,5 +159,13 @@
     "label": "言語",
     "choose": "言語を選択",
     "changed": "言語を{{language}}に変更しました。"
+  },
+  "secretPicker": {
+    "new": "新しいシークレットを追加",
+    "name": "シークレット名",
+    "value": "値",
+    "create": "追加",
+    "required": "名前と値を入力してください。",
+    "failed": "シークレットを追加できませんでした。"
   }
 }

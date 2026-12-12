@@ -159,5 +159,13 @@
     "label": "语言",
     "choose": "选择语言",
     "changed": "语言已切换为{{language}}。"
+  },
+  "secretPicker": {
+    "new": "添加新密钥",
+    "name": "密钥名称",
+    "value": "值",
+    "create": "添加",
+    "required": "请输入名称和值。",
+    "failed": "无法添加密钥。"
   }
 }

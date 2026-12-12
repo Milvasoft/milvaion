@@ -4,6 +4,7 @@ import { useTranslation, Trans } from 'react-i18next'
 import { t as translate } from '../../i18n'
 import connectorService from '../../services/connectorService'
 import secretService from '../../services/secretService'
+import SecretPicker from '../../components/SecretPicker'
 import occurrenceService from '../../services/occurrenceService'
 import Icon from '../../components/Icon'
 import InfoTip from '../../components/InfoTip'
@@ -319,7 +320,6 @@ function ConnectorList() {
   if (loading) return <SkeletonTable rows={8} columns={5} />
   if (error) return <div className="error">{error}</div>
 
-  const secretOptions = (current) => (secretNames && current && !secretNames.includes(current) ? [current, ...secretNames] : secretNames)
 
   return (
     <div className="page role-list secret-list ai-connection-list connector-list">
@@ -564,15 +564,11 @@ function ConnectorList() {
                   {!isSignIn(formAuth) && (formAuth?.secrets || []).map(slot => (
                     <div className="form-group" key={slot.name}>
                       <label htmlFor={`secret-${slot.name}`}><InfoTip text={slot.description || t('form.secretHint')} />{slot.label || slot.name} {slot.required && '*'}</label>
-                      {secretOptions(formData.secrets[slot.name]) ? (
-                        <Select id={`secret-${slot.name}`} className="form-input" value={formData.secrets[slot.name] || ''} onChange={(e) => setMapField('secrets', slot.name, e.target.value)}>
-                          <option value="">{t('form.chooseSecret')}</option>
-                          {secretOptions(formData.secrets[slot.name]).map(name => <option key={name} value={name}>{name}</option>)}
-                        </Select>
-                      ) : (
-                        <input id={`secret-${slot.name}`} type="text" className="form-input" value={formData.secrets[slot.name] || ''}
-                          onChange={(e) => setMapField('secrets', slot.name, e.target.value)} placeholder={t('form.secretNamePlaceholder')} autoComplete="off" spellCheck={false} />
-                      )}
+                      <SecretPicker id={`secret-${slot.name}`} value={formData.secrets[slot.name] || ''}
+                        onChange={(value) => setMapField('secrets', slot.name, value)}
+                        names={secretNames} onNamesChange={setSecretNames}
+                        emptyLabel={t('form.chooseSecret')} placeholder={t('form.secretNamePlaceholder')}
+                        suggestedName={`${(formData.name || formData.connectorKey || 'connector').trim()}-${slot.name}`.toLowerCase()} />
                     </div>
                   ))}
                 </>
