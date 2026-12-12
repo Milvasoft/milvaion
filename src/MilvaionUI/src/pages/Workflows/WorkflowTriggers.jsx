@@ -312,7 +312,12 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
   // The OpenAPI document of every endpoint of the project, saved as a file.
   const downloadOpenApi = async () => {
     try {
-      const spec = (await workflowService.getEndpointsOpenApi())?.data
+      // The document is plain OpenAPI, not the usual { data } envelope; api.js already returns the body.
+      const body = await workflowService.getEndpointsOpenApi()
+      const spec = body?.openapi ? body : body?.data
+
+      if (!spec?.openapi) throw new Error(t('triggers.endpoint.openApiFailed'))
+
       const blob = new Blob([JSON.stringify(spec, null, 2)], { type: 'application/json' })
       const link = document.createElement('a')
 

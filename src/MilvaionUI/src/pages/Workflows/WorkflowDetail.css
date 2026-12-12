@@ -577,7 +577,21 @@
   min-width: 0;
 }
 
+/* A field on its own line: its label above its control, like the fields in a row. */
+.wft-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.wft-field > .secret-picker,
+.wft-row > div > .secret-picker {
+  width: 100%;
+}
+
 /* Inputs keep their intrinsic width otherwise and spill out of narrow columns. */
+.wft-field > .form-input,
 .wft-row > div > .form-input {
   width: 100%;
   min-width: 0;

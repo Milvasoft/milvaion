@@ -708,7 +708,7 @@ function JsonView({
         <div className="mvj-nohits">{t('json.noHits', { term })}</div>
       )}
 
-      <span className="mvj-name">{name}</span>
+      {name && <span className="mvj-name">{name}</span>}
     </div>
   )
 }

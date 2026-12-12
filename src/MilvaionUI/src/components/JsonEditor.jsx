@@ -38,7 +38,7 @@ function JsonEditor({
 
       <JsonView
         data={value}
-        name={name}
+        name={null}
         editable
         onChange={onChange}
         inputName={name}

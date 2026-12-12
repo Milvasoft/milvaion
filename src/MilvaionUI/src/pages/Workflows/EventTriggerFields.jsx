@@ -17,7 +17,7 @@ const CONDITION_EXAMPLE = '{{ input.response.status == 200 }}'
 
 function Text({ id, label, value, onChange, placeholder, type = 'text', hint, min, max }) {
   return (
-    <div>
+    <div className="wft-field">
       <label className="wft-label" htmlFor={id}><InfoTip text={hint} />{label}</label>
       <input id={id} className="form-input" type={type} min={min} max={max} value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={placeholder} autoComplete="off" />
     </div>
@@ -31,7 +31,7 @@ Text.propTypes = {
 
 function Choice({ id, label, value, onChange, options, hint }) {
   return (
-    <div>
+    <div className="wft-field">
       <label className="wft-label" htmlFor={id}><InfoTip text={hint} />{label}</label>
       <Select id={id} value={value} onChange={e => onChange(e.target.value)}>
         {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
@@ -53,7 +53,7 @@ function Secret({ id, label, value, onChange, secretNames, hint, optional }) {
   const { t } = useTranslation('workflows')
 
   return (
-    <div>
+    <div className="wft-field">
       <label className="wft-label" htmlFor={id}><InfoTip text={hint} />{label}</label>
       <SecretPicker id={id} value={value ?? ''} onChange={onChange} names={secretNames}
         emptyLabel={optional ? t('triggers.secretNone') : '—'} placeholder={t('triggers.secretPlaceholder')} />
