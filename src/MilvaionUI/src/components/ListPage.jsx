@@ -48,6 +48,7 @@ export function ListSearch({ value, onChange, placeholder, maxLength = 200, auto
       <Icon name="search" size={16} />
       <input
         type="search"
+        data-page-search=""
         value={value ?? ''}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
@@ -95,6 +96,7 @@ export function SegmentedFilter({ options, value, onChange, label, title }) {
 export function FilterPanel({ count = 0, children, onClear, width = 460, label }) {
   const { t } = useTranslation('components')
   const [open, setOpen] = useState(false)
+  const [alignEnd, setAlignEnd] = useState(false)
   const ref = useRef(null)
 
   useEffect(() => {
@@ -122,7 +124,12 @@ export function FilterPanel({ count = 0, children, onClear, width = 460, label }
       <button
         type="button"
         className={'lp-btn' + (open ? ' is-open' : '') + (count > 0 ? ' has-value' : '')}
-        onClick={() => setOpen(o => !o)}
+        onClick={() => {
+          // Opens to the right of the button, or ends at its right edge when there is no room for that.
+          const box = ref.current?.getBoundingClientRect()
+          setAlignEnd(Boolean(box) && box.left + width + 16 > window.innerWidth)
+          setOpen(o => !o)
+        }}
         aria-expanded={open}
       >
         <Icon name="tune" size={16} />
@@ -131,7 +138,7 @@ export function FilterPanel({ count = 0, children, onClear, width = 460, label }
       </button>
 
       {open && (
-        <div className="lp-filters-pop" role="dialog" aria-label={label ?? t('listPage.filters')} style={{ width }}>
+        <div className="lp-filters-pop" role="dialog" aria-label={label ?? t('listPage.filters')} style={alignEnd ? { width, left: 'auto', right: 0 } : { width }}>
           <div className="lp-filters-grid">{children}</div>
           {onClear && count > 0 && (
             <div className="lp-filters-foot">

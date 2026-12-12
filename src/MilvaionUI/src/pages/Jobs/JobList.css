@@ -749,6 +749,11 @@
   max-width: 100%;
 }
 
+/* Pop-overs are wider than the button they open from; 100% of that button squeezed the Filters panel to its width. */
+.job-list .lp-filters-pop {
+  max-width: calc(100vw - 32px);
+}
+
 /*
  * Clip, not hidden. `overflow-x: hidden` computes `overflow-y` to `auto` (CSS Overflow 3:
  * a scroll-type value on one axis promotes a `visible` other axis), which turned `.job-list`
