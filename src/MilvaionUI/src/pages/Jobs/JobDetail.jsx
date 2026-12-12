@@ -383,7 +383,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
       title: t('versions.title', { name: job.displayName || job.name }),
       confirmText: t('common:actions.close'),
       showCancel: false,
-      className: 'modal-large',
+      className: 'modal-large mv-panel mv-panel--wide',
       type: 'custom'
     })
   }
@@ -506,6 +506,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
           isOpen={true}
           onClose={handleTriggerCancel}
           title={t('trigger.modalTitle')}
+          className="mv-panel"
           message={
             <div className="trigger-modal-content">
               <p className="trigger-modal-description">

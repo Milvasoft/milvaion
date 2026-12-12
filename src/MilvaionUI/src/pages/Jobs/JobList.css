@@ -745,7 +745,8 @@
  * `max-width: 100%`, so the workflow arrows vanished after the job list had been opened (until a refresh).
  */
 .job-list,
-.job-list * {
+/* Dialogs keep their own width: a confirm stretched across the page with 100% here. */
+.job-list *:where(:not(.modal-overlay, .modal-overlay *)) {
   max-width: 100%;
 }
 

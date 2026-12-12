@@ -46,7 +46,7 @@ function RescheduleRunModal({ run, onClose, onRescheduled }) {
   return (
     <ModalPortal>
     <div className="modal-overlay" onClick={() => !saving && onClose()}>
-      <div className="modal-content" onClick={e => e.stopPropagation()}>
+      <div className="modal-content wfr-reschedule" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <h2><Icon name="schedule" size={22} /> {t('reschedule.title')}</h2>
           <button className="modal-close-btn" onClick={onClose} disabled={saving} aria-label={t('common:actions.close')}>

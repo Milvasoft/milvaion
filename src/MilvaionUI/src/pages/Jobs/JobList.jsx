@@ -600,6 +600,7 @@ function JobList() {
           isOpen={true}
           onClose={handleTriggerCancel}
           title={t('trigger.modalTitle')}
+          className="mv-panel"
           message={
             <div className="trigger-modal-content">
               <p className="trigger-modal-description">

@@ -1,28 +1,51 @@
 /*
- * Forms open as a panel from the right instead of a box in the middle.
+ * Forms and detail views open as a panel from the right instead of a box in the middle.
  *
  * A create or edit form is long: trigger settings, connections, identity providers. In the
  * middle of the screen it scrolled the whole overlay, and its buttons ended up wherever the
  * content left them. As a full-height panel the header and the buttons stay put, only the
  * fields scroll, and the page it belongs to stays visible beside it.
  *
- * Dialogs that ask or tell something (confirmations, alerts, a key shown once, the command
- * palette) stay in the middle: they are short and want the eye on them.
+ * Dialogs that ask or tell something stay in the middle exactly as they were: confirmations,
+ * alerts, a key or address shown once, the command palette and the shortcuts list. They are
+ * short and want the eye on them.
  *
- * Every form already uses one of two shapes, so nothing in the pages changes:
- *   .form-modal  > .form-modal-header / -body / -footer   (list pages)
- *   .modal-content.wft-form > .modal-header / -body / -footer   (workflow triggers)
+ * Nothing in the pages changes: the panels are recognised by the classes they already have.
+ *   .form-modal                    list pages (except .key-reveal-modal, a key shown once)
+ *   .wft-form                      workflow trigger form and its test
+ *   .cb-modal                      cron builder
+ *   .twm-modal                     run a workflow with input, test input of the builder
+ *   .wfr-rerun, .wfr-reschedule    rerun, send an event, reschedule a run
+ *   .activity-detail               an activity log entry
+ *   .mv-panel                      any other dialog that opts in (trigger a job, a job's versions)
  */
 
-.modal-overlay:has(> .form-modal:not(.key-reveal-modal)),
-.modal-overlay:has(> .modal-content.wft-form) {
+.modal-overlay:has(> :is(
+  .form-modal:not(.key-reveal-modal),
+  .modal-content.wft-form,
+  .modal-content.cb-modal,
+  .modal-content.twm-modal,
+  .modal-content.wfr-rerun,
+  .modal-content.wfr-reschedule,
+  .activity-detail,
+  .modal-content.mv-panel
+)) {
   justify-content: flex-end;
   align-items: stretch;
   padding: 0;
 }
 
-.modal-overlay > .form-modal:not(.key-reveal-modal),
-.modal-overlay > .modal-content.wft-form {
+.modal-overlay > :is(
+  .form-modal:not(.key-reveal-modal),
+  .modal-content.wft-form,
+  .modal-content.cb-modal,
+  .modal-content.twm-modal,
+  .modal-content.wfr-rerun,
+  .modal-content.wfr-reschedule,
+  .activity-detail,
+  .modal-content.mv-panel
+) {
+  --drawer-panel: 1;
   width: min(var(--drawer-width, 600px), 100vw);
   max-width: none;
   height: 100vh;
@@ -35,29 +58,47 @@
   border: none;
   border-left: 1px solid var(--border-color);
   box-shadow: -12px 0 32px rgba(0, 0, 0, 0.25);
+  text-align: left;
   animation: drawer-in 0.22s ease;
   overflow: hidden;
 }
 
 /* Wider content keeps the room it had in the middle. */
-.modal-overlay > .form-modal.connector-browse-modal {
+.modal-overlay > .form-modal.connector-browse-modal,
+.modal-overlay > .modal-content.mv-panel--wide {
   --drawer-width: 960px;
 }
 
-.modal-overlay > .form-modal.provider-form-modal,
-.modal-overlay > .form-modal.kv-form-modal {
-  --drawer-width: 680px;
+.modal-overlay > :is(.form-modal.provider-form-modal, .form-modal.kv-form-modal, .form-modal.projects-modal.is-wide, .modal-content.cb-modal, .modal-content.twm-modal, .activity-detail) {
+  --drawer-width: 720px;
 }
 
-.modal-overlay > .form-modal:not(.key-reveal-modal) > .form-modal-header,
-.modal-overlay > .form-modal:not(.key-reveal-modal) > .form-modal-footer,
-.modal-overlay > .modal-content.wft-form > .modal-header,
-.modal-overlay > .modal-content.wft-form > .modal-footer {
+/* Header and buttons stay; the middle scrolls. */
+.modal-overlay > :is(
+  .form-modal:not(.key-reveal-modal),
+  .modal-content.wft-form,
+  .modal-content.cb-modal,
+  .modal-content.twm-modal,
+  .modal-content.wfr-rerun,
+  .modal-content.wfr-reschedule,
+  .activity-detail,
+  .modal-content.mv-panel
+) > :is(.form-modal-header, .form-modal-footer, .modal-header, .modal-footer, .activity-detail-header),
+.modal-overlay > .form-modal:not(.key-reveal-modal) > form > :is(.form-modal-header, .form-modal-footer) {
   flex: none;
 }
 
-.modal-overlay > .form-modal:not(.key-reveal-modal) > .form-modal-body,
-.modal-overlay > .modal-content.wft-form > .modal-body {
+.modal-overlay > :is(
+  .form-modal:not(.key-reveal-modal),
+  .modal-content.wft-form,
+  .modal-content.cb-modal,
+  .modal-content.twm-modal,
+  .modal-content.wfr-rerun,
+  .modal-content.wfr-reschedule,
+  .activity-detail,
+  .modal-content.mv-panel
+) > :is(.form-modal-body, .modal-body, .activity-detail-body),
+.modal-overlay > .form-modal:not(.key-reveal-modal) > form > .form-modal-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -69,17 +110,6 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-
-.modal-overlay > .form-modal:not(.key-reveal-modal) > form > .form-modal-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.modal-overlay > .form-modal:not(.key-reveal-modal) > form > .form-modal-header,
-.modal-overlay > .form-modal:not(.key-reveal-modal) > form > .form-modal-footer {
-  flex: none;
 }
 
 @keyframes drawer-in {
@@ -95,8 +125,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .modal-overlay > .form-modal,
-  .modal-overlay > .modal-content.wft-form {
+  .modal-overlay > :is(
+  .form-modal:not(.key-reveal-modal),
+  .modal-content.wft-form,
+  .modal-content.cb-modal,
+  .modal-content.twm-modal,
+  .modal-content.wfr-rerun,
+  .modal-content.wfr-reschedule,
+  .activity-detail,
+  .modal-content.mv-panel
+) {
     animation: none;
   }
 }
