@@ -2,7 +2,7 @@ import { useId } from 'react'
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import Icon from '../Icon'
-import { normalizeEditorHint } from '../../utils/editorHints'
+import { editorKindIn, normalizeEditorHint } from '../../utils/editorHints'
 import { FILE_HINT_KEYWORD, normalizeFileHint } from '../../utils/fileRefs'
 import FileField from './FileField'
 import { getAt, keyIn, labelOf, requiredOf, setAt, isEmptyValue } from './jobDataModel'
@@ -30,12 +30,14 @@ function isBlock(prop) {
 }
 
 /** One property, by its schema. */
-export function SchemaField({ name, prop, value, onChange, required = false, disabled = false, label }) {
+export function SchemaField({ name, prop, value, onChange, required = false, disabled = false, label, data }) {
   const { t } = useTranslation('jobDataForm')
   const id = useId()
   const title = label ?? labelOf(name)
   const hint = prop?.description
-  const editor = normalizeEditorHint(prop?.['x-milvaion-editor'])
+  const hinted = normalizeEditorHint(prop?.['x-milvaion-editor'])
+  // A code field whose language the user picks (a script) is coloured as the language chosen in the same job data.
+  const editor = hinted && { ...hinted, kind: editorKindIn(hinted, data) }
   const fileHint = normalizeFileHint(prop?.[FILE_HINT_KEYWORD])
 
   // File picker: uploads the file and stores its milvaion:// ref.
@@ -190,6 +192,7 @@ export function SchemaField({ name, prop, value, onChange, required = false, dis
 }
 
 SchemaField.propTypes = {
+  data: PropTypes.object,
   name: PropTypes.string.isRequired,
   prop: PropTypes.object,
   value: PropTypes.any,
@@ -226,6 +229,7 @@ export function SchemaFields({ schema, data, onChange, disabled = false, only, e
       onChange={(v) => onChange(setAt(data, [keyIn(data, name)], v))}
       required={required.includes(name)}
       disabled={disabled}
+      data={data}
     />
   )
 

@@ -14,6 +14,39 @@ export const EDITOR_KINDS = [
   'javascript', 'typescript', 'python', 'shell', 'powershell', 'csharp', 'java', 'go', 'dockerfile', 'text',
 ]
 
+// Names a worker gives a script language, by the editor kind that colours it.
+const LANGUAGE_KINDS = {
+  python: 'python', py: 'python', python3: 'python',
+  node: 'javascript', nodejs: 'javascript', javascript: 'javascript', js: 'javascript', deno: 'javascript', bun: 'javascript',
+  typescript: 'typescript', ts: 'typescript',
+  powershell: 'powershell', pwsh: 'powershell',
+  bash: 'shell', sh: 'shell', shell: 'shell', zsh: 'shell',
+  csharp: 'csharp', 'c#': 'csharp', cs: 'csharp', dotnet: 'csharp',
+  java: 'java', go: 'go', golang: 'go', sql: 'sql',
+}
+
+/** The editor kind of a language name such as `CSharp` or `Node`, or null when it names none. */
+export function kindOfLanguage(language) {
+  if (typeof language !== 'string') return null
+
+  return LANGUAGE_KINDS[language.trim().toLowerCase()] ?? null
+}
+
+/**
+ * The editor kind a field is shown with. A hint the worker marks selectable follows the `language` field of the same
+ * job data, so a script set to CSharp is coloured as C#; otherwise, and when that names no language, the hint's own.
+ * @param {{ kind: string, selectable: boolean } | null} hint normalised hint
+ * @param {object} data the job data the field is in
+ */
+export function editorKindIn(hint, data) {
+  if (!hint) return null
+  if (!hint.selectable || !data || typeof data !== 'object') return hint.kind
+
+  const key = Object.keys(data).find(k => k.toLowerCase() === 'language')
+
+  return (key && kindOfLanguage(data[key])) || hint.kind
+}
+
 /**
  * Normalises a hint to `{ kind, dialect, selectable }`. Accepts the object form and a bare string (`"sql"`), lower-cases both parts and
  * maps unknown kinds to `text`. Returns null when there is no hint.

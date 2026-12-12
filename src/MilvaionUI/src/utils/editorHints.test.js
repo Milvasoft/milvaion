@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EDITOR_HINT_KEYWORD, getEditorFields, normalizeEditorHint, parseJobDataObject, setJobDataField } from './editorHints'
+import { EDITOR_HINT_KEYWORD, editorKindIn, getEditorFields, normalizeEditorHint, parseJobDataObject, setJobDataField } from './editorHints'
 
 const schema = {
   type: 'object',
@@ -72,5 +72,27 @@ describe('setJobDataField', () => {
 
   it('treats empty job data as an empty object', () => {
     expect(parseJobDataObject('')).toEqual({})
+  })
+})
+
+describe('editorKindIn', () => {
+  const script = normalizeEditorHint({ kind: 'python', selectable: true })
+
+  it('follows the language of the job data for a selectable hint', () => {
+    expect(editorKindIn(script, { language: 'CSharp' })).toBe('csharp')
+    expect(editorKindIn(script, { Language: 'Node' })).toBe('javascript')
+    expect(editorKindIn(script, { language: 'PowerShell' })).toBe('powershell')
+    expect(editorKindIn(script, { language: 'Bash' })).toBe('shell')
+    expect(editorKindIn(script, { language: 'Sh' })).toBe('shell')
+  })
+
+  it('keeps the hint when the language names nothing it knows, or is missing', () => {
+    expect(editorKindIn(script, { language: 'Cobol' })).toBe('python')
+    expect(editorKindIn(script, {})).toBe('python')
+    expect(editorKindIn(script, null)).toBe('python')
+  })
+
+  it('ignores the language for a fixed hint', () => {
+    expect(editorKindIn(normalizeEditorHint('sql'), { language: 'CSharp' })).toBe('sql')
   })
 })
