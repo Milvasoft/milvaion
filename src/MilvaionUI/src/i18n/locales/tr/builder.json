@@ -775,6 +775,9 @@
       "Failed": "Başarısız",
       "Skipped": "Atlandı",
       "Cancelled": "İptal edildi"
+    },
+    "problems": {
+      "numberExpected": "Buraya bir sayı yazın."
     }
   }
 }

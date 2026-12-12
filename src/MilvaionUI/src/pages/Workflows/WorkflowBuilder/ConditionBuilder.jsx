@@ -7,7 +7,7 @@ import ExpressionField from './ExpressionField'
 import { TemplatePreview } from './ExpressionPreview'
 import { FieldsContext } from './stepFields'
 import { fieldReference } from './expressions'
-import { OPERATORS, newRule, operatorOf, rulesExpression, rulesMatch } from './conditionRules'
+import { OPERATORS, newRule, operatorOf, rulesExpression, ruleProblem, rulesMatch } from './conditionRules'
 
 const STATUSES = ['Completed', 'Failed', 'Skipped', 'Cancelled']
 
@@ -51,11 +51,13 @@ function RuleRow({ rule, groups, onChange, onRemove }) {
   const operator = operatorOf(rule.operator)
   const operators = field?.status ? OPERATORS.filter(o => o.id === 'eq' || o.id === 'neq') : field?.count ? OPERATORS.filter(o => o.numeric || o.id === 'eq' || o.id === 'neq') : OPERATORS
 
+  const problem = ruleProblem({ ...rule, field: rule.field && { ...rule.field, type: rule.field.type ?? field?.type } })
+
   const pickField = (id) => {
     const next = all.find(o => optionId(o) === id) ?? null
     const keep = next && (next.status ? ['eq', 'neq'] : operators.map(o => o.id)).includes(rule.operator)
 
-    onChange({ ...rule, field: next && { ref: next.ref, label: next.label, count: !!next.count, status: !!next.status }, operator: keep ? rule.operator : newRule(next).operator, value: next?.status ? 'Completed' : rule.value })
+    onChange({ ...rule, field: next && { ref: next.ref, label: next.label, type: next.type, count: !!next.count, status: !!next.status }, operator: keep ? rule.operator : newRule(next).operator, value: next?.status ? 'Completed' : rule.value })
   }
 
   return (
@@ -76,6 +78,7 @@ function RuleRow({ rule, groups, onChange, onRemove }) {
       ) : (
         <input className="wfb-input wfb-cond-value" value={rule.value ?? ''} onChange={e => onChange({ ...rule, value: e.target.value })} placeholder={t('cond.valuePlaceholder')} aria-label={t('cond.value')} />
       ))}
+      {problem && <span className="wfb-cond-problem" role="alert">{t(`cond.problems.${problem}`)}</span>}
       <button type="button" className="wfb-cond-remove" onClick={onRemove} title={t('cond.remove')} aria-label={t('cond.remove')}>
         <Icon name="close" size={16} />
       </button>

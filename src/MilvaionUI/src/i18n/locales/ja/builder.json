@@ -761,6 +761,9 @@
       "Failed": "失敗",
       "Skipped": "スキップ",
       "Cancelled": "キャンセル"
+    },
+    "problems": {
+      "numberExpected": "ここには数値を入力してください。"
     }
   }
 }

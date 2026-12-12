@@ -761,6 +761,9 @@
       "Failed": "失败",
       "Skipped": "已跳过",
       "Cancelled": "已取消"
+    },
+    "problems": {
+      "numberExpected": "请在此输入数字。"
     }
   }
 }
