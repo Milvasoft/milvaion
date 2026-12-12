@@ -118,8 +118,10 @@ public class FilesAndKvProjectIsolationTests(ProjectsWebApplicationFactory facto
     {
         var keys = new List<string>();
 
+        // Only the uploads of these tests: the store is shared with tests running in parallel, whose run files must stay.
         await foreach (var item in Store.ListAsync(string.Empty))
-            keys.Add(item.Key);
+            if (item.Key.Contains("/uploads/", StringComparison.Ordinal))
+                keys.Add(item.Key);
 
         foreach (var key in keys)
             await Store.DeleteAsync(key);
@@ -218,8 +220,10 @@ public class FilesAndKvProjectIsolationTests(ProjectsWebApplicationFactory facto
 
         var keys = new List<string>();
 
+        // Only uploads: run files other tests leave in the shared store are not part of this test.
         await foreach (var item in Store.ListAsync(string.Empty))
-            keys.Add(item.Key);
+            if (item.Key.Contains("/uploads/", StringComparison.Ordinal))
+                keys.Add(item.Key);
 
         keys.Should().HaveCount(2);
         keys.Should().ContainSingle(k => k.StartsWith($"{ProjectDefaults.DefaultProjectId}/"));

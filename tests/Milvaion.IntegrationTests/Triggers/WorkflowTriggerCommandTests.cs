@@ -451,7 +451,7 @@ public class WorkflowTriggerCommandTests(ServicesWebApplicationFactory factory, 
         var response = await Mediator.Send(new TestWorkflowTriggerCommand { WorkflowId = workflow.Id, Kind = WorkflowTriggerKind.Webhook, Config = Json("{}") });
 
         response.IsSuccess.Should().BeFalse();
-        MessageOf(response).Should().Contain("tried by calling it");
+        MessageOf(response).Should().Contain("tried by calling them");
     }
 
     [Fact]
