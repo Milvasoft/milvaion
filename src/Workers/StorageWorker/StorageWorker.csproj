@@ -12,6 +12,8 @@
 
   <ItemGroup>
     <PackageReference Include="AWSSDK.S3" Version="4.1.4.1" />
+    <!-- AWSSDK.Core 4.1.2 is built against System.IO.Hashing 11 but its package asks for 10, which fails at run time on every S3 call. -->
+    <PackageReference Include="System.IO.Hashing" Version="11.0.0" />
     <PackageReference Include="Azure.Storage.Blobs" Version="12.30.2" />
     <PackageReference Include="Google.Cloud.Storage.V1" Version="4.13.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.0" />

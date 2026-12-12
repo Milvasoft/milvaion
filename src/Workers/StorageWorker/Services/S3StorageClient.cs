@@ -25,7 +25,11 @@ public sealed class S3StorageClient : IStorageClient
     {
         var s3Config = new AmazonS3Config
         {
-            ForcePathStyle = config.ForcePathStyle
+            ForcePathStyle = config.ForcePathStyle,
+            // S3-compatible services (MinIO, SeaweedFS, Ceph...) often store the aws-chunked framing of the newer default
+            // checksums as part of the object, or reject the headers. AWS itself takes either.
+            RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
+            ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED
         };
 
         var region = string.IsNullOrWhiteSpace(config.Region) ? "us-east-1" : config.Region.Trim();
