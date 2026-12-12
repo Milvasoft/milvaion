@@ -90,6 +90,7 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
                 DependsOnStepIds = null,
                 Condition = null,
                 DelaySeconds = step?.DelaySeconds ?? 0,
+                Disabled = step?.Disabled ?? false,
                 Order = step?.Order ?? 0,
                 PositionX = step?.PositionX,
                 PositionY = step?.PositionY,
@@ -161,6 +162,7 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
                     }
                     : null,
                 Order = step.Order,
+                Disabled = step.Disabled,
                 PositionX = step.PositionX,
                 PositionY = step.PositionY,
             });
@@ -210,6 +212,7 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
                 Config = s.Config,
                 Input = s.Input,
                 Policy = s.Policy,
+                Disabled = s.Disabled,
                 PositionX = s.PositionX,
                 PositionY = s.PositionY,
             }).OrderBy(s => s.Order).ToList() ?? [],

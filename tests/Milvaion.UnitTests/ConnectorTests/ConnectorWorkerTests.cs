@@ -97,6 +97,39 @@ public sealed class ConnectorWorkerTests : IDisposable
     }
 
     [Fact]
+    public async Task Supabase_ShouldSendTheKeyAndTheRows()
+    {
+        await RunAsync("supabase", "insertRows", """{"table":"orders","rows":[{"id":1},{"id":2}],"select":"id"}""");
+
+        _requests[^1].Method.Should().Be("POST");
+        _requests[^1].Path.Should().Be("/rest/v1/orders?select=id");
+        _requests[^1].Headers.GetValueOrDefault("apikey").Should().Be("key-value");
+        _requests[^1].Headers.GetValueOrDefault("Prefer").Should().Be("return=representation");
+        JsonNode.Parse(_requests[^1].Body)!.AsArray().Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Supabase_ShouldFilterUpdates()
+    {
+        await RunAsync("supabase", "updateRows", """{"table":"orders","filter":"(id.eq.5,status.eq.open)","values":{"status":"done"}}""");
+
+        _requests[^1].Method.Should().Be("PATCH");
+        Uri.UnescapeDataString(_requests[^1].Path).Should().Be("/rest/v1/orders?and=(id.eq.5,status.eq.open)");
+        _requests[^1].Body.Should().Be("""{"status":"done"}""");
+    }
+
+    [Fact]
+    public async Task Firestore_ShouldWriteToTheDocumentOfTheProject()
+    {
+        await RunAsync("firestore", "setDocument", """{"collection":"users","documentId":"ada","fields":{"name":{"stringValue":"Ada"}}}""");
+
+        _requests[^1].Method.Should().Be("PATCH");
+        Uri.UnescapeDataString(_requests[^1].Path).Should().Be("/v1/projects/value/databases/(default)/documents/users/ada");
+        _requests[^1].Headers.GetValueOrDefault("Authorization").Should().Be("Bearer token-value");
+        JsonNode.Parse(_requests[^1].Body)!["fields"]!["name"]!["stringValue"]!.GetValue<string>().Should().Be("Ada");
+    }
+
+    [Fact]
     public async Task Stripe_ShouldSendTheIdempotencyKeyOnlyWhenGiven()
     {
         await RunAsync("stripe", "createCustomer", """{"email":"a@b.com","idempotencyKey":"run-1"}""");

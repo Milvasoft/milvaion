@@ -102,6 +102,7 @@ public class GetWorkflowDetailQueryHandler(IMilvaionRepositoryBase<Workflow> wor
                 Input = s.Input,
                 Policy = s.Policy,
                 DelaySeconds = s.DelaySeconds,
+                Disabled = s.Disabled,
                 PositionX = s.PositionX,
                 PositionY = s.PositionY,
             };

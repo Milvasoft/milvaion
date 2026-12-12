@@ -8357,6 +8357,11 @@
             Delay in seconds before executing.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto.Disabled">
+            <summary>
+            Turned off for now: the step does not run and the run goes on past it.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto.PositionX">
             <summary>
             X position for DAG visualization.
@@ -9063,6 +9068,11 @@
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.DelaySeconds">
             <summary>
             Delay seconds.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.Disabled">
+            <summary>
+            Turned off for now: the step does not run and the run goes on past it.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.PositionX">
@@ -18751,6 +18761,11 @@
         <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto.DelaySeconds">
             <summary>
             Delay in seconds.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto.Disabled">
+            <summary>
+            Turned off for now: the step does not run and the run goes on past it.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto.PositionX">
@@ -33513,7 +33528,7 @@
             <param name="Blocked">It was skipped because a step it depends on failed.</param>
             <param name="Error">Why it failed.</param>
         </member>
-        <member name="M:Milvaion.Application.Workflows.WorkflowNodeOutcome.#ctor(Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus,System.String,System.Nullable{System.DateTime},System.Boolean,System.String,System.String)">
+        <member name="M:Milvaion.Application.Workflows.WorkflowNodeOutcome.#ctor(Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus,System.String,System.Nullable{System.DateTime},System.Boolean,System.String,System.String,System.Boolean)">
             <summary>
             Where a node of a run stands.
             </summary>
@@ -33650,6 +33665,21 @@
             Whether the node is a condition that reads the status or the error of the step with <paramref name="key"/>. Such a
             condition handles the failure of that step.
             </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.CanBeDisabled(Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowNodeType)">
+            <summary>
+            Whether a node of this type can be turned off. Conditions, switches and merges choose or join paths, so turning
+            them off would leave no answer to which path the run takes.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.ResolveDisabled(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition,Milvaion.Application.Workflows.WorkflowRunPlanner.EdgeState,System.Nullable{System.DateTime})">
+            <summary>
+            A step that is turned off: once the run reaches it, it is skipped and its success path is taken, as if it had
+            succeeded without a result. Reached by a branch that was not taken, or after a failure, it is skipped as any step.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.DisabledReason">
+            <summary>Why a step that is turned off did not run.</summary>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.ResolveInput(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition)">
             <summary>

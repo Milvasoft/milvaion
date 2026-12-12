@@ -1,4 +1,4 @@
-import { siDiscord, siGithub, siGmail, siGooglecalendar, siGooglechat, siGooglesheets, siInstagram, siJira, siNotion, siStripe, siTelegram, siWhatsapp } from 'simple-icons'
+import { siDiscord, siFirebase, siGithub, siGmail, siGooglecalendar, siGooglechat, siGooglesheets, siInstagram, siJira, siNotion, siStripe, siSupabase, siTelegram, siWhatsapp } from 'simple-icons'
 import Icon from './Icon'
 
 // Brand marks come from simple-icons (CC0). Brands that asked simple-icons to drop their logo (Slack, Microsoft)
@@ -16,6 +16,8 @@ const brands = {
   discord: siDiscord,
   notion: siNotion,
   stripe: siStripe,
+  supabase: siSupabase,
+  firestore: siFirebase,
 }
 
 // Our own products: their marks, drawn here. The ring follows the text colour so it shows in both themes.

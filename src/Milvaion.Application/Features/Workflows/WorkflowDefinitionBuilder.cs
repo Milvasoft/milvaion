@@ -44,6 +44,7 @@ public static class WorkflowDefinitionBuilder
                 Input = isTask || step.NodeType is WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent ? step.Input : null,
                 Policy = isTask ? step.Policy : null,
                 DelaySeconds = step.DelaySeconds,
+                Disabled = step.Disabled,
                 PositionX = step.PositionX,
                 PositionY = step.PositionY,
             });

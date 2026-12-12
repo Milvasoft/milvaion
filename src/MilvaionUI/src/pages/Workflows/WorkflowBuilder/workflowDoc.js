@@ -20,6 +20,9 @@ export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4,
 /** Steps whose input is sent on: a Task's to its job, a SubWorkflow's to the run it starts, a ForEach's to the run of each item. */
 export const takesInput = (step) => [NODE_TYPE.task, NODE_TYPE.subWorkflow, NODE_TYPE.forEach, NODE_TYPE.agent].includes(step?.nodeType)
 
+/** Steps that can be turned off for a while. Conditions, switches and merges choose or join paths, so they stay on. */
+export const canBeDisabled = (step) => ![NODE_TYPE.condition, NODE_TYPE.switch, NODE_TYPE.merge].includes(step?.nodeType)
+
 /** Steps that run another workflow. */
 export const runsWorkflow = (step) => step?.nodeType === NODE_TYPE.subWorkflow || step?.nodeType === NODE_TYPE.forEach
 
@@ -169,6 +172,7 @@ export function stepsFromApi(workflow) {
     inputText: s.input == null ? '' : JSON.stringify(s.input, null, 2),
     policy: s.policy ?? null,
     delaySeconds: s.delaySeconds || 0,
+    disabled: !!s.disabled,
     positionX: s.positionX ?? layout?.get(s.id)?.x ?? 0,
     positionY: s.positionY ?? layout?.get(s.id)?.y ?? 0,
   }))
@@ -288,6 +292,7 @@ export function toPayload({ form, steps, edges, schemaText, notes }) {
         input: takesInput(s) ? parseInput(s.inputText).value ?? null : null,
         policy: isTask ? s.policy ?? null : null,
         delaySeconds: Number(s.delaySeconds) || 0,
+        disabled: canBeDisabled(s) && !!s.disabled,
         positionX: s.positionX,
         positionY: s.positionY,
       }

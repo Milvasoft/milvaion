@@ -1,0 +1,365 @@
+{
+  "key": "supabase",
+  "name": "Supabase",
+  "version": 1,
+  "description": "Insert, upsert, update, delete and read rows of a Supabase database, and call its database functions.",
+  "icon": "database",
+  "baseUrl": "",
+  "settings": [],
+  "auth": [
+    {
+      "key": "apiKey",
+      "label": "Secret API key",
+      "type": "apiKey",
+      "keyName": "apikey",
+      "keyLocation": "Header",
+      "credential": "${secret.key}",
+      "secrets": [
+        {
+          "name": "key",
+          "label": "Secret key",
+          "required": true,
+          "description": "The secret key (sb_secret_…) or the service_role key, from Project Settings > API Keys. It passes row level security: keep it in a secret."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        406,
+        409,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "insertRows",
+      "title": "Insert rows",
+      "description": "Adds one row or several rows to a table.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "table",
+          "rows"
+        ],
+        "properties": {
+          "table": {
+            "type": "string",
+            "description": "Name of the table or view.",
+            "minLength": 1
+          },
+          "rows": {
+            "description": "A row as an object, or rows as an array of objects. Keys are column names.",
+            "type": [
+              "object",
+              "array"
+            ]
+          },
+          "select": {
+            "type": "string",
+            "description": "Columns to return, for example id,name. All when empty."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/rest/v1/${input.table}",
+        "query": {
+          "select": "${input.select}"
+        },
+        "headers": {
+          "Prefer": "return=representation"
+        },
+        "body": "${input.rows}"
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "upsertRows",
+      "title": "Insert or update rows",
+      "description": "Adds rows, and updates the rows that already exist with the same key.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "table",
+          "rows"
+        ],
+        "properties": {
+          "table": {
+            "type": "string",
+            "description": "Name of the table or view.",
+            "minLength": 1
+          },
+          "rows": {
+            "description": "A row as an object, or rows as an array of objects.",
+            "type": [
+              "object",
+              "array"
+            ]
+          },
+          "onConflict": {
+            "type": "string",
+            "description": "Columns of a unique key to match on, for example email. The primary key when empty."
+          },
+          "select": {
+            "type": "string",
+            "description": "Columns to return, for example id,name. All when empty."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/rest/v1/${input.table}",
+        "query": {
+          "on_conflict": "${input.onConflict}",
+          "select": "${input.select}"
+        },
+        "headers": {
+          "Prefer": "resolution=merge-duplicates,return=representation"
+        },
+        "body": "${input.rows}"
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "updateRows",
+      "title": "Update rows",
+      "description": "Changes the columns given on the rows the filter matches.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "table",
+          "filter",
+          "values"
+        ],
+        "properties": {
+          "table": {
+            "type": "string",
+            "description": "Name of the table or view.",
+            "minLength": 1
+          },
+          "filter": {
+            "type": "string",
+            "description": "Which rows, in PostgREST form inside parentheses: (id.eq.5) or (status.eq.open,created_at.lt.2026-01-01).",
+            "minLength": 3
+          },
+          "values": {
+            "type": "object",
+            "description": "Columns to set and their values."
+          },
+          "select": {
+            "type": "string",
+            "description": "Columns to return, for example id,name. All when empty."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/rest/v1/${input.table}",
+        "query": {
+          "and": "${input.filter}",
+          "select": "${input.select}"
+        },
+        "headers": {
+          "Prefer": "return=representation"
+        },
+        "body": "${input.values}"
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "deleteRows",
+      "title": "Delete rows",
+      "description": "Deletes the rows the filter matches.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "table",
+          "filter"
+        ],
+        "properties": {
+          "table": {
+            "type": "string",
+            "description": "Name of the table or view.",
+            "minLength": 1
+          },
+          "filter": {
+            "type": "string",
+            "description": "Which rows, in PostgREST form inside parentheses: (id.eq.5) or (status.eq.open,created_at.lt.2026-01-01).",
+            "minLength": 3
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "request": {
+        "method": "DELETE",
+        "path": "/rest/v1/${input.table}",
+        "query": {
+          "and": "${input.filter}"
+        },
+        "headers": {
+          "Prefer": "return=representation"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "selectRows",
+      "title": "Read rows",
+      "description": "Reads the rows the filter matches, or all rows up to the limit.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "table"
+        ],
+        "properties": {
+          "table": {
+            "type": "string",
+            "description": "Name of the table or view.",
+            "minLength": 1
+          },
+          "filter": {
+            "type": "string",
+            "description": "Which rows, in PostgREST form inside parentheses: (status.eq.open). All rows when empty."
+          },
+          "select": {
+            "type": "string",
+            "description": "Columns to return, for example id,name. All when empty."
+          },
+          "order": {
+            "type": "string",
+            "description": "Sort, for example created_at.desc."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Most rows to return.",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 100
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/rest/v1/${input.table}",
+        "query": {
+          "and": "${input.filter}",
+          "select": "${input.select}",
+          "order": "${input.order}",
+          "limit": "${input.limit}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "callFunction",
+      "title": "Call a database function",
+      "description": "Runs a Postgres function through /rpc.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "function"
+        ],
+        "properties": {
+          "function": {
+            "type": "string",
+            "description": "Name of the function.",
+            "minLength": 1
+          },
+          "args": {
+            "type": "object",
+            "description": "Arguments by name."
+          }
+        },
+        "additionalProperties": false
+      },
+      "request": {
+        "method": "POST",
+        "path": "/rest/v1/rpc/${input.function}",
+        "body": "${input.args}"
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ]
+}

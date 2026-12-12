@@ -6,7 +6,7 @@ import ServiceLogo, { hasServiceLogo } from '../../../components/ServiceLogo'
 import NodePorts from './NodePorts'
 import { nodeTypeOf } from './nodeCatalog'
 import { isSingleExpression } from './expressions'
-import { NODE_TYPE, isBranching, runsWorkflow, switchCases } from './workflowDoc'
+import { NODE_TYPE, canBeDisabled, isBranching, runsWorkflow, switchCases } from './workflowDoc'
 import { RunStatusBadge, RunMetaRow, BranchLabels } from './NodeRunParts'
 import { isWaitingNode } from '../approvals'
 import { useWorkflow } from '../workflowLookup'
@@ -182,6 +182,7 @@ function FlowNode({ id, data, selected }) {
     (body.problem || body.invalid) && !readOnly && 'wfb-node--invalid',
     readOnly && 'wfb-node--readonly',
     dimmed && 'wfb-node--dimmed',
+    step.disabled && canBeDisabled(step) && 'wfb-node--disabled',
     run && (waiting ? 'wfb-node--waiting' : `wfb-node--status-${run.status}`),
   ].filter(Boolean).join(' ')
 
@@ -195,6 +196,7 @@ function FlowNode({ id, data, selected }) {
             ['test', 'play_arrow', t('test.step')],
             ['addNext', 'add', t('contextMenu.addNext')],
             ['duplicate', 'content_copy', t('contextMenu.duplicate')],
+            ...(canBeDisabled(step) ? [['toggleDisabled', step.disabled ? 'play_circle' : 'pause_circle', t(step.disabled ? 'contextMenu.enable' : 'contextMenu.disable')]] : []),
             ['delete', 'delete_outline', t('contextMenu.delete')],
             ['more', 'more_horiz', t('contextMenu.more')],
           ].map(([action, icon, label]) => (
@@ -240,6 +242,12 @@ function FlowNode({ id, data, selected }) {
           <span className="wfb-node-title" title={step.key ? `${step.stepName} (${step.key})` : step.stepName}>
             {step.stepName || <em>{t('step.unnamed')}</em>}
           </span>
+
+          {step.disabled && canBeDisabled(step) && (
+            <span className="wfb-node-off" title={t('flowNode.disabledHint')}>
+              <Icon name="pause_circle" size={11} /> {t('flowNode.disabled')}
+            </span>
+          )}
 
           {/* The API reports no outcome for nodes without a job; a run must not call them idle. */}
           {/* On the canvas being edited, only steps the shown run reached get a badge. */}

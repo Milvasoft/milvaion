@@ -80,6 +80,7 @@ public static class WorkflowDiff
         step.Input,
         step.Policy,
         step.DelaySeconds,
+        step.Disabled,
     }, _jsonOptions).AsObject();
 
     private static void AddChanges(List<WorkflowFieldDiffDto> changes, JsonObject from, JsonObject to)

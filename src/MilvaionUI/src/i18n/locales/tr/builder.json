@@ -115,7 +115,9 @@
     "noJob": "İş seçilmedi",
     "delay": "{{seconds}} sn gecikme",
     "attempts_one": "{{count}} deneme",
-    "attempts_other": "{{count}} deneme"
+    "attempts_other": "{{count}} deneme",
+    "disabled": "Kapalı",
+    "disabledHint": "Kapalı: çalıştırmalar bu adımı atlayıp devam eder."
   },
   "run": {
     "idle": "Boşta",
@@ -652,7 +654,9 @@
     "selectAll": "Tümünü seç",
     "note": "Not",
     "connection": "Bağlantı",
-    "more": "Diğer işlemler"
+    "more": "Diğer işlemler",
+    "disable": "Devre dışı bırak",
+    "enable": "Etkinleştir"
   },
   "apps": {
     "connection": "Bağlantı",

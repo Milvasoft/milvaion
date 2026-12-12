@@ -29,7 +29,7 @@ public sealed record WorkflowTaskState(WorkflowStepStatus? Status, DateTime? End
 /// <param name="At">When it got there.</param>
 /// <param name="Blocked">It was skipped because a step it depends on failed.</param>
 /// <param name="Error">Why it failed.</param>
-public sealed record WorkflowNodeOutcome(WorkflowStepStatus Status, string Port = null, DateTime? At = null, bool Blocked = false, string Error = null, string Result = null)
+public sealed record WorkflowNodeOutcome(WorkflowStepStatus Status, string Port = null, DateTime? At = null, bool Blocked = false, string Error = null, string Result = null, bool PassThrough = false)
 {
     /// <summary>
     /// Whether the node is done: completed, failed, skipped or cancelled.
@@ -255,13 +255,55 @@ public sealed class WorkflowRunPlanner
             return new WorkflowNodeOutcome(WorkflowStepStatus.Pending);
 
         var (state, readyAt) = ResolveInput(step);
-        var outcome = step.NodeType == WorkflowNodeType.Task ? ResolveTask(step, state) : ResolveNode(step, state, readyAt);
+        var outcome = step.Disabled && CanBeDisabled(step.NodeType)
+            ? ResolveDisabled(step, state, readyAt)
+            : step.NodeType == WorkflowNodeType.Task ? ResolveTask(step, state) : ResolveNode(step, state, readyAt);
 
         _resolving.Remove(stepId);
         _outcomes[stepId] = outcome;
 
         return outcome;
     }
+
+    /// <summary>
+    /// Whether a node of this type can be turned off. Conditions, switches and merges choose or join paths, so turning
+    /// them off would leave no answer to which path the run takes.
+    /// </summary>
+    public static bool CanBeDisabled(WorkflowNodeType nodeType) => nodeType is not (WorkflowNodeType.Condition or WorkflowNodeType.Switch or WorkflowNodeType.Merge);
+
+    /// <summary>
+    /// A step that is turned off: once the run reaches it, it is skipped and its success path is taken, as if it had
+    /// succeeded without a result. Reached by a branch that was not taken, or after a failure, it is skipped as any step.
+    /// </summary>
+    private WorkflowNodeOutcome ResolveDisabled(WorkflowStepDefinition step, EdgeState state, DateTime? readyAt)
+    {
+        switch (state)
+        {
+            case EdgeState.Active:
+                var at = readyAt ?? _now;
+
+                if (step.NodeType == WorkflowNodeType.Task)
+                {
+                    if (_tasks.TryGetValue(step.Id, out var task) && task.Status is { } status && status != WorkflowStepStatus.Pending)
+                        return new WorkflowNodeOutcome(status, SuccessPort, task.EndTime ?? at, Error: task.Error, PassThrough: status == WorkflowStepStatus.Skipped);
+
+                    _plan.Skipped[step.Id] = DisabledReason;
+                }
+
+                return new WorkflowNodeOutcome(WorkflowStepStatus.Skipped, At: at, Error: DisabledReason, PassThrough: true);
+
+            case EdgeState.Inactive or EdgeState.Blocked:
+                return step.NodeType == WorkflowNodeType.Task
+                    ? ResolveTask(step, state)
+                    : new WorkflowNodeOutcome(WorkflowStepStatus.Skipped, At: readyAt, Blocked: state == EdgeState.Blocked);
+
+            default:
+                return new WorkflowNodeOutcome(WorkflowStepStatus.Pending);
+        }
+    }
+
+    /// <summary>Why a step that is turned off did not run.</summary>
+    public const string DisabledReason = "Skipped because the step is turned off.";
 
     private WorkflowNodeOutcome ResolveTask(WorkflowStepDefinition step, EdgeState state)
     {
@@ -401,6 +443,12 @@ public sealed class WorkflowRunPlanner
                 var taken = string.IsNullOrWhiteSpace(edge.SourcePort) || edge.SourcePort == source.Port;
 
                 return (taken ? EdgeState.Active : EdgeState.Inactive, source.At);
+
+            case WorkflowStepStatus.Skipped when source.PassThrough:
+                // A step that is turned off: its success paths go on, its error, timeout and rejection paths do not.
+                var passes = string.IsNullOrWhiteSpace(edge.SourcePort) || edge.SourcePort is not (ErrorPort or TimeoutPort or RejectedPort);
+
+                return (passes ? EdgeState.Active : EdgeState.Inactive, source.At);
 
             case WorkflowStepStatus.Skipped:
                 return (source.Blocked ? EdgeState.Blocked : EdgeState.Inactive, source.At);

@@ -116,6 +116,12 @@ public class WorkflowStepDefinition
     public int DelaySeconds { get; set; } = 0;
 
     /// <summary>
+    /// Turned off for now: the step does not run, is marked skipped, and the run goes on past it as if it had succeeded.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Disabled { get; set; }
+
+    /// <summary>
     /// Version 1 only: override job data for this step (JSON). Kept like <see cref="DataMappings"/>.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -75,6 +75,75 @@ public class WorkflowRunPlannerTests
 
     #endregion
 
+    #region Steps that are turned off
+
+    [Fact]
+    public void DisabledTask_ShouldBeSkipped_AndTheRunShouldGoOnPastIt()
+    {
+        var first = Task(WorkflowStepStatus.Completed);
+        var off = Pending((first, null));
+        _steps[off].Disabled = true;
+        var next = Pending((off, "success"));
+        var onError = Pending((off, "error"));
+
+        var plan = Plan();
+
+        // Skipped and passed in the same pass, so the next step does not wait a tick.
+        plan.Skipped[off].Should().Be(WorkflowRunPlanner.DisabledReason);
+        plan.Ready.Should().Equal(next);
+        plan.Skipped.Keys.Should().BeEquivalentTo([off, onError]);
+
+        Finish(off, WorkflowStepStatus.Skipped);
+        plan = Plan();
+
+        plan.Ready.Should().Equal(next);
+        plan.Skipped.Keys.Should().Equal(onError);
+        plan.SkippedByFailure.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void DisabledTask_OnABranchNotTaken_ShouldNotOpenItsPath()
+    {
+        var gate = Condition("{{ true }}", Task(WorkflowStepStatus.Completed));
+        var off = Pending((gate, "false"));
+        _steps[off].Disabled = true;
+        var after = Pending((off, null));
+
+        var plan = Plan();
+
+        plan.Skipped[off].Should().NotBe(WorkflowRunPlanner.DisabledReason);
+        plan.Skipped.Keys.Should().Contain(after);
+        plan.Ready.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void DisabledNode_ShouldPassThrough_WithoutWaiting()
+    {
+        var first = Task(WorkflowStepStatus.Completed);
+        var approval = Node(WorkflowNodeType.Approval, null, first);
+        _steps[approval].Disabled = true;
+        var approved = Pending((approval, "approved"));
+        var rejected = Pending((approval, "rejected"));
+
+        var plan = Plan();
+
+        plan.Nodes[approval].Status.Should().Be(WorkflowStepStatus.Skipped);
+        plan.Waiting.Should().BeEmpty();
+        plan.Ready.Should().Equal(approved);
+        plan.Skipped.Keys.Should().Equal(rejected);
+    }
+
+    [Fact]
+    public void DisabledCondition_ShouldStillChooseAPath()
+    {
+        var gate = Condition("{{ true }}", Task(WorkflowStepStatus.Completed));
+        _steps[gate].Disabled = true;
+
+        Plan().Nodes[gate].Port.Should().Be("true");
+    }
+
+    #endregion
+
     #region Conditions and branches
 
     [Theory]

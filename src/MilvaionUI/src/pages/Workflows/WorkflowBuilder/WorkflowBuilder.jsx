@@ -70,6 +70,7 @@ import {
   withKey,
   withStep,
   without,
+  canBeDisabled,
   NODE_TYPE,
 } from './workflowDoc'
 import { Skeleton } from '../../../components/Skeleton'
@@ -269,6 +270,14 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
   const handleDeleteStep = useCallback((tempId) => commit(d => without(d, [tempId], [])), [commit])
   const handleDeleteEdge = useCallback((edgeId) => commit(d => without(d, [], [edgeId])), [commit])
+
+  // Turns the steps off, or back on when all of them are off.
+  const toggleDisabled = (ids) => commit(d => {
+    const targets = d.steps.filter(s => ids.includes(s.tempId) && canBeDisabled(s))
+    const off = targets.length > 0 && targets.every(s => s.disabled)
+
+    return { ...d, steps: d.steps.map(s => targets.includes(s) ? { ...s, disabled: !off } : s) }
+  })
 
   const updateStep = (updated) => {
     const current = steps.find(s => s.tempId === updated.tempId)
@@ -1154,6 +1163,9 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
         { key: 'duplicate', icon: 'content_copy', label: t('contextMenu.duplicate'), shortcut: 'Ctrl D', onSelect: () => placeCopy(step) },
         { key: 'copy', icon: 'file_copy', label: t('contextMenu.copy'), shortcut: 'Ctrl C', onSelect: () => setCopiedStep(step) },
         { key: 'copyReference', icon: 'link', label: t('contextMenu.copyReference'), onSelect: () => copyText(`{{ steps.${step.key}.result }}`) },
+        ...(canBeDisabled(step)
+          ? [{ key: 'toggleDisabled', icon: step.disabled ? 'play_circle' : 'pause_circle', label: t(step.disabled ? 'contextMenu.enable' : 'contextMenu.disable'), shortcut: 'D', onSelect: () => toggleDisabled([step.tempId]) }]
+          : []),
         ...(isInlineTask(step) && isEdit && !isTempId(step.tempId)
           ? [{ key: 'promote', icon: 'upgrade', label: t('inlineTasks:menu.promote'), onSelect: () => promoteStep(step) }]
           : []),
@@ -1216,6 +1228,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       case 'edit': selectStep(stepId); break
       case 'addNext': setPalette({ anchor, from: { stepId, handleId: null } }); break
       case 'duplicate': placeCopy(step); break
+      case 'toggleDisabled': toggleDisabled([stepId]); break
       case 'test': handleTest(step.key); break
       case 'delete': handleDeleteStep(stepId); clearSelection(); break
       case 'more':
@@ -1262,6 +1275,12 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
     // From here on the keys mean something else while typing or working in a panel.
     if (target.closest('input, textarea, [contenteditable="true"], .wfb-config-panel, .wfb-settings-bar, .wfb-palette, .mv-select-panel')) return
+
+    if (!mod && !e.altKey && key === 'd' && selection.nodes.length > 0) {
+      e.preventDefault()
+      toggleDisabled(selection.nodes)
+      return
+    }
 
     if ((e.key === 'Delete' || e.key === 'Backspace') && (selection.nodes.length > 0 || selection.edges.length > 0)) {
       e.preventDefault()

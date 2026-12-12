@@ -252,6 +252,11 @@ public class WorkflowStepRunDto
     public int DelaySeconds { get; set; }
 
     /// <summary>
+    /// Turned off for now: the step does not run and the run goes on past it.
+    /// </summary>
+    public bool Disabled { get; set; }
+
+    /// <summary>
     /// X position for visualization.
     /// </summary>
     public double? PositionX { get; set; }

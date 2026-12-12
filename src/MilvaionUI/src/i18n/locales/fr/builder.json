@@ -120,7 +120,9 @@
     "delay": "Délai de {{seconds}} s",
     "attempts_one": "{{count}} tentative",
     "attempts_many": "{{count}} tentatives",
-    "attempts_other": "{{count}} tentatives"
+    "attempts_other": "{{count}} tentatives",
+    "disabled": "Désactivé",
+    "disabledHint": "Désactivé : les exécutions ignorent cette étape et continuent."
   },
   "run": {
     "idle": "Inactif",
@@ -666,7 +668,9 @@
     "selectAll": "Tout sélectionner",
     "note": "Note",
     "connection": "Connexion",
-    "more": "Autres actions"
+    "more": "Autres actions",
+    "disable": "Désactiver",
+    "enable": "Activer"
   },
   "apps": {
     "connection": "Connexion",

@@ -150,6 +150,15 @@ Each Task step has the following configuration:
 
 Condition steps additionally have a **Condition Expression** field (see [Condition Nodes](#condition-nodes)).
 
+### Turning a Step Off
+
+To leave a step out for a while without deleting it, select it and press **D**, or choose **Turn off** in its menu or on its toolbar. Several selected steps are turned off together; **D** again turns them back on.
+
+- A step that is off does not run. When the run reaches it, it is marked **Skipped** and the run goes on along its success path, as if it had succeeded without a result. Its error, timeout and rejected paths are not taken.
+- Expressions that read the step get no result, so later steps that use `{{ steps.<key>.result }}` should allow for that.
+- Conditions, switches and merges cannot be turned off: they decide which path the run takes.
+- The card is dashed and faded with an **Off** badge. Turning a step off or on is a change like any other: it is saved with the workflow and shows in its version history.
+
 ---
 
 ## Run Input

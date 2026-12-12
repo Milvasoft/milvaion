@@ -37,6 +37,35 @@
   filter: saturate(0.5);
 }
 
+/* Turned off: the run skips it and goes on. Faded and dashed, so it reads as present but out of the flow. */
+.wfb-node--disabled {
+  border-style: dashed;
+}
+
+.wfb-node--disabled .wfb-node-icon,
+.wfb-node--disabled .wfb-node-body {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.wfb-node--disabled .wfb-node-title {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+
+.wfb-node-off {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary, rgba(127, 127, 127, 0.14));
+}
+
 /* ── Durum ───────────────────────────────────────────────────────────────────
    The outcome is a thin bar across the top of the card and a border tinted towards its colour,
    not a fully coloured border: a finished graph of green boxes was loud and hid the node types. */

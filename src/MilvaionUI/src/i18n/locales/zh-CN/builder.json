@@ -110,7 +110,9 @@
     "noTitle": "无标题",
     "noJob": "未选择任务",
     "delay": "延迟 {{seconds}} 秒",
-    "attempts_other": "{{count}} 次尝试"
+    "attempts_other": "{{count}} 次尝试",
+    "disabled": "已停用",
+    "disabledHint": "已停用：运行会跳过此步骤并继续。"
   },
   "run": {
     "idle": "未运行",
@@ -638,7 +640,9 @@
     "selectAll": "全选",
     "note": "便签",
     "connection": "连接",
-    "more": "更多操作"
+    "more": "更多操作",
+    "disable": "停用",
+    "enable": "启用"
   },
   "apps": {
     "connection": "连接",

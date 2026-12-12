@@ -110,7 +110,9 @@
     "noTitle": "タイトルなし",
     "noJob": "ジョブ未選択",
     "delay": "{{seconds}} 秒の遅延",
-    "attempts_other": "{{count}} 回試行"
+    "attempts_other": "{{count}} 回試行",
+    "disabled": "無効",
+    "disabledHint": "無効: 実行はこのステップを飛ばして続行します。"
   },
   "run": {
     "idle": "未実行",
@@ -638,7 +640,9 @@
     "selectAll": "すべて選択",
     "note": "メモ",
     "connection": "接続",
-    "more": "その他の操作"
+    "more": "その他の操作",
+    "disable": "無効にする",
+    "enable": "有効にする"
   },
   "apps": {
     "connection": "接続",

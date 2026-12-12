@@ -144,6 +144,7 @@ public static class WorkflowUpgrader
             DataMappings = s.DataMappings,
             JobDataOverride = s.JobDataOverride,
             DelaySeconds = s.DelaySeconds,
+            Disabled = s.Disabled,
             PositionX = s.PositionX,
             PositionY = s.PositionY,
         }),
@@ -177,6 +178,7 @@ public static class WorkflowUpgrader
         JobDataOverride = step.JobDataOverride,
         Policy = step.Policy,
         DelaySeconds = step.DelaySeconds,
+        Disabled = step.Disabled,
         PositionX = step.PositionX,
         PositionY = step.PositionY,
     };

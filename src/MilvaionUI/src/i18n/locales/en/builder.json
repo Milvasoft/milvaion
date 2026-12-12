@@ -115,7 +115,9 @@
     "noJob": "No job selected",
     "delay": "{{seconds}}s delay",
     "attempts_one": "{{count}} attempt",
-    "attempts_other": "{{count}} attempts"
+    "attempts_other": "{{count}} attempts",
+    "disabled": "Off",
+    "disabledHint": "Turned off: runs skip this step and go on."
   },
   "run": {
     "idle": "Idle",
@@ -652,7 +654,9 @@
     "selectAll": "Select all",
     "note": "Note",
     "connection": "Connection",
-    "more": "More actions"
+    "more": "More actions",
+    "disable": "Turn off",
+    "enable": "Turn on"
   },
   "apps": {
     "connection": "Connection",

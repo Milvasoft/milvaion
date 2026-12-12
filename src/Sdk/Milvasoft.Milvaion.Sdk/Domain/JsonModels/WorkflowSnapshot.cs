@@ -133,6 +133,12 @@ public class WorkflowStepSnapshot
     public int DelaySeconds { get; set; } = 0;
 
     /// <summary>
+    /// Turned off for now: the step does not run, is marked skipped, and the run goes on past it as if it had succeeded.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Disabled { get; set; }
+
+    /// <summary>
     /// Version 1 only. See <see cref="WorkflowStepDefinition.DataMappings"/>.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
