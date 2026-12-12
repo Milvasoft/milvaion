@@ -22,6 +22,11 @@ public class SqlConnectionResolverTests
     }
 
     [Fact]
+    public void JobData_ShouldReadTheProviderByName_AsTheWorkflowFormWritesIt()
+        => System.Text.Json.JsonSerializer.Deserialize<SqlJobData>("""{"ConnectionString":"Host=x","Provider":"PostgreSql","Query":"SELECT 1"}""")
+                 .Provider.Should().Be(SqlProviderType.PostgreSql);
+
+    [Fact]
     public void Resolve_ShouldUseTheConfiguredConnection_WhenOneIsNamed()
         => Factory().Resolve(new SqlJobData { ConnectionName = "Reports", ConnectionString = "Host=other", Provider = SqlProviderType.MySql })
                     .ConnectionString.Should().Be("Host=reports");

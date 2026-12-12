@@ -79,8 +79,9 @@ public class SqlConnectionConfig
 }
 
 /// <summary>
-/// Supported SQL database providers.
+/// Supported SQL database providers. Job data names them as text, like the other enums of the job.
 /// </summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
 public enum SqlProviderType
 {
     /// <summary>
