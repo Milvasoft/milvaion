@@ -1019,20 +1019,21 @@
         <member name="M:Milvaion.Application.Connectors.ConnectorRequestBuilder.PlaceholderPattern">
             <remarks>
             Pattern:<br/>
-            <code>\$\{(?&lt;root&gt;input|setting|secret)\.(?&lt;name&gt;[A-Za-z0-9_-]{1,100})\}</code><br/>
+            <code>\$\{(?&lt;root&gt;input|setting|secret|new)\.(?&lt;name&gt;[A-Za-z0-9_-]{1,100})\}</code><br/>
             Options:<br/>
             <code>RegexOptions.CultureInvariant</code><br/>
             Explanation:<br/>
             <code>
             ○ Match the string "${".<br/>
             ○ "root" capture group.<br/>
-                ○ Match with 2 alternative expressions.<br/>
+                ○ Match with 3 alternative expressions.<br/>
                     ○ Match the string "input".<br/>
                     ○ Match a sequence of expressions.<br/>
                         ○ Match the string "se".<br/>
                         ○ Match with 2 alternative expressions.<br/>
                             ○ Match the string "tting".<br/>
                             ○ Match the string "cret".<br/>
+                    ○ Match the string "new".<br/>
             ○ Match '.'.<br/>
             ○ "name" capture group.<br/>
                 ○ Match a character in the set [\-0-9A-Z_a-z] atomically at least 1 and at most 100 times.<br/>
@@ -1086,6 +1087,12 @@
         <member name="M:Milvaion.Application.Connectors.ConnectorRequestBuilder.Render(System.Text.Json.Nodes.JsonNode)">
             <summary>
             The template with its placeholders filled in. Null when its only placeholder has no value.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.ConnectorRequestBuilder.NewValue(System.String)">
+            <summary>
+            A value made when the request is built: <c>${new.uuid}</c> is a new id, for APIs that want a client-made id
+            to drop duplicate deliveries. The request is built once, so its retries send the same id.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Connectors.ConnectorSchema">
@@ -5216,6 +5223,81 @@
         </member>
         <member name="M:Milvaion.Application.Dtos.IdentityProviderDtos.LdapProviderSettingsDto.ToOptions(System.String)">
             <summary>Maps to options. Without a service account there is no password to keep.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.IssueTrackerDtos.IssueTrackerSettingDto">
+            <summary>
+            How the failed executions of the current project are tracked in Jira.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.IssueTrackerSettingDto.IsEnabled">
+            <summary>Whether issues are opened and closed at all.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.IssueTrackerSettingDto.ConnectionId">
+            <summary>The Jira connection of the project that opens the issues.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.IssueTrackerSettingDto.JiraProject">
+            <summary>Key of the Jira project, for example OPS.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.IssueTrackerSettingDto.IssueType">
+            <summary>Issue type, for example Bug.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.IssueTrackerSettingDto.Labels">
+            <summary>Labels of every issue, separated by commas.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.IssueTrackerSettingDto.AutoOpen">
+            <summary>Whether a failure opens an issue by itself.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.IssueTrackerSettingDto.CloseTransition">
+            <summary>Id of the Jira transition that closes an issue. Empty: resolving only comments.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.IssueTrackerSettingDto.WebhookSecretName">
+            <summary>Project secret that signs Jira's webhook. Empty: issues closed in Jira resolve nothing.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.IssueTrackerSettingDto.WebhookPath">
+            <summary>Address to give Jira for its webhook. Read only.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.IssueTrackerDtos.FailureIssueDto">
+            <summary>
+            The Jira issue of a failed execution.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.FailureIssueDto.FailedOccurrenceId">
+            <summary>The failed execution.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.FailureIssueDto.IssueKey">
+            <summary>Key of the issue, for example OPS-12. Empty while it is being opened, or when that did not work.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.FailureIssueDto.IssueUrl">
+            <summary>Address of the issue in Jira.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.FailureIssueDto.State">
+            <summary>Where it stands.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.FailureIssueDto.LastError">
+            <summary>Why the last call to Jira did not work.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Dtos.IssueTrackerDtos.FailureIssueDto.From(Milvaion.Domain.FailureIssue)">
+            <summary>Converts an entity.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.IssueTrackerDtos.IssueTransitionDto">
+            <summary>
+            The transitions of a Jira issue, to pick the closing one.
+            </summary>
+            <param name="Id">Id of the transition.</param>
+            <param name="Name">Its name, for example Done.</param>
+        </member>
+        <member name="M:Milvaion.Application.Dtos.IssueTrackerDtos.IssueTransitionDto.#ctor(System.String,System.String)">
+            <summary>
+            The transitions of a Jira issue, to pick the closing one.
+            </summary>
+            <param name="Id">Id of the transition.</param>
+            <param name="Name">Its name, for example Done.</param>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.IssueTransitionDto.Id">
+            <summary>Id of the transition.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IssueTrackerDtos.IssueTransitionDto.Name">
+            <summary>Its name, for example Done.</summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.KvDtos.KvEntryDto">
             <summary>
@@ -13598,7 +13680,7 @@
             <param name="FailedOccurrenceRepository"></param>
             <param name="HttpContextAccessor"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.FailedOccurrences.UpdateFailedOccurrence.UpdateFailedOccurrenceCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.FailedOccurrence},Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+        <member name="M:Milvaion.Application.Features.FailedOccurrences.UpdateFailedOccurrence.UpdateFailedOccurrenceCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.FailedOccurrence},Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvaion.Application.Interfaces.IIssueTracker)">
             <summary>
             Handles the update of the failedjob.
             </summary>
@@ -17377,6 +17459,151 @@
         <member name="M:Milvaion.Application.Features.ScheduledJobs.UpdateScheduledJob.UpdateScheduledJobCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <inheritdoc cref="T:Milvaion.Application.Features.ScheduledJobs.UpdateScheduledJob.UpdateScheduledJobCommandValidator"/>
         </member>
+        <member name="T:Milvaion.Application.Features.Search.SearchHitDto">
+            <summary>
+            One record found by the global search.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Search.SearchHitDto.Type">
+            <summary>
+            The kind of the record: job, workflow, worker, trigger, aiConnection, connector or knowledgeBase.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Search.SearchHitDto.Id">
+            <summary>
+            The id of the record.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Search.SearchHitDto.Name">
+            <summary>
+            The name of the record.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Search.SearchHitDto.Subtitle">
+            <summary>
+            A short second line: what the record belongs to or does.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Search.SearchHitDto.Url">
+            <summary>
+            The dashboard path that opens the record.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Search.GlobalSearchQuery">
+            <summary>
+            Searches the records of the current project by name: jobs, workflows, workers, triggers, AI connections, app
+            connections and knowledge bases. Only the kinds the caller may list are searched.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Search.GlobalSearchQuery.Term">
+            <summary>
+            The text to look for. Shorter than two characters finds nothing.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Search.GlobalSearchQuery.Limit">
+            <summary>
+            The most hits of each kind, 1 to 10. Defaults to 5.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Search.GlobalSearch">
+            <summary>
+            The kinds of the global search, the permission that lists each, and the rules shared by the handler and its tests.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Search.GlobalSearch.MinTermLength">
+            <summary>
+            The fewest characters a search needs.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Search.GlobalSearch.MaxTermLength">
+            <summary>
+            The most characters of a search term that are used.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Search.GlobalSearch.DefaultLimit">
+            <summary>
+            Hits of each kind when the request does not say.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Search.GlobalSearch.MaxLimit">
+            <summary>
+            The most hits of each kind a request may ask for.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Search.GlobalSearch.Types">
+            <summary>
+            Kind names, as the dashboard reads them.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Search.GlobalSearch.Types.Job">
+            <summary>Scheduled job.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Search.GlobalSearch.Types.Workflow">
+            <summary>Workflow.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Search.GlobalSearch.Types.Worker">
+            <summary>Worker.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Search.GlobalSearch.Types.Trigger">
+            <summary>Workflow trigger.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Search.GlobalSearch.Types.AiConnection">
+            <summary>AI connection.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Search.GlobalSearch.Types.Connector">
+            <summary>App connection.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Search.GlobalSearch.Types.KnowledgeBase">
+            <summary>Knowledge base.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Search.GlobalSearch.Permissions">
+            <summary>
+            The permission that lists each kind.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Search.GlobalSearch.NormalizeTerm(System.String)">
+            <summary>
+            The term to search for, trimmed and cut to <see cref="F:Milvaion.Application.Features.Search.GlobalSearch.MaxTermLength"/>, or null when it is too short.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Search.GlobalSearch.NormalizeLimit(System.Nullable{System.Int32})">
+            <summary>
+            The hits of each kind, kept between 1 and <see cref="F:Milvaion.Application.Features.Search.GlobalSearch.MaxLimit"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Search.GlobalSearch.AllowedTypes(System.Func{System.String,System.Boolean})">
+            <summary>
+            The kinds the caller may search: all for a super admin, otherwise those whose list permission it holds.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Search.GlobalSearch.MatchWorkers(System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Models.CachedWorker},System.String,System.Int32)">
+            <summary>
+            Workers whose id or name contains <paramref name="term"/>, those starting with it first.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Search.GlobalSearch.Shorten(System.String,System.Int32)">
+            <summary>
+            Cuts a text to one short line for the second line of a hit.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Search.GlobalSearchQueryHandler">
+            <summary>
+            Handles the global search.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Search.GlobalSearchQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvaion.Application.Interfaces.Coordination.IWorkerStore)">
+            <summary>
+            Handles the global search.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Search.GlobalSearchQueryHandler.Handle(Milvaion.Application.Features.Search.GlobalSearchQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Application.Features.Search.GlobalSearchQueryHandler.Find``1(System.Linq.IQueryable{``0},System.Linq.Expressions.Expression{System.Func{``0,System.String}},System.String,System.String,System.String,System.Int32)">
+            <summary>
+            The records whose name contains the term, those starting with it first, then by name.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Secrets.CreateSecretCommand">
             <summary>
             Creates a database secret in the current project.
@@ -20349,7 +20576,7 @@
             <summary>The services a webhook can be set up for.</summary>
         </member>
         <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.WebhookPresetConfig.Preset">
-            <summary><c>meta</c> (WhatsApp, Instagram, Facebook pages), <c>stripe</c> or <c>github</c>.</summary>
+            <summary><c>meta</c> (WhatsApp, Instagram, Facebook pages), <c>stripe</c>, <c>github</c> or <c>jira</c>.</summary>
         </member>
         <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.WebhookPresetConfig.VerifyTokenSecret">
             <summary>
@@ -20360,7 +20587,8 @@
         <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.WebhookPresetConfig.Events">
             <summary>
             The events that start runs: Stripe event types (such as invoice.paid, or invoice.* for all of them), GitHub events
-            (such as push or issues), or Meta fields (such as messages or comments). Empty: every event.
+            (such as push or issues), Jira events (such as jira:issue_created or comment_created), or Meta fields (such as
+            messages or comments). Empty: every event.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.WebhookPresetConfig.SecretNames">
@@ -20403,6 +20631,12 @@
         <member name="F:Milvaion.Application.Features.Workflows.WorkflowTriggers.WebhookPresets.GitHub">
             <summary>GitHub.</summary>
         </member>
+        <member name="F:Milvaion.Application.Features.Workflows.WorkflowTriggers.WebhookPresets.Jira">
+            <summary>Jira (Cloud, and Data Center 10 and later): a webhook with a secret.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WebhookPresets.HubSignatureHeader(System.String)">
+            <summary>The header that carries the signature of a preset that signs like GitHub.</summary>
+        </member>
         <member name="F:Milvaion.Application.Features.Workflows.WorkflowTriggers.WebhookPresets.StripeTolerance">
             <summary>How old a Stripe signature may be.</summary>
         </member>
@@ -20420,8 +20654,8 @@
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WebhookPresets.IsValidHubSignature(System.String,System.String,System.ReadOnlySpan{System.Byte})">
             <summary>
-            Checks <c>X-Hub-Signature-256: sha256=&lt;hex&gt;</c>, the HMAC-SHA256 of the body with the app secret (Meta) or
-            the webhook secret (GitHub).
+            Checks <c>X-Hub-Signature-256: sha256=&lt;hex&gt;</c> (<c>X-Hub-Signature</c> for Jira), the HMAC-SHA256 of the
+            body with the app secret (Meta) or the webhook secret (GitHub, Jira).
             </summary>
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WebhookPresets.IsValidStripeSignature(System.String,System.String,System.ReadOnlySpan{System.Byte},System.DateTimeOffset)">
@@ -26910,6 +27144,55 @@
         </member>
         <member name="P:Milvaion.Application.Interfaces.ImportedItemDto.ImportedBy">
             <summary>Who imported it last.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.IIssueTracker">
+            <summary>
+            Opens Jira issues for failed executions, comments on them and closes them when the failures are resolved; resolves
+            failures whose issue is closed in Jira.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IIssueTracker.GetSettingAsync(System.Threading.CancellationToken)">
+            <summary>The setting of the current project.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IIssueTracker.SaveSettingAsync(Milvaion.Application.Dtos.IssueTrackerDtos.IssueTrackerSettingDto,System.Threading.CancellationToken)">
+            <summary>Saves the setting of the current project.</summary>
+            <exception cref="T:Milvaion.Application.Interfaces.IssueTrackerException">A value cannot be used.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IIssueTracker.ListTransitionsAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Asks Jira for the transitions of one issue of the project, so the closing one can be picked.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IIssueTracker.GetIssuesAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
+            <summary>The issues of these failures of the current project.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IIssueTracker.OpenAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Opens the issue of a failure of the current project now, or comments on the open issue of its job. Waits for Jira.
+            </summary>
+            <exception cref="T:Milvaion.Application.Interfaces.IssueTrackerException">Tracking is off, or Jira refused.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IIssueTracker.FailuresResolved(System.Collections.Generic.IReadOnlyCollection{System.Guid})">
+            <summary>
+            Failures were resolved in Milvaion: in the background, comments on their issues and closes those with no
+            unresolved failure left.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IIssueTracker.HandleWebhookAsync(System.String,System.String,System.Byte[],System.Threading.CancellationToken)">
+            <summary>
+            A webhook delivery of Jira for a project: when an issue reaches a done status, its failures are resolved.
+            </summary>
+            <returns>How many failures were resolved; null when the delivery was refused (unknown project, bad signature).</returns>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.IssueTrackerException">
+            <summary>
+            Something the issue tracking cannot do, in words a user can act on.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IssueTrackerException.#ctor(System.String,System.Exception)">
+            <summary>
+            Something the issue tracking cannot do, in words a user can act on.
+            </summary>
         </member>
         <member name="T:Milvaion.Application.Interfaces.IJobOccurrenceEventPublisher">
             <summary>

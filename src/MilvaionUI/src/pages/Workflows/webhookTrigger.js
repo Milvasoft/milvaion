@@ -54,7 +54,7 @@ export function triggerPayload(form) {
 }
 
 /** The services a webhook can be set up for: their signature is checked and their events split. */
-export const WEBHOOK_PRESETS = ['meta', 'stripe', 'github']
+export const WEBHOOK_PRESETS = ['meta', 'stripe', 'github', 'jira']
 
 /** The preset fields of the form, from a saved webhook. */
 export const presetFormOf = (config) => ({

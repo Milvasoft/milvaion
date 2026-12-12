@@ -85,6 +85,8 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
     public DbSet<KvEntry> KvEntries { get; set; }
     public DbSet<GitSyncConnection> GitSyncConnections { get; set; }
     public DbSet<StoredFile> StoredFiles { get; set; }
+    public DbSet<IssueTrackerSetting> IssueTrackerSettings { get; set; }
+    public DbSet<FailureIssue> FailureIssues { get; set; }
 
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 
@@ -220,6 +222,10 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         modelBuilder.Entity<ImportedItem>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<KvEntry>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<GitSyncConnection>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<IssueTrackerSetting>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<IssueTrackerSetting>().HasOne<ConnectorConnection>().WithMany().HasForeignKey(e => e.ConnectionId).OnDelete(DeleteBehavior.Restrict);
+        // A failure that is deleted takes its issue link along; the issue stays in Jira.
+        modelBuilder.Entity<FailureIssue>().HasOne<FailedOccurrence>().WithMany().HasForeignKey(e => e.FailedOccurrenceId).OnDelete(DeleteBehavior.Cascade);
         // No project foreign key on purpose: deleting a project expires its files, and the file retention service removes
         // the rows together with their objects in the store afterwards.
         modelBuilder.Entity<StoredFile>().Property(x => x.Id).ValueGeneratedNever();

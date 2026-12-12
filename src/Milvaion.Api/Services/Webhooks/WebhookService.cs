@@ -180,7 +180,7 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
 
         var valid = preset.Preset == WebhookPresets.Stripe
             ? WebhookPresets.IsValidStripeSignature(secret, request.Headers["Stripe-Signature"].ToString(), body, timeProvider.GetUtcNow())
-            : WebhookPresets.IsValidHubSignature(secret, request.Headers["X-Hub-Signature-256"].ToString(), body);
+            : WebhookPresets.IsValidHubSignature(secret, request.Headers[WebhookPresets.HubSignatureHeader(preset.Preset)].ToString(), body);
 
         if (!valid)
             return Error(StatusCodes.Status401Unauthorized, "The signature is not valid.");

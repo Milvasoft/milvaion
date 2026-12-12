@@ -7,7 +7,7 @@ description: Build multi-step job pipelines with conditional branching, data pas
 
 # Workflows
 
-Workflows let you chain jobs into a **directed acyclic graph (DAG)**. Steps run scheduled jobs, route by expressions, wait for events, people or time, run other workflows (once or for every item of a list) and let an AI agent work; the engine coordinates execution order, data passing, branching and failure handling.
+Workflows let you chain jobs into a **directed acyclic graph (DAG)**. Steps run scheduled jobs, route by expressions, wait for events, people or time, run other workflows (once or for every item of a list), act in apps such as Gmail or WhatsApp, read and write files, search knowledge bases and let an AI agent work; the engine coordinates execution order, data passing, branching and failure handling.
 
 ## What Is a Workflow?
 
@@ -42,8 +42,12 @@ Every step in a workflow is one of these node types:
 | **Agent** | An AI agent: a model that uses jobs, workflows and tools of MCP servers until it answers. |
 | **Transform** | Reshapes the results of earlier steps with a JSONata expression, or a Filter, Map or Aggregate, inside the engine. Does not run a job. |
 | **File** | Reads a CSV, Excel or JSON file into rows, or writes rows to a new file, inside the engine. Does not run a job. The palette offers it as **Read file** and **Write file**. |
+| **KvStore** | Reads, sets, calculates with or deletes a value of the project's key/value store, inside the engine. Does not run a job. |
+| **Knowledge** | Adds a document to a knowledge base, searches one, or deletes documents. Does not run a job. |
 
-> **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes*: they control flow without dispatching any job. **WaitForEvent**, **Approval**, **SubWorkflow**, **ForEach** and **Agent** wait: they stay `Running` until what they wait for happens, without holding a worker.
+> **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes*: they control flow without dispatching any job. **WaitForEvent**, **Approval**, **SubWorkflow**, **ForEach** and **Agent** wait: they stay `Running` until what they wait for happens, without holding a worker. **Knowledge** nodes are run by a service of the API beside the engine, since they call an embedding model.
+>
+> A step that runs an action of an app (Gmail, WhatsApp, Notion, …) is a Task on the HTTP worker; see [Apps in the Workflow Builder](39-connectors.md#apps-in-the-workflow-builder). Web scraping is a Task too; see [Web Scraping](#web-scraping).
 
 ### Edges and Ports
 
@@ -67,6 +71,7 @@ Condition ──── true  ────► Step B
 | SubWorkflow | `success`, `error` |
 | ForEach | `done`, `error` |
 | Agent | `success`, `error` |
+| Transform, File, KvStore, Knowledge | `success`, `error` |
 
 An edge without a port follows every outcome except a failure: on a Task, SubWorkflow and Agent that is `success`, on a ForEach `done`. A port that does not exist is rejected on save.
 
@@ -82,7 +87,7 @@ Each time a workflow is triggered (manually or by cron), a **WorkflowRun** is cr
 - Trigger reason
 - For a run that a SubWorkflow, ForEach or Agent step started: `parentRunId`, `parentStepId` and `depth` (the list has `parentRunId`). Such runs are in the run lists too.
 
-The run page follows a running workflow live. The panel under the graph has a **Timeline** of when each step ran and the **Logs** and output of the step selected in the graph or the timeline; large outputs open in chunks. A connection shows how many items its source step returned: the length of a JSON array, or 1 for any other result.
+The run page follows a running workflow live. The panel under the graph has a **Timeline** of when each step ran and the **Logs** and output of the step selected in the graph or the timeline; large outputs open in chunks. The **Logs** tab lists what happened to every step, steps that run no job included. Steps the engine runs itself (File, KvStore) show their output in the step panel like Task steps. A connection shows how many items its source step returned: the length of a JSON array, or 1 for any other result.
 
 ---
 
@@ -220,6 +225,34 @@ A Condition node has one expression in its configuration and routes execution th
 - The text must be exactly one `{{ … }}`.
 - The expression must give `true`, `false` or `null` (which counts as false). Anything else, or an expression that cannot be evaluated, fails the condition step, and the failure strategy applies. It never defaults to `true`. A failed condition is not retried.
 
+### Condition Rules
+
+In the builder a condition can be built from rules instead of written (**Rules** or **Expression** in the step panel). A rule picks a field of an earlier step (its `status`, its whole result, a field of its result, or the **count** of a list's items), a comparison and a value:
+
+| Comparison | Comparison |
+|------------|------------|
+| is, is not | contains, does not contain |
+| is greater than, is at least | starts with, ends with |
+| is less than, is at most | is empty, is not empty |
+| is true, is false | |
+
+**Goes out of true when** all of the rules are met, or any of them. The rules write the expression, which is previewed with the data of the last run:
+
+```json
+{
+  "expression": "{{ length(steps.read_file.result.rows ?? '') > 3 && steps.read_file.status == 'Completed' }}",
+  "rules": {
+    "join": "and",
+    "items": [
+      { "field": { "ref": "steps.read_file.result.rows", "label": "Read file › rows (count)", "count": true, "status": false }, "operator": "gt", "value": "3" },
+      { "field": { "ref": "steps.read_file.status", "label": "Read file › status", "count": false, "status": true }, "operator": "eq", "value": "Completed" }
+    ]
+  }
+}
+```
+
+The engine reads only `expression`; `rules` is kept so the builder can show them again. An expression edited by hand opens as an expression, and changing the rules replaces it. Fields of a step show up once it has run: test the step before to pick its fields (see [Test Runs](#test-runs)).
+
 ## Switch, Merge and Delay Nodes
 
 ```json
@@ -230,7 +263,7 @@ A Condition node has one expression in its configuration and routes execution th
 { "until": "{{ steps.load.result.publishAt }}" }
 ```
 
-- **Switch**: the cases are tried in order; expressions follow the rules of conditions. Port names have the form of step keys.
+- **Switch**: the cases are tried in order; expressions follow the rules of conditions. Port names have the form of step keys. The builder calls it **If / else**: its card shows the first case as `if`, the others as `else if`, each with its expression and its own output, and `default` as `else`. Each branch can lead to a different step.
 - **Merge**: `all` (the default) waits until every branch has ended and goes on if at least one was taken. `any` and `count` go on as soon as enough branches have arrived; the others keep running.
 - **Delay**: `seconds` is a number or an expression, `until` an ISO 8601 date or an expression. The wait counts from the end of the step before. A date that has passed does not wait.
 - In the expressions of these nodes and of conditions, `now()` is the time the node became ready.
@@ -346,7 +379,7 @@ On the run page the card shows how many items ended and failed (`4/10 · 1 faile
 }
 ```
 
-The configuration is checked when the workflow is saved. The instructions take no expressions: what earlier steps produced goes into the step's **Input**, which is evaluated once, when the node starts, and given to the model as data. `approveTools` names the tools whose calls wait for a decision; without it every call waits, `[]` lets every call run.
+The configuration is checked when the workflow is saved. The instructions take no expressions: what earlier steps produced goes into the step's **Input**, which is evaluated once, when the node starts, and given to the model as data. `approveTools` names the tools whose calls wait for a decision (`"*"` for all); without it every call waits except knowledge base searches, `[]` lets every call run.
 
 - The engine starts the node; the agent service (one instance at a time per node) runs it. Every model call and every tool call is stored as a step run of the node, with its index + 1 as its iteration, before the next one is made, so a restart goes on from the last one.
 - A job tool starts an occurrence of the job. The model's arguments (a JSON object, never evaluated) are merged into the job's data like a step's input: objects are merged, everything else is replaced. They may add fields, but may change a field the job's data has only when the tool's `inputSchema` names it under `properties`; a call that would change another one is not run, so the model cannot, for example, send an HTTP job to another address. The occurrence is not a step of the run; when it ends the agent goes on. A workflow tool starts a run of the workflow (a child run, ended with the node's run) with the arguments as its input. A call started again finds what it started.
@@ -354,8 +387,28 @@ The configuration is checked when the workflow is saved. The instructions take n
 - When the agent answers, the node takes `success` and `steps.<key>.result` is `{ text }` (with `json` when the answer is JSON). When it fails, it takes `error`. A failure that may pass (the provider is down) is tried again later, up to 5 times.
 - The run detail shows, on the step run of the node, `agent: { stepRunId, iterations: [{ index, kind, status, model, text, toolCalls, toolName, arguments, result, decidedBy, inputTokens, outputTokens }], awaitingApproval: [index], tokens }`.
 
+**Knowledge base tool.** A tool of kind `KnowledgeBase` lets the model search a [knowledge base](./knowledge-bases) of the project with a query and get the closest passages:
 
-In the builder, **Agent** is under *Actions*. Its panel picks the AI connection (from AI Connections) and the model (the connection's default, or one of its models), takes the instructions as fixed text and the input like a Task's, and lists the tools: a job (picked from the jobs), a workflow (picked from the workflows) or an MCP server (its address, the tools the agent may use and headers, where a value may be a secret reference). Each tool has a name and **Ask before a call**. **Decisions** chooses between every call waiting for a decision (no `approveTools`, the default) and only the marked tools; the panel says so when no call would wait. **Limits** sets the turns, the tokens in all and per answer. MCP servers are called only when the API allows them (`MilvaionConfig:Agents:AllowedMcpServers`). The panel offers those addresses to pick from (`GET /api/v1/workflows/agents/mcp-servers`, Update permission; an entry with a user name, a query or a fragment is left out, since those may carry a key), and **Another address…** for one that is typed, with a note that it is not allowed yet. Without any allowed server the address is typed.
+```json
+{ "kind": "KnowledgeBase", "name": "handbook", "knowledgeBase": "Employee handbook", "topK": 5, "description": "Search the HR handbook." }
+```
+
+`knowledgeBase` is the name or id of the knowledge base, `topK` how many passages a search returns (default 5), `description` what the model is told the tool does. A search only reads, so without `approveTools` it runs without a decision; it waits only when its name is in `approveTools` (or `approveTools` is `["*"]`).
+
+**Conversation memory.** With `memory`, the agent remembers earlier runs of the same conversation:
+
+```json
+{ "memory": { "keyField": "session", "maxMessages": 20, "ttlDays": 30 } }
+```
+
+- `keyField` names a field of the step's input (dotted paths work) whose value identifies the conversation, such as a session or user id. Runs of the same workflow with the same value share their history; a run without the field remembers nothing.
+- Before the input, the model is given the last `maxMessages` (2 to 100) questions and answers of that conversation. A run stores its input and answer when it completes, with the project's secret values masked.
+- Messages are kept `ttlDays` (1 to 365) days.
+
+A [chat trigger](./forms-and-chat) puts the visitor's conversation id into the input (`session` by default), which is what `keyField` reads.
+
+
+In the builder, **Agent** is under *Actions*. Its panel picks the AI connection (from AI Connections) and the model (the connection's default, or one of its models), takes the instructions as fixed text and the input like a Task's, and lists the tools: a job (picked from the jobs), a workflow (picked from the workflows) or an MCP server (its address, the tools the agent may use and headers, where a value may be a secret reference). Each tool has a name and **Ask before a call**. **Decisions** chooses between every call waiting for a decision except knowledge base searches (no `approveTools`, the default) and only the marked tools; the panel says so when no call would wait. **Limits** sets the turns, the tokens in all and per answer. A knowledge base tool picks the knowledge base and **Results per search**. **Remember the conversation** turns memory on, with the conversation key, how many messages to remember and how many days to keep them. MCP servers are called only when the API allows them (`MilvaionConfig:Agents:AllowedMcpServers`). The panel offers those addresses to pick from (`GET /api/v1/workflows/agents/mcp-servers`, Update permission; an entry with a user name, a query or a fragment is left out, since those may carry a key), and **Another address…** for one that is typed, with a note that it is not allowed yet. Without any allowed server the address is typed.
 
 On the run page the card shows the tokens used and **Awaiting decision** while a call waits. Selecting the step shows the agent as a conversation: the tools it started with, every model turn with its text, the calls it asked for and its tokens, and every tool call with its arguments, result, status and who decided it. Users with the Trigger permission approve or refuse a waiting call there; a refused call is not run and the model is told so.
 
@@ -442,6 +495,71 @@ Both take `success`, or `error` when the file is missing, cannot be read or cann
 
 ---
 
+## KV Nodes
+
+A KV node (`nodeType` 30, **KV store** in the builder) works on a value of the project's key/value store inside the engine: a counter, a watermark, something to remember between runs.
+
+```json
+{ "operation": "increment", "namespace": "orders", "key": "processed-{{ input.day }}", "by": 1, "ttlSeconds": 86400 }
+```
+
+| Field | Meaning |
+|-------|---------|
+| `operation` | `get`, `set`, `increment`, `decrement`, `multiply`, `divide` or `delete` |
+| `key`, `namespace` | The entry. `namespace` is `default` when empty. |
+| `value` | What a `set` writes. |
+| `by` | The amount of `increment`, `decrement`, `multiply` and `divide`. Default 1; a divide by 0 is refused. |
+| `ttlSeconds` | Seconds until the entry expires, for `set` and the arithmetic operations. |
+| `expectedVersion` | `set` and `delete` only at this version; 0 for only when the key does not exist. |
+| `failIfMissing` | A `get` of a missing key fails the node instead of returning `exists: false`. |
+
+Every text may hold expressions. The result is `{ exists, namespace, key, value, version }`, so later steps read `steps.<key>.result.value`. A version conflict, or a missing key with `failIfMissing`, takes `error`. If the engine cannot save the pass that ran the node, the node runs again, so an arithmetic operation may apply twice after such a failure.
+
+---
+
+## Knowledge Nodes
+
+A Knowledge node (`nodeType` 50, **Knowledge base** in the builder's AI section) adds a document to a [knowledge base](./knowledge-bases), searches one by meaning, or removes documents.
+
+```json
+{ "operation": "search", "knowledgeBase": "Employee handbook", "query": "{{ input.message }}", "topK": 5, "minScore": 0.3 }
+```
+
+| Operation | Configuration | Result |
+|-----------|---------------|--------|
+| `add` | `documentName`, `text` or `file` (a `milvaion://` file ref), `replace` (default `true`: documents with the same name are removed once the new one is stored) | `{ documentId, documentName, chunks, characters }`, once the document is searchable |
+| `search` | `query`, `topK` (1 to 50, default 5), `minScore` (0 to 1) | `{ query, results: [{ documentName, chunkIndex, text, score }], context }` |
+| `delete` | `documentName` | `{ deleted }` |
+
+- `knowledgeBase` is the name or id of a knowledge base of the project. Every text may hold expressions; an object or list (rows of a file, for example) is stored as its JSON. An `add` stores at most 5 000 000 characters.
+- `context` of a search is the texts of the results one after another, each under its document name, ready to put into an Agent's input.
+- The node takes `success`, or `error` when it fails. A failure that may pass (the embedding provider is down) is tried again, up to 5 times.
+
+---
+
+## Web Scraping
+
+**Web scrape** in the add-step panel (under *Core*) adds an inline Task that runs `WebScrapeJob` of the [HTTP worker](14-http-worker.md). It reads a web page into JSON: values by CSS selector, lists of repeating elements such as product cards, next pages and the page's metadata.
+
+```json
+{
+  "Url": "https://shop.example.com/laptops",
+  "Render": "Auto",
+  "Fields": { "title": "h1" },
+  "Items": { "Selector": ".product", "Fields": { "name": "h2", "price": { "selector": ".price", "type": "Number" }, "url": "a @href" }, "Limit": 200 },
+  "Pagination": { "NextSelector": "a[rel=next]", "MaxPages": 5 },
+  "RequiredFields": ["items"],
+  "IncludeMetadata": true
+}
+```
+
+- A field is a selector (`"a @href"` reads an attribute) or an object with `selector`, `attribute`, `all`, `type` (`String`, `Number`, `Url`, `Exists`, `Html`) and `regex`.
+- `Render`: `Http` (a plain request), `Browser` (a headless Chrome runs the page's JavaScript first) or `Auto` (default: a plain request, and the browser when required data is missing and a browser is configured with `HttpWorker:Browser:Endpoint`). Every request of the browser is checked against the worker's `HttpWorker:Security` settings.
+- `RequiredFields` fails the step when a field (or `items`) comes back empty, so a changed site shows up as a failure.
+- The result has `url`, `finalUrl`, `status`, `renderedWith`, `fields`, with items `items` and `itemCount`, and with pagination `pages`; later steps read `steps.<key>.result.items`. `metadata`, `text` and `html` are added when asked for (`IncludeMetadata`, on by default, `IncludeText`, `IncludeHtml`).
+
+---
+
 ## Expressions
 
 Expressions read the results of earlier steps in a step's input and configuration. The API evaluates one against sample data:
@@ -484,7 +602,9 @@ The answer has `value`, `type` (`string`, `number`, `boolean`, `object`, `array`
 
 ## Execution Engine
 
-The Workflow Engine runs as a **background service** inside the Milvaion API. It is woken when something happens to a run and also polls at `MilvaionConfig:WorkflowEngine:PollingIntervalSeconds`. A second service, the agent service, runs the Agent nodes (see [Agent Nodes](#agent-nodes)); both follow `MilvaionConfig:WorkflowEngine:Enabled`.
+The Workflow Engine runs as a **background service** inside the Milvaion API. It is woken when something happens to a run and also polls at `MilvaionConfig:WorkflowEngine:PollingIntervalSeconds`. Two more services run the nodes that call a model: the agent service runs the Agent nodes (see [Agent Nodes](#agent-nodes)) and the knowledge service the Knowledge nodes (see [Knowledge Nodes](#knowledge-nodes)); all follow `MilvaionConfig:WorkflowEngine:Enabled`.
+
+When the engine of an instance leaves work for an agent or knowledge node, it wakes that service of the same instance at once, so a hand-off does not wait for the service's poll. Services of other instances still find the work when they poll. A signal for a run whose evaluation is already due also wakes the engine instead of waiting for its next poll.
 
 ### Execution Loop
 
@@ -497,7 +617,8 @@ On a signal, or every PollingIntervalSeconds (5):
   3. For each run:
      a. Apply the overlap policy, the timeout, retry-after reruns, step retries and the failure strategy
      b. Evaluate virtual nodes (Condition, Switch, Merge, Delay) in dependency order; their outcomes are recorded and not evaluated again.
-        Waiting nodes start to wait (their correlation, approval text, input or items are evaluated once), and SubWorkflow and ForEach start their runs
+        Waiting nodes start to wait (their correlation, approval text, input or items are evaluated once), SubWorkflow and ForEach start their runs,
+        and Agent and Knowledge nodes are left to their services (a Knowledge node's configuration is evaluated here)
      c. Skip steps that can no longer run; find Task steps whose dependencies are all satisfied
   4. Evaluate the input of the ready steps and build their job data
   5. In one transaction, only for the runs this instance still holds: save runs, steps, step runs and logs
@@ -655,6 +776,30 @@ A signed request is accepted once. One that started no run may be sent again.
 
 An empty body counts as `{}`. At most `MilvaionConfig:Webhooks:MaxWaitingRequests` (50) requests wait at a time; above it the answer is `202`. The API writes no tokens, bodies or signatures to its logs and traces. A reverse proxy writes the path, and so the token, to its access log: turn that off for `/hooks/`.
 
+A webhook can also be set up for Meta (WhatsApp, Instagram, Facebook), Stripe or GitHub with **Sent by**: Milvaion then checks that service's signature and starts one run per event. See [Service Webhooks](39-connectors.md#service-webhooks). Every call of a webhook raises its trigger's fire count.
+
+### Trigger Kinds
+
+A workflow can have several triggers. Each has a kind (`WorkflowTriggerKind`):
+
+| Kind | Starts a run when |
+|------|-------------------|
+| `Webhook` (0) | A `POST /hooks/{token}` arrives (see above). |
+| `Flow` (1) | A job or another workflow ended in one of the chosen states. Test runs start no flow triggers. |
+| `Polling` (2) | An HTTP request, a job, or an action of an app run every few seconds finds something new; see [Connector Triggers](39-connectors.md#connector-triggers) for apps. |
+| `Email` (3) | A mail arrived in an IMAP folder. |
+| `Queue` (4) | A message arrived in a queue or topic of a message broker. |
+| `File` (5) | A file arrived on an SFTP server or in an S3 compatible bucket. |
+| `Form` (6) | Someone sends a form. |
+| `Chat` (7) | Someone writes in a chat. |
+| `Endpoint` (8) | A request reaches an endpoint of the project. |
+
+**Form (6).** A public page anyone with its link fills in (`/f/{token}`); the answers are the input of the run. The page has a title, a description, a button text and a message shown after sending. See [Forms and Chat](./forms-and-chat).
+
+**Chat (7).** A chat page (`/c/{token}`), and a script (`milvaion-chat.js`) that embeds it in a site. Every message starts a run with the message in `message` and the visitor's conversation id in `session` (both field names can be changed); the reply is read from `text` of the last step's result, so an Agent with [memory](#agent-nodes) keyed on `session` can hold a conversation. See [Forms and Chat](./forms-and-chat).
+
+**Endpoint (8).** The workflow is served as an HTTP endpoint of the project at `/api/v1/endpoints/{project}/{path}`, with its own method (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) and path; a segment in braces (`orders/{id}`) becomes a field of the input. With a secret, callers send its value as a bearer token. The run's result is the response. `/api/v1/endpoints/openapi.json` describes the endpoints of the project. See [Workflow Endpoints](./workflow-endpoints).
+
 ### Rerun
 
 On the run page, **Run Again** reruns a finished run, and **Run again from here** in the panel of a selected step reruns it from that step. Both ask which version to use. A kept step links to the execution whose result it keeps.
@@ -703,22 +848,24 @@ Fill in the name, optional cron expression, and choose a failure strategy in **S
 
 ### 3. Add Nodes
 
-Click **Add Step** in the toolbar (or press `Ctrl+K`) to open the node palette. Search it or pick from its categories:
+Click **Add step** in the toolbar (or press `Ctrl+K`) to open the add-step panel on the right of the canvas, **What happens next?**. It opens on its sections; search it, or open a section:
 
-- **Task** — runs a job
-- **Condition** — routes by an expression
-- **Switch** — routes by the first case that is true
-- **Merge** — joins branches: all, any, or a number of them
-- **Delay** — waits for a number of seconds or until a date
-- **Wait for event** and **Approval** — wait for an event or for people
-- **Sub-workflow** and **For each** — run another workflow, once or for every item
-- **Agent** — lets a model call jobs, workflows and MCP tools (see [Agent Nodes](#agent-nodes))
+| Section | Steps |
+|---------|-------|
+| **AI** | Agent (see [Agent Nodes](#agent-nodes)), Knowledge base (see [Knowledge Nodes](#knowledge-nodes)) |
+| **Action in an app** | Every connector of the catalog, such as Gmail, WhatsApp, Google Calendar or Notion (see [Apps in the Workflow Builder](39-connectors.md#apps-in-the-workflow-builder)) |
+| **Data** | Transform, Read file, Write file, KV store |
+| **Flow** | Condition, Switch, Merge, For each, Sub-workflow, Delay |
+| **Core** | Task (an existing job), Inline task, Web scrape |
+| **Human review** | Approval, Wait for event |
 
-The **+** beside a node's output opens the same palette and connects the new node to that output.
+Click a step to add it, or drag it onto the canvas. The star beside a step adds it to **Favorites**, which stay at the top of the panel (kept in the browser). On the workflow's page, **Add a trigger** in the panel opens its triggers. `Escape` clears the search, goes back from a section, then closes the panel; `Enter` in the search adds the first match.
+
+The **+** beside a node's output opens the same panel and connects the new node to that output. Right-click the canvas for **Add a step here**.
 
 ### 4. Connect Nodes
 
-Drag from the output on the right of one node to the input on the left of another to create an edge. A Task has an `error` port for handling its failure, a Condition `true` and `false`, a Switch one per case and `default`. Without dragging, select a step and use **Connect to a step** in its panel.
+Drag from the output on the right of one node to the input on the left of another to create an edge. A Task has an `error` port for handling its failure, a Condition `true` and `false`, a Switch one per case and `default`.
 
 A connection that would make a loop is refused while you draw it, and saving a workflow that has one tells you which steps it runs through.
 
@@ -726,7 +873,7 @@ Click an edge to change where it starts or ends, its port, or its **label**.
 
 **Auto Layout** in the toolbar arranges the steps from left to right in the order they run. Undo brings the old arrangement back.
 
-**Note** in the toolbar puts a note on the canvas. Double-click it, or press `Enter` while it is selected, to write; drag it to move it and drag its corner to resize it. Notes lie behind the steps, are stored with the workflow, also show on its page, and do not affect runs.
+**Add a note here** in the canvas's right-click menu puts a note on the canvas. Double-click it, or press `Enter` while it is selected, to write; drag it to move it and drag its corner to resize it. Notes lie behind the steps, are stored with the workflow, also show on its page, and do not affect runs.
 
 ### 5. Configure Each Step
 
@@ -734,7 +881,8 @@ Click a node to open its panel. The middle column holds the parameters:
 
 - **Step Name** and **Key**. The key of a new step follows its name until the step is saved. Renaming a key renames it in the expressions of the other steps.
 - Task: the **Job**, its **Input**, a **Delay** and an optional **retry policy**. The input is edited field by field or as JSON.
-- Condition and Switch: an expression per condition or case, exactly one `{{ … }}`. **Comparison** writes one for you. Renaming a case takes its connections along.
+- Condition: [rules](#condition-rules) on the fields of earlier steps, or an expression. Switch: an expression per case, exactly one `{{ … }}`; **Comparison** writes one for you. Renaming a case takes its connections along.
+- An app step: the connection, the action and its inputs (see [Apps in the Workflow Builder](39-connectors.md#apps-in-the-workflow-builder)).
 - Merge: when it goes on. Delay: how long, or until when.
 
 The **Input** column shows what the Task steps before this one return, and the **Output** column what this step returns. Both have a schema, a table and a JSON view, and either can be collapsed. Values come from the workflow's last finished run, which is named above them; a step that returned nothing in it has no values.
@@ -756,12 +904,31 @@ Until then the toolbar shows **Unsaved changes**, and leaving the page asks firs
 | `Ctrl+S` | Save, as a draft for an existing workflow |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` or `Ctrl+Y` | Redo |
-| `Ctrl+K` | Open the node palette |
+| `Ctrl+K` | Open the add-step panel |
+| `Ctrl+Shift+K` | Open the command palette (in the builder `Ctrl+K` adds a step; see [Keyboard Shortcuts](./keyboard-shortcuts)) |
 | `Ctrl+C` / `Ctrl+V` | Copy and paste the selected step |
+| `Ctrl+D` | Duplicate the selected step |
 | `Enter` | Write in the selected note |
-| `Delete` | Delete the selected steps, notes and edges |
+| `Delete` or `Backspace` | Delete the selected steps, notes and edges |
 
 On macOS use `Cmd` instead of `Ctrl`.
+
+### 7. Test
+
+**Test** in the toolbar runs the workflow as it is in the editor; **Test step** in a step's panel or on its card runs one step. See [Test Runs](#test-runs).
+
+---
+
+## Test Runs
+
+A test run runs the draft of a workflow from the editor, before it is published.
+
+- **Test** (toolbar) runs the whole draft. **Test step** runs the step with the steps it depends on: the Task steps among them keep the result of their last completed run when they have one and run only when they have none, and the steps after it do not run.
+- Unsaved changes are saved as a draft first; a new workflow is created first. When the input schema has fields, a dialog asks for the input of the test run, which must match the schema.
+- The run carries a copy of the draft, so editing on does not change it. Published runs, schedules and triggers are not affected, and a test run starts no flow triggers.
+- A banner follows the test until it ends and links to the run (**Open the run**). Its results become the sample data of the step panels, so a tested step's output and fields can be picked in the steps after it.
+- A test run is a run of the workflow like others: it is in the run history, with the reason `Test run` or `Test of step <name>`, and `isTest: true` in the run list and detail.
+- The API: `POST /api/v1/workflows/workflow/test` `{ workflowId, stepKey, input }` (Trigger permission) answers the run id. Without `stepKey` the whole draft runs; a workflow without a draft runs its published definition.
 
 ---
 
@@ -802,6 +969,8 @@ The published version is the workflow's `version`. The draft is in the `draft` f
 | **Delay (seconds) of a step** | Only Task steps have it. Use a Delay node in front of other nodes. |
 | **Result size** | Step results are stored in PostgreSQL as JSON. Node outputs and inputs over 256 KB go to the [payload store](#large-outputs); results of Task steps stay in their occurrence. Very large results (> a few MB) may impact performance. |
 | **Nesting** | Runs started by SubWorkflow, ForEach and Agent steps can be nested 5 deep. A ForEach takes at most 1000 items. |
+| **Test runs** | A test of one step reuses earlier results of Task steps only; other nodes before it run again. |
+| **App triggers** | A connector trigger starts at most 50 runs per check; connections whose token the worker fetches (client credentials, refresh token) cannot be polled. |
 
 ---
 
@@ -811,3 +980,9 @@ The published version is the workflow's `version`. The draft is in the `draft` f
 - [Core Concepts](03-core-concepts.md) — Job, Occurrence, Worker fundamentals
 - [Reliability](08-reliability.md) — Retry, timeout, and zombie detection details
 - [Configuration](06-configuration.md) — `WorkflowEngine` section for polling interval and enable/disable
+- [Connectors](39-connectors.md) — App actions, sign-in connections, connector triggers and service webhooks
+- [HTTP Worker](14-http-worker.md) — Runs app actions and web scraping
+- [Files](47-files.md) — File refs that File and Knowledge nodes read and write
+- [Knowledge Bases](./knowledge-bases) — Documents that Knowledge nodes and agents search
+- [Forms and Chat](./forms-and-chat) — Public pages that start runs
+- [Workflow Endpoints](./workflow-endpoints) — Workflows served as HTTP endpoints

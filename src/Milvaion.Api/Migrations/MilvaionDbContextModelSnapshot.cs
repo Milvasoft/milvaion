@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211232458_AddKnowledgeBases";
+    public override string LastMigrationId => "20261212120624_AddIssueTracking";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1104,6 +1104,60 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ExclusionCalendars");
             });
 
+        modelBuilder.Entity("Milvaion.Domain.FailureIssue", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<Guid>("FailedOccurrenceId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("IssueKey")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<string>("IssueUrl")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<Guid>("JobId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("LastError")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<byte>("State")
+                    .HasColumnType("smallint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("FailedOccurrenceId")
+                    .IsUnique();
+
+                b.HasIndex("ProjectId", "IssueKey");
+
+                b.HasIndex("ProjectId", "JobId", "State");
+
+                b.ToTable("FailureIssues");
+            });
+
         modelBuilder.Entity("Milvaion.Domain.GitSyncConnection", b =>
             {
                 b.Property<Guid>("Id")
@@ -1369,6 +1423,68 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("RecipientUserName");
 
                 b.ToTable("InternalNotifications");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.IssueTrackerSetting", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("AutoOpen")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("CloseTransition")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<Guid>("ConnectionId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<bool>("IsEnabled")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("IssueType")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("JiraProject")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<string>("Labels")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("WebhookSecretName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ConnectionId");
+
+                b.HasIndex("ProjectId")
+                    .IsUnique();
+
+                b.ToTable("IssueTrackerSettings");
             });
 
         modelBuilder.Entity("Milvaion.Domain.KnowledgeBase", b =>
@@ -3620,6 +3736,15 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Milvaion.Domain.FailureIssue", b =>
+            {
+                b.HasOne("Milvasoft.Milvaion.Sdk.Domain.FailedOccurrence", null)
+                    .WithMany()
+                    .HasForeignKey("FailedOccurrenceId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Milvaion.Domain.GitSyncConnection", b =>
             {
                 b.HasOne("Milvaion.Domain.Project", null)
@@ -3631,6 +3756,21 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Milvaion.Domain.ImportedItem", b =>
             {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.IssueTrackerSetting", b =>
+            {
+                b.HasOne("Milvaion.Domain.ConnectorConnection", null)
+                    .WithMany()
+                    .HasForeignKey("ConnectionId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.HasOne("Milvaion.Domain.Project", null)
                     .WithMany()
                     .HasForeignKey("ProjectId")

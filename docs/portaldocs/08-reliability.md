@@ -187,6 +187,25 @@ curl -X PUT http://localhost:5000/api/v1/jobs/occurrences/occurrence/failed \
   }'
 ```
 
+### Jira Issues
+
+A failed execution can have a Jira issue. Set it up with the **Jira** button on **Failed Executions**:
+
+| Setting | Meaning |
+|---------|---------|
+| Jira connection | A [Jira connection](39-connectors.md) of the project. Calls go from the API with its token. |
+| Jira project key, issue type, labels | Where the issue is opened (`OPS`, `Bug`). |
+| Open an issue for every failure by itself | Without it, only the **Open in Jira** button on a failure opens one. |
+| Transition that closes an issue | When every failure on an issue is resolved, the issue makes this transition. Empty: only a comment. **Find** lists the transitions of an issue you name. |
+| Webhook secret | A project secret. Jira closing the issue then resolves the failures. |
+
+- A failure of a job that already has an open issue does not open a second one: the open issue gets a comment, and the failure shares it.
+- Resolving failures in Milvaion (the page, the API or MCP) comments on their issue with who resolved them and the note, and closes it when no unresolved failure is left on it.
+- Opening needs `FailedOccurrenceManagement.Update`; saving the setting needs `ConnectorManagement.Update`, since it chooses whose token goes to Jira.
+- A Jira error is kept on the failure; the button then offers to try again. The list shows each failure's issue key next to its name.
+
+To let Jira resolve failures, create a webhook in Jira (**System → WebHooks**) for *Issue updated*, with the address the dialog shows (`/api/v1/issuetracker/jira/<project-slug>/hook`) and the value of the webhook secret as its secret. When an issue reaches a status of the *Done* category, the failures on it are resolved by `Jira` with the note `Closed in Jira as OPS-12.` A wrong signature or an unknown project answers `401`.
+
 ### Manual Retry
 
 Re-trigger a failed job:

@@ -1860,6 +1860,95 @@
             Client-side URL/route to navigate when the notification is clicked.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.IssueTrackerSetting">
+            <summary>
+            How the failed executions of a project are tracked in Jira: which connection opens the issues, in which Jira project,
+            whether a failure opens one by itself, and how an issue is closed. One per project.
+            </summary>
+            <remarks>
+            Jira is called through a Jira connector connection of the project, from the API, the way connector polling triggers
+            call a service: the connection's secrets are put into the request there and kept nowhere else.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Domain.IssueTrackerSetting.ProjectId">
+            <summary>Id of the owning project.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.IssueTrackerSetting.IsEnabled">
+            <summary>Whether issues are opened and closed at all.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.IssueTrackerSetting.ConnectionId">
+            <summary>The Jira connection (connector key <c>jira</c>) of the project that is used.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.IssueTrackerSetting.JiraProject">
+            <summary>Key of the Jira project the issues go to, for example OPS.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.IssueTrackerSetting.IssueType">
+            <summary>Name of the issue type, for example Bug.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.IssueTrackerSetting.Labels">
+            <summary>Labels put on every issue, separated by commas.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.IssueTrackerSetting.AutoOpen">
+            <summary>
+            Whether a failure opens an issue by itself. A job that already has an open issue gets a comment on it instead of a
+            second issue.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.IssueTrackerSetting.CloseTransition">
+            <summary>
+            Id of the Jira transition that closes an issue (for example the one to Done). Empty: resolving a failure only
+            comments on its issue.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.IssueTrackerSetting.WebhookSecretName">
+            <summary>
+            Name of the project secret that signs Jira's webhook. Empty: issues closed in Jira do not resolve failures.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.FailureIssue">
+            <summary>
+            The Jira issue of a failed execution. Several failures of the same job can share one issue.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.FailureIssue.ProjectId">
+            <summary>Id of the owning project.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.FailureIssue.FailedOccurrenceId">
+            <summary>The failed execution.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.FailureIssue.JobId">
+            <summary>Job of the failed execution.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.FailureIssue.IssueKey">
+            <summary>Key of the issue, for example OPS-12. Empty until Jira answers.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.FailureIssue.IssueUrl">
+            <summary>Address of the issue in Jira.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.FailureIssue.State">
+            <summary>Where the issue stands.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.FailureIssue.LastError">
+            <summary>What the last call to Jira that did not work said.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.FailureIssueState">
+            <summary>Where the issue of a failure stands.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.FailureIssueState.Opening">
+            <summary>Jira is being asked to create it.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.FailureIssueState.Open">
+            <summary>It is open in Jira.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.FailureIssueState.Closing">
+            <summary>Jira is being asked to close it.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.FailureIssueState.Closed">
+            <summary>It is closed.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.FailureIssueState.Failed">
+            <summary>Jira could not create it; <see cref="P:Milvaion.Domain.FailureIssue.LastError"/> says why. It can be tried again.</summary>
+        </member>
         <member name="T:Milvaion.Domain.JsonModels.AiEvalCase">
             <summary>
             One case of a dataset.

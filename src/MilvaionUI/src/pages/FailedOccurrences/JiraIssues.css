@@ -1,0 +1,108 @@
+.jira-modal {
+  width: min(560px, 94vw);
+}
+
+.jira-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
+.jira-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.jira-field > label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.jira-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3, 12px);
+}
+
+.jira-inline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.jira-inline > .form-input,
+.jira-inline > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.jira-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.jira-muted {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.jira-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger-color, #ef4444);
+  white-space: pre-wrap;
+}
+
+.jira-webhook {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.jira-webhook code {
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--bg-secondary, rgba(0, 0, 0, 0.04));
+  word-break: break-all;
+  user-select: all;
+}
+
+.jira-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #2563eb;
+  background: rgba(37, 99, 235, 0.1);
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+a.jira-badge:hover { text-decoration: underline; }
+
+.jira-badge--closed {
+  color: var(--text-secondary);
+  background: rgba(107, 114, 128, 0.12);
+  text-decoration: line-through;
+}
+
+.jira-badge--failed {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+}

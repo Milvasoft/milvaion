@@ -832,27 +832,32 @@
       "none": "Herkes (Milvaion imzası)",
       "meta": "Meta: WhatsApp, Instagram, Facebook",
       "stripe": "Stripe",
-      "github": "GitHub"
+      "github": "GitHub",
+      "jira": "Jira"
     },
     "presetHints": {
       "meta": "X-Hub-Signature-256'yı uygulama sırrıyla doğrular, Meta'nın doğrulamasını yanıtlar ve entry[].changes[] içindeki her değişiklik için bir çalıştırma başlatır.",
       "stripe": "Stripe-Signature'ı uç noktanın imza sırrıyla doğrular (5 dakika tolerans). Her olay bir kez bir çalıştırma başlatır.",
-      "github": "X-Hub-Signature-256'yı webhook sırrıyla doğrular. Her teslimat bir kez bir çalıştırma başlatır; ping'ler yanıtlanır."
+      "github": "X-Hub-Signature-256'yı webhook sırrıyla doğrular. Her teslimat bir kez bir çalıştırma başlatır; ping'ler yanıtlanır.",
+      "jira": "X-Hub-Signature'ı webhook sırrıyla doğrular. Her teslimat bir kez bir çalıştırma başlatır; girdide event, issueKey, issue, changelog ve comment olur."
     },
     "presetSecrets": {
       "meta": "Uygulama sırrı (sır)",
       "stripe": "İmza sırrı whsec_… (sır)",
-      "github": "Webhook sırrı (sır)"
+      "github": "Webhook sırrı (sır)",
+      "jira": "Webhook sırrı (sır)"
     },
     "presetEventsPlaceholder": {
       "meta": "messages, comments",
       "stripe": "checkout.session.completed, invoice.*",
-      "github": "push, pull_request"
+      "github": "push, pull_request",
+      "jira": "jira:issue_created, jira:issue_updated, comment_created"
     },
     "presetAddressHints": {
       "meta": "Bu adresi uygulamanın Webhooks ayarlarına callback URL olarak, sırdaki doğrulama belirteciyle yapıştırın ve alanlara abone olun.",
       "stripe": "Bu adresi Stripe'ın Webhooks ayarlarına uç nokta olarak ekleyin ve imza sırrını proje sırrına koyun.",
-      "github": "Bu adresi aynı sırla bir webhook'un payload URL'si olarak ekleyin (içerik türü application/json)."
+      "github": "Bu adresi aynı sırla bir webhook'un payload URL'si olarak ekleyin (içerik türü application/json).",
+      "jira": "Jira'da Sistem → WebHooks'u (ya da bir projenin Automation \"Send web request\" adımını) açın, bu adresi URL olarak ekleyin ve aynı sırrı girin."
     },
     "waitHint": "Boş bırakırsanız webhook'u çağıran hemen \"kabul edildi\" yanıtı alır, akış arka planda çalışır. Bir süre yazarsanız (1–60 sn), çağıran en çok bu kadar bekler ve yanıtta akışın sonucunu alır; akış daha uzun sürerse \"kabul edildi\" yanıtı alır.",
     "page": {

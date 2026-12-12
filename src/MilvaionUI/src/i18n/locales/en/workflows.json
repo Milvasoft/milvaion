@@ -832,27 +832,32 @@
       "none": "Anyone (Milvaion signature)",
       "meta": "Meta: WhatsApp, Instagram, Facebook",
       "stripe": "Stripe",
-      "github": "GitHub"
+      "github": "GitHub",
+      "jira": "Jira"
     },
     "presetHints": {
       "meta": "Checks X-Hub-Signature-256 with the app secret, answers Meta's verification, and starts one run per change in entry[].changes[].",
       "stripe": "Checks Stripe-Signature with the endpoint's signing secret (5 minutes tolerance). Each event starts one run, once.",
-      "github": "Checks X-Hub-Signature-256 with the webhook secret. Each delivery starts one run, once; pings are answered."
+      "github": "Checks X-Hub-Signature-256 with the webhook secret. Each delivery starts one run, once; pings are answered.",
+      "jira": "Checks X-Hub-Signature with the webhook's secret. Each delivery starts one run, once; the input has event, issueKey, issue, changelog and comment."
     },
     "presetSecrets": {
       "meta": "App secret (secret)",
       "stripe": "Signing secret whsec_… (secret)",
-      "github": "Webhook secret (secret)"
+      "github": "Webhook secret (secret)",
+      "jira": "Webhook secret (secret)"
     },
     "presetEventsPlaceholder": {
       "meta": "messages, comments",
       "stripe": "checkout.session.completed, invoice.*",
-      "github": "push, pull_request"
+      "github": "push, pull_request",
+      "jira": "jira:issue_created, jira:issue_updated, comment_created"
     },
     "presetAddressHints": {
       "meta": "Paste this address as the callback URL in the app's Webhooks settings, with the verify token from the secret, and subscribe to the fields.",
       "stripe": "Add this address as an endpoint in Stripe's Webhooks settings and put its signing secret in the project secret.",
-      "github": "Add this address as the payload URL of a webhook (content type application/json) with the same secret."
+      "github": "Add this address as the payload URL of a webhook (content type application/json) with the same secret.",
+      "jira": "In Jira, open System → WebHooks (or a project's Automation \"Send web request\"), add this address as the URL and set the same secret."
     },
     "waitHint": "Empty: the caller gets \"accepted\" right away and the workflow runs in the background. With a number of seconds (1–60), the caller waits up to that long and gets the result of the run in the answer; if the run takes longer, it gets \"accepted\".",
     "page": {

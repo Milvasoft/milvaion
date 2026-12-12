@@ -1,4 +1,4 @@
-﻿namespace Milvaion.Domain;
+namespace Milvaion.Domain;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 public static class TableNames
@@ -62,5 +62,7 @@ public static class TableNames
     public const string KvEntries = nameof(KvEntries);
     public const string GitSyncConnections = nameof(GitSyncConnections);
     public const string StoredFiles = nameof(StoredFiles);
+    public const string IssueTrackerSettings = nameof(IssueTrackerSettings);
+    public const string FailureIssues = nameof(FailureIssues);
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

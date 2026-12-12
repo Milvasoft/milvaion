@@ -16,7 +16,8 @@ namespace Milvaion.Application.Features.FailedOccurrences.UpdateFailedOccurrence
 [Transaction]
 [UserActivityTrack(UserActivity.UpdateFailedOccurrence)]
 public record UpdateFailedOccurrenceCommandHandler(IMilvaionRepositoryBase<FailedOccurrence> FailedOccurrenceRepository,
-                                            IHttpContextAccessor HttpContextAccessor) : IInterceptable, ICommandHandler<UpdateFailedOccurrenceCommand, List<Guid>>
+                                            IHttpContextAccessor HttpContextAccessor,
+                                            IIssueTracker IssueTracker = null) : IInterceptable, ICommandHandler<UpdateFailedOccurrenceCommand, List<Guid>>
 {
     private readonly IMilvaionRepositoryBase<FailedOccurrence> _failedOccurrenceRepository = FailedOccurrenceRepository;
     private readonly IHttpContextAccessor _httpContextAccessor = HttpContextAccessor;
@@ -36,6 +37,10 @@ public record UpdateFailedOccurrenceCommandHandler(IMilvaionRepositoryBase<Faile
         }
 
         await _failedOccurrenceRepository.ExecuteUpdateAsync(f => request.IdList.Contains(f.Id), setPropertyBuilder, cancellationToken: cancellationToken);
+
+        // Their Jira issues get a comment, and close when nothing on them is left unresolved.
+        if (request.Resolved.IsUpdated && request.Resolved.Value)
+            IssueTracker?.FailuresResolved(request.IdList);
 
         return Response<List<Guid>>.Success(request.IdList);
     }

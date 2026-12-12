@@ -1684,6 +1684,54 @@
             What earlier imports created in the current project.
             </summary>
         </member>
+        <member name="T:Milvaion.Api.Controllers.IssueTrackerController">
+            <summary>
+            Jira issues of failed executions: the project's setting, opening an issue, and the webhook Jira calls when an issue
+            changes.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.IssueTrackerController.#ctor(Milvaion.Application.Interfaces.IIssueTracker)">
+            <summary>
+            Jira issues of failed executions: the project's setting, opening an issue, and the webhook Jira calls when an issue
+            changes.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Api.Controllers.IssueTrackerController.MaxWebhookBytes">
+            <summary>Most bytes of a Jira webhook delivery that are read.</summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.IssueTrackerController.GetSettingAsync(System.Threading.CancellationToken)">
+            <summary>
+            The Jira setting of the current project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.IssueTrackerController.SaveSettingAsync(Milvaion.Application.Dtos.IssueTrackerDtos.IssueTrackerSettingDto,System.Threading.CancellationToken)">
+            <summary>
+            Saves the Jira setting of the current project. It chooses the connection whose token is sent to Jira, so it needs
+            ConnectorManagement.Update, like changing a connection.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.IssueTrackerController.ListTransitionsAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            The transitions an issue can make, to choose the one that closes issues.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.IssueTrackerController.GetIssuesAsync(System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            The Jira issues of failed executions of the current project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.IssueTrackerController.OpenAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Opens the Jira issue of a failed execution, or comments on the open issue of its job. Waits for Jira.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.IssueTrackerController.JiraWebhookAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Called by Jira when an issue changes. Signed with the project's webhook secret (X-Hub-Signature). When the issue
+            reaches a done status, the failures on it are resolved. Answers 401 to an unknown project or a bad signature, so
+            nobody can tell which projects exist.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.JobsController">
             <summary>
             ScheduledJob endpoints.
@@ -2266,6 +2314,22 @@
             <param name="request"></param>
             <param name="cancellation"></param>
             <returns></returns>
+        </member>
+        <member name="T:Milvaion.Api.Controllers.SearchController">
+            <summary>
+            The global search of the dashboard's command palette.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.SearchController.#ctor(MediatR.IMediator)">
+            <summary>
+            The global search of the dashboard's command palette.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.SearchController.SearchAsync(Milvaion.Application.Features.Search.GlobalSearchQuery,System.Threading.CancellationToken)">
+            <summary>
+            Finds the records of the current project whose name contains the term: jobs, workflows, workers, triggers,
+            AI connections, app connections and knowledge bases. Only the kinds the caller may list are searched.
+            </summary>
         </member>
         <member name="T:Milvaion.Api.Controllers.SecretsController">
             <summary>
@@ -4800,6 +4864,18 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations._20261211232458_AddKnowledgeBases.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261212120624_AddIssueTracking">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261212120624_AddIssueTracking.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261212120624_AddIssueTracking.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261212120624_AddIssueTracking.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

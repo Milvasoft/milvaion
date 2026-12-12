@@ -378,6 +378,12 @@ public static class InfraServiceCollectionExtensions
 
         services.AddHostedService<FailedOccurrenceHandler>();
 
+        // Jira issues of failed executions: opened, commented on and closed off the request and the consumer.
+        services.AddSingleton<Services.IssueTracking.IssueTrackerQueue>();
+        services.AddScoped<Services.IssueTracking.IssueTracker>();
+        services.AddScoped<IIssueTracker>(sp => sp.GetRequiredService<Services.IssueTracking.IssueTracker>());
+        services.AddHostedService<Services.IssueTracking.IssueTrackerWorker>();
+
         return services;
     }
 

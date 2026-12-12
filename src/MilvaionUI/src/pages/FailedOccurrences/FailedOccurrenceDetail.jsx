@@ -17,6 +17,8 @@ import './FailedOccurrenceDetail.css'
 import Select from '../../components/Select'
 import { useTranslation } from 'react-i18next'
 import { t as translate } from '../../i18n'
+import { issueTrackerService } from '../../services/issueTrackerService'
+import { JiraIssueAction } from './JiraIssues'
 
 // The value is stored with the resolution as it is; only the label is translated.
 const RESOLUTION_ACTIONS = [
@@ -37,6 +39,11 @@ function FailedOccurrenceDetail() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [copiedKey, setCopiedKey] = useState(null)
+  const [jiraEnabled, setJiraEnabled] = useState(false)
+
+  useEffect(() => {
+    issueTrackerService.getSetting().then(r => setJiraEnabled(!!r?.data?.isEnabled)).catch(() => setJiraEnabled(false))
+  }, [])
 
   const { modalProps, showConfirm, showSuccess, showError, showModal } = useModal()
 
@@ -213,6 +220,7 @@ function FailedOccurrenceDetail() {
               <Icon name="open_in_new" size={17} /> {t('failed.openExecution')}
             </Link>
           )}
+          <JiraIssueAction failedOccurrenceId={job.id ?? id} enabled={jiraEnabled && !job.resolved} />
           {!job.resolved && (
             <button type="button" onClick={handleResolve} className="dtl-btn dtl-btn--success">
               <Icon name="check" size={17} /> {t('failed.markResolvedButton')}

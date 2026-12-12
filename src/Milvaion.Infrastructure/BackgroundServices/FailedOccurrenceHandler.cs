@@ -226,6 +226,9 @@ public class FailedOccurrenceHandler(IServiceProvider serviceProvider,
 
         _logger.Debug("[DLQ] Failed job stored in database ({SavedCount} rows). JobId: {JobId}, OccurrenceId: {OccurrenceId}, FailureType: {FailureType}, RetryCount: {RetryCount}", saved, failedJob.JobId, failedJob.OccurrenceId, failedJob.FailureType, failedJob.RetryCount);
 
+        // Its Jira issue, when the project opens them by itself.
+        _serviceProvider.GetService<Services.IssueTracking.IssueTrackerQueue>()?.FailureStored(failedJob.ProjectId, failedJob.Id);
+
         // Send failed occurrence alert
         _alertNotifier.SendFireAndForget(AlertType.FailedOccurrenceReceived, new AlertPayload
         {

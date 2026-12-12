@@ -4189,6 +4189,131 @@
         <member name="M:Milvaion.Infrastructure.Services.InvalidatedCache`1.StopAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker">
+            <summary>
+            Jira issues of failed executions. Jira is called from the API through a Jira connector connection of the project
+            (<see cref="M:Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource.CallAsync(System.Int32,System.Guid,System.String,System.Text.Json.Nodes.JsonObject,System.Int32,System.Threading.CancellationToken)"/>): the connection's secrets go into the request there and nowhere else.
+            </summary>
+            <remarks>
+            Failures of one job share an issue while it is open: the first opens it, later ones comment on it. The issue is closed
+            when every failure on it is resolved, and closing it in Jira resolves them.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerQueue,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AlertingOptions})">
+            <summary>
+            Jira issues of failed executions. Jira is called from the API through a Jira connector connection of the project
+            (<see cref="M:Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource.CallAsync(System.Int32,System.Guid,System.String,System.Text.Json.Nodes.JsonObject,System.Int32,System.Threading.CancellationToken)"/>): the connection's secrets go into the request there and nowhere else.
+            </summary>
+            <remarks>
+            Failures of one job share an issue while it is open: the first opens it, later ones comment on it. The issue is closed
+            when every failure on it is resolved, and closing it in Jira resolves them.
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.TimeoutSeconds">
+            <summary>Seconds to wait for Jira.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.ResolvedByJira">
+            <summary>Who resolves a failure whose issue was closed in Jira.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.GetSettingAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.SaveSettingAsync(Milvaion.Application.Dtos.IssueTrackerDtos.IssueTrackerSettingDto,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.ListTransitionsAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.GetIssuesAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.OpenAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.FailuresResolved(System.Collections.Generic.IReadOnlyCollection{System.Guid})">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.AutoOpenAsync(System.Int32,System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Opens the issue of a stored failure when its project opens issues by itself. Run by <see cref="T:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerWorker"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.CommentOnResolvedAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Comments on the issues of resolved failures and closes those that have no unresolved failure left. Run by
+            <see cref="T:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerWorker"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.HandleWebhookAsync(System.String,System.String,System.Byte[],System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.SignatureMatches(System.String,System.String,System.Byte[])">
+            <summary>
+            Whether a webhook body was signed with the secret: Jira sends <c>X-Hub-Signature: sha256=&lt;hex&gt;</c>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.SummaryOf(Milvasoft.Milvaion.Sdk.Domain.FailedOccurrence)">
+            <summary>The summary of the issue of a failure: the job and the first line of its error.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.DescriptionOf(Milvasoft.Milvaion.Sdk.Domain.FailedOccurrence,System.String)">
+            <summary>The description (Jira wiki text) of the issue of a failure.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTracker.BrowseUrl(System.String,System.String)">
+            <summary>The address of an issue: <c>&lt;Jira address&gt;/browse/&lt;key&gt;</c>.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerQueue">
+            <summary>
+            Work for Jira that must not hold up the code that caused it: opening the issue of a stored failure, and commenting on
+            and closing the issues of resolved failures. One at a time, so two failures of one job do not open two issues.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerQueue.Item">
+            <summary>One piece of work.</summary>
+            <param name="ProjectId">Project of a stored failure; 0 for resolved failures, whose projects are looked up.</param>
+            <param name="FailedOccurrenceIds">The failures.</param>
+            <param name="Resolved">Whether they were resolved (else one was stored).</param>
+            <param name="NotBefore">When the work may start: a resolution is read after the request that made it is saved.</param>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerQueue.Item.#ctor(System.Int32,System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Boolean,System.DateTime)">
+            <summary>One piece of work.</summary>
+            <param name="ProjectId">Project of a stored failure; 0 for resolved failures, whose projects are looked up.</param>
+            <param name="FailedOccurrenceIds">The failures.</param>
+            <param name="Resolved">Whether they were resolved (else one was stored).</param>
+            <param name="NotBefore">When the work may start: a resolution is read after the request that made it is saved.</param>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerQueue.Item.ProjectId">
+            <summary>Project of a stored failure; 0 for resolved failures, whose projects are looked up.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerQueue.Item.FailedOccurrenceIds">
+            <summary>The failures.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerQueue.Item.Resolved">
+            <summary>Whether they were resolved (else one was stored).</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerQueue.Item.NotBefore">
+            <summary>When the work may start: a resolution is read after the request that made it is saved.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerQueue.FailureStored(System.Int32,System.Guid)">
+            <summary>A failure was stored.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerQueue.FailuresResolved(System.Collections.Generic.IReadOnlyCollection{System.Guid})">
+            <summary>Failures were resolved.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerWorker">
+            <summary>
+            Works through <see cref="T:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerQueue"/>. A failed call is kept on the issue as its last error and not retried
+            here; the Open in Jira button tries again.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerWorker.#ctor(Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerQueue,Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            Works through <see cref="T:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerQueue"/>. A failed call is kept on the issue as its last error and not retried
+            here; the Open in Jira button tries again.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.IssueTracking.IssueTrackerWorker.ExecuteAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Kafka.KafkaClientFactory">
             <summary>
             Owns the API's shared Kafka producer and admin client, and builds consumers. Thread-safe singleton.
@@ -8100,6 +8225,14 @@
             </summary>
             <returns>The items, in the order of the answer.</returns>
             <exception cref="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerException">The connection, the action or the answer cannot be used.</exception>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource.CallAsync(System.Int32,System.Guid,System.String,System.Text.Json.Nodes.JsonObject,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Calls one action of a connection of the project from the API and returns the JSON of the answer. Used where the
+            API itself talks to a service (the Jira issues of failed executions), with the same request and guarded client as a
+            polling check.
+            </summary>
+            <exception cref="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerException">The connection or the action cannot be used, or the service refused.</exception>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource.ItemsOf(System.Text.Json.Nodes.JsonNode,System.String,System.String,System.String,System.String)">
             <summary>

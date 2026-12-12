@@ -21,6 +21,8 @@ import Select from '../../components/Select'
 import { ListHeader, ListToolbar, ListSearch, SegmentedFilter, FilterPanel, FilterField, ClearFilters } from '../../components/ListPage'
 import { useTranslation } from 'react-i18next'
 import { t as translate } from '../../i18n'
+import { issueTrackerService } from '../../services/issueTrackerService'
+import { JiraIssueBadge, JiraSettingsModal } from './JiraIssues'
 
 /** The one thing this page is read for: what is still outstanding. */
 const getResolvedFilters = () => [
@@ -55,6 +57,9 @@ function FailedOccurrenceList() {
   const { t } = useTranslation('executions')
   const navigate = useNavigate()
   const [jobs, setJobs] = useState([])
+  // Jira issues of the rows on the page, by failure id.
+  const [issues, setIssues] = useState({})
+  const [jiraOpen, setJiraOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
@@ -132,6 +137,13 @@ function FailedOccurrenceList() {
       const total = response?.data?.totalDataCount || response?.totalDataCount || 0
 
       setJobs(data)
+
+      // Issues are a side note of the rows: a list without them is still the list.
+      if (data?.length > 0) {
+        issueTrackerService.getIssues(data.map(j => j.id))
+          .then(r => setIssues(Object.fromEntries((r?.data ?? []).map(i => [i.failedOccurrenceId, i]))))
+          .catch(() => setIssues({}))
+      }
       setTotalCount(total)
       setLastRefreshTime(new Date())
     } catch (err) {
@@ -312,6 +324,11 @@ function FailedOccurrenceList() {
         icon="error"
         title={t('failed.title')}
         meta={<span>{t('failed.total', { count: totalCount })}</span>}
+        actions={
+          <button type="button" className="btn btn-secondary" onClick={() => setJiraOpen(true)} title={t('failed.jira.title')}>
+            <Icon name="bug_report" size={16} /> Jira
+          </button>
+        }
       />
 
       <ListToolbar>
@@ -350,6 +367,7 @@ function FailedOccurrenceList() {
     <div className="page failed-job-list">
       <Modal {...deleteModalProps} />
       <Modal {...resolveModalProps} />
+      {jiraOpen && <JiraSettingsModal onClose={() => setJiraOpen(false)} />}
 
       {header}
 
@@ -419,7 +437,7 @@ function FailedOccurrenceList() {
                     </td>
 
                     <td>
-                      <span className="mv-table-primary">{job.jobDisplayName}</span>
+                      <span className="mv-table-primary">{job.jobDisplayName}<JiraIssueBadge issue={issues[job.id]} /></span>
                       <span className="mv-table-muted">
                         {job.jobNameInWorker}
                         {job.workerId ? ` · ${job.workerId}` : ''}

@@ -16,7 +16,7 @@ namespace Milvaion.Application.Features.Workflows.WorkflowTriggers;
 public sealed class WebhookPresetConfig
 {
     /// <summary>The services a webhook can be set up for.</summary>
-    public static readonly string[] Presets = [WebhookPresets.Meta, WebhookPresets.Stripe, WebhookPresets.GitHub];
+    public static readonly string[] Presets = [WebhookPresets.Meta, WebhookPresets.Stripe, WebhookPresets.GitHub, WebhookPresets.Jira];
 
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -24,7 +24,7 @@ public sealed class WebhookPresetConfig
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
 
-    /// <summary><c>meta</c> (WhatsApp, Instagram, Facebook pages), <c>stripe</c> or <c>github</c>.</summary>
+    /// <summary><c>meta</c> (WhatsApp, Instagram, Facebook pages), <c>stripe</c>, <c>github</c> or <c>jira</c>.</summary>
     public string Preset { get; set; }
 
     /// <summary>
@@ -36,7 +36,8 @@ public sealed class WebhookPresetConfig
 
     /// <summary>
     /// The events that start runs: Stripe event types (such as invoice.paid, or invoice.* for all of them), GitHub events
-    /// (such as push or issues), or Meta fields (such as messages or comments). Empty: every event.
+    /// (such as push or issues), Jira events (such as jira:issue_created or comment_created), or Meta fields (such as
+    /// messages or comments). Empty: every event.
     /// </summary>
     public List<string> Events { get; set; } = [];
 
@@ -147,6 +148,12 @@ public static class WebhookPresets
     /// <summary>GitHub.</summary>
     public const string GitHub = "github";
 
+    /// <summary>Jira (Cloud, and Data Center 10 and later): a webhook with a secret.</summary>
+    public const string Jira = "jira";
+
+    /// <summary>The header that carries the signature of a preset that signs like GitHub.</summary>
+    public static string HubSignatureHeader(string preset) => preset == Jira ? "X-Hub-Signature" : "X-Hub-Signature-256";
+
     /// <summary>How old a Stripe signature may be.</summary>
     public static readonly TimeSpan StripeTolerance = TimeSpan.FromMinutes(5);
 
@@ -157,8 +164,8 @@ public static class WebhookPresets
     public sealed record WebhookEvent(string Key, string Name, JsonNode Input);
 
     /// <summary>
-    /// Checks <c>X-Hub-Signature-256: sha256=&lt;hex&gt;</c>, the HMAC-SHA256 of the body with the app secret (Meta) or
-    /// the webhook secret (GitHub).
+    /// Checks <c>X-Hub-Signature-256: sha256=&lt;hex&gt;</c> (<c>X-Hub-Signature</c> for Jira), the HMAC-SHA256 of the
+    /// body with the app secret (Meta) or the webhook secret (GitHub, Jira).
     /// </summary>
     public static bool IsValidHubSignature(string secret, string signature, ReadOnlySpan<byte> body)
     {
@@ -288,6 +295,29 @@ public static class WebhookPresets
                 };
 
                 return [new WebhookEvent(string.IsNullOrEmpty(delivery) ? $"github:{WorkflowTriggerToken.Hash(input.ToJsonString())}" : $"github:{delivery}", name, input)];
+            }
+
+            case Jira:
+            {
+                // { timestamp, webhookEvent, issue_event_type_name?, user, issue?, changelog?, comment? }
+                if (body is not JsonObject jiraEvent || Text(jiraEvent["webhookEvent"]) is not { Length: > 0 } name)
+                    throw new FormatException("The body is not a Jira webhook event.");
+
+                var input = new JsonObject
+                {
+                    ["event"] = name,
+                    ["issueKey"] = jiraEvent["issue"]?["key"]?.DeepClone(),
+                    ["issue"] = jiraEvent["issue"]?.DeepClone(),
+                    ["changelog"] = jiraEvent["changelog"]?.DeepClone(),
+                    ["comment"] = jiraEvent["comment"]?.DeepClone(),
+                    ["user"] = jiraEvent["user"]?.DeepClone(),
+                    ["payload"] = jiraEvent.DeepClone(),
+                };
+
+                // Jira sends the same identifier again when it retries a delivery.
+                var identifier = header("X-Atlassian-Webhook-Identifier");
+
+                return [new WebhookEvent(string.IsNullOrEmpty(identifier) ? $"jira:{WorkflowTriggerToken.Hash(jiraEvent.ToJsonString())}" : $"jira:{identifier}", name, input)];
             }
 
             default:

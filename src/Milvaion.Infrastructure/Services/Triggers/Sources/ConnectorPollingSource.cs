@@ -48,8 +48,48 @@ public sealed class ConnectorPollingSource(IServiceScopeFactory scopeFactory,
         var action = connector.Actions.Find(a => a.Name == plan.Action)
                      ?? throw new EventTriggerException($"The connector '{connector.Key}' has no action '{plan.Action}'.");
 
-        string jobData;
+        var request = await BuildAsync(connection, connector, action, plan.Input, cancellationToken);
 
+        var body = await SendAsync(trigger.ProjectId, request, config.TimeoutSeconds, allowEmpty: false, cancellationToken);
+
+        return ItemsOf(body, plan.ItemsPath, plan.IdPath, connection.Name, action.Name);
+    }
+
+    /// <summary>
+    /// Calls one action of a connection of the project from the API and returns the JSON of the answer. Used where the
+    /// API itself talks to a service (the Jira issues of failed executions), with the same request and guarded client as a
+    /// polling check.
+    /// </summary>
+    /// <exception cref="EventTriggerException">The connection or the action cannot be used, or the service refused.</exception>
+    public async Task<JsonNode> CallAsync(int projectId, Guid connectionId, string actionName, JsonObject input, int timeoutSeconds, CancellationToken cancellationToken)
+    {
+        ConnectorConnection connection;
+        ConnectorDefinition connector;
+
+        await using (var scope = scopeFactory.CreateAsyncScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
+
+            connection = await dbContext.ConnectorConnections.IgnoreQueryFilters([MilvaionDbContext.ProjectFilterName])
+                                                             .AsNoTracking()
+                                                             .FirstOrDefaultAsync(c => c.ProjectId == projectId && c.Id == connectionId, cancellationToken)
+                         ?? throw new EventTriggerException("The connector connection no longer exists.");
+
+            if (!connection.IsEnabled)
+                throw new EventTriggerException($"The connector connection '{connection.Name}' is disabled.");
+
+            connector = await ConnectorJobExpander.FindAsync(dbContext, projectId, connection.ConnectorKey, null, cancellationToken)
+                        ?? throw new EventTriggerException($"The connector '{connection.ConnectorKey}' does not exist.");
+        }
+
+        var action = connector.Actions.Find(a => a.Name == actionName)
+                     ?? throw new EventTriggerException($"The connector '{connector.Key}' has no action '{actionName}'.");
+
+        return await SendAsync(projectId, await BuildAsync(connection, connector, action, input, cancellationToken), timeoutSeconds, allowEmpty: true, cancellationToken);
+    }
+
+    private async Task<JsonObject> BuildAsync(ConnectorConnection connection, ConnectorDefinition connector, ConnectorAction action, JsonObject input, CancellationToken cancellationToken)
+    {
         try
         {
             var settings = connection.ToSettings();
@@ -58,22 +98,18 @@ public sealed class ConnectorPollingSource(IServiceScopeFactory scopeFactory,
             if (ConnectorRequestBuilder.AuthOf(connector, settings) is { } auth)
             {
                 if (auth.Type is ConnectorAuthType.ClientCredentials or ConnectorAuthType.RefreshToken)
-                    throw new ConnectorException("A polling trigger cannot use a connection whose token the worker gets; use a token, a key or a sign-in.");
+                    throw new ConnectorException("The API cannot use a connection whose token the worker gets; use a token, a key or a sign-in.");
 
                 if (auth.Type == ConnectorAuthType.OAuth2)
                     accessToken = await (oauthService ?? throw new ConnectorException("This server cannot sign connections in.")).GetAccessTokenAsync(connection, auth, cancellationToken);
             }
 
-            jobData = ConnectorRequestBuilder.Build(connector, action, settings, plan.Input, withRetry: false, accessToken: accessToken);
+            return JsonNode.Parse(ConnectorRequestBuilder.Build(connector, action, settings, input, withRetry: false, accessToken: accessToken))!.AsObject();
         }
         catch (ConnectorException ex)
         {
             throw new EventTriggerException(ex.Message);
         }
-
-        var body = await SendAsync(trigger.ProjectId, JsonNode.Parse(jobData)!.AsObject(), config.TimeoutSeconds, cancellationToken);
-
-        return ItemsOf(body, plan.ItemsPath, plan.IdPath, connection.Name, action.Name);
     }
 
     /// <summary>
@@ -143,7 +179,7 @@ public sealed class ConnectorPollingSource(IServiceScopeFactory scopeFactory,
         return (connection, connector, new Plan(trigger.Action, input, config.ItemsPath ?? trigger.ItemsPath, config.IdPath ?? trigger.IdPath ?? "id"));
     }
 
-    private async Task<JsonNode> SendAsync(int projectId, JsonObject data, int timeoutSeconds, CancellationToken cancellationToken)
+    private async Task<JsonNode> SendAsync(int projectId, JsonObject data, int timeoutSeconds, bool allowEmpty, CancellationToken cancellationToken)
     {
         // Secrets go into the copy that is sent, value by value, so a value cannot change the shape of the request.
         await ResolveAsync(data, projectId, cancellationToken);
@@ -214,6 +250,10 @@ public sealed class ConnectorPollingSource(IServiceScopeFactory scopeFactory,
 
             if (!response.IsSuccessStatusCode)
                 throw new EventTriggerException($"The service answered with status {(int)response.StatusCode}{(MessageOf(body) is { } message ? $": {message}" : ".")}");
+
+            // A transition or an assignment answers 204 with no body.
+            if (body == null && allowEmpty && string.IsNullOrWhiteSpace(text))
+                return null;
 
             return body ?? throw new EventTriggerException("The answer is not JSON.");
         }

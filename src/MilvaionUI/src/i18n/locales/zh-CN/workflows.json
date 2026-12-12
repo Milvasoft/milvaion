@@ -806,27 +806,32 @@
       "none": "任何人（Milvaion 签名）",
       "meta": "Meta：WhatsApp、Instagram、Facebook",
       "stripe": "Stripe",
-      "github": "GitHub"
+      "github": "GitHub",
+      "jira": "Jira"
     },
     "presetHints": {
       "meta": "使用应用密钥校验 X-Hub-Signature-256，响应 Meta 的验证，并为 entry[].changes[] 中的每个变更启动一次运行。",
       "stripe": "使用端点签名密钥校验 Stripe-Signature（容差 5 分钟）。每个事件只启动一次运行。",
-      "github": "使用 Webhook 密钥校验 X-Hub-Signature-256。每次投递只启动一次运行；会响应 ping。"
+      "github": "使用 Webhook 密钥校验 X-Hub-Signature-256。每次投递只启动一次运行；会响应 ping。",
+      "jira": "使用 Webhook 密钥校验 X-Hub-Signature。每次投递只启动一次运行；输入包含 event、issueKey、issue、changelog 和 comment。"
     },
     "presetSecrets": {
       "meta": "应用密钥（密钥）",
       "stripe": "签名密钥 whsec_…（密钥）",
-      "github": "Webhook 密钥（密钥）"
+      "github": "Webhook 密钥（密钥）",
+      "jira": "Webhook 密钥（密钥）"
     },
     "presetEventsPlaceholder": {
       "meta": "messages, comments",
       "stripe": "checkout.session.completed, invoice.*",
-      "github": "push, pull_request"
+      "github": "push, pull_request",
+      "jira": "jira:issue_created, jira:issue_updated, comment_created"
     },
     "presetAddressHints": {
       "meta": "将此地址作为回调 URL 粘贴到应用的 Webhooks 设置中，填入密钥中的验证令牌，并订阅字段。",
       "stripe": "在 Stripe 的 Webhooks 设置中将此地址添加为端点，并将其签名密钥放入项目密钥。",
-      "github": "将此地址作为 Webhook 的 Payload URL（application/json）添加，并使用相同的密钥。"
+      "github": "将此地址作为 Webhook 的 Payload URL（application/json）添加，并使用相同的密钥。",
+      "jira": "在 Jira 的 系统 → WebHooks（或项目 Automation 的“Send web request”）中，将此地址添加为 URL，并设置相同的密钥。"
     },
     "waitHint": "留空时，调用方会立即收到“已接受”，工作流在后台运行。填写秒数（1–60）时，调用方最多等待这么久，并在响应中收到运行结果；如果运行更久，则收到“已接受”。",
     "page": {

@@ -806,27 +806,32 @@
       "none": "誰でも（Milvaion 署名）",
       "meta": "Meta: WhatsApp、Instagram、Facebook",
       "stripe": "Stripe",
-      "github": "GitHub"
+      "github": "GitHub",
+      "jira": "Jira"
     },
     "presetHints": {
       "meta": "アプリシークレットで X-Hub-Signature-256 を検証し、Meta の検証に応答し、entry[].changes[] の変更ごとに実行を開始します。",
       "stripe": "エンドポイントの署名シークレットで Stripe-Signature を検証します（許容 5 分）。各イベントは 1 回だけ実行を開始します。",
-      "github": "Webhook シークレットで X-Hub-Signature-256 を検証します。各配信は 1 回だけ実行を開始し、ping には応答します。"
+      "github": "Webhook シークレットで X-Hub-Signature-256 を検証します。各配信は 1 回だけ実行を開始し、ping には応答します。",
+      "jira": "Webhook シークレットで X-Hub-Signature を検証します。各配信は 1 回だけ実行を開始し、入力には event、issueKey、issue、changelog、comment が入ります。"
     },
     "presetSecrets": {
       "meta": "アプリシークレット（シークレット）",
       "stripe": "署名シークレット whsec_…（シークレット）",
-      "github": "Webhook シークレット（シークレット）"
+      "github": "Webhook シークレット（シークレット）",
+      "jira": "Webhook シークレット（シークレット）"
     },
     "presetEventsPlaceholder": {
       "meta": "messages, comments",
       "stripe": "checkout.session.completed, invoice.*",
-      "github": "push, pull_request"
+      "github": "push, pull_request",
+      "jira": "jira:issue_created, jira:issue_updated, comment_created"
     },
     "presetAddressHints": {
       "meta": "このアドレスをアプリの Webhooks 設定のコールバック URL に、シークレットの検証トークンとともに貼り付け、フィールドを購読してください。",
       "stripe": "このアドレスを Stripe の Webhooks 設定にエンドポイントとして追加し、署名シークレットをプロジェクトのシークレットに入れてください。",
-      "github": "このアドレスを同じシークレットで Webhook の Payload URL（application/json）として追加してください。"
+      "github": "このアドレスを同じシークレットで Webhook の Payload URL（application/json）として追加してください。",
+      "jira": "Jira の システム → WebHooks（またはプロジェクトの Automation「Send web request」）で、このアドレスを URL として追加し、同じシークレットを設定してください。"
     },
     "waitHint": "空の場合、呼び出し元にはすぐに「受け付けました」が返り、ワークフローはバックグラウンドで実行されます。秒数（1〜60）を入れると、呼び出し元は最大その時間待ち、実行結果を応答で受け取ります。それより長くかかった場合は「受け付けました」が返ります。",
     "page": {

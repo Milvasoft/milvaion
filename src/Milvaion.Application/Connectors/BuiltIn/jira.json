@@ -2,7 +2,7 @@
   "key": "jira",
   "name": "Jira",
   "version": 1,
-  "description": "Create, comment on and read Jira issues.",
+  "description": "Create, comment on, move, assign, search and read Jira issues, and start runs on new issues.",
   "icon": "task",
   "baseUrl": "",
   "settings": [
@@ -230,6 +230,229 @@
         ],
         "onConnectionError": true
       }
+    },
+    {
+      "name": "transitionIssue",
+      "title": "Move issue",
+      "description": "Moves an issue through its workflow, for example to Done. List the moves an issue can make with List transitions.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "issue",
+          "transition"
+        ],
+        "properties": {
+          "issue": {
+            "type": "string",
+            "description": "Key of the issue, for example OPS-12.",
+            "minLength": 1
+          },
+          "transition": {
+            "type": "string",
+            "description": "Id of the transition, for example 31. List transitions shows them.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/rest/api/2/issue/${input.issue}/transitions",
+        "body": {
+          "transition": {
+            "id": "${input.transition}"
+          }
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "listTransitions",
+      "title": "List transitions",
+      "description": "The moves an issue can make from its current status, with their ids.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "issue"
+        ],
+        "properties": {
+          "issue": {
+            "type": "string",
+            "description": "Key of the issue, for example OPS-12.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "transitions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/rest/api/2/issue/${input.issue}/transitions"
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "assignIssue",
+      "title": "Assign issue",
+      "description": "Gives an issue to a person (Jira Cloud account id). An empty account id leaves it unassigned.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "issue"
+        ],
+        "properties": {
+          "issue": {
+            "type": "string",
+            "description": "Key of the issue, for example OPS-12.",
+            "minLength": 1
+          },
+          "accountId": {
+            "type": "string",
+            "description": "Account id of the assignee."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "request": {
+        "method": "PUT",
+        "path": "/rest/api/2/issue/${input.issue}/assignee",
+        "body": {
+          "accountId": "${input.accountId}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "searchIssues",
+      "title": "Search issues",
+      "description": "Issues that match a JQL query (Jira Cloud).",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "jql"
+        ],
+        "properties": {
+          "jql": {
+            "type": "string",
+            "description": "JQL, for example project = OPS AND status != Done ORDER BY created DESC.",
+            "minLength": 1
+          },
+          "fields": {
+            "type": "string",
+            "description": "Fields to return, separated by commas, for example summary,status,assignee. Default: the issue keys and ids only."
+          },
+          "maxResults": {
+            "type": "integer",
+            "description": "At most this many, up to 100.",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "nextPageToken": {
+            "type": "string",
+            "description": "nextPageToken of the previous page."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "nextPageToken": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/rest/api/2/search/jql",
+        "query": {
+          "jql": "${input.jql}",
+          "fields": "${input.fields}",
+          "maxResults": "${input.maxResults}",
+          "nextPageToken": "${input.nextPageToken}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newIssues",
+      "label": "New issue",
+      "description": "Each new issue that matches the JQL (for example project = OPS ORDER BY created DESC). Keep the newest first: up to 100 are read per check.",
+      "action": "searchIssues",
+      "input": {
+        "jql": "ORDER BY created DESC",
+        "fields": "summary,status,issuetype,priority,reporter,assignee,labels,created",
+        "maxResults": 100
+      },
+      "itemsPath": "issues",
+      "idPath": "id"
     }
   ]
 }
