@@ -130,7 +130,6 @@ function ConditionBuilder({ config, onChange, context, steps, fieldsOf }) {
           </div>
 
           {items.map((rule, index) => (
-            // eslint-disable-next-line react/no-array-index-key -- rules have no id; their order is what they are.
             <RuleRow key={index} rule={rule} groups={groups} onChange={next => setItem(index, next)} onRemove={() => removeItem(index)} />
           ))}
 
