@@ -386,12 +386,60 @@ public sealed class WebScrapeJobTests : IDisposable
         (await blocked.Should().ThrowAsync<PermanentJobException>()).Which.Message.Should().Contain("localhost");
     }
 
-    private async Task<JsonNode> RunAsync(object data, bool blockPrivate = false, IPageRenderer renderer = null, string browserEndpoint = null)
+    [Fact]
+    public async Task JobBrowser_ShouldBeUsed_WhenTheWorkerAllowsIt_EvenWithoutABrowserOfItsOwn()
+    {
+        Route("/own", "<div class='product'>A</div>");
+
+        var renderer = new Mock<IPageRenderer>();
+        renderer.SetupGet(r => r.IsConfigured).Returns(false);
+        renderer.Setup(r => r.RenderAsync(It.IsAny<RenderRequest>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new RenderedPage("<div class='product'>A</div>", $"{Url}/own", 200));
+
+        var result = await RunAsync(new { Url = $"{Url}/own", Render = "Browser", BrowserEndpoint = "http://172.17.0.5:9222", Items = new { Selector = ".product" } },
+                                    renderer: renderer.Object, allowedEndpoints: ["172.17.0.0/16"]);
+
+        result["renderedWith"]!.GetValue<string>().Should().Be("browser");
+        renderer.Verify(r => r.RenderAsync(It.Is<RenderRequest>(q => q.Endpoint == "http://172.17.0.5:9222/"), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task JobBrowser_ShouldBeRefused_WhenTheWorkerDoesNotAllowIt()
+    {
+        var renderer = new Mock<IPageRenderer>();
+        renderer.SetupGet(r => r.IsConfigured).Returns(true);
+
+        var notListed = () => RunAsync(new { Url = $"{Url}/page", Render = "Browser", BrowserEndpoint = "http://10.1.2.3:9222" }, renderer: renderer.Object, allowedEndpoints: ["172.17.0.0/16"]);
+        var noneAllowed = () => RunAsync(new { Url = $"{Url}/page", Render = "Browser", BrowserEndpoint = "http://chrome:9222" }, renderer: renderer.Object);
+        var notHttp = () => RunAsync(new { Url = $"{Url}/page", Render = "Browser", BrowserEndpoint = "file:///tmp/x" }, renderer: renderer.Object, allowedEndpoints: ["*"]);
+
+        (await notListed.Should().ThrowAsync<PermanentJobException>()).Which.Message.Should().Contain("AllowedEndpoints");
+        (await noneAllowed.Should().ThrowAsync<PermanentJobException>()).Which.Message.Should().Contain("AllowedEndpoints");
+        await notHttp.Should().ThrowAsync<PermanentJobException>();
+        renderer.Verify(r => r.RenderAsync(It.IsAny<RenderRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("http://chrome:9222", "chrome", true)]
+    [InlineData("http://chrome:9222", "chrome:9222", true)]
+    [InlineData("http://chrome:9222", "chrome:9333", false)]
+    [InlineData("http://CHROME:9222", "chrome", true)]
+    [InlineData("http://172.17.0.5:9222", "172.17.0.0/16", true)]
+    [InlineData("http://172.18.0.5:9222", "172.17.0.0/16", false)]
+    [InlineData("http://chrome:9222", "172.17.0.0/16", false)]
+    [InlineData("ws://10.0.0.12:9222/devtools/browser/x", "10.0.0.12:9222", true)]
+    [InlineData("http://[::1]:9222", "[::1]:9222", true)]
+    [InlineData("http://evil.example:9222", "*", true)]
+    [InlineData("http://chrome:9222", "", false)]
+    public void BrowserEndpoints_ShouldMatchHostsPortsAndRanges(string endpoint, string entry, bool allowed)
+        => BrowserEndpoints.IsAllowed(BrowserEndpoints.Parse(endpoint), entry.Length == 0 ? [] : [entry]).Should().Be(allowed);
+
+    private async Task<JsonNode> RunAsync(object data, bool blockPrivate = false, IPageRenderer renderer = null, string browserEndpoint = null, List<string> allowedEndpoints = null)
     {
         var options = Microsoft.Extensions.Options.Options.Create(new HttpWorkerOptions
         {
             Security = new() { BlockPrivateNetworks = blockPrivate },
-            Browser = new() { Endpoint = browserEndpoint },
+            Browser = new() { Endpoint = browserEndpoint, AllowedEndpoints = allowedEndpoints ?? [] },
         });
         var policy = new HttpTargetPolicy(options);
         var factory = new Mock<IHttpClientFactory>();

@@ -65,6 +65,28 @@ public static class ContainerOptionsValidator
 
             if (!string.IsNullOrWhiteSpace(docker.InputFilesPath) && !docker.InputFilesPath.StartsWith('/'))
                 errors.Add("ContainerWorker:Docker:InputFilesPath must be an absolute path.");
+
+            var services = docker.Services;
+
+            if (services?.Enabled == true)
+            {
+                if (services.DefaultLifetimeSeconds < 1 || services.MaxLifetimeSeconds < 1)
+                    errors.Add("ContainerWorker:Docker:Services lifetimes must be at least 1 second.");
+                else if (services.DefaultLifetimeSeconds > services.MaxLifetimeSeconds)
+                    errors.Add("ContainerWorker:Docker:Services:DefaultLifetimeSeconds is more than MaxLifetimeSeconds.");
+
+                if (services.MaxRunning < 0)
+                    errors.Add("ContainerWorker:Docker:Services:MaxRunning cannot be negative (0 = no limit).");
+
+                if (services.ReaperIntervalSeconds < 5)
+                    errors.Add("ContainerWorker:Docker:Services:ReaperIntervalSeconds must be at least 5.");
+
+                if (!string.IsNullOrWhiteSpace(services.AdvertisedHost) && Uri.CheckHostName(services.AdvertisedHost.Trim()) == UriHostNameType.Unknown)
+                    errors.Add($"ContainerWorker:Docker:Services:AdvertisedHost '{services.AdvertisedHost}' is not a host name or IP address.");
+
+                if (!string.IsNullOrWhiteSpace(services.PublishAddress) && !System.Net.IPAddress.TryParse(services.PublishAddress.Trim(), out _))
+                    errors.Add($"ContainerWorker:Docker:Services:PublishAddress '{services.PublishAddress}' is not an IP address.");
+            }
         }
 
         var kubernetes = options.Kubernetes;

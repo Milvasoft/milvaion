@@ -5,6 +5,8 @@ Built-in Milvaion worker for containers and Kubernetes, like Kestra's `docker.Ru
 | Job | Like | What it does |
 |---|---|---|
 | `RunContainerJob` | `docker run` | Pulls the image, copies input files in, runs the container, streams its logs, turns the exit code into success or failure, removes the container. |
+| `StartServiceContainerJob` | `docker run -d` | Starts a container that keeps running (a headless browser, a database for tests), waits until its port answers and returns its address for later steps. Removed by `StopServiceContainerJob` or when its lifetime ends. |
+| `StopServiceContainerJob` | `docker rm -f` | Removes a container `StartServiceContainerJob` started (no other). |
 | `RunKubernetesJob` | `kubectl create job` + `logs -f` | Creates a batch Job from an image and command (or a raw manifest), streams its pods' logs, waits until it completes or fails, deletes it. |
 | `KubectlApplyJob` | `kubectl apply --server-side` | Applies one or more manifests with server-side apply. |
 | `RolloutRestartJob` | `kubectl rollout restart` + `status` | Restarts a Deployment, StatefulSet or DaemonSet and waits for the rollout. |
@@ -46,6 +48,15 @@ Output lines go to the occurrence log. A line `::milvaion-output::{"key": value}
 
 Result: `ExitCode`, `Outputs`, `Output` (end of standard output), `Image`, `ContainerId`, `DurationMs`.
 
+### Service containers
+
+```json
+{ "image": "chromedp/headless-shell:latest", "port": 9222, "memoryLimit": "1g", "lifetimeSeconds": 600 }
+```
+
+`StartServiceContainerJob` takes the image fields of `RunContainerJob` plus `port`, `readyCheck` (`Tcp` or `None`), `readyTimeoutSeconds` (60) and `lifetimeSeconds` (worker default). Result: `endpoint`, `host`, `port`, `containerId`, `containerName`, `image`, `expiresAt`. `StopServiceContainerJob` takes `{ "containerId": "{{ steps.browser.result.containerId }}" }`.
+
+The endpoint is the container's address on its Docker network, or `http://<AdvertisedHost>:<published port>` when `ContainerWorker:Docker:Services:AdvertisedHost` is set (the port is then published on `PublishAddress`, `127.0.0.1` by default). A background check removes containers whose lifetime ended, every `ReaperIntervalSeconds`, found by their labels, so restarts do not leave them behind. Settings: `Services:Enabled`, `DefaultLifetimeSeconds` (900), `MaxLifetimeSeconds` (3600), `MaxRunning` (10). See the portal page "Browser Steps in Workflows" for a full workflow.
 ### RunKubernetesJob
 
 ```json

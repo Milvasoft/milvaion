@@ -46,8 +46,11 @@ public class WebScrapeJob(IHttpClientFactory httpClientFactory, HttpTargetPolicy
         if (!Uri.TryCreate(data.Url?.Trim(), UriKind.Absolute, out var start) || (start.Scheme != Uri.UriSchemeHttp && start.Scheme != Uri.UriSchemeHttps))
             throw new PermanentJobException($"'{data.Url}' is not an http or https URL.");
 
-        if (data.Render == ScrapeRenderMode.Browser && !_renderer.IsConfigured)
-            throw new PermanentJobException("Render is Browser, but no browser is configured on this worker (HttpWorker:Browser:Endpoint).");
+        var browserEndpoint = ResolveBrowserEndpoint(data);
+        var hasBrowser = browserEndpoint != null || _renderer.IsConfigured;
+
+        if (data.Render == ScrapeRenderMode.Browser && !hasBrowser)
+            throw new PermanentJobException("Render is Browser, but no browser is configured on this worker (HttpWorker:Browser:Endpoint) and the job names none (browserEndpoint).");
 
         _targetPolicy.EnsureUrlAllowed(start.ToString());
 
@@ -76,7 +79,7 @@ public class WebScrapeJob(IHttpClientFactory httpClientFactory, HttpTargetPolicy
                 if (pageNumber == 1)
                 {
                     // Auto: what the server sent may be an empty shell that JavaScript fills in later
-                    if (data.Render == ScrapeRenderMode.Auto && !useBrowser && _renderer.IsConfigured && LooksIncomplete(page, data))
+                    if (data.Render == ScrapeRenderMode.Auto && !useBrowser && hasBrowser && LooksIncomplete(page, data))
                     {
                         context.LogInformation("Required data is missing from the plain HTML; loading the page in the browser");
                         useBrowser = true;
@@ -270,6 +273,24 @@ public class WebScrapeJob(IHttpClientFactory httpClientFactory, HttpTargetPolicy
         return new LoadedPage(document, finalUrl, status, "http");
     }
 
+    /// <summary>
+    /// The job's own browser, or null to use the worker's. Refused unless HttpWorker:Browser:AllowedEndpoints covers it,
+    /// since the worker connects to it from inside its network.
+    /// </summary>
+    private string ResolveBrowserEndpoint(WebScrapeJobData data)
+    {
+        if (string.IsNullOrWhiteSpace(data.BrowserEndpoint))
+            return null;
+
+        var endpoint = BrowserEndpoints.Parse(data.BrowserEndpoint)
+                       ?? throw new PermanentJobException($"browserEndpoint '{data.BrowserEndpoint}' is not an http(s) or ws(s) address such as http://10.0.0.12:9222.");
+
+        if (!BrowserEndpoints.IsAllowed(endpoint, _options.Browser?.AllowedEndpoints))
+            throw new PermanentJobException($"browserEndpoint {endpoint.Host}:{endpoint.Port} is not allowed on this worker. Add it, its host or its IP range to HttpWorker:Browser:AllowedEndpoints.");
+
+        return endpoint.ToString();
+    }
+
     private async Task<LoadedPage> RenderAsync(string url, WebScrapeJobData data, CancellationToken token)
     {
         var headers = new Dictionary<string, string>(data.Headers ?? [], StringComparer.OrdinalIgnoreCase);
@@ -279,7 +300,7 @@ public class WebScrapeJob(IHttpClientFactory httpClientFactory, HttpTargetPolicy
 
         // Headless Chrome names itself "HeadlessChrome" in its user agent, which many sites refuse
         var userAgent = string.IsNullOrWhiteSpace(data.UserAgent) ? DefaultUserAgent : data.UserAgent;
-        var page = await _renderer.RenderAsync(new RenderRequest(url, headers, userAgent, TimeSpan.FromSeconds(Math.Clamp(data.TimeoutSeconds, 1, 300)), data.Browser), token);
+        var page = await _renderer.RenderAsync(new RenderRequest(url, headers, userAgent, TimeSpan.FromSeconds(Math.Clamp(data.TimeoutSeconds, 1, 300)), data.Browser, ResolveBrowserEndpoint(data)), token);
 
         if (page.Status is 408 or 425 or 429 or >= 500)
             throw new RetryablePageException($"{page.Status} from the page", null);

@@ -500,6 +500,16 @@ To call internal services, list their ranges in `AllowedCidrs` (`HttpWorker__Sec
 
 The occurrence log shows the URL as written in the job, without user info and with query values replaced by `***`; path and query parameter values are never logged. Set `hideUrl` in the job to log only the host.
 
+### Browser of the Job (WebScrapeJob)
+
+`WebScrapeJob` renders pages in the worker's browser (`HttpWorker:Browser:Endpoint`). A job can name a browser of its own in `browserEndpoint`, for example one a workflow started a step before with the Container Worker's `StartServiceContainerJob`:
+
+```json
+{ "url": "https://example.com", "render": "Browser", "browserEndpoint": "{{ steps.browser.result.endpoint }}" }
+```
+
+Only browsers listed in `HttpWorker:Browser:AllowedEndpoints` are accepted: hosts, `host:port` entries, IP ranges such as `172.17.0.0/16`, or `*`. Empty refuses them all. See [Browser Steps in Workflows](/docs/milvaion/2.0/browser-workflows).
+
 ### Deployment
 
 The HTTP Worker is included in the Milvaion distribution and can be deployed as a Docker container:

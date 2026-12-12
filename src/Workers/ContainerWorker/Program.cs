@@ -40,6 +40,7 @@ builder.Services.Configure<ContainerWorkerOptions>(builder.Configuration.GetSect
 
 builder.Services.AddSingleton<DockerClientFactory>();
 builder.Services.AddSingleton<KubernetesClientFactory>();
+builder.Services.AddHostedService<ServiceContainerReaper>();
 
 // Register Worker SDK with auto job discovery and consumer registration
 builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
@@ -67,6 +68,9 @@ Console.WriteLine(docker.Enabled
 Console.WriteLine(kubernetes.Enabled
     ? $"ContainerWorker: Kubernetes on ({kubernetes.ConfigMode}), default namespace {kubernetes.DefaultNamespace}, run job {(kubernetes.AllowRunJob ? "on" : "off")}, raw manifests {(kubernetes.AllowRawJobManifest ? "on" : "off")}, apply {(kubernetes.AllowApply ? "on" : "off")}, rollout restart {(kubernetes.AllowRolloutRestart ? "on" : "off")}"
     : "ContainerWorker: Kubernetes jobs off");
+
+if (docker.Enabled && docker.Services?.Enabled == true)
+    Console.WriteLine($"ContainerWorker: service containers on, {(string.IsNullOrWhiteSpace(docker.Services.AdvertisedHost) ? "not published (reached on their Docker network)" : $"published on {docker.Services.PublishAddress}, advertised as {docker.Services.AdvertisedHost}")}, lifetime {docker.Services.DefaultLifetimeSeconds} s (max {docker.Services.MaxLifetimeSeconds} s), at most {docker.Services.MaxRunning} running");
 
 if (docker.Enabled && docker.AllowHostMounts)
     Console.WriteLine($"WARNING: ContainerWorker:Docker:AllowHostMounts is on. Jobs can mount these host folders: {string.Join(", ", docker.AllowedHostPaths)}");

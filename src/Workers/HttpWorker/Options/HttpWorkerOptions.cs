@@ -49,6 +49,14 @@ public class HttpWorkerBrowserOptions
     /// Pages open in the browser at once on this worker; further pages wait.
     /// </summary>
     public int MaxConcurrentPages { get; set; } = 4;
+
+    /// <summary>
+    /// Browsers job data may name in <c>browserEndpoint</c>, for example one a workflow started with the Container
+    /// Worker's StartServiceContainerJob: <c>*</c> (any), a host (<c>chrome</c>), a host and port
+    /// (<c>10.0.0.12:9222</c>) or an IP range (<c>172.17.0.0/16</c>). The worker connects to the address and loads pages
+    /// there, so list only addresses of browsers. Empty: job data cannot choose a browser. Default: empty.
+    /// </summary>
+    public List<string> AllowedEndpoints { get; set; } = [];
 }
 
 /// <summary>

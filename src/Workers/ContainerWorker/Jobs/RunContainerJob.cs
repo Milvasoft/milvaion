@@ -172,7 +172,7 @@ public class RunContainerJob(IOptions<ContainerWorkerOptions> options, DockerCli
         }
     }
 
-    private static async Task EnsureImageAsync(IDockerClient client, ContainerRunSpec spec, RegistryCredentials credentials, IJobContext context, CancellationToken cancellationToken)
+    internal static async Task EnsureImageAsync(IDockerClient client, ContainerRunSpec spec, RegistryCredentials credentials, IJobContext context, CancellationToken cancellationToken)
     {
         if (spec.PullPolicy != ContainerPullPolicy.Always)
         {

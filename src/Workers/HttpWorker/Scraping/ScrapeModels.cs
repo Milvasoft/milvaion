@@ -277,6 +277,13 @@ public class WebScrapeJobData
     /// </summary>
     [Description("Options for pages rendered in the browser")]
     public ScrapeBrowserOptions Browser { get; set; }
+
+    /// <summary>
+    /// A browser of the job's own instead of the worker's, e.g. the endpoint a StartServiceContainerJob step returned.
+    /// Only addresses in HttpWorker:Browser:AllowedEndpoints are accepted.
+    /// </summary>
+    [Description("A browser of this job instead of the worker's, e.g. {{ steps.browser.result.endpoint }} (the worker must allow it in HttpWorker:Browser:AllowedEndpoints)")]
+    public string BrowserEndpoint { get; set; }
 }
 
 /// <summary>

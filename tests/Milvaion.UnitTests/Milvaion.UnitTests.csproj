@@ -126,6 +126,8 @@
     <Compile Include="..\..\src\Workers\ScriptWorker\Services\WorkDirArchive.cs" Link="ScriptWorkerTests\Linked\WorkDirArchive.cs" />
     <Compile Include="..\..\src\Workers\ContainerWorker\Jobs\RunContainerJobData.cs" Link="ContainerWorkerTests\Linked\RunContainerJobData.cs" />
     <Compile Include="..\..\src\Workers\ContainerWorker\Jobs\KubernetesJobData.cs" Link="ContainerWorkerTests\Linked\KubernetesJobData.cs" />
+    <Compile Include="..\..\src\Workers\ContainerWorker\Jobs\ServiceContainerJobData.cs" Link="ContainerWorkerTests\Linked\ServiceContainerJobData.cs" />
+    <Compile Include="..\..\src\Workers\ContainerWorker\Services\ServiceContainers.cs" Link="ContainerWorkerTests\Linked\ServiceContainers.cs" />
     <Compile Include="..\..\src\Workers\ContainerWorker\Options\ContainerWorkerOptions.cs" Link="ContainerWorkerTests\Linked\ContainerWorkerOptions.cs" />
     <Compile Include="..\..\src\Workers\ContainerWorker\Services\ContainerOutputs.cs" Link="ContainerWorkerTests\Linked\ContainerOutputs.cs" />
     <Compile Include="..\..\src\Workers\ContainerWorker\Services\LineSplitter.cs" Link="ContainerWorkerTests\Linked\LineSplitter.cs" />

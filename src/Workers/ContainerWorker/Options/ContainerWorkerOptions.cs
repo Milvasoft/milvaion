@@ -140,6 +140,56 @@ public class DockerOptions
     /// Folder inside the container the job's input files are copied into. Default: <c>/milvaion/files</c>.
     /// </summary>
     public string InputFilesPath { get; set; } = "/milvaion/files";
+
+    /// <summary>
+    /// Settings of the service container jobs (StartServiceContainerJob, StopServiceContainerJob).
+    /// </summary>
+    public ServiceContainerOptions Services { get; set; } = new();
+}
+
+/// <summary>
+/// Settings of containers that keep running for later steps, such as a headless browser for a scrape step.
+/// </summary>
+public class ServiceContainerOptions
+{
+    /// <summary>
+    /// Whether StartServiceContainerJob runs. Default: true (once Docker is enabled).
+    /// </summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>
+    /// Address other workers reach the Docker host at, e.g. <c>10.0.0.12</c>. When set, the service's port is published
+    /// on <see cref="PublishAddress"/> of the Docker host and the endpoint is <c>http://AdvertisedHost:hostPort</c>.
+    /// Empty: nothing is published and the endpoint is the container's address on its Docker network, so only
+    /// containers on that network (and the Docker host) reach it. Default: empty.
+    /// </summary>
+    public string AdvertisedHost { get; set; }
+
+    /// <summary>
+    /// Host address published ports bind to. Services such as a DevTools endpoint have no authentication, so keep it on
+    /// an address only the workers reach. Default: <c>127.0.0.1</c>.
+    /// </summary>
+    public string PublishAddress { get; set; } = "127.0.0.1";
+
+    /// <summary>
+    /// Seconds a service container lives when its job data sets none. Default: 900.
+    /// </summary>
+    public int DefaultLifetimeSeconds { get; set; } = 900;
+
+    /// <summary>
+    /// Most seconds job data may ask for. Default: 3600.
+    /// </summary>
+    public int MaxLifetimeSeconds { get; set; } = 3600;
+
+    /// <summary>
+    /// Most service containers running at once on the Docker host; a start beyond it fails and is retried. Default: 10.
+    /// </summary>
+    public int MaxRunning { get; set; } = 10;
+
+    /// <summary>
+    /// Seconds between checks for expired service containers. Default: 30.
+    /// </summary>
+    public int ReaperIntervalSeconds { get; set; } = 30;
 }
 
 /// <summary>

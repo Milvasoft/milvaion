@@ -18,7 +18,7 @@ public sealed record RenderedPage(string Html, string FinalUrl, int? Status);
 /// <summary>
 /// What a page needs from the browser.
 /// </summary>
-public sealed record RenderRequest(string Url, IReadOnlyDictionary<string, string> Headers, string UserAgent, TimeSpan Timeout, ScrapeBrowserOptions Options);
+public sealed record RenderRequest(string Url, IReadOnlyDictionary<string, string> Headers, string UserAgent, TimeSpan Timeout, ScrapeBrowserOptions Options, string Endpoint = null);
 
 /// <summary>
 /// Loads pages in a headless browser.
@@ -78,7 +78,10 @@ public sealed class CdpBrowserRenderer : IPageRenderer, IDisposable
     /// <inheritdoc/>
     public async Task<RenderedPage> RenderAsync(RenderRequest request, CancellationToken cancellationToken)
     {
-        if (!IsConfigured)
+        // The job's own browser (checked against HttpWorker:Browser:AllowedEndpoints by the job), else the worker's
+        var endpoint = string.IsNullOrWhiteSpace(request.Endpoint) ? _options.Endpoint : request.Endpoint.Trim();
+
+        if (string.IsNullOrWhiteSpace(endpoint))
             throw new BrowserRenderException("No browser is configured on this worker (HttpWorker:Browser:Endpoint).", false);
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -89,7 +92,7 @@ public sealed class CdpBrowserRenderer : IPageRenderer, IDisposable
 
         try
         {
-            var socketUrl = await DiscoverAsync(timeout.Token);
+            var socketUrl = await DiscoverAsync(endpoint, timeout.Token);
 
             await using var session = await CdpConnection.OpenAsync(socketUrl, timeout.Token);
 
@@ -101,7 +104,7 @@ public sealed class CdpBrowserRenderer : IPageRenderer, IDisposable
         }
         catch (Exception ex) when (ex is WebSocketException or HttpRequestException or IOException)
         {
-            throw new BrowserRenderException($"The browser at {_options.Endpoint} could not be reached: {ex.Message}", true, ex);
+            throw new BrowserRenderException($"The browser at {endpoint} could not be reached: {ex.Message}", true, ex);
         }
         finally
         {
@@ -285,9 +288,9 @@ public sealed class CdpBrowserRenderer : IPageRenderer, IDisposable
     /// The browser's WebSocket URL. Chrome answers /json/version only to a Host header that is an IP address or
     /// localhost, so a host name such as a compose service is resolved first.
     /// </summary>
-    private async Task<Uri> DiscoverAsync(CancellationToken token)
+    private async Task<Uri> DiscoverAsync(string browser, CancellationToken token)
     {
-        var endpoint = new Uri(_options.Endpoint.TrimEnd('/') + "/");
+        var endpoint = new Uri(browser.TrimEnd('/') + "/");
 
         if (endpoint.Scheme is "ws" or "wss")
             return endpoint;
