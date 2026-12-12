@@ -85,7 +85,7 @@ public class OrderJobData
 
 ### Reading Typed Job Data
 
-`IJobContext` reads the job data for you. Property names match in any case, and enum values can be given by name (`"High"`, as the job form lists them) or by number, with or without `[JsonConverter]` on the enum.
+`IJobContext` reads the job data for you. Property names match in any case, and enum values can be given by name (`"High"`, as the job form lists them) or by number, with or without `[JsonConverter]` on the enum. A `string` property takes any JSON value: an object, array, number or `true` arrives as its JSON text. A workflow step that fills a text field with `{{ steps.read.result.rows }}` (the content of an input file, say) therefore gets the rows as JSON instead of failing the job.
 
 | Call | No job data | Data that cannot be read |
 |------|-------------|--------------------------|
@@ -93,7 +93,7 @@ public class OrderJobData
 | `context.GetDataOrNew<T>()` | Returns `new T()` | Fails the job without retries, with the reason as its error |
 | `context.GetData<T>()` | Returns `null` | Returns `null` and writes the reason to the occurrence log as a warning |
 
-The reason names the property and the problem, for example: `The job data could not be read as ScriptJobData: The JSON value could not be converted to System.String. Path: $.Arguments[1]`. Use `GetRequiredData<T>()` for data the job cannot run without; the built-in workers do. A job that has sensible defaults uses `GetDataOrNew<T>()`, so a typo in the data does not quietly run the job on its defaults.
+The reason names the property and the problem, for example: `The job data could not be read as ScriptJobData: The JSON value could not be converted to System.Collections.Generic.List`1[System.String]. Path: $.Arguments`. Use `GetRequiredData<T>()` for data the job cannot run without; the built-in workers do. A job that has sensible defaults uses `GetDataOrNew<T>()`, so a typo in the data does not quietly run the job on its defaults.
 
 ```csharp
 public async Task ExecuteAsync(IJobContext context)

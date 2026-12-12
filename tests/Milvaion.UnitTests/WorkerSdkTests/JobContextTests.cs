@@ -418,12 +418,12 @@ public class JobContextTests
     [Fact]
     public void GetData_WithAValueOfTheWrongType_ShouldLogTheJsonPathToTheOccurrence()
     {
-        var job = new ScheduledJob { Id = Guid.CreateVersion7(), JobNameInWorker = "TestJob", JobData = """{"Arguments": ["a", 1]}""" };
+        var job = new ScheduledJob { Id = Guid.CreateVersion7(), JobNameInWorker = "TestJob", JobData = """{"Arguments": "a"}""" };
         var context = new JobContext(_correlationId, job, _workerId, _loggerMock.Object, _outboxServiceMock.Object, _jobConsumerConfig, CancellationToken.None);
 
         context.GetData<ArgumentsJobData>().Should().BeNull();
 
-        context.GetLogs().Should().ContainSingle().Which.Message.Should().Contain("$.Arguments[1]");
+        context.GetLogs().Should().ContainSingle().Which.Message.Should().Contain("$.Arguments");
     }
 
     [Fact]
@@ -442,16 +442,16 @@ public class JobContextTests
     [Fact]
     public void GetRequiredData_WithAValueOfTheWrongType_ShouldThrowPermanentJobException_WithTheJsonPath()
     {
-        var job = new ScheduledJob { Id = Guid.CreateVersion7(), JobNameInWorker = "TestJob", JobData = """{"Arguments": ["a", 1]}""" };
+        var job = new ScheduledJob { Id = Guid.CreateVersion7(), JobNameInWorker = "TestJob", JobData = """{"Arguments": "a"}""" };
         var context = new JobContext(_correlationId, job, _workerId, _loggerMock.Object, _outboxServiceMock.Object, _jobConsumerConfig, CancellationToken.None);
 
         var act = () => context.GetRequiredData<ArgumentsJobData>();
 
         act.Should().Throw<Milvasoft.Milvaion.Sdk.Worker.Exceptions.PermanentJobException>()
-           .WithMessage("*ArgumentsJobData*$.Arguments[1]*")
+           .WithMessage("*ArgumentsJobData*$.Arguments*")
            .WithInnerException<System.Text.Json.JsonException>();
 
-        context.GetLogs().Should().ContainSingle(l => l.Level == "Error" && l.Message.Contains("$.Arguments[1]"));
+        context.GetLogs().Should().ContainSingle(l => l.Level == "Error" && l.Message.Contains("$.Arguments"));
     }
 
     [Theory]
