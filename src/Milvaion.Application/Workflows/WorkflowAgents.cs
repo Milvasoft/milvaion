@@ -40,6 +40,35 @@ public static class WorkflowAgents
     }
 
     /// <summary>
+    /// The configuration with the kind of every tool written as its name (<c>"Job"</c>, <c>"KnowledgeBase"</c>), however
+    /// it was sent: as a number, or in another case. What is saved then reads the same in the API, the builder and git.
+    /// A kind that is not known is left as it is, for the check to report.
+    /// </summary>
+    public static JsonObject WithToolKindNames(JsonObject config)
+    {
+        if (config?["tools"] is not JsonArray tools)
+            return config;
+
+        foreach (var tool in tools.OfType<JsonObject>())
+        {
+            if (tool["kind"] is not JsonValue kind)
+                continue;
+
+            // Enum.TryParse takes a name in any case and a number written as text; IsDefined turns away numbers it does not know.
+            AgentToolKind? known = kind.GetValueKind() switch
+            {
+                JsonValueKind.Number when kind.TryGetValue(out int number) => (AgentToolKind)number,
+                JsonValueKind.String when Enum.TryParse(kind.GetValue<string>().Trim(), true, out AgentToolKind named) => named,
+                _ => null
+            };
+
+            if (known is { } value && Enum.IsDefined(value))
+                tool["kind"] = value.ToString();
+        }
+
+        return config;
+    }
+    /// <summary>
     /// The configuration of a node that was saved, or null when it cannot be read any more.
     /// </summary>
     public static AgentStepConfig TryReadConfig(JsonObject config)

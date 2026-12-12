@@ -40,7 +40,7 @@ public static class WorkflowDefinitionBuilder
                 JobId = isTask && step.JobId.HasValue && step.JobId.Value != Guid.Empty ? step.JobId : null,
                 StepName = step.StepName,
                 Order = step.Order,
-                Config = step.Config,
+                Config = step.NodeType == WorkflowNodeType.Agent ? WorkflowAgents.WithToolKindNames(step.Config) : step.Config,
                 Input = isTask || step.NodeType is WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent ? step.Input : null,
                 Policy = isTask ? step.Policy : null,
                 DelaySeconds = step.DelaySeconds,

@@ -32850,6 +32850,13 @@
             </summary>
             <exception cref="T:System.FormatException">It cannot be read, or <see cref="M:Milvaion.Application.Features.Ai.Agents.AgentStepConfig.Check"/> finds problems.</exception>
         </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowAgents.WithToolKindNames(System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            The configuration with the kind of every tool written as its name (<c>"Job"</c>, <c>"KnowledgeBase"</c>), however
+            it was sent: as a number, or in another case. What is saved then reads the same in the API, the builder and git.
+            A kind that is not known is left as it is, for the check to report.
+            </summary>
+        </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowAgents.TryReadConfig(System.Text.Json.Nodes.JsonObject)">
             <summary>
             The configuration of a node that was saved, or null when it cannot be read any more.
@@ -33905,6 +33912,16 @@
         <member name="F:Milvaion.Application.Workflows.WorkflowStepRetry.PublishFailedError">
             <summary>
             Error of a step that could not be handed to the message broker.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowStepRetry.DefaultBackoffSeconds">
+            <summary>
+            First wait of a step retried by the workflow's MaxStepRetries, in seconds.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowStepRetry.DefaultMaxBackoffSeconds">
+            <summary>
+            Longest wait of a step retried by the workflow's MaxStepRetries, in seconds.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowStepRetry.PermanentFailure">
