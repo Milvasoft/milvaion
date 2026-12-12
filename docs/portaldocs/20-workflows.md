@@ -388,7 +388,7 @@ On the run page the card shows how many items ended and failed (`4/10 · 1 faile
 }
 ```
 
-The configuration is checked when the workflow is saved. The instructions take no expressions: what earlier steps produced goes into the step's **Input**, which is evaluated once, when the node starts, and given to the model as data. `approveTools` names the tools whose calls wait for a decision; without it every call waits except searches of a knowledge base (they only read), `[]` lets every call run, and `["*"]` makes every call wait, searches too. A setting that is `null` or left out takes its default (`maxTurns` 10, `maxTokens` 100000, `maxOutputTokens` 4096; in `memory`, `maxMessages` 20 and `ttlDays` 30). A tool's `kind` is `Job`, `Workflow`, `Mcp` or `KnowledgeBase`, or its number 0 to 3.
+The configuration is checked when the workflow is saved. The instructions take no expressions: what earlier steps produced goes into the step's **Input**, which is evaluated once, when the node starts, and given to the model as data. `approveTools` names the tools whose calls wait for a decision; without it every call waits except searches of a knowledge base (they only read), `[]` lets every call run, and `["*"]` makes every call wait, searches too. A setting that is `null` or left out takes its default (`maxTurns` 10, `maxTokens` 100000, `maxOutputTokens` 4096; in `memory`, `maxMessages` 20 and `ttlDays` 30). A tool's `kind` is `Job`, `Workflow`, `Mcp` or `KnowledgeBase`, or its number 0 to 3; it is saved as the name. A `connection`, or the `knowledgeBase` of a tool, that the project does not have is refused when the workflow is saved. On an update only new and changed steps are checked, so a connection removed later does not stop other edits; such a step fails when it runs.
 
 - A tool `{ "kind": "KnowledgeBase", "name": "search_faq", "knowledgeBase": "faq", "topK": 5 }` lets the model search a knowledge base of the project by meaning; `knowledgeBase` is its name (case ignored) or id, `topK` the passages a search returns, 1 to 20.
 - A workflow tool may be any active workflow of the project that the step's author added as a tool. **Expose as Tool** does not limit it: that setting is about AI clients outside workflows.
@@ -551,7 +551,7 @@ A Knowledge node (`nodeType` 50, **Knowledge base** in the builder's AI section)
 | `search` | `query`, `topK` (1 to 50, default 5), `minScore` (0 to 1) | `{ query, results: [{ documentName, chunkIndex, text, score }], context }` |
 | `delete` | `documentName` | `{ deleted }` |
 
-- `knowledgeBase` is the name or id of a knowledge base of the project. Every text may hold expressions; an object or list (rows of a file, for example) is stored as its JSON. An `add` stores at most 5 000 000 characters.
+- `knowledgeBase` is the name or id of a knowledge base of the project. One the project does not have is refused when the workflow is saved, unless it is an expression. Every text may hold expressions; an object or list (rows of a file, for example) is stored as its JSON. An `add` stores at most 5 000 000 characters.
 - `context` of a search is the texts of the results one after another, each under its document name, ready to put into an Agent's input.
 - The node takes `success`, or `error` when it fails. A failure that may pass (the embedding provider is down) is tried again, up to 5 times.
 

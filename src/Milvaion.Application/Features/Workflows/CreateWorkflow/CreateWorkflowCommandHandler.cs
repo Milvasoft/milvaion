@@ -17,7 +17,9 @@ namespace Milvaion.Application.Features.Workflows.CreateWorkflow;
 [Transaction]
 public record CreateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> WorkflowRepository,
                                             IMilvaionRepositoryBase<ScheduledJob> JobRepository,
-                                            IWorkerStore WorkerStore) : IInterceptable, ICommandHandler<CreateWorkflowCommand, Guid>
+                                            IWorkerStore WorkerStore,
+                                            IMilvaionRepositoryBase<AiConnection> AiConnectionRepository,
+                                            IMilvaionRepositoryBase<KnowledgeBase> KnowledgeBaseRepository) : IInterceptable, ICommandHandler<CreateWorkflowCommand, Guid>
 {
     private readonly IMilvaionRepositoryBase<Workflow> _workflowRepository = WorkflowRepository;
     private readonly IMilvaionRepositoryBase<ScheduledJob> _jobRepository = JobRepository;
@@ -68,6 +70,11 @@ public record CreateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
             Version = 1,
             Definition = WorkflowDefinitionBuilder.Build(request.Steps, request.Edges, tempIdToRealId, request.InputSchema, request.Notes),
         };
+
+        var referenceError = await WorkflowAiReferences.FindMissingAsync(workflow.Definition.Steps, AiConnectionRepository, KnowledgeBaseRepository, cancellationToken);
+
+        if (referenceError != null)
+            return Response<Guid>.Error(default, referenceError);
 
         // The jobs behind inline steps.
         var inlineError = await WorkflowInlineJobs.SyncAsync(workflow, workflow.Definition, true, _jobRepository, WorkerStore, cancellationToken);

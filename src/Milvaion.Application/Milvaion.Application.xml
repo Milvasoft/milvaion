@@ -18833,7 +18833,7 @@
             Handles workflow creation with DAG validation.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.Coordination.IWorkerStore)">
+        <member name="M:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.Coordination.IWorkerStore,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.AiConnection},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.KnowledgeBase})">
             <summary>
             Handles workflow creation with DAG validation.
             </summary>
@@ -19751,7 +19751,7 @@
             runs are active.
             </remarks>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.Coordination.IWorkerStore)">
+        <member name="M:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.Coordination.IWorkerStore,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.AiConnection},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.KnowledgeBase})">
             <summary>
             Handles workflow settings update.
             </summary>
@@ -32887,6 +32887,68 @@
             <summary>
             The result of an agent that answered: <c>{ "text": … }</c>, and <c>json</c> with the answer when it is JSON.
             </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowAiReferences">
+            <summary>
+            The AI connections and knowledge bases that agent and knowledge nodes name. A name that the project does not have
+            would only fail when the node runs, so the workflow is not saved with it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowAiReferences.Collect(System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition})">
+            <summary>
+            What the steps refer to, by step: connection names (lower case, as they are stored) and knowledge base names or ids.
+            A knowledge base written as an expression is decided when the node runs and is left out.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowAiReferences.FindMissingAsync(System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.AiConnection},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.KnowledgeBase},System.Threading.CancellationToken)">
+            <summary>
+            Why the workflow cannot be saved, or null when every connection and knowledge base it names exists.
+            </summary>
+            <param name="steps">The steps that are saved.</param>
+            <param name="connectionRepository">The AI connections of the project.</param>
+            <param name="knowledgeBaseRepository">The knowledge bases of the project.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowAiReferenceKind">
+            <summary>
+            What a <see cref="T:Milvaion.Application.Workflows.WorkflowAiReference"/> names.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowAiReferenceKind.Connection">
+            <summary>An AI connection.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowAiReferenceKind.KnowledgeBase">
+            <summary>A knowledge base.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowAiReference">
+            <summary>
+            An AI connection or knowledge base that a step names.
+            </summary>
+            <param name="StepName">The step.</param>
+            <param name="Kind">What it names.</param>
+            <param name="Name">The name; an id for a knowledge base given by its id.</param>
+            <param name="Tool">The agent tool that names a knowledge base, or null.</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowAiReference.#ctor(System.String,Milvaion.Application.Workflows.WorkflowAiReferenceKind,System.String,System.String)">
+            <summary>
+            An AI connection or knowledge base that a step names.
+            </summary>
+            <param name="StepName">The step.</param>
+            <param name="Kind">What it names.</param>
+            <param name="Name">The name; an id for a knowledge base given by its id.</param>
+            <param name="Tool">The agent tool that names a knowledge base, or null.</param>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowAiReference.StepName">
+            <summary>The step.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowAiReference.Kind">
+            <summary>What it names.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowAiReference.Name">
+            <summary>The name; an id for a knowledge base given by its id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowAiReference.Tool">
+            <summary>The agent tool that names a knowledge base, or null.</summary>
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowApprovalRequest">
             <summary>

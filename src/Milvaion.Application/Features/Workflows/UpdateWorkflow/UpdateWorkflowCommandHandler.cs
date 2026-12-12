@@ -24,7 +24,9 @@ namespace Milvaion.Application.Features.Workflows.UpdateWorkflow;
 [Transaction]
 public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> WorkflowRepository,
                                             IMilvaionRepositoryBase<ScheduledJob> JobRepository,
-                                            IWorkerStore WorkerStore) : IInterceptable, ICommandHandler<UpdateWorkflowCommand, Guid>
+                                            IWorkerStore WorkerStore,
+                                            IMilvaionRepositoryBase<AiConnection> AiConnectionRepository,
+                                            IMilvaionRepositoryBase<KnowledgeBase> KnowledgeBaseRepository) : IInterceptable, ICommandHandler<UpdateWorkflowCommand, Guid>
 {
     private readonly IMilvaionRepositoryBase<Workflow> _workflowRepository = WorkflowRepository;
     private readonly IMilvaionRepositoryBase<ScheduledJob> _jobRepository = JobRepository;
@@ -203,6 +205,16 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
             definition = WorkflowDefinitionBuilder.Build(requestedSteps, requestedEdges, tempIdToRealId, existingDefinition?.InputSchema, existingDefinition?.Notes);
 
             WorkflowUpgrader.KeepVersion1Input(definition, editedSteps);
+
+            // Connections and knowledge bases of the steps that are new or changed: one that was deleted later does not stop
+            // other edits, and the step reports it when it runs.
+            var savedConfigs = editedSteps.ToDictionary(s => s.Id, s => (s.Config?.ToJsonString(), s.Disabled));
+            var changedSteps = definition.Steps.Where(s => !savedConfigs.TryGetValue(s.Id, out var saved) || saved != (s.Config?.ToJsonString(), s.Disabled));
+
+            var referenceError = await WorkflowAiReferences.FindMissingAsync(changedSteps, AiConnectionRepository, KnowledgeBaseRepository, cancellationToken);
+
+            if (referenceError != null)
+                return Response<Guid>.Error(default, referenceError);
 
             // The jobs behind inline steps: made for a draft, brought up to date when published.
             var inlineError = await WorkflowInlineJobs.SyncAsync(workflow, definition, request.Publish, _jobRepository, WorkerStore, cancellationToken);
