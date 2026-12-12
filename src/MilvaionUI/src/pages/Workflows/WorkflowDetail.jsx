@@ -7,6 +7,7 @@ import Icon from '../../components/Icon'
 import DetailHeader, { DetailBadge } from '../../components/DetailHeader'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
+import useRecordVisit from '../../hooks/useRecordVisit'
 import WorkflowCanvas from './WorkflowCanvas'
 import CronDisplay from '../../components/CronDisplay'
 import JsonView from '../../components/JsonView'
@@ -85,6 +86,8 @@ function WorkflowDetail() {
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = TABS.includes(searchParams.get('tab')) ? searchParams.get('tab') : 'overview'
   const [workflow, setWorkflow] = useState(null)
+  // The command palette lists the workflows opened last.
+  useRecordVisit(id && workflow && { type: 'workflow', id, name: workflow.name, subtitle: workflow.description || '', url: `/workflows/${id}` })
   const [runs, setRuns] = useState([])
   const [loading, setLoading] = useState(true)
   const [runsLoading, setRunsLoading] = useState(false)

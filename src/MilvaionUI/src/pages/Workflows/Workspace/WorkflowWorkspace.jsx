@@ -6,6 +6,7 @@ import signalRService from '../../../services/signalRService'
 import Icon from '../../../components/Icon'
 import Modal from '../../../components/Modal'
 import { useModal } from '../../../hooks/useModal'
+import useRecordVisit from '../../../hooks/useRecordVisit'
 import useLocalStorageState from '../../../hooks/useLocalStorageState'
 import usePresence from '../../../hooks/usePresence'
 import TriggerWorkflowModal from '../../../components/TriggerWorkflowModal'
@@ -56,6 +57,8 @@ function WorkflowWorkspace() {
   const paths = useMemo(() => workspacePaths(id), [id])
 
   const [workflow, setWorkflow] = useState(null)
+  // The command palette lists the workflows opened last.
+  useRecordVisit(id && workflow && { type: 'workflow', id, name: workflow.name, subtitle: workflow.description || '', url: `/workflows/${id}` })
   const [actionsSlot, setActionsSlot] = useState(null)
   const [runs, setRuns] = useState(null)
   const [dockOpen, setDockOpen] = useLocalStorageState('milvaion.workspace.dock', true)

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useTranslation, Trans } from 'react-i18next'
 import aiConnectionService from '../../services/aiConnectionService'
 import secretService from '../../services/secretService'
@@ -20,6 +21,7 @@ import '../Secrets/SecretList.css'
 import './AiConnectionList.css'
 import { PageHeader } from '../Settings/SettingsHubParts'
 import { t as translate } from '../../i18n'
+import { userCan } from '../../utils/permissions'
 
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/
 
@@ -157,6 +159,23 @@ function AiConnectionList() {
       setTestingId(null)
     }
   }
+
+  // ?edit=<id> (a link from the command palette) opens that connection's form once the list is there,
+  // for a user who may change it; the address then drops it, so a refresh shows the list.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const wantedId = searchParams.get('edit')
+
+  useEffect(() => {
+    if (!wantedId || loading) return
+    const wanted = connections.find(connection => String(connection.id) === wantedId)
+    if (wanted && userCan('AiConnectionManagement.Update')) openEdit(wanted)
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous)
+      next.delete('edit')
+      return next
+    }, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- openEdit only sets state
+  }, [wantedId, loading, connections, setSearchParams])
 
   const handleDelete = async (connection) => {
     const confirmed = await showConfirm(

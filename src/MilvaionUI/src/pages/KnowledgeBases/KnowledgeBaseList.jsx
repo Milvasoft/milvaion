@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import knowledgeBaseService from '../../services/knowledgeBaseService'
 import aiConnectionService from '../../services/aiConnectionService'
@@ -80,6 +81,22 @@ function KnowledgeBaseList() {
     setShowFormModal(true)
     loadConnections()
   }
+
+  // ?open=<id> (a link from the command palette) opens that base once the list is there; the address
+  // then drops it, so a refresh shows the list.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const wantedId = searchParams.get('open')
+
+  useEffect(() => {
+    if (!wantedId || loading) return
+    const wanted = bases.find(base => String(base.id) === wantedId)
+    if (wanted) setOpenId(wanted.id)
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous)
+      next.delete('open')
+      return next
+    }, { replace: true })
+  }, [wantedId, loading, bases, setSearchParams])
 
   const handleDelete = async (base) => {
     const confirmed = await showConfirm(

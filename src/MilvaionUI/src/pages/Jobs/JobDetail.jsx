@@ -15,6 +15,7 @@ import { SkeletonDetail } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { useTriggerJob } from '../../hooks/useTriggerJob'
 import { useModal } from '../../hooks/useModal'
+import useRecordVisit from '../../hooks/useRecordVisit'
 import './JobDetail.css'
 import OccurrenceTable from '../../components/OccurrenceTable'
 import AuditInfoCard from '../../components/AuditInfoCard'
@@ -35,6 +36,8 @@ const { t } = useTranslation('jobs')
 const { id } = useParams()
 const navigate = useNavigate()
 const [job, setJob] = useState(null)
+// The command palette lists the jobs opened last.
+useRecordVisit(job && { type: 'job', id, name: job.displayName || job.name, subtitle: job.jobType || '', url: `/jobs/${id}` })
 // Worker ids no worker of this project serves: this job would stay queued.
 const unserved = useWorkerCoverage()
 const [occurrences, setOccurrences] = useState([])

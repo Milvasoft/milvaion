@@ -7,6 +7,7 @@ import Icon from './Icon'
 import { useProjects } from '../contexts/ProjectContext'
 import { shouldShowSwitcher } from '../services/projectState'
 import { userCan } from '../utils/permissions'
+import { COMMANDS, registerCommand } from '../utils/appCommands'
 import './ProjectSwitcher.css'
 
 /** The first letter of a project, on its color. */
@@ -100,7 +101,21 @@ function ProjectSwitcher({ collapsed }) {
     return projects.projects.filter(p => !term || p.name.toLowerCase().includes(term) || p.slug.includes(term))
   }, [projects.projects, search])
 
-  if (!shouldShowSwitcher(projects)) return null
+  // The command palette's "Switch project" opens this list, while there is more than one project.
+  const showSwitcher = shouldShowSwitcher(projects)
+
+  useEffect(() => {
+    if (!showSwitcher) return undefined
+
+    return registerCommand(COMMANDS.switchProject, () => {
+      rootRef.current?.querySelector('.project-switcher-trigger')?.focus()
+      clearTimeout(leaveTimer.current)
+      setLeaving(false)
+      setOpenState(true)
+    })
+  }, [showSwitcher])
+
+  if (!showSwitcher) return null
 
   const current = projects.current
   const canManage = userCan('ProjectManagement.List') || userCan('ProjectMemberManagement.List')

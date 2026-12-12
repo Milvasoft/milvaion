@@ -1,0 +1,85 @@
+{
+  "palette": {
+    "label": "Command palette",
+    "placeholder": "Search records, pages and actions…",
+    "open": "Search and commands",
+    "button": "Search…",
+    "buttonTitle": "Search records, pages and actions ({{keys}}; {{everywhere}} in the workflow builder)",
+    "searching": "Searching…",
+    "noResults": "Nothing found for “{{query}}”",
+    "results": "Results",
+    "resultCount": "Results: {{count}}",
+    "hintMove": "move",
+    "hintOpen": "open",
+    "hintNewTab": "open in a new tab",
+    "allShortcuts": "All shortcuts"
+  },
+  "sections": {
+    "recent": "Recent",
+    "records": "Records",
+    "actions": "Actions",
+    "pages": "Pages"
+  },
+  "types": {
+    "job": "Job",
+    "workflow": "Workflow",
+    "worker": "Worker",
+    "trigger": "Trigger",
+    "aiConnection": "AI connection",
+    "connector": "Connector",
+    "knowledgeBase": "Knowledge base",
+    "record": "Record"
+  },
+  "kinds": {
+    "page": "Page",
+    "action": "Action"
+  },
+  "actions": {
+    "addStep": "Add a step to this workflow",
+    "newJob": "New job",
+    "newWorkflow": "New workflow",
+    "switchProject": "Switch project",
+    "lightTheme": "Switch to the light theme",
+    "darkTheme": "Switch to the dark theme",
+    "openAssistant": "Open the assistant"
+  },
+  "help": {
+    "title": "Keyboard shortcuts",
+    "close": "Close",
+    "intro": "Shortcuts without Ctrl or ⌘ work while the cursor is not in a text field. The command palette opens everywhere with Ctrl+Shift+K (⌘⇧K on a Mac).",
+    "or": "or",
+    "then": "then"
+  },
+  "groups": {
+    "general": "General",
+    "navigation": "Go to",
+    "palette": "In the command palette",
+    "builder": "In the workflow builder"
+  },
+  "items": {
+    "paletteEverywhere": "Open or close the command palette, on every page",
+    "palette": "Open or close the command palette (outside the workflow builder)",
+    "search": "Search on this page",
+    "help": "Show the keyboard shortcuts",
+    "close": "Close a dialog or panel",
+    "go": {
+      "d": "Go to the dashboard",
+      "j": "Go to jobs",
+      "w": "Go to workflows",
+      "r": "Go to executions",
+      "s": "Go to settings"
+    },
+    "paletteMove": "Move the selection",
+    "paletteOpen": "Open the selected item",
+    "paletteNewTab": "Open the selected record or page in a new tab",
+    "builderAddStep": "Add a step",
+    "builderSave": "Save the draft",
+    "builderUndo": "Undo",
+    "builderRedo": "Redo",
+    "builderCopy": "Copy the selected step",
+    "builderPaste": "Paste the copied step",
+    "builderDuplicate": "Duplicate the selected step",
+    "builderEditNote": "Edit the selected note",
+    "builderDelete": "Delete the selection"
+  }
+}

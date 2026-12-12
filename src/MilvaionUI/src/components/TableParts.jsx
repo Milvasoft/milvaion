@@ -42,6 +42,7 @@ export function TableSearch({ value, onChange, placeholder }) {
       <Icon name="search" size={16} />
       <input
         type="text"
+        data-page-search=""
         value={value ?? ''}
         placeholder={placeholder ?? t('table.search')}
         onChange={(e) => onChange(e.target.value)}

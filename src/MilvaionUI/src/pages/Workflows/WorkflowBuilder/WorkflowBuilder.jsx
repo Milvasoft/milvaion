@@ -20,6 +20,7 @@ import workerService from '../../../services/workerService'
 import Icon from '../../../components/Icon'
 import Modal from '../../../components/Modal'
 import { useModal } from '../../../hooks/useModal'
+import { COMMANDS, registerCommand } from '../../../utils/appCommands'
 import useUnsavedChanges from '../../../hooks/useUnsavedChanges'
 import CronExpressionInput from '../../../components/CronExpressionInput'
 import TimeZonePicker from '../../../components/TimeZonePicker'
@@ -1243,7 +1244,8 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       return
     }
 
-    if (mod && key === 'k') {
+    // Ctrl+Shift+K is the command palette's (hooks/useGlobalShortcuts); plain Ctrl+K stays the builder's.
+    if (mod && key === 'k' && !e.shiftKey) {
       e.preventDefault()
       togglePalette()
       return
@@ -1305,6 +1307,15 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
     return () => window.removeEventListener('keydown', listener)
   }, [])
+
+  // While the builder is on screen the command palette offers "Add a step", and leaves Ctrl+K to it.
+  const togglePaletteRef = useRef(togglePalette)
+
+  useEffect(() => {
+    togglePaletteRef.current = togglePalette
+  })
+
+  useEffect(() => registerCommand(COMMANDS.addWorkflowStep, () => togglePaletteRef.current()), [])
 
   // ─────────────────────────────────────────────────────────────────────────────
 

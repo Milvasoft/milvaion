@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import PropTypes from 'prop-types'
 import Icon from './Icon'
@@ -15,42 +15,20 @@ import { useTheme } from '../contexts/ThemeContext'
 import { userCan } from '../utils/permissions'
 import { visibleSettingsGroups } from '../pages/Settings/settingsSections'
 import ProjectSwitcher from './ProjectSwitcher'
+import ShortcutsHost from './Shortcuts/ShortcutsHost'
+import { NAV_ITEMS } from './navItems'
 import accountService from '../services/accountService'
 import { changeLanguage, currentLanguage } from '../i18n'
 import { languageInfo, matchLanguage, takeLanguageChosenBeforeSignIn } from '../i18n/languages'
 import { useProjects } from '../contexts/ProjectContext'
 import { resetProjects } from '../services/projectState'
 import { loadPreferences } from '../services/preferenceStore'
+import { formatShortcut, isMacPlatform } from '../utils/shortcuts'
 import './Layout.css'
 
-/*
- * The operational pages. Everything that configures Milvaion - branding, notifications, AI,
- * integrations and access - is in the settings hub behind the Settings entry below them.
- */
-const NAV_ITEMS = [
-  { to: '/dashboard', icon: 'dashboard', labelKey: 'nav.dashboard' },
-  { to: '/jobs', icon: 'work', labelKey: 'nav.jobs' },
-  { to: '/workflows', icon: 'account_tree', labelKey: 'nav.workflows' },
-  { to: '/approvals', icon: 'how_to_reg', labelKey: 'nav.approvals' },
-  { to: '/executions', icon: 'assignment', labelKey: 'nav.executions' },
-  { to: '/upcoming', icon: 'schedule_send', labelKey: 'nav.upcoming' },
-  { to: '/failed-executions', icon: 'error', labelKey: 'nav.failed' },
-  { to: '/logs', icon: 'terminal', labelKey: 'nav.logs' },
-  { to: '/tags', icon: 'label', labelKey: 'nav.tags' },
-  { to: '/calendars', icon: 'event_busy', labelKey: 'nav.calendars', titleKey: 'nav.calendarsTitle' },
-  { to: '/workers', icon: 'engineering', labelKey: 'nav.workers' },
-  { to: '/admin', icon: 'monitor_heart', labelKey: 'nav.monitoring', exact: true },
-  { to: '/reports', icon: 'analytics', labelKey: 'nav.reports' },
-  {
-    key: 'ai',
-    icon: 'smart_toy',
-    labelKey: 'nav.ai',
-    children: [
-      { to: '/ai-usage', icon: 'monitoring', labelKey: 'nav.aiUsage' },
-      { to: '/ai-evals', icon: 'fact_check', labelKey: 'nav.aiEvals' },
-    ],
-  },
-]
+const MAC = isMacPlatform()
+const PALETTE_KEYS = formatShortcut(['mod', 'K'], MAC)
+const PALETTE_KEYS_EVERYWHERE = formatShortcut(['mod', 'Shift', 'K'], MAC)
 
 /** Groups the user closed; every group starts open. */
 const CLOSED_GROUPS_KEY = 'milvaion.nav.closedGroups'
@@ -80,9 +58,21 @@ const { t, i18n } = useTranslation('layout')
     })
   }
 const [showUserMenu, setShowUserMenu] = useState(false)
+const userMenuRef = useRef(null)
+
+// The account menu closes on a click outside it or on Escape.
+useEffect(() => {
+  if (!showUserMenu) return undefined
+  const onDown = (e) => { if (userMenuRef.current && !userMenuRef.current.contains(e.target)) setShowUserMenu(false) }
+  const onKey = (e) => { if (e.key === 'Escape') setShowUserMenu(false) }
+  document.addEventListener('mousedown', onDown)
+  document.addEventListener('keydown', onKey)
+  return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+}, [showUserMenu])
 const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
 const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 const [isNotificationOpen, setIsNotificationOpen] = useState(false)
+const [isPaletteOpen, setIsPaletteOpen] = useState(false)
 const [unseenCount, setUnseenCount] = useState(0)
 const user = authService.getCurrentUser()
 const { title: brandingTitle } = useBranding()
@@ -256,6 +246,24 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
               <Icon name="chevron_right" size={24} />
             </button>
           )}
+          {/* The command palette: records, pages and actions in one search box (Ctrl+K, or Ctrl+Shift+K in the workflow builder; ⌘ on a Mac). */}
+          <button
+            type="button"
+            className={`sidebar-search-btn${isSidebarCollapsed ? ' is-collapsed' : ''}`}
+            onClick={() => setIsPaletteOpen(true)}
+            title={t('shortcuts:palette.buttonTitle', { keys: PALETTE_KEYS, everywhere: PALETTE_KEYS_EVERYWHERE })}
+            aria-label={t('shortcuts:palette.open')}
+            aria-haspopup="dialog"
+            aria-keyshortcuts={MAC ? 'Meta+K Meta+Shift+K' : 'Control+K Control+Shift+K'}
+          >
+            <Icon name="search" size={18} />
+            {!isSidebarCollapsed && (
+              <>
+                <span className="sidebar-search-text">{t('shortcuts:palette.button')}</span>
+                <kbd className="sidebar-search-kbd">{PALETTE_KEYS}</kbd>
+              </>
+            )}
+          </button>
         </div>
         <ProjectSwitcher collapsed={isSidebarCollapsed} />
         <ul className="nav-menu">
@@ -401,7 +409,7 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
             )}
           </div>
 
-          <div className="user-menu-container">
+          <div className="user-menu-container" ref={userMenuRef}>
             <button
               className="user-menu-trigger"
               onClick={() => setShowUserMenu(!showUserMenu)}
@@ -419,8 +427,8 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
               )}
             </button>
 
-            {!isSidebarCollapsed && showUserMenu && (
-              <div className="user-menu-dropdown">
+            {showUserMenu && (
+              <div className={`user-menu-dropdown${isSidebarCollapsed ? ' user-menu-dropdown--collapsed' : ''}`}>
                 <button onClick={() => { setShowUserMenu(false); navigate('/profile') }} className="profile-button">
                   <Icon name="account_circle" size={20} />
                   <span>{t('profile')}</span>
@@ -443,6 +451,7 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
       </main>
       <NotificationPanel isOpen={isNotificationOpen} onClose={handleNotificationClose} />
       <Assistant key={projectSlug} />
+      <ShortcutsHost paletteOpen={isPaletteOpen} onPaletteOpenChange={setIsPaletteOpen} showSettings={showSettings} />
     </div>
   )
 }

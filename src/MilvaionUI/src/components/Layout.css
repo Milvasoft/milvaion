@@ -405,6 +405,16 @@
   z-index: 1000;
 }
 
+/* With the sidebar collapsed the menu opens beside it; fixed, so the sidebar's hidden overflow does not cut it. */
+.user-menu-dropdown--collapsed {
+  position: fixed;
+  left: calc(80px + 0.5rem);
+  right: auto;
+  bottom: 1rem;
+  margin-bottom: 0;
+  min-width: 180px;
+}
+
 @keyframes slideUp {
   from {
     opacity: 0;
@@ -753,5 +763,67 @@
 
   .sidebar-backdrop {
     display: none !important;
+  }
+}
+
+/* The command palette button under the logo: looks like a search box, with its shortcut. */
+.sidebar-search-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 0.625rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: background-color var(--transition-base), border-color var(--transition-base), color var(--transition-base);
+}
+
+.sidebar-search-btn:hover {
+  border-color: var(--border-light);
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.sidebar-search-btn:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.sidebar-search-btn.is-collapsed {
+  width: 36px;
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar-search-text {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-search-kbd {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xs);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+/* Phones and tablets have no keyboard shortcut to show. */
+@media (hover: none) {
+  .sidebar-search-kbd {
+    display: none;
   }
 }

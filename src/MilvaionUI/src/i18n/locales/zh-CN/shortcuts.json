@@ -1,0 +1,85 @@
+{
+  "palette": {
+    "label": "命令面板",
+    "placeholder": "搜索记录、页面和操作…",
+    "open": "搜索和命令",
+    "button": "搜索…",
+    "buttonTitle": "搜索记录、页面和操作（{{keys}}；在工作流编辑器中为 {{everywhere}}）",
+    "searching": "正在搜索…",
+    "noResults": "没有找到与“{{query}}”相关的内容",
+    "results": "结果",
+    "resultCount": "结果：{{count}} 项",
+    "hintMove": "移动",
+    "hintOpen": "打开",
+    "hintNewTab": "在新标签页中打开",
+    "allShortcuts": "全部快捷键"
+  },
+  "sections": {
+    "recent": "最近打开",
+    "records": "记录",
+    "actions": "操作",
+    "pages": "页面"
+  },
+  "types": {
+    "job": "任务",
+    "workflow": "工作流",
+    "worker": "工作节点",
+    "trigger": "触发器",
+    "aiConnection": "AI 连接",
+    "connector": "连接器",
+    "knowledgeBase": "知识库",
+    "record": "记录"
+  },
+  "kinds": {
+    "page": "页面",
+    "action": "操作"
+  },
+  "actions": {
+    "addStep": "向此工作流添加步骤",
+    "newJob": "新建任务",
+    "newWorkflow": "新建工作流",
+    "switchProject": "切换项目",
+    "lightTheme": "切换到浅色主题",
+    "darkTheme": "切换到深色主题",
+    "openAssistant": "打开助手"
+  },
+  "help": {
+    "title": "键盘快捷键",
+    "close": "关闭",
+    "intro": "不含 Ctrl 或 ⌘ 的快捷键在光标不在文本框中时可用。命令面板在任何页面都可以用 Ctrl+Shift+K（Mac 上为 ⌘⇧K）打开。",
+    "or": "或",
+    "then": "然后"
+  },
+  "groups": {
+    "general": "通用",
+    "navigation": "转到页面",
+    "palette": "在命令面板中",
+    "builder": "在工作流编辑器中"
+  },
+  "items": {
+    "paletteEverywhere": "打开或关闭命令面板（所有页面）",
+    "palette": "打开或关闭命令面板（工作流编辑器以外）",
+    "search": "在本页搜索",
+    "help": "显示键盘快捷键",
+    "close": "关闭对话框或面板",
+    "go": {
+      "d": "转到仪表板",
+      "j": "转到任务",
+      "w": "转到工作流",
+      "r": "转到执行记录",
+      "s": "转到设置"
+    },
+    "paletteMove": "移动选择",
+    "paletteOpen": "打开所选项",
+    "paletteNewTab": "在新标签页中打开所选记录或页面",
+    "builderAddStep": "添加步骤",
+    "builderSave": "保存草稿",
+    "builderUndo": "撤销",
+    "builderRedo": "重做",
+    "builderCopy": "复制所选步骤",
+    "builderPaste": "粘贴已复制的步骤",
+    "builderDuplicate": "复制并粘贴所选步骤",
+    "builderEditNote": "编辑所选便签",
+    "builderDelete": "删除所选内容"
+  }
+}

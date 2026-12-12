@@ -335,6 +335,7 @@ function Configuration() {
           <Icon name="search" size={18} />
           <input
             type="text"
+            data-page-search=""
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder={t('search.placeholder')}

@@ -1,0 +1,85 @@
+{
+  "palette": {
+    "label": "コマンドパレット",
+    "placeholder": "レコード、ページ、操作を検索…",
+    "open": "検索とコマンド",
+    "button": "検索…",
+    "buttonTitle": "レコード、ページ、操作を検索（{{keys}}、ワークフロービルダーでは {{everywhere}}）",
+    "searching": "検索中…",
+    "noResults": "「{{query}}」に一致するものはありません",
+    "results": "結果",
+    "resultCount": "結果: {{count}} 件",
+    "hintMove": "移動",
+    "hintOpen": "開く",
+    "hintNewTab": "新しいタブで開く",
+    "allShortcuts": "すべてのショートカット"
+  },
+  "sections": {
+    "recent": "最近開いたもの",
+    "records": "レコード",
+    "actions": "操作",
+    "pages": "ページ"
+  },
+  "types": {
+    "job": "ジョブ",
+    "workflow": "ワークフロー",
+    "worker": "ワーカー",
+    "trigger": "トリガー",
+    "aiConnection": "AI 接続",
+    "connector": "コネクター",
+    "knowledgeBase": "ナレッジベース",
+    "record": "レコード"
+  },
+  "kinds": {
+    "page": "ページ",
+    "action": "操作"
+  },
+  "actions": {
+    "addStep": "このワークフローにステップを追加",
+    "newJob": "新しいジョブ",
+    "newWorkflow": "新しいワークフロー",
+    "switchProject": "プロジェクトを切り替え",
+    "lightTheme": "ライトテーマに切り替え",
+    "darkTheme": "ダークテーマに切り替え",
+    "openAssistant": "アシスタントを開く"
+  },
+  "help": {
+    "title": "キーボードショートカット",
+    "close": "閉じる",
+    "intro": "Ctrl や ⌘ を使わないショートカットは、カーソルがテキスト入力欄にないときに使えます。コマンドパレットはどのページでも Ctrl+Shift+K（Mac では ⌘⇧K）で開きます。",
+    "or": "または",
+    "then": "続けて"
+  },
+  "groups": {
+    "general": "全般",
+    "navigation": "ページへ移動",
+    "palette": "コマンドパレット内",
+    "builder": "ワークフロービルダー内"
+  },
+  "items": {
+    "paletteEverywhere": "コマンドパレットを開く／閉じる（全ページ）",
+    "palette": "コマンドパレットを開く／閉じる（ワークフロービルダー以外）",
+    "search": "このページで検索",
+    "help": "キーボードショートカットを表示",
+    "close": "ダイアログやパネルを閉じる",
+    "go": {
+      "d": "ダッシュボードへ移動",
+      "j": "ジョブへ移動",
+      "w": "ワークフローへ移動",
+      "r": "実行履歴へ移動",
+      "s": "設定へ移動"
+    },
+    "paletteMove": "選択を移動",
+    "paletteOpen": "選択した項目を開く",
+    "paletteNewTab": "選択したレコードやページを新しいタブで開く",
+    "builderAddStep": "ステップを追加",
+    "builderSave": "下書きを保存",
+    "builderUndo": "元に戻す",
+    "builderRedo": "やり直す",
+    "builderCopy": "選択したステップをコピー",
+    "builderPaste": "コピーしたステップを貼り付け",
+    "builderDuplicate": "選択したステップを複製",
+    "builderEditNote": "選択したメモを編集",
+    "builderDelete": "選択したものを削除"
+  }
+}

@@ -9,6 +9,7 @@ import Modal from '../../components/Modal'
 import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
 import { SkeletonDetail } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
+import useRecordVisit from '../../hooks/useRecordVisit'
 import { formatTimeSince, formatDurationMs } from '../../utils/dateUtils'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { getWorkerLanguage } from '../../utils/workerLanguage'
@@ -38,6 +39,8 @@ function WorkerDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [worker, setWorker] = useState(null)
+  // The command palette lists the workers opened last.
+  useRecordVisit(worker && { type: 'worker', id, name: worker.displayName || worker.workerId, subtitle: worker.displayName && worker.displayName !== worker.workerId ? worker.workerId : '', url: `/workers/${encodeURIComponent(id)}` })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   // undefined while loading, null when the jobs could not be read.

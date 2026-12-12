@@ -7,6 +7,7 @@ import Select from './Select'
 import { getApiErrorMessage } from '../utils/errorUtils'
 import { formatDateTimeIntl } from '../i18n/format'
 import { diffLines, visible } from '../utils/assistantText'
+import { COMMANDS, registerCommand } from '../utils/appCommands'
 import './Assistant.css'
 
 // AiToolCallStatus on the API.
@@ -127,6 +128,19 @@ function Assistant() {
 
     return () => abortRef.current?.abort()
   }, [loadSettings])
+
+  // While the user may use the assistant, the command palette can open it.
+  const available = !!settings
+
+  useEffect(() => {
+    if (!available) return undefined
+
+    return registerCommand(COMMANDS.openAssistant, () => {
+      setClosing(false)
+      setOpen(true)
+      loadSettings().catch(() => {})
+    })
+  }, [available, loadSettings])
 
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight

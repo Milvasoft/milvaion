@@ -1,0 +1,85 @@
+{
+  "palette": {
+    "label": "Palette de commandes",
+    "placeholder": "Rechercher des éléments, des pages et des actions…",
+    "open": "Recherche et commandes",
+    "button": "Rechercher…",
+    "buttonTitle": "Rechercher des éléments, des pages et des actions ({{keys}} ; {{everywhere}} dans l’éditeur de workflow)",
+    "searching": "Recherche…",
+    "noResults": "Aucun résultat pour « {{query}} »",
+    "results": "Résultats",
+    "resultCount": "Résultats : {{count}}",
+    "hintMove": "se déplacer",
+    "hintOpen": "ouvrir",
+    "hintNewTab": "ouvrir dans un nouvel onglet",
+    "allShortcuts": "Tous les raccourcis"
+  },
+  "sections": {
+    "recent": "Récents",
+    "records": "Éléments",
+    "actions": "Actions",
+    "pages": "Pages"
+  },
+  "types": {
+    "job": "Tâche",
+    "workflow": "Workflow",
+    "worker": "Worker",
+    "trigger": "Déclencheur",
+    "aiConnection": "Connexion IA",
+    "connector": "Connecteur",
+    "knowledgeBase": "Base de connaissances",
+    "record": "Élément"
+  },
+  "kinds": {
+    "page": "Page",
+    "action": "Action"
+  },
+  "actions": {
+    "addStep": "Ajouter une étape à ce workflow",
+    "newJob": "Nouvelle tâche",
+    "newWorkflow": "Nouveau workflow",
+    "switchProject": "Changer de projet",
+    "lightTheme": "Passer au thème clair",
+    "darkTheme": "Passer au thème sombre",
+    "openAssistant": "Ouvrir l’assistant"
+  },
+  "help": {
+    "title": "Raccourcis clavier",
+    "close": "Fermer",
+    "intro": "Les raccourcis sans Ctrl ni ⌘ fonctionnent lorsque le curseur n’est pas dans un champ de texte. La palette de commandes s’ouvre partout avec Ctrl+Maj+K (⌘⇧K sur Mac).",
+    "or": "ou",
+    "then": "puis"
+  },
+  "groups": {
+    "general": "Général",
+    "navigation": "Aller à",
+    "palette": "Dans la palette de commandes",
+    "builder": "Dans l’éditeur de workflow"
+  },
+  "items": {
+    "paletteEverywhere": "Ouvrir ou fermer la palette de commandes, sur toutes les pages",
+    "palette": "Ouvrir ou fermer la palette de commandes (hors de l’éditeur de workflow)",
+    "search": "Rechercher dans cette page",
+    "help": "Afficher les raccourcis clavier",
+    "close": "Fermer une fenêtre ou un panneau",
+    "go": {
+      "d": "Aller au tableau de bord",
+      "j": "Aller aux tâches",
+      "w": "Aller aux workflows",
+      "r": "Aller aux exécutions",
+      "s": "Aller aux paramètres"
+    },
+    "paletteMove": "Déplacer la sélection",
+    "paletteOpen": "Ouvrir l’élément sélectionné",
+    "paletteNewTab": "Ouvrir l’élément ou la page sélectionnés dans un nouvel onglet",
+    "builderAddStep": "Ajouter une étape",
+    "builderSave": "Enregistrer le brouillon",
+    "builderUndo": "Annuler",
+    "builderRedo": "Rétablir",
+    "builderCopy": "Copier l’étape sélectionnée",
+    "builderPaste": "Coller l’étape copiée",
+    "builderDuplicate": "Dupliquer l’étape sélectionnée",
+    "builderEditNote": "Modifier la note sélectionnée",
+    "builderDelete": "Supprimer la sélection"
+  }
+}

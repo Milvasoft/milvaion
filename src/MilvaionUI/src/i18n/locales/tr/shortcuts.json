@@ -1,0 +1,85 @@
+{
+  "palette": {
+    "label": "Komut paleti",
+    "placeholder": "Kayıt, sayfa ve işlem ara…",
+    "open": "Arama ve komutlar",
+    "button": "Ara…",
+    "buttonTitle": "Kayıt, sayfa ve işlem ara ({{keys}}; iş akışı düzenleyicisinde {{everywhere}})",
+    "searching": "Aranıyor…",
+    "noResults": "“{{query}}” için sonuç yok",
+    "results": "Sonuçlar",
+    "resultCount": "Sonuç: {{count}}",
+    "hintMove": "gezin",
+    "hintOpen": "aç",
+    "hintNewTab": "yeni sekmede aç",
+    "allShortcuts": "Tüm kısayollar"
+  },
+  "sections": {
+    "recent": "Son açılanlar",
+    "records": "Kayıtlar",
+    "actions": "İşlemler",
+    "pages": "Sayfalar"
+  },
+  "types": {
+    "job": "İş",
+    "workflow": "İş akışı",
+    "worker": "Worker",
+    "trigger": "Tetikleyici",
+    "aiConnection": "Yapay zekâ bağlantısı",
+    "connector": "Bağlayıcı",
+    "knowledgeBase": "Bilgi bankası",
+    "record": "Kayıt"
+  },
+  "kinds": {
+    "page": "Sayfa",
+    "action": "İşlem"
+  },
+  "actions": {
+    "addStep": "Bu iş akışına adım ekle",
+    "newJob": "Yeni iş",
+    "newWorkflow": "Yeni iş akışı",
+    "switchProject": "Proje değiştir",
+    "lightTheme": "Açık temaya geç",
+    "darkTheme": "Koyu temaya geç",
+    "openAssistant": "Asistanı aç"
+  },
+  "help": {
+    "title": "Klavye kısayolları",
+    "close": "Kapat",
+    "intro": "Ctrl veya ⌘ içermeyen kısayollar, imleç bir metin alanında değilken çalışır. Komut paleti her sayfada Ctrl+Shift+K ile (Mac'te ⌘⇧K) açılır.",
+    "or": "veya",
+    "then": "ardından"
+  },
+  "groups": {
+    "general": "Genel",
+    "navigation": "Sayfaya git",
+    "palette": "Komut paletinde",
+    "builder": "İş akışı düzenleyicisinde"
+  },
+  "items": {
+    "paletteEverywhere": "Komut paletini aç veya kapat (her sayfada)",
+    "palette": "Komut paletini aç veya kapat (iş akışı düzenleyicisi dışında)",
+    "search": "Bu sayfada ara",
+    "help": "Klavye kısayollarını göster",
+    "close": "Pencereyi veya paneli kapat",
+    "go": {
+      "d": "Panoya git",
+      "j": "İşlere git",
+      "w": "İş akışlarına git",
+      "r": "Çalıştırmalara git",
+      "s": "Ayarlara git"
+    },
+    "paletteMove": "Seçimi taşı",
+    "paletteOpen": "Seçili öğeyi aç",
+    "paletteNewTab": "Seçili kaydı veya sayfayı yeni sekmede aç",
+    "builderAddStep": "Adım ekle",
+    "builderSave": "Taslağı kaydet",
+    "builderUndo": "Geri al",
+    "builderRedo": "Yinele",
+    "builderCopy": "Seçili adımı kopyala",
+    "builderPaste": "Kopyalanan adımı yapıştır",
+    "builderDuplicate": "Seçili adımı çoğalt",
+    "builderEditNote": "Seçili notu düzenle",
+    "builderDelete": "Seçili olanları sil"
+  }
+}
