@@ -389,7 +389,8 @@ public class AgentRunnerTests(ServicesWebApplicationFactory factory, ITestOutput
 
         Script(Calls(("wiki__read", new { })));
         (await RunAsync(Run(Config() with { MaxTurns = 3 }), [])).Outcome.Should().Match<AgentOutcome>(o => o.Status == AgentOutcomeStatus.Failed && o.Error.Contains("3 model calls"));
-        _mcp.Calls.Should().HaveCount(3);
+        // The calls of the third model call are not run: their results could never be told to the model.
+        _mcp.Calls.Should().HaveCount(2);
 
         Script(Calls(("wiki__read", new { })) with { InputTokens = 600, OutputTokens = 0 });
         (await RunAsync(Run(Config() with { MaxTokens = 1_000 }), [])).Outcome.Error.Should().Contain("1000 tokens");
@@ -454,5 +455,121 @@ public class AgentRunnerTests(ServicesWebApplicationFactory factory, ITestOutput
 
         (await RunAsync(Run(Config()) with { ProjectId = Milvasoft.Milvaion.Sdk.Domain.ProjectDefaults.DefaultProjectId }, [])).Outcome.Error.Should().Contain("no AI connection");
         seen.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task LastModelCall_ShouldNotStartTheToolsItAskedFor()
+    {
+        await PrepareAsync();
+        _work.OnStart = _ => new AgentWorkState(true, false, "closed");
+        Script(Calls(("close_month", new { month = "May" })), Text("done"));
+        var store = new SortedDictionary<int, AgentIteration>();
+
+        var (outcome, _) = await RunAsync(Run(Config([]) with { MaxTurns = 1 }), store);
+
+        outcome.Should().Match<AgentOutcome>(o => o.Status == AgentOutcomeStatus.Failed && o.Error.Contains("1 model calls"));
+        _work.Started.Should().BeEmpty();
+        store.Values.Should().NotContain(i => i.Kind == AgentIterationKind.Tool);
+
+        Script(Calls(("close_month", new { month = "May" })) with { InputTokens = 1_000, OutputTokens = 0 }, Text("done"));
+        (await RunAsync(Run(Config([]) with { MaxTokens = 1_000 }), [])).Outcome.Error.Should().Contain("1000 tokens");
+        _work.Started.Should().BeEmpty();
+    }
+
+    private static AgentStepConfig MemoryConfig() => new()
+    {
+        Connection = "agent",
+        Instructions = "Chat.",
+        Memory = new AgentMemoryConfig { KeyField = "session" },
+    };
+
+    /// <summary>A run of a step with memory, as a new step run of its own.</summary>
+    private AgentRun Turn(Guid stepId, string question, bool isTest = false) => Run(MemoryConfig()) with
+    {
+        WorkflowStepId = stepId,
+        StepRunId = Guid.CreateVersion7(),
+        Input = JsonSerializer.Serialize(new { session = "s1", question }),
+        IsTest = isTest,
+    };
+
+    /// <summary>A model that answers "answer N" to the N-th question it is asked.</summary>
+    private List<AiCompletionRequest> Numbered()
+    {
+        var seen = new List<AiCompletionRequest>();
+
+        _factory.AiClient.Answer = (_, request) =>
+        {
+            seen.Add(request);
+
+            return Text($"answer {seen.Count}");
+        };
+
+        return seen;
+    }
+
+    [Fact]
+    public async Task Memory_ShouldTellTheConversationInOrder()
+    {
+        await PrepareAsync();
+        var seen = Numbered();
+        var step = Guid.CreateVersion7();
+
+        foreach (var question in new[] { "one", "two", "three" })
+            (await RunAsync(Turn(step, question), [])).Outcome.Status.Should().Be(AgentOutcomeStatus.Completed);
+
+        var messages = seen[2].Messages;
+
+        messages.Select(m => m.Role).Should().Equal(AiMessageRole.User, AiMessageRole.Assistant, AiMessageRole.User, AiMessageRole.Assistant, AiMessageRole.User);
+        messages[0].Text.Should().Contain("one");
+        messages[1].Text.Should().Be("answer 1");
+        messages[2].Text.Should().Contain("two");
+        messages[3].Text.Should().Be("answer 2");
+        messages[4].Text.Should().Contain("three");
+
+        var stored = await GetDbContext().AgentMemoryMessages.IgnoreQueryFilters().AsNoTracking().Where(m => m.ProjectId == _projectId).ToListAsync();
+        stored.Should().HaveCount(6).And.OnlyContain(m => m.WorkflowStepId == step);
+        stored.Select(m => m.CreatedAt).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public async Task Memory_ShouldBeKeptPerStep_AndOldMessagesWithoutAStepAreSeenByEveryStep()
+    {
+        await PrepareAsync();
+        var seen = Numbered();
+        var first = Guid.CreateVersion7();
+        var second = Guid.CreateVersion7();
+
+        await RunAsync(Turn(first, "one"), []);
+        await RunAsync(Turn(second, "two"), []);
+
+        seen[1].Messages.Should().ContainSingle("the other step's conversation is not this step's");
+
+        var db = GetDbContext();
+        var now = DateTime.UtcNow.AddDays(-1);
+        db.AgentMemoryMessages.AddRange(
+            new AgentMemoryMessage { Id = Guid.CreateVersion7(), ProjectId = _projectId, WorkflowId = _workflowId, ConversationKey = "s1", FromAgent = false, Text = "old question", CreatedAt = now, ExpiresAt = now.AddDays(30) },
+            new AgentMemoryMessage { Id = Guid.CreateVersion7(), ProjectId = _projectId, WorkflowId = _workflowId, ConversationKey = "s1", FromAgent = true, Text = "old answer", CreatedAt = now, ExpiresAt = now.AddDays(30) });
+        await db.SaveChangesAsync();
+
+        await RunAsync(Turn(second, "three"), []);
+
+        seen[2].Messages.Select(m => m.Text).Should().HaveCount(5);
+        seen[2].Messages[0].Text.Should().Contain("old question");
+        seen[2].Messages[1].Text.Should().Be("old answer");
+        seen[2].Messages[2].Text.Should().Contain("two");
+    }
+
+    [Fact]
+    public async Task Memory_ShouldNotBeReadOrChangedByATestRun()
+    {
+        await PrepareAsync();
+        var seen = Numbered();
+        var step = Guid.CreateVersion7();
+
+        await RunAsync(Turn(step, "live"), []);
+        (await RunAsync(Turn(step, "test", isTest: true), [])).Outcome.Status.Should().Be(AgentOutcomeStatus.Completed);
+
+        seen[1].Messages.Should().ContainSingle();
+        (await GetDbContext().AgentMemoryMessages.IgnoreQueryFilters().AsNoTracking().CountAsync(m => m.ProjectId == _projectId)).Should().Be(2);
     }
 }

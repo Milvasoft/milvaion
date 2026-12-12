@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  KNOWLEDGE_NODE_TYPE, defaultKnowledgeConfig, knowledgeExpression, knowledgeOperationOf, knowledgeProblem, knowledgeProblems,
+  KNOWLEDGE_NODE_TYPE, defaultKnowledgeConfig, findKnowledgeBase, knowledgeExpression, knowledgeOperationOf, knowledgeProblem, knowledgeProblems,
   knowledgeSourceOf, knowledgeSummary, switchKnowledgeOperation, switchKnowledgeSource,
 } from './knowledgeNode'
 import { NODE_TYPE, defaultConfig, findSaveErrors, portsOf } from './workflowDoc'
@@ -82,5 +82,28 @@ describe('knowledgeNode', () => {
     expect(knowledgeExpression('kb', 'search')).toBe('{{ steps.kb.result.context }}')
     expect(knowledgeExpression('kb', 'add')).toBe('{{ steps.kb.result.documentId }}')
     expect(knowledgeExpression('kb', 'delete')).toBe('{{ steps.kb.result.deleted }}')
+  })
+})
+
+describe('what the API also accepts', () => {
+  it('reads the operation with case and spaces ignored', () => {
+    expect(knowledgeOperationOf({ operation: 'Search' })).toBe('search')
+    expect(knowledgeOperationOf({ operation: ' ADD ' })).toBe('add')
+    expect(knowledgeProblems({ operation: 'Search', knowledgeBase: 'faq', query: 'x' })).toEqual([])
+    expect(knowledgeProblem({ operation: 'Upsert', knowledgeBase: 'faq' })?.key).toBe('operation')
+  })
+
+  it('refuses a topK that is not whole', () => {
+    expect(knowledgeProblem({ operation: 'search', knowledgeBase: 'faq', query: 'x', topK: 2.5 })?.key).toBe('topK')
+  })
+
+  it('finds a base by its id or by its name, case ignored', () => {
+    const bases = [{ id: '0193A0B0-0000-7000-8000-000000000001', name: 'Manuals' }, { id: '0193a0b0-0000-7000-8000-000000000002', name: 'faq' }]
+
+    expect(findKnowledgeBase(bases, '0193a0b0-0000-7000-8000-000000000001')?.name).toBe('Manuals')
+    expect(findKnowledgeBase(bases, ' manuals ')?.name).toBe('Manuals')
+    expect(findKnowledgeBase(bases, 'FAQ')?.id).toBe('0193a0b0-0000-7000-8000-000000000002')
+    expect(findKnowledgeBase(bases, 'other')).toBeNull()
+    expect(findKnowledgeBase(bases, '')).toBeNull()
   })
 })

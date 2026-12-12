@@ -23,7 +23,7 @@ public static class WorkflowAgents
 
         try
         {
-            read = config?.Deserialize<AgentStepConfig>(_config);
+            read = WithoutNulls(config)?.Deserialize<AgentStepConfig>(_config);
         }
         catch (JsonException ex)
         {
@@ -46,11 +46,43 @@ public static class WorkflowAgents
     {
         try
         {
-            return config?.Deserialize<AgentStepConfig>(_config);
+            return WithoutNulls(config)?.Deserialize<AgentStepConfig>(_config);
         }
         catch (JsonException)
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// A copy of the configuration without the properties that are null: a null setting means it is not set, so that
+    /// <c>"maxTurns": null</c> or <c>"memory": { "ttlDays": null }</c> gets the default instead of failing to be read.
+    /// </summary>
+    internal static JsonObject WithoutNulls(JsonObject config)
+    {
+        if (config == null)
+            return null;
+
+        var copy = (JsonObject)config.DeepClone();
+
+        // The settings themselves, not what they hold: a null in an input schema means something.
+        Strip(copy);
+
+        foreach (var (name, value) in copy)
+        {
+            if (string.Equals(name, "memory", StringComparison.OrdinalIgnoreCase) && value is JsonObject memory)
+                Strip(memory);
+            else if (string.Equals(name, "tools", StringComparison.OrdinalIgnoreCase) && value is JsonArray tools)
+                foreach (var tool in tools.OfType<JsonObject>())
+                    Strip(tool);
+        }
+
+        return copy;
+
+        static void Strip(JsonObject obj)
+        {
+            foreach (var name in obj.Where(p => p.Value == null || p.Value.GetValueKind() == JsonValueKind.Null).Select(p => p.Key).ToList())
+                obj.Remove(name);
         }
     }
 

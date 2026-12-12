@@ -24894,6 +24894,12 @@
         <member name="P:Milvaion.Application.Interfaces.Ai.AgentRun.StepRunId">
             <summary>This execution of the step. Stays the same when it is continued or tried again.</summary>
         </member>
+        <member name="P:Milvaion.Application.Interfaces.Ai.AgentRun.IsTest">
+            <summary>
+            Whether the workflow run is a test run from the editor. A test run does not read or store the conversation memory
+            of the step, so that testing a step changes nothing a live run remembers.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Interfaces.Ai.AgentRun.Config">
             <summary>Configuration of the step, as it was published.</summary>
         </member>
@@ -32766,6 +32772,12 @@
         <member name="M:Milvaion.Application.Workflows.WorkflowAgents.TryReadConfig(System.Text.Json.Nodes.JsonObject)">
             <summary>
             The configuration of a node that was saved, or null when it cannot be read any more.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowAgents.WithoutNulls(System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            A copy of the configuration without the properties that are null: a null setting means it is not set, so that
+            <c>"maxTurns": null</c> or <c>"memory": { "ttlDays": null }</c> gets the default instead of failing to be read.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowAgents.Serialize(Milvaion.Application.Features.Ai.Agents.AgentIteration)">

@@ -10,7 +10,7 @@ import InputEditor from './InputEditor'
 import KnowledgeBasePicker from './KnowledgeBasePicker'
 import {
   KNOWLEDGE_TOP_K, LIMITS, MEMORY_DEFAULTS, MEMORY_LIMITS, defaultMemory, knowledgeToolDescription, needsDecision,
-  newKnowledgeTool, toolNameFrom, toolNames, withDecision,
+  newKnowledgeTool, normalizeAgentConfig, toolNameFrom, toolNames, withDecision,
 } from '../agents'
 
 // Asked once per page.
@@ -226,7 +226,8 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
  */
 function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
   const { t } = useTranslation('builder')
-  const config = step.config ?? {}
+  // A step saved through the API may name a tool's kind by its number; every change stores the name.
+  const config = normalizeAgentConfig(step.config ?? {})
   const [connections, setConnections] = useState([])
   const [workflows, setWorkflows] = useState([])
   const [mcpServers, setMcpServers] = useState([])
@@ -263,7 +264,14 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
   })
 
   const memory = config.memory && typeof config.memory === 'object' ? config.memory : null
-  const setMemory = (changes) => setConfig({ ...config, memory: { ...memory, ...changes } })
+  // An emptied number is left out, so the default applies, as set() does for the limits.
+  const setMemory = (changes) => {
+    const next = { ...memory, ...changes }
+
+    for (const [field, value] of Object.entries(changes)) if (value == null) delete next[field]
+
+    setConfig({ ...config, memory: next })
+  }
   const toggleMemory = (on) => {
     const next = { ...config }
 
@@ -408,7 +416,8 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
                   type="number"
                   min={MEMORY_LIMITS[field][0]}
                   max={MEMORY_LIMITS[field][1]}
-                  value={memory[field] ?? MEMORY_DEFAULTS[field]}
+                  value={memory[field] ?? ''}
+                  placeholder={String(MEMORY_DEFAULTS[field])}
                   onChange={e => setMemory({ [field]: e.target.value === '' ? null : Number(e.target.value) })}
                   aria-label={t(label)}
                 />
@@ -429,7 +438,8 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
                 type="number"
                 min={LIMITS[field][0]}
                 max={LIMITS[field][1]}
-                value={config[field] ?? fallback}
+                value={config[field] ?? ''}
+                placeholder={String(fallback)}
                 onChange={e => set(field, e.target.value === '' ? null : Number(e.target.value))}
               />
             </label>

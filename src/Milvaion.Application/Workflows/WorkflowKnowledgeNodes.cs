@@ -94,8 +94,8 @@ public static class WorkflowKnowledgeNodes
                 if (string.IsNullOrWhiteSpace(ReadText(config["query"])))
                     throw new FormatException("Config.query: Give what to search for.");
 
-                CheckNumber(config["topK"], "Config.topK", 1, MaxTopK);
-                CheckNumber(config["minScore"], "Config.minScore", 0, 1);
+                CheckNumber(config["topK"], "Config.topK", 1, MaxTopK, wholeNumber: true);
+                CheckNumber(config["minScore"], "Config.minScore", 0, 1, wholeNumber: false);
                 break;
 
             case "delete":
@@ -125,16 +125,13 @@ public static class WorkflowKnowledgeNodes
             File = ReadScalar(evaluated["file"])?.Trim(),
             Replace = evaluated["replace"] is not JsonValue replace || replace.GetValueKind() != JsonValueKind.False,
             Query = ReadContent(evaluated["query"]),
-            TopK = (int)(ReadNumber(evaluated["topK"], "Config.topK") ?? 5),
+            TopK = ReadWholeNumber(evaluated["topK"], "Config.topK", 1, MaxTopK) ?? 5,
             MinScore = (double)(ReadNumber(evaluated["minScore"], "Config.minScore") ?? 0),
             WorkflowId = workflowId,
         };
 
         if (!Operations.Contains(request.Operation))
             throw new FormatException($"Config.operation: Use {string.Join(", ", Operations)}.");
-
-        if (request.TopK is < 1 or > MaxTopK)
-            throw new FormatException($"Config.topK: Use a number from 1 to {MaxTopK}.");
 
         if (request.MinScore is < 0 or > 1)
             throw new FormatException("Config.minScore: Use a number from 0 to 1.");
@@ -205,12 +202,29 @@ public static class WorkflowKnowledgeNodes
             : throw new FormatException($"{path}: '{text}' is not a number.");
     }
 
-    private static void CheckNumber(JsonNode node, string path, decimal min, decimal max)
+    // A count is a whole number: 2.5 is refused rather than silently made 2.
+    private static int? ReadWholeNumber(JsonNode node, string path, int min, int max)
+    {
+        var number = ReadNumber(node, path);
+
+        if (number == null)
+            return null;
+
+        if (number != decimal.Truncate(number.Value) || number < min || number > max)
+            throw new FormatException($"{path}: Use a whole number from {min} to {max}.");
+
+        return (int)number.Value;
+    }
+
+    private static void CheckNumber(JsonNode node, string path, decimal min, decimal max, bool wholeNumber)
     {
         if (node == null || node.GetValueKind() is JsonValueKind.Null || node.GetValueKind() == JsonValueKind.String && node.GetValue<string>().Contains("{{", StringComparison.Ordinal))
             return;
 
         var number = ReadNumber(node, path);
+
+        if (wholeNumber && number != null && number != decimal.Truncate(number.Value))
+            throw new FormatException($"{path}: Use a whole number from {min.ToString(CultureInfo.InvariantCulture)} to {max.ToString(CultureInfo.InvariantCulture)}.");
 
         if (number < min || number > max)
             throw new FormatException($"{path}: Use a number from {min.ToString(CultureInfo.InvariantCulture)} to {max.ToString(CultureInfo.InvariantCulture)}.");

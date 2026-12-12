@@ -498,7 +498,7 @@
     },
     "memory": {
       "toggle": "Se souvenir de la conversation",
-      "toggleHint": "Garde les messages des exécutions précédentes et les redonne au modèle, pour qu'une conversation continue d'une exécution à l'autre.",
+      "toggleHint": "Garde les messages des exécutions précédentes et les redonne au modèle, pour qu'une conversation continue d'une exécution à l'autre. Chaque étape agent a sa propre mémoire, et les exécutions de test depuis l'éditeur ne la lisent ni ne la modifient.",
       "keyField": "Clé de conversation",
       "keyFieldHint": "Le nom d'un champ de l'entrée de l'agent dont la valeur identifie la conversation, comme sessionId ou userId. Les exécutions avec la même valeur partagent leur historique ; une exécution sans ce champ ne se souvient de rien.",
       "maxMessages": "Messages à retenir",
@@ -567,7 +567,7 @@
     "scheduleInputHint": "L'entrée des exécutions lancées par la planification cron, en JSON. Vérifiée par rapport au schéma d'entrée.",
     "scheduleInputLabel": "Entrée des exécutions planifiées",
     "exposeAsTool": "Exposer comme outil",
-    "exposeAsToolHint": "Les clients IA (le serveur MCP et les étapes Agent) peuvent démarrer ce workflow comme outil, avec sa description et son schéma d'entrée : un modèle choisit alors quand il s'exécute et avec quelle entrée. Activez-le uniquement pour les workflows qu'un modèle peut démarrer. Paramètre du workflow, et non d'une version."
+    "exposeAsToolHint": "Les clients IA hors des workflows (le serveur MCP) peuvent démarrer ce workflow comme outil, avec sa description et son schéma d'entrée : un modèle choisit alors quand il s'exécute et avec quelle entrée. Activez-le uniquement pour les workflows qu'un modèle peut démarrer. Paramètre du workflow, et non d'une version. Les étapes Agent n'en ont pas besoin : elles peuvent appeler tout workflow que leur auteur a ajouté comme outil."
   },
   "canvas": {
     "empty": "Cliquez sur <b>Ajouter une étape</b> pour construire le DAG de votre workflow"

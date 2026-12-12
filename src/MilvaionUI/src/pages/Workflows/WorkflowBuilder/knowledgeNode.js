@@ -23,8 +23,29 @@ export const defaultKnowledgeConfig = () => ({ operation: 'search', knowledgeBas
 const text = (value) => (typeof value === 'string' ? value.trim() : '')
 const hasTemplate = (value) => typeof value === 'string' && value.includes('{{')
 
+/** The operation as the API reads it: case and spaces ignored, so "Search" is a search. */
+const normalizedOperation = (operation) => (typeof operation === 'string' ? operation.trim().toLowerCase() : null)
+
 /** The operation of a configuration; search when it names none. */
-export const knowledgeOperationOf = (config) => (KNOWLEDGE_OPERATIONS.includes(config?.operation) ? config.operation : 'search')
+export const knowledgeOperationOf = (config) => {
+  const operation = normalizedOperation(config?.operation)
+
+  return KNOWLEDGE_OPERATIONS.includes(operation) ? operation : 'search'
+}
+
+/**
+ * The base named by a node or tool among the project's bases (`{ id, name }`): the API takes a
+ * name, case ignored, or an id. Null when none fits.
+ */
+export function findKnowledgeBase(bases, value) {
+  const wanted = text(value).toLowerCase()
+
+  if (!wanted) return null
+
+  return (bases ?? []).find(base => String(base?.id ?? '').toLowerCase() === wanted)
+    ?? (bases ?? []).find(base => text(base?.name).toLowerCase() === wanted)
+    ?? null
+}
 
 /** A copy of the configuration for another operation; the base stays, fields the operation does not use are dropped. */
 export function switchKnowledgeOperation(config, operation) {
@@ -70,7 +91,7 @@ export function knowledgeProblems(config) {
   const problems = []
   const problem = (key, values = {}) => problems.push({ key, values })
 
-  if (config?.operation != null && !KNOWLEDGE_OPERATIONS.includes(config.operation)) {
+  if (config?.operation != null && !KNOWLEDGE_OPERATIONS.includes(normalizedOperation(config.operation))) {
     problem('operation')
     return problems
   }

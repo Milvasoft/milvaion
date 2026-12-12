@@ -485,7 +485,7 @@
     },
     "memory": {
       "toggle": "Remember the conversation",
-      "toggleHint": "Keeps the messages of earlier runs and gives them to the model again, so a chat can go on across runs.",
+      "toggleHint": "Keeps the messages of earlier runs and gives them to the model again, so a chat can go on across runs. Every agent step has a memory of its own, and test runs from the editor neither read nor change it.",
       "keyField": "Conversation key",
       "keyFieldHint": "The name of a field of the agent's input whose value identifies the conversation, such as sessionId or userId. Runs with the same value share their history; a run without the field remembers nothing.",
       "maxMessages": "Messages to remember",
@@ -553,7 +553,7 @@
     "scheduleInputHint": "The input of runs the cron schedule starts, as JSON. Checked against the input schema.",
     "scheduleInputLabel": "Input of scheduled runs",
     "exposeAsTool": "Expose as tool",
-    "exposeAsToolHint": "AI clients (the MCP server and Agent steps) may start this workflow as a tool, with its description and input schema: a model then chooses when it runs and with what input. Turn it on only for workflows a model may start. A setting of the workflow, not of a version."
+    "exposeAsToolHint": "AI clients outside workflows (the MCP server) may start this workflow as a tool, with its description and input schema: a model then chooses when it runs and with what input. Turn it on only for workflows a model may start. A setting of the workflow, not of a version. Agent steps do not need it: they may call any workflow their author added as a tool."
   },
   "canvas": {
     "empty": "Click <b>Add Step</b> to build your workflow DAG"

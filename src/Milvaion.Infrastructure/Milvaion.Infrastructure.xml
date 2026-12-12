@@ -2469,6 +2469,11 @@
             Reads the tools once: a server that describes its tools differently later changes nothing for a step that has started.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.LimitReached(Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.State)">
+            <summary>
+            The failure when no further model call may be made: the model calls or the tokens of the step are used up.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.Accept(Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.State,Milvaion.Application.Features.Ai.Agents.AgentIteration,System.Int32)">
             <summary>
             The state a call the model asked for starts in. Nothing has been run.

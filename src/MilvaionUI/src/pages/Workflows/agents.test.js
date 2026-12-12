@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agentConfigProblems, conversation, defaultMemory, knowledgeToolDescription, needsDecision, newKnowledgeTool, tokenText, toolNameFrom, toolNames, withDecision } from './agents'
+import { agentConfigProblems, conversation, defaultMemory, knowledgeToolDescription, needsDecision, newKnowledgeTool, normalizeAgentConfig, tokenText, toolKind, toolNameFrom, toolNames, withDecision } from './agents'
 
 const job = { kind: 'Job', name: 'refund', id: '0193a0b0-0000-7000-8000-000000000002' }
 const flow = { kind: 'Workflow', name: 'lookup', id: '0193a0b0-0000-7000-8000-000000000003' }
@@ -114,5 +114,38 @@ describe('knowledge base tools and memory', () => {
     expect(toolNames(kb)).toEqual(['search_manuals'])
     expect(newKnowledgeTool(['search_knowledge'])).toEqual({ kind: 'KnowledgeBase', name: 'search_knowledge_2', knowledgeBase: '' })
     expect(knowledgeToolDescription(kb)).toBe('Searches the manuals knowledge base')
+  })
+})
+
+describe('what the API decides', () => {
+  const kb = { kind: 'KnowledgeBase', name: 'search_manuals', knowledgeBase: 'manuals' }
+  const withKb = { ...ok, tools: [job, kb] }
+
+  it('lets knowledge base searches run without approveTools, like the API', () => {
+    expect(needsDecision(withKb, 'search_manuals')).toBe(false)
+    expect(needsDecision(withKb, 'refund')).toBe(true)
+    expect(needsDecision({ ...withKb, approveTools: ['*'] }, 'search_manuals')).toBe(true)
+    expect(needsDecision({ ...withKb, approveTools: ['search_manuals'] }, 'search_manuals')).toBe(true)
+    expect(needsDecision({ ...withKb, tools: [job, { ...kb, kind: 3 }] }, 'search_manuals')).toBe(false)
+  })
+
+  it('unticking a tool in "every call waits" does not make a knowledge search wait', () => {
+    expect(withDecision(withKb, ['refund'], false).approveTools).toEqual([])
+    expect(withDecision(withKb, ['search_manuals'], true).approveTools).toEqual(['refund', 'search_manuals'])
+  })
+
+  it('reads kinds saved as numbers or in another case', () => {
+    expect(toolKind(3)).toBe('KnowledgeBase')
+    expect(toolKind('2')).toBe('Mcp')
+    expect(toolKind('knowledgebase')).toBe('KnowledgeBase')
+    expect(toolKind('Robot')).toBe('Robot')
+
+    const saved = { ...ok, tools: [{ ...job, kind: 0 }, { ...kb, kind: 3 }, { ...mcp, kind: 2 }] }
+
+    expect(agentConfigProblems(saved)).toEqual([])
+    expect(normalizeAgentConfig(saved).tools.map(t => t.kind)).toEqual(['Job', 'KnowledgeBase', 'Mcp'])
+    expect(normalizeAgentConfig(ok)).toBe(ok)
+    expect(toolNames({ ...mcp, kind: 2 })).toEqual(['crm__find_customer', 'crm__get_order'])
+    expect(agentConfigProblems({ ...ok, tools: [{ ...job, kind: 9 }] })).toHaveLength(1)
   })
 })

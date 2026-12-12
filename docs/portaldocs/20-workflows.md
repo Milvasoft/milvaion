@@ -111,7 +111,7 @@ When creating or editing a workflow, the following settings are available:
 | **Max Concurrent Runs** | How many runs may be active at once, with `Skip` and `Queue`. Empty = 1 |
 | **Deadline (seconds)** | A run that has not finished this long after it was due raises the alert `WorkflowDeadlineMissed`, once. The run goes on. |
 | **Timeout (seconds)** | Maximum total duration. The run is cancelled if exceeded. `null` = no timeout. |
-| **Expose as Tool** (`exposeAsTool`) | Whether AI clients (the MCP server, agents) may start the workflow as a tool, with its description and input schema. Off by default. Not versioned. |
+| **Expose as Tool** (`exposeAsTool`) | Whether AI clients outside workflows (the MCP server) may start the workflow as a tool, with its description and input schema. Off by default. Not versioned. An Agent step does not need it: it may call any active workflow its author added as one of its tools. |
 
 ### Overlapping Runs
 
@@ -388,7 +388,12 @@ On the run page the card shows how many items ended and failed (`4/10 · 1 faile
 }
 ```
 
-The configuration is checked when the workflow is saved. The instructions take no expressions: what earlier steps produced goes into the step's **Input**, which is evaluated once, when the node starts, and given to the model as data. `approveTools` names the tools whose calls wait for a decision (`"*"` for all); without it every call waits except knowledge base searches, `[]` lets every call run.
+The configuration is checked when the workflow is saved. The instructions take no expressions: what earlier steps produced goes into the step's **Input**, which is evaluated once, when the node starts, and given to the model as data. `approveTools` names the tools whose calls wait for a decision; without it every call waits except searches of a knowledge base (they only read), `[]` lets every call run, and `["*"]` makes every call wait, searches too. A setting that is `null` or left out takes its default (`maxTurns` 10, `maxTokens` 100000, `maxOutputTokens` 4096; in `memory`, `maxMessages` 20 and `ttlDays` 30). A tool's `kind` is `Job`, `Workflow`, `Mcp` or `KnowledgeBase`, or its number 0 to 3.
+
+- A tool `{ "kind": "KnowledgeBase", "name": "search_faq", "knowledgeBase": "faq", "topK": 5 }` lets the model search a knowledge base of the project by meaning; `knowledgeBase` is its name (case ignored) or id, `topK` the passages a search returns, 1 to 20.
+- A workflow tool may be any active workflow of the project that the step's author added as a tool. **Expose as Tool** does not limit it: that setting is about AI clients outside workflows.
+- The limits count model calls and tokens. When the model call that used up `maxTurns` or `maxTokens` asks for tool calls, none of them is run, since the model could not be told their results: the step fails with the limit it reached.
+- `memory` (`{ "keyField": "sessionId", "maxMessages": 20, "ttlDays": 30 }`) makes the agent remember earlier runs: the question (the input) and the answer of every run that completed are kept for `ttlDays`, by the value of the input field `keyField`, and the last `maxMessages` of them are given to the model, oldest first, before the input of the run. Every Agent step has a memory of its own, even with the same key in the same workflow; messages kept before steps were told apart are seen by every Agent step of the workflow until they expire. Test runs from the editor neither read nor change the memory.
 
 - The engine starts the node; the agent service (one instance at a time per node) runs it. Every model call and every tool call is stored as a step run of the node, with its index + 1 as its iteration, before the next one is made, so a restart goes on from the last one.
 - A job tool starts an occurrence of the job. The model's arguments (a JSON object, never evaluated) are merged into the job's data like a step's input: objects are merged, everything else is replaced. They may add fields, but may change a field the job's data has only when the tool's `inputSchema` names it under `properties`; a call that would change another one is not run, so the model cannot, for example, send an HTTP job to another address. The occurrence is not a step of the run; when it ends the agent goes on. A workflow tool starts a run of the workflow (a child run, ended with the node's run) with the arguments as its input. A call started again finds what it started.

@@ -87,6 +87,7 @@ public class KnowledgeTests
     [InlineData("""{"operation":"add","knowledgeBase":"faq","documentName":"a.md","text":"hello"}""")]
     [InlineData("""{"operation":"add","knowledgeBase":"faq","documentName":"a.md","file":"{{ steps.f.result.ref }}"}""")]
     [InlineData("""{"operation":"delete","knowledgeBase":"faq","documentName":"a.md"}""")]
+    [InlineData("""{"operation":"Search","knowledgeBase":"faq","query":"x","topK":3.0}""")]
     public void Validate_ShouldAcceptValidNodes(string json)
     {
         var act = () => WorkflowKnowledgeNodes.Validate(JsonNode.Parse(json)!.AsObject());
@@ -99,6 +100,7 @@ public class KnowledgeTests
     [InlineData("""{"operation":"search","query":"x"}""", "Config.knowledgeBase")]
     [InlineData("""{"operation":"search","knowledgeBase":"faq"}""", "Config.query")]
     [InlineData("""{"operation":"search","knowledgeBase":"faq","query":"x","topK":500}""", "Config.topK")]
+    [InlineData("""{"operation":"search","knowledgeBase":"faq","query":"x","topK":2.5}""", "Config.topK")]
     [InlineData("""{"operation":"search","knowledgeBase":"faq","query":"x","minScore":2}""", "Config.minScore")]
     [InlineData("""{"operation":"add","knowledgeBase":"faq","text":"x"}""", "Config.documentName")]
     [InlineData("""{"operation":"add","knowledgeBase":"faq","documentName":"a"}""", "Config.text")]
@@ -172,5 +174,37 @@ public class KnowledgeTests
         };
 
         config.Check().Should().Contain(e => e.Contains("knowledgeBase", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void CreateRequest_ShouldRefuseATopKThatIsNotWhole()
+    {
+        var config = JsonNode.Parse("""{"operation":"search","knowledgeBase":"faq","query":"x","topK":"2.5"}""")!.AsObject();
+
+        var act = () => WorkflowKnowledgeNodes.CreateRequest(config, new WorkflowExpressionContext(Guid.NewGuid(), null, _ => null), DateTimeOffset.UtcNow, null);
+
+        act.Should().Throw<FormatException>().Where(e => e.Message.StartsWith("Config.topK"));
+    }
+
+    [Fact]
+    public void ReadConfig_ShouldGiveDefaultsForNullSettings()
+    {
+        var config = JsonNode.Parse("""
+            {"connection":"ai","instructions":"Answer.","maxTurns":null,"maxTokens":null,"maxOutputTokens":null,"approveTools":null,
+             "memory":{"keyField":"session","maxMessages":null,"ttlDays":null},
+             "tools":[{"kind":3,"name":"search_faq","knowledgeBase":"faq","topK":null,"inputSchema":null}]}
+            """)!.AsObject();
+
+        var read = WorkflowAgents.ReadConfig(config);
+
+        read.MaxTurns.Should().Be(10);
+        read.MaxTokens.Should().Be(100_000);
+        read.MaxOutputTokens.Should().Be(4096);
+        read.Memory.MaxMessages.Should().Be(20);
+        read.Memory.TtlDays.Should().Be(30);
+        read.Tools[0].Kind.Should().Be(AgentToolKind.KnowledgeBase);
+        WorkflowAgents.TryReadConfig(config).Memory.TtlDays.Should().Be(30);
+        config["maxTurns"].Should().BeNull("the configuration itself is not changed");
+        config.ContainsKey("maxTurns").Should().BeTrue();
     }
 }

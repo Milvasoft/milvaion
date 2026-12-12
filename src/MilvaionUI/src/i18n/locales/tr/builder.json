@@ -485,7 +485,7 @@
     },
     "memory": {
       "toggle": "Konuşmayı hatırla",
-      "toggleHint": "Önceki çalıştırmaların mesajlarını saklar ve modele yeniden verir; böylece bir sohbet çalıştırmalar boyunca sürebilir.",
+      "toggleHint": "Önceki çalıştırmaların mesajlarını saklar ve modele yeniden verir; böylece bir sohbet çalıştırmalar boyunca sürebilir. Her ajan adımının kendi hafızası vardır; düzenleyiciden yapılan test çalıştırmaları onu okumaz ve değiştirmez.",
       "keyField": "Konuşma anahtarı",
       "keyFieldHint": "Ajanın girdisinde, değeri konuşmayı belirleyen alanın adı; örneğin sessionId ya da userId. Aynı değerle çalışan çalıştırmalar geçmişi paylaşır; bu alan olmadan çalışan bir çalıştırma hiçbir şey hatırlamaz.",
       "maxMessages": "Hatırlanacak mesaj",
@@ -553,7 +553,7 @@
     "scheduleInputHint": "Cron zamanlamasının başlattığı çalıştırmaların JSON girdisi. Girdi şemasına göre denetlenir.",
     "scheduleInputLabel": "Zamanlanmış çalıştırmaların girdisi",
     "exposeAsTool": "Araç olarak aç",
-    "exposeAsToolHint": "AI istemcileri (MCP sunucusu ve Ajan adımları) bu iş akışını açıklaması ve girdi şemasıyla bir araç olarak başlatabilir: ne zaman ve hangi girdiyle çalışacağını model seçer. Yalnızca bir modelin başlatabileceği iş akışları için açın. Bu, bir sürümün değil iş akışının ayarıdır."
+    "exposeAsToolHint": "İş akışları dışındaki AI istemcileri (MCP sunucusu) bu iş akışını açıklaması ve girdi şemasıyla bir araç olarak başlatabilir: ne zaman ve hangi girdiyle çalışacağını model seçer. Yalnızca bir modelin başlatabileceği iş akışları için açın. Bu, bir sürümün değil iş akışının ayarıdır. Ajan adımlarının buna ihtiyacı yoktur: yazarının araç olarak eklediği her iş akışını çağırabilirler."
   },
   "canvas": {
     "empty": "İş akışı DAG'ınızı oluşturmak için <b>Adım ekle</b>'ye tıklayın"

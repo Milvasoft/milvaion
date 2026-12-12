@@ -53,6 +53,14 @@ public class AgentRunner(IServiceScopeFactory scopeFactory, IAiConnectionClient 
                     yield break;
                 }
 
+                // Calls of the last model call the limits allow would lead to a model call that cannot be made: nothing of
+                // them is run, since their results could not be told to the model. Calls that started before are left alone.
+                if (!state.CallsOf(model.Index).Any() && LimitReached(state) is { } limited)
+                {
+                    yield return new AgentUpdate(null, limited);
+                    yield break;
+                }
+
                 for (var position = 0; position < model.ToolCalls.Count; position++)
                 {
                     var call = state.CallOf(model.Index, position);
@@ -170,7 +178,8 @@ public class AgentRunner(IServiceScopeFactory scopeFactory, IAiConnectionClient 
 
         state.ConversationKey = ConversationKey(memory, state.Run.Input);
 
-        if (state.ConversationKey == null)
+        // A test run neither reads nor changes the conversations of the live workflow.
+        if (state.ConversationKey == null || state.Run.IsTest)
             return;
 
         var now = DateTime.UtcNow;
@@ -179,10 +188,14 @@ public class AgentRunner(IServiceScopeFactory scopeFactory, IAiConnectionClient 
 
         var messages = await dbContext.AgentMemoryMessages.IgnoreQueryFilters([MilvaionDbContext.ProjectFilterName]).AsNoTracking()
                                       .Where(m => m.ProjectId == state.Run.ProjectId && m.WorkflowId == state.Run.WorkflowId && m.ConversationKey == state.ConversationKey && m.ExpiresAt > now)
+                                      // Every agent step has a memory of its own. Messages stored before steps were told apart have no
+                                      // step, and every step of the workflow still sees them until they expire.
+                                      .Where(m => m.WorkflowStepId == state.Run.WorkflowStepId || m.WorkflowStepId == null)
                                       // The ones of this step run are stored when it ends, and are not history to it.
                                       .Where(m => m.Id != ownQuestion && m.Id != ownAnswer)
                                       .OrderByDescending(m => m.CreatedAt)
-                                      .ThenByDescending(m => m.FromAgent ? 0 : 1)
+                                      // An answer follows its question: newest first, the answer comes before the question.
+                                      .ThenByDescending(m => m.FromAgent ? 1 : 0)
                                       .Take(memory.MaxMessages)
                                       .ToListAsync(cancellationToken);
 
@@ -202,7 +215,7 @@ public class AgentRunner(IServiceScopeFactory scopeFactory, IAiConnectionClient 
     {
         var memory = state.Run.Config.Memory;
 
-        if (memory == null || state.ConversationKey == null || string.IsNullOrWhiteSpace(answer))
+        if (memory == null || state.ConversationKey == null || state.Run.IsTest || string.IsNullOrWhiteSpace(answer))
             return;
 
         await using var scope = scopeFactory.CreateAsyncScope();
@@ -217,12 +230,14 @@ public class AgentRunner(IServiceScopeFactory scopeFactory, IAiConnectionClient 
 
         await masking.LearnAsync(state.Run.ProjectId, state.Run.Input, cancellationToken);
 
+        // The database keeps microseconds: the answer is stored a microsecond after the question, so that it sorts after it.
         var now = DateTime.UtcNow;
+        now = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
         var expires = now.AddDays(memory.TtlDays);
 
         dbContext.AgentMemoryMessages.AddRange(
-            new AgentMemoryMessage { Id = question, ProjectId = state.Run.ProjectId, WorkflowId = state.Run.WorkflowId, ConversationKey = state.ConversationKey, FromAgent = false, Text = masking.Mask(state.Run.Input) ?? string.Empty, CreatedAt = now, ExpiresAt = expires },
-            new AgentMemoryMessage { Id = MemoryId(state.Run.StepRunId, true), ProjectId = state.Run.ProjectId, WorkflowId = state.Run.WorkflowId, ConversationKey = state.ConversationKey, FromAgent = true, Text = masking.Mask(answer), CreatedAt = now.AddTicks(1), ExpiresAt = expires });
+            new AgentMemoryMessage { Id = question, ProjectId = state.Run.ProjectId, WorkflowId = state.Run.WorkflowId, WorkflowStepId = state.Run.WorkflowStepId, ConversationKey = state.ConversationKey, FromAgent = false, Text = masking.Mask(state.Run.Input) ?? string.Empty, CreatedAt = now, ExpiresAt = expires },
+            new AgentMemoryMessage { Id = MemoryId(state.Run.StepRunId, true), ProjectId = state.Run.ProjectId, WorkflowId = state.Run.WorkflowId, WorkflowStepId = state.Run.WorkflowStepId, ConversationKey = state.ConversationKey, FromAgent = true, Text = masking.Mask(answer), CreatedAt = now.AddMicroseconds(1), ExpiresAt = expires });
 
         try
         {
@@ -318,18 +333,32 @@ public class AgentRunner(IServiceScopeFactory scopeFactory, IAiConnectionClient 
         }
     }
 
+    /// <summary>
+    /// The failure when no further model call may be made: the model calls or the tokens of the step are used up.
+    /// </summary>
+    private static AgentOutcome LimitReached(State state)
+    {
+        var config = state.Run.Config;
+
+        if (state.Iterations.Count(i => i.Kind == AgentIterationKind.Model) >= config.MaxTurns)
+            return Fail($"The agent reached its limit of {config.MaxTurns} model calls.");
+
+        if (TokensLeft(state) <= 0)
+            return Fail($"The agent reached its limit of {config.MaxTokens} tokens.");
+
+        return null;
+    }
+
+    private static long TokensLeft(State state) => state.Run.Config.MaxTokens - state.Iterations.Where(i => i.Kind == AgentIterationKind.Model).Sum(i => i.InputTokens + i.OutputTokens);
+
     private async Task<(AgentIteration Iteration, AgentOutcome Failure)> AskAsync(State state, CancellationToken cancellationToken)
     {
         var config = state.Run.Config;
-        var asked = state.Iterations.Where(i => i.Kind == AgentIterationKind.Model).ToList();
 
-        if (asked.Count >= config.MaxTurns)
-            return (null, Fail($"The agent reached its limit of {config.MaxTurns} model calls."));
+        if (LimitReached(state) is { } limited)
+            return (null, limited);
 
-        var left = config.MaxTokens - asked.Sum(i => i.InputTokens + i.OutputTokens);
-
-        if (left <= 0)
-            return (null, Fail($"The agent reached its limit of {config.MaxTokens} tokens."));
+        var left = TokensLeft(state);
 
         await using var scope = scopeFactory.CreateAsyncScope();
 

@@ -30,6 +30,28 @@ export const MEMORY_LIMITS = { maxMessages: [2, 100], ttlDays: [1, 365] }
 /** The memory settings a step starts with when remembering is turned on. */
 export const defaultMemory = () => ({ keyField: '', ...MEMORY_DEFAULTS })
 
+/** The kinds of a tool, by the number the API also accepts: kind 3 is a knowledge base. */
+export const TOOL_KINDS = ['Job', 'Workflow', 'Mcp', 'KnowledgeBase']
+
+/**
+ * The name of a tool's kind. The API reads a kind as a name in any case or as its number, so a
+ * step saved through the API may hold `3` or `"knowledgebase"`; anything else is returned as it is.
+ */
+export function toolKind(kind) {
+  if (typeof kind === 'number' || (typeof kind === 'string' && /^\d+$/.test(kind.trim()))) return TOOL_KINDS[Number(kind)] ?? kind
+  if (typeof kind === 'string') return TOOL_KINDS.find(k => k.toLowerCase() === kind.trim().toLowerCase()) ?? kind
+
+  return kind
+}
+
+/** The configuration with every tool's kind as its name; the same object when nothing changes. */
+export function normalizeAgentConfig(config) {
+  if (!config || !Array.isArray(config.tools)) return config
+  if (config.tools.every(tool => !tool || toolKind(tool.kind) === tool.kind)) return config
+
+  return { ...config, tools: config.tools.map(tool => (tool && toolKind(tool.kind) !== tool.kind ? { ...tool, kind: toolKind(tool.kind) } : tool)) }
+}
+
 /** A new knowledge base tool, with a name not taken yet. */
 export const newKnowledgeTool = (taken = []) => ({ kind: 'KnowledgeBase', name: toolNameFrom('search_knowledge', taken), knowledgeBase: '' })
 
@@ -39,7 +61,7 @@ export const knowledgeToolDescription = (tool) => t('workflows:agents.knowledgeD
 /** The names the model calls a tool by: one for a job or workflow, one per tool of an MCP server. */
 export function toolNames(tool) {
   if (!tool) return []
-  if (tool.kind === 'Mcp') return (tool.mcpTools ?? []).map(name => `${tool.name}__${name}`)
+  if (toolKind(tool.kind) === 'Mcp') return (tool.mcpTools ?? []).map(name => `${tool.name}__${name}`)
 
   return [tool.name]
 }
@@ -64,7 +86,7 @@ const isWhole = (value, [min, max]) => Number.isInteger(value) && value >= min &
 /** What the API would refuse in the settings of an Agent step; empty when nothing. */
 export function agentConfigProblems(config) {
   const problems = []
-  const c = config ?? {}
+  const c = normalizeAgentConfig(config) ?? {}
 
   if (typeof c.connection !== 'string' || !c.connection.trim()) problems.push(t('workflows:agents.problems.noConnection'))
   if (typeof c.instructions !== 'string' || !c.instructions.trim()) problems.push(t('workflows:agents.problems.noInstructions'))
@@ -129,11 +151,16 @@ export function agentConfigProblems(config) {
   return problems
 }
 
-/** Whether calls of a tool name wait for a decision. Without approveTools every call does. */
+/**
+ * Whether calls of a tool name wait for a decision, as the API decides it. Without approveTools
+ * every call does, except searches of a knowledge base: they only read.
+ */
 export const needsDecision = (config, name) => {
   const list = config?.approveTools
 
-  return list == null || list.includes(ALL_TOOLS) || list.includes(name)
+  if (list == null) return !(config?.tools ?? []).some(tool => tool && toolKind(tool.kind) === 'KnowledgeBase' && tool.name === name)
+
+  return list.includes(ALL_TOOLS) || list.includes(name)
 }
 
 /**
@@ -142,7 +169,7 @@ export const needsDecision = (config, name) => {
  */
 export function withDecision(config, names, wait) {
   const all = (config?.tools ?? []).flatMap(toolNames)
-  const current = config?.approveTools == null || config.approveTools.includes(ALL_TOOLS) ? all : config.approveTools
+  const current = config?.approveTools == null || config.approveTools.includes(ALL_TOOLS) ? all.filter(n => needsDecision(config, n)) : config.approveTools
   const next = wait ? [...new Set([...current, ...names])] : current.filter(n => !names.includes(n))
 
   return { ...config, approveTools: next.filter(n => all.includes(n)) }

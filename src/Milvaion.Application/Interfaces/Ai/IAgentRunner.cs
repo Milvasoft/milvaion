@@ -39,6 +39,12 @@ public sealed record AgentRun
     /// <summary>This execution of the step. Stays the same when it is continued or tried again.</summary>
     public Guid StepRunId { get; init; }
 
+    /// <summary>
+    /// Whether the workflow run is a test run from the editor. A test run does not read or store the conversation memory
+    /// of the step, so that testing a step changes nothing a live run remembers.
+    /// </summary>
+    public bool IsTest { get; init; }
+
     /// <summary>Configuration of the step, as it was published.</summary>
     public AgentStepConfig Config { get; init; }
 

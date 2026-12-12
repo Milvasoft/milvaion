@@ -159,6 +159,7 @@ public class WorkflowAgentService(IServiceProvider serviceProvider, IOptions<Wor
                 WorkflowRunId = run.Id,
                 WorkflowStepId = head.StepId,
                 StepRunId = head.Id,
+                IsTest = run.IsTest,
                 Config = config,
                 Input = head.Input,
                 Iterations = [.. rows.Select(r => WorkflowAgents.ReadIteration(r.Output)).Where(i => i != null)],

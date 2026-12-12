@@ -147,6 +147,12 @@ public class AgentMemoryMessage : IProjectScoped
     /// <summary>The workflow of the agent: agents of other workflows do not see the conversation.</summary>
     public Guid WorkflowId { get; set; }
 
+    /// <summary>
+    /// The agent step: every agent step of a workflow has a conversation memory of its own. Null on messages stored before
+    /// steps were told apart; every agent step of the workflow sees those.
+    /// </summary>
+    public Guid? WorkflowStepId { get; set; }
+
     /// <summary>Who the conversation is with: the value of the input field the agent is set to remember by.</summary>
     [Required]
     [MaxLength(200)]
