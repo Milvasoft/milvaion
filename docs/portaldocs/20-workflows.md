@@ -103,7 +103,7 @@ When creating or editing a workflow, the following settings are available:
 | **Active** | Whether the workflow can be triggered |
 | **Cron Expression** | 6-field cron for automatic scheduling (e.g. `0 0 9 * * *` = daily at 9:00 AM). Leave empty for manual-only. |
 | **Failure Strategy** | How the engine handles step failures (see below) |
-| **Max Step Retries** | Number of times the engine runs a failed step again before its failure counts, with either failure strategy. Above 0 the engine owns the retries of steps without a [policy](#step-policy): the worker makes none of its own, so the job's own retry setting does not multiply with it. At 0 a step without a policy keeps the retries of its job. |
+| **Max Step Retries** | Number of times the engine runs a failed step again before its failure counts, with either failure strategy. Above 0 the engine owns the retries of steps without a [policy](#step-policy): the worker makes none of its own, so the job's own retry setting does not multiply with it. At 0 a step without a policy keeps the retries of its job. These retries wait 10 seconds before the first, then twice as long each time, at most 5 minutes; give the step a policy for other waits. |
 | **Max Retry-After** | Number of times a step may be rerun at the time its job asked for (see [Retry at a Specific Time](#retry-at-a-specific-time)). Default 10. Not counted against Max Step Retries. |
 | **Time Zone** | IANA time zone of the cron expression, for example `Europe/Istanbul`. Default UTC. |
 | **Schedule Input** | The [input](#run-input) of scheduled runs |

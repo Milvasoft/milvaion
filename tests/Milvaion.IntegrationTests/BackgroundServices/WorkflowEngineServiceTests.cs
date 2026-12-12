@@ -438,7 +438,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
             {
                 var db = GetDbContext();
                 var updatedOcc = await db.JobOccurrences.FirstAsync(o => o.WorkflowRunId == runId && o.WorkflowStepId == stepId);
-                return updatedOcc.StepRetryCount >= 1 && updatedOcc.StepStatus is WorkflowStepStatus.Pending or WorkflowStepStatus.Running;
+                // Without a policy the retry waits (10 seconds first), so the step is Delayed before it is Pending again.
+                return updatedOcc.StepRetryCount >= 1 && updatedOcc.StepStatus is WorkflowStepStatus.Delayed or WorkflowStepStatus.Pending or WorkflowStepStatus.Running;
             },
             timeout: TimeSpan.FromSeconds(15),
             pollInterval: TimeSpan.FromMilliseconds(500),
@@ -452,6 +453,7 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
         var dbAssert = GetDbContext();
         var finalOcc = await dbAssert.JobOccurrences.FirstAsync(o => o.WorkflowRunId == runId && o.WorkflowStepId == stepId);
         finalOcc.StepRetryCount.Should().BeGreaterOrEqualTo(1);
+        finalOcc.StepScheduledAt.Should().NotBeNull("a retry without a policy waits before the step runs again");
     }
 
     [Fact]
@@ -576,8 +578,11 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
         // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
         await engine.StartAsync(cts.Token);
 
-        // First failure: retried, and nothing is skipped yet.
-        (await WaitForStepStatusAsync(runId, failingId, WorkflowStepStatus.Running, cts.Token)).Should().BeTrue("the step has one retry left");
+        // First failure: retried after its wait, and nothing is skipped yet. The wait is cut short so the test doesn't sit through it.
+        (await WaitForStepStatusAsync(runId, failingId, WorkflowStepStatus.Delayed, cts.Token)).Should().BeTrue("the step has one retry left, which waits first");
+        await GetDbContext().JobOccurrences.Where(o => o.WorkflowRunId == runId && o.WorkflowStepId == failingId)
+                            .ExecuteUpdateAsync(u => u.SetProperty(o => o.StepScheduledAt, DateTime.UtcNow.AddSeconds(-1)), cts.Token);
+        (await WaitForStepStatusAsync(runId, failingId, WorkflowStepStatus.Running, cts.Token)).Should().BeTrue("the wait is over");
         (await WaitForStepStatusAsync(runId, independentId, WorkflowStepStatus.Running, cts.Token)).Should().BeTrue("it does not depend on the failed step");
         (await WaitForStepStatusAsync(runId, dependentId, WorkflowStepStatus.Pending, cts.Token)).Should().BeTrue();
 

@@ -56,8 +56,13 @@ public class WorkflowStepRetryTests
     public void Backoff(WorkflowBackoff backoff, int seconds, int? max, int retryCount, int expected)
         => WorkflowStepRetry.GetBackoff(new WorkflowStepPolicy { Backoff = backoff, BackoffSeconds = seconds, MaxBackoffSeconds = max }, retryCount).Should().Be(TimeSpan.FromSeconds(expected));
 
-    [Fact]
-    public void Backoff_WithoutPolicy_ShouldBeZero() => WorkflowStepRetry.GetBackoff(null, 3).Should().Be(TimeSpan.Zero);
+    [Theory]
+        [InlineData(0, 10)]
+    [InlineData(1, 20)]
+    [InlineData(3, 80)]
+    [InlineData(10, 300)]
+    public void Backoff_WithoutPolicy_ShouldGrowFromTenSecondsUpToFiveMinutes(int retryCount, int expected)
+        => WorkflowStepRetry.GetBackoff(null, retryCount).Should().Be(TimeSpan.FromSeconds(expected));
 
     [Fact]
     public void Policy_ShouldBeStoredWithTheNamesOfTheContract()

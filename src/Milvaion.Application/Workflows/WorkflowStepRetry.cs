@@ -12,6 +12,16 @@ public static partial class WorkflowStepRetry
     /// </summary>
     public const string PublishFailedError = "Failed to publish to the message broker";
 
+    /// <summary>
+    /// First wait of a step retried by the workflow's MaxStepRetries, in seconds.
+    /// </summary>
+    public const int DefaultBackoffSeconds = 10;
+
+    /// <summary>
+    /// Longest wait of a step retried by the workflow's MaxStepRetries, in seconds.
+    /// </summary>
+    public const int DefaultMaxBackoffSeconds = 300;
+
     // The .NET worker marks permanent failures with the prefix. Other SDKs report the type of the exception.
     [GeneratedRegex(@"\A(\[PERMANENT FAILURE\]|Type: \S*Permanent(Job)?(Exception|Error)\s)")]
     private static partial Regex PermanentFailure();
@@ -40,7 +50,12 @@ public static partial class WorkflowStepRetry
     /// </summary>
     public static TimeSpan GetBackoff(WorkflowStepPolicy policy, int retryCount)
     {
-        if (policy == null || policy.BackoffSeconds <= 0)
+        // A step without a policy is retried by the workflow's MaxStepRetries. Running it again at once would hit the same
+        // failure (a service still down, a lock still held), so it waits 10, 20, 40... seconds, at most five minutes.
+        if (policy == null)
+            return TimeSpan.FromSeconds(Math.Min(DefaultBackoffSeconds * Math.Pow(2, Math.Min(retryCount, 30)), DefaultMaxBackoffSeconds));
+
+        if (policy.BackoffSeconds <= 0)
             return TimeSpan.Zero;
 
         var seconds = policy.Backoff == WorkflowBackoff.Exponential ? policy.BackoffSeconds * Math.Pow(2, Math.Min(retryCount, 30)) : policy.BackoffSeconds;
