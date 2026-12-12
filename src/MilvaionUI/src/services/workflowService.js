@@ -32,9 +32,10 @@ const buildUpdatePayload = (workflowId, workflowData) => {
     'exposeAsTool'
   ]
 
+  // A field that is not supplied is left out: the server reads it as not updated. Sending it as { value: null } would
+  // not bind for a field such as failureStrategy, whose value cannot be null, and the whole request would be refused.
   for (const field of fields) {
-    const supplied = Object.hasOwn(workflowData, field)
-    payload[field] = wrapForUpdate(supplied ? workflowData[field] : null, supplied)
+    if (Object.hasOwn(workflowData, field)) payload[field] = wrapForUpdate(workflowData[field])
   }
 
   // False keeps steps, edges, schema and notes as a draft; the published version stays.
