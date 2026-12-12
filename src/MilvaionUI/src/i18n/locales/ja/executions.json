@@ -280,7 +280,15 @@
       "opening": "作成中…",
       "retry": "Jira を再試行",
       "openIssue": "Jira で課題を開く",
-      "closed": "Jira で完了"
+      "closed": "Jira で完了",
+      "whereTitle": "課題の作成先",
+      "closingTitle": "課題のクローズ",
+      "savedOn": "このプロジェクトで Jira がオンになりました。",
+      "savedOff": "このプロジェクトで Jira がオフになりました。",
+      "saveFailed": "Jira 設定を保存できませんでした。",
+      "loadFailed": "Jira 設定を読み込めませんでした。",
+      "saveFirst": "先に設定を保存してください。",
+      "readOnly": "変更にはコネクタ更新権限が必要です。"
     }
   },
   "upcoming": {

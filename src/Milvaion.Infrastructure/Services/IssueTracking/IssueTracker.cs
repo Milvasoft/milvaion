@@ -73,6 +73,10 @@ public sealed class IssueTracker(MilvaionDbContext dbContext,
 
         var setting = await dbContext.IssueTrackerSettings.FirstOrDefaultAsync(cancellationToken);
 
+        // Switched off before it was ever set up: there is nothing to keep.
+        if (setting == null && !dto.IsEnabled && dto.ConnectionId == null)
+            return ToDto(null);
+
         if (setting == null)
         {
             setting = new IssueTrackerSetting { Id = Guid.CreateVersion7(), ProjectId = projectContext.ProjectId };

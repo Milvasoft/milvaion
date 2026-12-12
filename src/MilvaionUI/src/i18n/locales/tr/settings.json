@@ -88,6 +88,10 @@
     "gitSync": {
       "label": "Git Eşitleme",
       "description": "İşleri, iş akışlarını ve takvimleri bir Git dalında dosya olarak tutun; gönderin, inceledikten sonra çekin."
+    },
+    "jira": {
+      "label": "Jira",
+      "description": "Hatalı çalıştırmalar için Jira issue'su açın ve tekrar kapatın. Proje bazında açıp kapatın."
     }
   },
   "alertRules": {

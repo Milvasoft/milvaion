@@ -294,7 +294,15 @@
       "opening": "Açılıyor…",
       "retry": "Jira'yı tekrar dene",
       "openIssue": "Issue'yu Jira'da aç",
-      "closed": "Jira'da kapatıldı"
+      "closed": "Jira'da kapatıldı",
+      "whereTitle": "Issue'lar nereye açılır",
+      "closingTitle": "Issue'ların kapanması",
+      "savedOn": "Bu projede Jira açık.",
+      "savedOff": "Bu projede Jira kapalı.",
+      "saveFailed": "Jira ayarı kaydedilemedi.",
+      "loadFailed": "Jira ayarı yüklenemedi.",
+      "saveFirst": "Önce ayarı kaydedin.",
+      "readOnly": "Değiştirmek için Connector güncelleme yetkisi gerekir."
     }
   },
   "upcoming": {

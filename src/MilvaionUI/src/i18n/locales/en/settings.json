@@ -88,6 +88,10 @@
     "gitSync": {
       "label": "Git Sync",
       "description": "Keep jobs, workflows and calendars as files in a Git branch; push, and pull after review."
+    },
+    "jira": {
+      "label": "Jira",
+      "description": "Open Jira issues for failed executions and close them again. Switch it on per project."
     }
   },
   "alertRules": {

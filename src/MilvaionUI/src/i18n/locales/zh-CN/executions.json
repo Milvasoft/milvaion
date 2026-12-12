@@ -280,7 +280,15 @@
       "opening": "正在创建…",
       "retry": "重试 Jira",
       "openIssue": "在 Jira 中打开问题",
-      "closed": "已在 Jira 中关闭"
+      "closed": "已在 Jira 中关闭",
+      "whereTitle": "问题创建位置",
+      "closingTitle": "关闭问题",
+      "savedOn": "本项目已开启 Jira。",
+      "savedOff": "本项目已关闭 Jira。",
+      "saveFailed": "无法保存 Jira 设置。",
+      "loadFailed": "无法加载 Jira 设置。",
+      "saveFirst": "请先保存设置。",
+      "readOnly": "修改需要连接器更新权限。"
     }
   },
   "upcoming": {

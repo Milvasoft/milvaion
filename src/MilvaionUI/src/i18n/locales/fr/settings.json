@@ -88,6 +88,10 @@
     "gitSync": {
       "label": "Synchronisation Git",
       "description": "Conservez tâches, workflows et calendriers sous forme de fichiers dans une branche Git ; poussez, et récupérez après relecture."
+    },
+    "jira": {
+      "label": "Jira",
+      "description": "Ouvrez des tickets Jira pour les exécutions en échec et refermez-les. Activez-le par projet."
     }
   },
   "alertRules": {

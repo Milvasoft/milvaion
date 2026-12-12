@@ -294,7 +294,15 @@
       "opening": "Opening…",
       "retry": "Try Jira again",
       "openIssue": "Open the issue in Jira",
-      "closed": "Closed in Jira"
+      "closed": "Closed in Jira",
+      "whereTitle": "Where issues go",
+      "closingTitle": "Closing issues",
+      "savedOn": "Jira is on for this project.",
+      "savedOff": "Jira is off for this project.",
+      "saveFailed": "The Jira setting could not be saved.",
+      "loadFailed": "The Jira setting could not be loaded.",
+      "saveFirst": "Save the setting first.",
+      "readOnly": "Changing this needs the Connectors update permission."
     }
   },
   "upcoming": {

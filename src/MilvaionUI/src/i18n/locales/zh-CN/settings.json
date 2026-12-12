@@ -88,6 +88,10 @@
     "gitSync": {
       "label": "Git 同步",
       "description": "将作业、工作流和日历作为文件保存在 Git 分支中；推送，并在审阅后拉取。"
+    },
+    "jira": {
+      "label": "Jira",
+      "description": "为失败执行创建 Jira 问题并再次关闭。按项目开启或关闭。"
     }
   },
   "alertRules": {

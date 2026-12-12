@@ -106,3 +106,14 @@ a.jira-badge:hover { text-decoration: underline; }
   color: #ef4444;
   background: rgba(239, 68, 68, 0.1);
 }
+
+.jira-switch-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.jira-switch-head .settings-hub-card-head {
+  margin-bottom: 0;
+}

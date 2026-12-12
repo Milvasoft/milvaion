@@ -22,6 +22,7 @@ const SECTION_PAGES = {
   'knowledge-bases': lazy(() => import('../KnowledgeBases/KnowledgeBaseList')),
   'ai-budgets': lazy(() => import('../AiUsage/AiBudgetList')),
   connectors: lazy(() => import('../Connectors/ConnectorList')),
+  jira: lazy(() => import('./JiraSettings')),
   secrets: lazy(() => import('../Secrets/SecretList')),
   'single-sign-on': lazy(() => import('../IdentityProviders/IdentityProviderList')),
   users: lazy(() => import('../UserManagement/UserList')),

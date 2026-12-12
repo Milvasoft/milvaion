@@ -308,7 +308,15 @@
       "opening": "Ouverture…",
       "retry": "Réessayer Jira",
       "openIssue": "Ouvrir le ticket dans Jira",
-      "closed": "Fermé dans Jira"
+      "closed": "Fermé dans Jira",
+      "whereTitle": "Où vont les tickets",
+      "closingTitle": "Fermeture des tickets",
+      "savedOn": "Jira est activé pour ce projet.",
+      "savedOff": "Jira est désactivé pour ce projet.",
+      "saveFailed": "Le paramètre Jira n'a pas pu être enregistré.",
+      "loadFailed": "Le paramètre Jira n'a pas pu être chargé.",
+      "saveFirst": "Enregistrez d'abord le paramètre.",
+      "readOnly": "La modification nécessite la permission de mise à jour des connecteurs."
     }
   },
   "upcoming": {

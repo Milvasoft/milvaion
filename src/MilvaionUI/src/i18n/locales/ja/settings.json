@@ -88,6 +88,10 @@
     "gitSync": {
       "label": "Git 同期",
       "description": "ジョブ、ワークフロー、カレンダーを Git ブランチのファイルとして保持し、プッシュし、確認してからプルします。"
+    },
+    "jira": {
+      "label": "Jira",
+      "description": "失敗した実行の Jira 課題を作成し、また閉じます。プロジェクトごとにオン・オフできます。"
     }
   },
   "alertRules": {

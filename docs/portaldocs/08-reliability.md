@@ -189,7 +189,7 @@ curl -X PUT http://localhost:5000/api/v1/jobs/occurrences/occurrence/failed \
 
 ### Jira Issues
 
-A failed execution can have a Jira issue. Set it up with the **Jira** button on **Failed Executions**:
+A failed execution can have a Jira issue. Switch it on per project under **Settings → Integrations → Jira**. Switched off, nothing goes to Jira and the fields are kept for later. When it is on:
 
 | Setting | Meaning |
 |---------|---------|

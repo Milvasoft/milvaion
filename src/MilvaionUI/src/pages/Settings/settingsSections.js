@@ -112,6 +112,11 @@ export const SETTINGS_GROUPS = [
         permission: 'ConnectorManagement.List',
       },
       {
+        id: 'jira',
+        icon: 'bug_report',
+        permission: 'FailedOccurrenceManagement.List',
+      },
+      {
         id: 'secrets',
         icon: 'key',
         permission: 'SecretManagement.List',
