@@ -187,10 +187,15 @@ public static partial class ScriptPlanBuilder
 
         var code = data.Code ?? string.Empty;
 
-        // C# file-based apps take their packages as directives at the top of the file.
-        if (language == ScriptLanguage.CSharp && dependencies.Count > 0)
+        // C# file-based apps take their packages and build properties as directives at the top of the file.
+        if (language == ScriptLanguage.CSharp && (hasCode || dependencies.Count > 0))
         {
             var header = new StringBuilder();
+
+            // A file-based app is published native (AOT) by default, which turns off reflection: JsonSerializer.Serialize
+            // of an anonymous object, the usual way to print outputs, would fail at run time. A script sets it itself to keep AOT.
+            if (!code.Contains("#:property PublishAot", StringComparison.OrdinalIgnoreCase))
+                header.Append("#:property PublishAot=false\n");
 
             foreach (var dependency in dependencies)
             {
@@ -198,7 +203,10 @@ public static partial class ScriptPlanBuilder
                 header.Append("#:package ").Append(at < 0 ? dependency + "@*" : dependency).Append('\n');
             }
 
-            code = header + code;
+            // A shebang has to stay the first line.
+            var shebang = code.StartsWith("#!", StringComparison.Ordinal) ? code[..(code.IndexOf('\n') is var end and >= 0 ? end + 1 : code.Length)] : string.Empty;
+
+            code = shebang + header + code[shebang.Length..];
         }
 
         if (hasCode || language == ScriptLanguage.CSharp && dependencies.Count > 0)

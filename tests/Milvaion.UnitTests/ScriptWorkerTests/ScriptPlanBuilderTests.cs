@@ -63,11 +63,29 @@ public class ScriptPlanBuilderTests
     }
 
     [Fact]
+    public void Build_CSharp_ShouldTurnOffNativePublishing_SoReflectionBasedJsonWorks()
+    {
+        var plan = Build(new ScriptJobData { Language = ScriptLanguage.CSharp, Code = "Console.WriteLine(1);" });
+
+        plan.Files["main.cs"].Should().Be("#:property PublishAot=false\nConsole.WriteLine(1);");
+    }
+
+    [Fact]
+    public void Build_CSharp_ShouldKeepTheScriptsOwnPublishAot_AndItsShebangFirst()
+    {
+        Build(new ScriptJobData { Language = ScriptLanguage.CSharp, Code = "#:property PublishAot=true\nConsole.WriteLine(1);" })
+            .Files["main.cs"].Should().Be("#:property PublishAot=true\nConsole.WriteLine(1);");
+
+        Build(new ScriptJobData { Language = ScriptLanguage.CSharp, Code = "#!/usr/bin/env dotnet\nConsole.WriteLine(1);" })
+            .Files["main.cs"].Should().Be("#!/usr/bin/env dotnet\n#:property PublishAot=false\nConsole.WriteLine(1);");
+    }
+
+    [Fact]
     public void Build_CSharp_ShouldTurnDependenciesIntoPackageDirectives()
     {
         var plan = Build(new ScriptJobData { Language = ScriptLanguage.CSharp, Code = "Console.WriteLine(1);", Dependencies = ["Humanizer@2.14.1", "Newtonsoft.Json"] });
 
-        plan.Files["main.cs"].Should().Be("#:package Humanizer@2.14.1\n#:package Newtonsoft.Json@*\nConsole.WriteLine(1);");
+        plan.Files["main.cs"].Should().Be("#:property PublishAot=false\n#:package Humanizer@2.14.1\n#:package Newtonsoft.Json@*\nConsole.WriteLine(1);");
         plan.Steps.Should().ContainSingle();
         plan.Steps[0].Arguments.Should().Equal("run", "main.cs", "--");
         plan.Environment["DOTNET_CLI_HOME"].Should().Be("/work/.milvaion/home");
