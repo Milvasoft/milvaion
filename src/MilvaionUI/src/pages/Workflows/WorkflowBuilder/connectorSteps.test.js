@@ -125,7 +125,12 @@ describe('app steps', () => {
 
     expect(payload.steps[0].config).toEqual({ inline: { workerId: 'http-worker-01', jobType: HTTP_JOB_TYPE }, app: 'instagram' })
     expect(payload.steps[0].jobId).toBeNull()
-    expect(findSaveError(doc([appStep()]))).toBeNull()
+    // A new app step has no connection yet: saving names it, and once one is picked nothing is missing.
+    expect(findSaveError(doc([appStep()]))).not.toBeNull()
+    const connected = appStep()
+    const input = JSON.parse(connected.inputText)
+    input.connector.connection = 'instagram-main'
+    expect(findSaveError(doc([{ ...connected, inputText: JSON.stringify(input) }]))).toBeNull()
   })
 
   it('asks for a worker when no HTTP worker is online', () => {
