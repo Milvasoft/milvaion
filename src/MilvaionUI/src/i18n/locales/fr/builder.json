@@ -27,8 +27,8 @@
         "description": "N'exécute aucune tâche. Envoie le flux par son port vrai ou faux."
       },
       "switch": {
-        "label": "Switch",
-        "description": "N'exécute aucune tâche. Envoie le flux par le port du premier cas vrai, ou par le port default."
+        "label": "Si / sinon",
+        "description": "N'exécute aucun job. Essaie chaque si dans l'ordre et fait sortir le flux par le premier qui est vrai ; sinon quand aucun ne l'est."
       },
       "merge": {
         "label": "Fusion",
@@ -301,7 +301,7 @@
   },
   "switch": {
     "cases": "Cas",
-    "add": "Cas",
+    "add": "Sinon si",
     "portOf": "Port du cas {{n}}",
     "expressionOf": "Expression du cas {{n}}",
     "earlier": "Monter",
@@ -309,7 +309,11 @@
     "remove": "Supprimer le cas",
     "portInvalid": "Utilisez des lettres minuscules, des chiffres et des tirets bas, en commençant par une lettre.",
     "portTaken": "Ce port est déjà utilisé.",
-    "hint": "Le premier cas vrai détermine le port. Si aucun ne l'est, le flux sort par <port/>."
+    "hint": "Le premier si vrai décide de la branche ; quand aucun ne l'est, le flux sort par <port/> (sinon).",
+    "if": "si",
+    "elseIf": "sinon si",
+    "else": "sinon",
+    "elseText": "Quand aucun si n'est vrai : le port default."
   },
   "merge": {
     "goOnAfter": "Poursuivre après",

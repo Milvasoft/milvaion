@@ -27,8 +27,8 @@
         "description": "不运行任务。将流程从 true 或 false 端口送出。"
       },
       "switch": {
-        "label": "分支",
-        "description": "不运行任务。将流程从第一个为 true 的分支端口送出，否则从 default 送出。"
+        "label": "If / else",
+        "description": "不运行作业。从上到下依次判断每个 if，从第一个为真的分支流出；都不为真时走 else。"
       },
       "merge": {
         "label": "合并",
@@ -277,7 +277,7 @@
   },
   "switch": {
     "cases": "分支条件",
-    "add": "分支条件",
+    "add": "Else if",
     "portOf": "条件 {{n}} 的端口",
     "expressionOf": "条件 {{n}} 的表达式",
     "earlier": "提前尝试",
@@ -285,7 +285,11 @@
     "remove": "移除条件",
     "portInvalid": "请使用小写字母、数字和下划线，并以字母开头。",
     "portTaken": "此端口已被使用。",
-    "hint": "第一个为 true 的条件决定端口。都不满足时，流程从 <port/> 离开。"
+    "hint": "第一个为真的 if 决定分支；都不为真时，流程从 <port/>（else）流出。",
+    "if": "if",
+    "elseIf": "else if",
+    "else": "else",
+    "elseText": "所有 if 都不为真时：default 端口。"
   },
   "merge": {
     "goOnAfter": "继续条件",

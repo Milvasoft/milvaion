@@ -27,8 +27,8 @@
         "description": "İş çalıştırmaz. Akışı true veya false portundan gönderir."
       },
       "switch": {
-        "label": "Switch",
-        "description": "İş çalıştırmaz. Akışı doğru olan ilk durumun portundan, hiçbiri değilse default portundan gönderir."
+        "label": "If / else",
+        "description": "İş çalıştırmaz. If'leri yukarıdan aşağı dener, akışı doğru çıkan ilk dalın portundan gönderir; hiçbiri doğru değilse else'ten."
       },
       "merge": {
         "label": "Birleştir",
@@ -289,7 +289,7 @@
   },
   "switch": {
     "cases": "Durumlar",
-    "add": "Durum",
+    "add": "Else if",
     "portOf": "{{n}}. durumun portu",
     "expressionOf": "{{n}}. durumun ifadesi",
     "earlier": "Daha önce dene",
@@ -297,7 +297,11 @@
     "remove": "Durumu kaldır",
     "portInvalid": "Harfle başlayan küçük harf, rakam ve alt çizgi kullanın.",
     "portTaken": "Bu port kullanılıyor.",
-    "hint": "Doğru olan ilk durum portu belirler. Hiçbiri doğru değilse akış <port/> portundan çıkar."
+    "hint": "Doğru çıkan ilk if dalı seçer; hiçbiri doğru değilse akış <port/> portundan (else) çıkar.",
+    "if": "if",
+    "elseIf": "else if",
+    "else": "else",
+    "elseText": "Hiçbir if doğru değilse: default portu."
   },
   "merge": {
     "goOnAfter": "Devam koşulu",

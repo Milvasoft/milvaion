@@ -9,8 +9,11 @@ const tones = { true: 'true', success: 'true', received: 'true', approved: 'true
  * at the middle of the card; every other port is a named row at its foot.
  *
  * The rows are inside the card: labels outside it covered the neighbours when zoomed out.
+ *
+ * `branches` (port -> { kind, code }) turns the rows of an If / else into its branches: each row
+ * says if, else if or else and shows its expression, level with the handle it leaves from.
  */
-function NodePorts({ stepId, ports, branching, readOnly, connected = [], onAddNext }) {
+function NodePorts({ stepId, ports, branching, readOnly, connected = [], onAddNext, branches }) {
   const { t } = useTranslation('builder')
   const main = branching ? null : ports[0]
   // The error port of every task would fill a read-only graph with rows that lead nowhere.
@@ -20,15 +23,32 @@ function NodePorts({ stepId, ports, branching, readOnly, connected = [], onAddNe
     <>
       {rows.length > 0 && (
         <div className="wfb-node-ports">
-          {rows.map(port => (
-            <span
-              key={port.id}
-              className={`wfb-node-port wfb-node-port--${port.valid ? tones[port.id] ?? 'neutral' : 'missing'}`}
-              title={port.valid ? undefined : t('ports.missing')}
-            >
-              {port.id}
-            </span>
-          ))}
+          {rows.map(port => {
+            const branch = branches?.[port.id]
+
+            if (branch) {
+              return (
+                <span
+                  key={port.id}
+                  className={`wfb-node-port wfb-node-branch${branch.code ? '' : ' wfb-node-branch--empty'}`}
+                  title={branch.code ? `${branch.code} → ${port.id}` : port.id}
+                >
+                  <span className="wfb-node-branch-kind">{t(`switch.${branch.kind}`)}</span>
+                  {branch.kind !== 'else' && <code className="wfb-node-branch-code">{branch.code || t('flowNode.noExpression')}</code>}
+                </span>
+              )
+            }
+
+            return (
+              <span
+                key={port.id}
+                className={`wfb-node-port wfb-node-port--${port.valid ? tones[port.id] ?? 'neutral' : 'missing'}`}
+                title={port.valid ? undefined : t('ports.missing')}
+              >
+                {port.id}
+              </span>
+            )
+          })}
         </div>
       )}
 

@@ -37,11 +37,9 @@ function bodyOf(t, step, jobName, incomingCount, subWorkflowName) {
       return expression ? { code: expression, invalid: !isSingleExpression(expression) } : { problem: t('flowNode.noExpression') }
     }
 
-    case NODE_TYPE.switch: {
-      const count = switchCases(step).length
-
-      return count > 0 ? { text: t('flowNode.cases', { count }) } : { problem: t('flowNode.noCases') }
-    }
+    // Its branches are the rows at the foot of the card.
+    case NODE_TYPE.switch:
+      return switchCases(step).length > 0 ? {} : { problem: t('flowNode.noCases') }
 
     case NODE_TYPE.merge:
       if (config.mode === 'any') return { text: t('flowNode.mergeAny') }
@@ -127,6 +125,23 @@ function bodyOf(t, step, jobName, incomingCount, subWorkflowName) {
       return jobName ? { text: jobName, strong: true } : { problem: t('flowNode.noJob') }
     }
   }
+}
+
+/** The rows of an If / else: if, else if ... with their expressions, then else (the default port). */
+function switchBranches(step) {
+  const branches = { default: { kind: 'else' } }
+
+  switchCases(step).forEach((item, index) => {
+    if (typeof item?.port !== 'string' || !item.port) return
+
+    const text = typeof item.expression === 'string' ? item.expression.trim() : ''
+    // The card is narrow: one whole {{ ... }} is shown without its braces.
+    const code = /^\{\{[^{}]*\}\}$/.test(text) ? text.slice(2, -2).trim() : text
+
+    branches[item.port] = { kind: index === 0 ? 'if' : 'elseIf', code }
+  })
+
+  return branches
 }
 
 /** A node of the graph, in the builder and in the read-only views. */
@@ -263,6 +278,7 @@ function FlowNode({ id, data, selected }) {
           readOnly={readOnly}
           connected={connectedPorts}
           onAddNext={onAddNext}
+          branches={step.nodeType === NODE_TYPE.switch ? switchBranches(step) : undefined}
         />
       </div>
     </div>

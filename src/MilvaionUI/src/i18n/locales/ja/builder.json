@@ -27,8 +27,8 @@
         "description": "ジョブは実行しません。フローを true または false ポートから送ります。"
       },
       "switch": {
-        "label": "スイッチ",
-        "description": "ジョブは実行しません。最初に true になったケースのポート、なければ default からフローを送ります。"
+        "label": "If / else",
+        "description": "ジョブは実行しません。上から順に if を評価し、最初に真になった分岐から流れを出します。どれも真でなければ else から出ます。"
       },
       "merge": {
         "label": "マージ",
@@ -277,7 +277,7 @@
   },
   "switch": {
     "cases": "ケース",
-    "add": "ケース",
+    "add": "Else if",
     "portOf": "ケース {{n}} のポート",
     "expressionOf": "ケース {{n}} の式",
     "earlier": "前に移動",
@@ -285,7 +285,11 @@
     "remove": "ケースを削除",
     "portInvalid": "英字で始まる小文字英字、数字、アンダースコアを使ってください。",
     "portTaken": "このポートは使用中です。",
-    "hint": "最初に true になったケースがポートを決めます。どれも該当しない場合、フローは <port/> から出ます。"
+    "hint": "最初に真になった if が分岐を決めます。どれも真でなければ <port/>（else）から出ます。",
+    "if": "if",
+    "elseIf": "else if",
+    "else": "else",
+    "elseText": "どの if も真でないとき: default ポート。"
   },
   "merge": {
     "goOnAfter": "続行の条件",

@@ -27,8 +27,8 @@
         "description": "Runs no job. Sends the flow out of its true or false port."
       },
       "switch": {
-        "label": "Switch",
-        "description": "Runs no job. Sends the flow out of the port of the first case that is true, or default."
+        "label": "If / else",
+        "description": "Runs no job. Tries each if from the top and sends the flow out of the first one that is true; else when none is."
       },
       "merge": {
         "label": "Merge",
@@ -289,7 +289,7 @@
   },
   "switch": {
     "cases": "Cases",
-    "add": "Case",
+    "add": "Else if",
     "portOf": "Port of case {{n}}",
     "expressionOf": "Expression of case {{n}}",
     "earlier": "Try earlier",
@@ -297,7 +297,11 @@
     "remove": "Remove case",
     "portInvalid": "Use lowercase letters, digits and underscores, starting with a letter.",
     "portTaken": "This port is taken.",
-    "hint": "The first case that is true decides the port. When none is, the flow leaves at <port/>."
+    "hint": "The first if that is true decides the branch; when none is, the flow leaves at <port/> (else).",
+    "if": "if",
+    "elseIf": "else if",
+    "else": "else",
+    "elseText": "When no if is true: the default port."
   },
   "merge": {
     "goOnAfter": "Go On After",

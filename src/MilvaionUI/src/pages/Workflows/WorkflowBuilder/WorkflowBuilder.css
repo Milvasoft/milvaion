@@ -868,6 +868,60 @@
 .wfb-node-port--neutral { color: var(--text-secondary); }
 .wfb-node-port--missing { color: #ef4444; text-decoration: line-through; }
 
+/* If / else dalları: "if <ifade>", "else if <ifade>", "else". Yükseklik düz port satırıyla aynı
+   (14px), çünkü handle'lar satırların 23px aralığına göre yerleşiyor. */
+.wfb-node-ports .wfb-node-branch {
+  align-self: stretch;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  text-transform: none;
+}
+
+.wfb-node-branch-kind {
+  flex: none;
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.wfb-node-branch-code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+.wfb-node-branch--empty .wfb-node-branch-code { color: #ef4444; font-family: inherit; }
+
+.wfb-switch-kind {
+  flex: none;
+  min-width: 44px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.wfb-field .wfb-switch-else {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wfb-switch-else-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
 /* Case portları kullanıcının verdiği adlar; büyük harf onları değiştirirdi. */
 .wfb-node-port--neutral,
 .wfb-node-port--missing {

@@ -43,6 +43,7 @@ export function SwitchEditor({ step, onChange, context, steps, fieldsOf }) {
       {cases.map((item, index) => (
         <div key={index} className="wfb-input-row">
           <div className="wfb-input-row-head">
+            <span className="wfb-switch-kind">{t(index === 0 ? 'switch.if' : 'switch.elseIf')}</span>
             <DraftInput
               value={item?.port ?? ''}
               aria-label={t('switch.portOf', { n: index + 1 })}
@@ -69,6 +70,11 @@ export function SwitchEditor({ step, onChange, context, steps, fieldsOf }) {
           />
         </div>
       ))}
+
+      <div className="wfb-input-row wfb-switch-else">
+        <span className="wfb-switch-kind">{t('switch.else')}</span>
+        <span className="wfb-switch-else-text">{t('switch.elseText')}</span>
+      </div>
 
       <div className="wfb-input-add">
         <button type="button" className="wfb-btn-xs" onClick={addCase}>
