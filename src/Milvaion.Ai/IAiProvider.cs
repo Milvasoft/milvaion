@@ -21,6 +21,12 @@ public interface IAiProvider
     /// <see cref="AiProviderException"/> for API errors.
     /// </summary>
     IAsyncEnumerable<AiStreamEvent> StreamAsync(AiCompletionRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Turns texts into vectors. Throws <see cref="AiProviderException"/> for API errors, and for providers without embeddings.
+    /// </summary>
+    Task<AiEmbeddingResult> EmbedAsync(AiEmbeddingRequest request, CancellationToken cancellationToken)
+        => throw new AiProviderException($"{Type} has no embedding models. Use an OpenAI, Gemini or OpenAI-compatible (for example Ollama) connection.", false);
 }
 
 /// <summary>

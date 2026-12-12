@@ -65,6 +65,7 @@ public sealed class ProjectAdministration(MilvaionDbContext dbContext,
             await CountAsync<ExclusionCalendar>(),
             await CountAsync<AiBudget>(),
             await CountAsync<AiEvalDataset>(),
+            await CountAsync<KnowledgeBase>(),
             await CountAsync<MetricReport>(),
             await CountOptionalAsync<NotificationChannel>(),
         };
@@ -431,6 +432,9 @@ public sealed class ProjectAdministration(MilvaionDbContext dbContext,
             await Set<AiBudget>().Where(b => b.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<ImportedItem>().Where(i => i.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<KvEntry>().Where(e => e.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
+            // Documents and chunks go with their bases (cascade).
+            await Set<KnowledgeBase>().Where(b => b.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
+            await Set<AgentMemoryMessage>().Where(m => m.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<GitSyncConnection>().Where(c => c.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             // Files are expired rather than deleted: the file retention service removes the rows with their stored objects.
             await Set<StoredFile>().Where(f => f.ProjectId == projectId).ExecuteUpdateAsync(s => s.SetProperty(f => f.ExpiresAt, DateTime.UtcNow), cancellationToken);

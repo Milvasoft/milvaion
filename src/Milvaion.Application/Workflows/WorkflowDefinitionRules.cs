@@ -138,6 +138,10 @@ public static class WorkflowDefinitionRules
                 WorkflowFileNodes.Validate(step.Config);
                 break;
 
+            case WorkflowNodeType.Knowledge:
+                WorkflowKnowledgeNodes.Validate(step.Config);
+                break;
+
             case WorkflowNodeType.SubWorkflow:
                 ReadWorkflowReference(step.Config);
 
@@ -354,7 +358,7 @@ public static class WorkflowDefinitionRules
             WorkflowNodeType.Switch => [.. (step.Config?["cases"] as JsonArray ?? []).Select(c => ReadText((c as JsonObject)?["port"])), WorkflowRunPlanner.DefaultPort],
             WorkflowNodeType.WaitForEvent => [WorkflowRunPlanner.ReceivedPort, WorkflowRunPlanner.TimeoutPort],
             WorkflowNodeType.Approval => [WorkflowRunPlanner.ApprovedPort, WorkflowRunPlanner.RejectedPort, WorkflowRunPlanner.TimeoutPort],
-            WorkflowNodeType.SubWorkflow or WorkflowNodeType.Agent or WorkflowNodeType.Transform or WorkflowNodeType.KvStore or WorkflowNodeType.FileData => [WorkflowRunPlanner.SuccessPort, WorkflowRunPlanner.ErrorPort],
+            WorkflowNodeType.SubWorkflow or WorkflowNodeType.Agent or WorkflowNodeType.Transform or WorkflowNodeType.KvStore or WorkflowNodeType.FileData or WorkflowNodeType.Knowledge => [WorkflowRunPlanner.SuccessPort, WorkflowRunPlanner.ErrorPort],
             WorkflowNodeType.ForEach => [WorkflowRunPlanner.DonePort, WorkflowRunPlanner.ErrorPort],
             _ => [WorkflowRunPlanner.OutPort],
         };

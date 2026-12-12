@@ -838,3 +838,50 @@
 .wfd-subrun-tag:hover {
   text-decoration: underline;
 }
+
+/* Form and chat triggers: their texts, the chat's three input fields, and the page's address once created. */
+.wft-page-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.wft-row--3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+@media (max-width: 560px) {
+  .wft-row--3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wft-open-page {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: fit-content;
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--accent-text);
+}
+
+.wft-copy-snippet {
+  margin-top: 0.5rem;
+}
+
+.wft-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.wft-row--method {
+  grid-template-columns: 8rem 1fr;
+}
+
+.wft-endpoint-call {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.5rem;
+}

@@ -15,5 +15,8 @@ public enum AiUsageSource
     Agent = 2,
 
     /// <summary>An evaluation run.</summary>
-    Eval = 3
+    Eval = 3,
+
+    /// <summary>Embedding the documents and searches of a knowledge base.</summary>
+    Knowledge = 4
 }

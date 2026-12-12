@@ -1,0 +1,37 @@
+{
+  "form": {
+    "submit": "提交",
+    "sending": "正在提交…",
+    "thanks": "谢谢，我们已收到您的答案。",
+    "again": "再提交一份",
+    "noFields": "此表单没有字段，可直接提交。"
+  },
+  "chat": {
+    "placeholder": "输入消息…",
+    "message": "消息",
+    "send": "发送",
+    "typing": "正在回复",
+    "noReply": "没有回复。",
+    "failed": "无法生成回复。请重试。",
+    "tooSlow": "回复耗时过长。请稍后重试。"
+  },
+  "errors": {
+    "required": "{{field}}为必填项。",
+    "number": "{{field}}必须是数字。",
+    "integer": "{{field}}必须是整数。",
+    "minimum": "{{field}}不能小于 {{min}}。",
+    "maximum": "{{field}}不能大于 {{max}}。",
+    "json": "{{field}}不是有效的 JSON。",
+    "list": "{{field}}必须是 JSON 数组。",
+    "object": "{{field}}必须是 JSON 对象。",
+    "date": "{{field}}不是有效的日期。",
+    "minLength": "{{field}}至少需要 {{min}} 个字符。",
+    "maxLength": "{{field}}最多 {{max}} 个字符。",
+    "pattern": "{{field}}的格式不正确。",
+    "tooMany": "请求过多。请稍候再试。",
+    "notFound": "此页面不可用。",
+    "forbidden": "无法从此网站使用此页面。",
+    "network": "无法连接服务器。请检查网络后重试。",
+    "failed": "出了点问题。请重试。"
+  }
+}

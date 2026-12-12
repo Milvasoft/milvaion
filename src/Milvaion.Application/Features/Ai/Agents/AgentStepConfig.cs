@@ -40,15 +40,23 @@ public sealed partial record AgentStepConfig
     public int MaxOutputTokens { get; init; } = 4096;
 
     /// <summary>
-    /// Tools whose calls wait for an approval, by the names the model sees; "*" for all. Without the list every call waits.
+    /// Tools whose calls wait for an approval, by the names the model sees; "*" for all. Without the list every call waits, except knowledge base searches.
     /// An empty list lets every call run.
     /// </summary>
     public IReadOnlyList<string> ApproveTools { get; init; }
 
     /// <summary>
+    /// What the agent remembers of earlier runs with the same conversation key; nothing when null.
+    /// </summary>
+    public AgentMemoryConfig Memory { get; init; }
+
+    /// <summary>
     /// Whether a call of the tool waits for an approval. Nothing but the configuration decides it.
     /// </summary>
-    public bool NeedsApproval(string toolName) => ApproveTools == null || ApproveTools.Contains(AllTools) || ApproveTools.Contains(toolName, StringComparer.Ordinal);
+    public bool NeedsApproval(string toolName) => ApproveTools == null
+        // A knowledge base search only reads, so it waits only when it is named.
+        ? !(Tools ?? []).Any(t => t.Kind == AgentToolKind.KnowledgeBase && string.Equals(t.Name, toolName, StringComparison.Ordinal))
+        : ApproveTools.Contains(AllTools) || ApproveTools.Contains(toolName, StringComparer.Ordinal);
 
     /// <summary>
     /// The problems of the configuration. Call it when a workflow is saved.
@@ -88,6 +96,8 @@ public sealed partial record AgentStepConfig
 
         errors.AddRange(names.GroupBy(n => n, StringComparer.Ordinal).Where(g => g.Count() > 1).Select(g => $"tools: The name '{g.Key}' is used more than once."));
 
+        Memory?.Check(errors);
+
         // A misspelled name would silently let a tool run without an approval.
         errors.AddRange((ApproveTools ?? []).Where(n => n != AllTools && !names.Contains(n, StringComparer.Ordinal)).Select(n => $"approveTools: There is no tool '{n}'."));
 
@@ -110,7 +120,42 @@ public enum AgentToolKind
     Workflow = 1,
 
     /// <summary>A tool of an external MCP server.</summary>
-    Mcp = 2
+    Mcp = 2,
+
+    /// <summary>A search in a knowledge base of the project.</summary>
+    KnowledgeBase = 3
+}
+
+/// <summary>
+/// The conversation an agent remembers: earlier runs whose input has the same value in <see cref="KeyField"/> are told to
+/// it, what it was asked and what it answered, before the input of the run.
+/// </summary>
+public sealed record AgentMemoryConfig
+{
+    /// <summary>Field of the input whose value says who the conversation is with, such as a session or user id.</summary>
+    public string KeyField { get; init; }
+
+    /// <summary>How many earlier messages, questions and answers, are told to the model at most.</summary>
+    public int MaxMessages { get; init; } = 20;
+
+    /// <summary>Days a message is kept.</summary>
+    public int TtlDays { get; init; } = 30;
+
+    internal void Check(List<string> errors)
+    {
+        if (KeyField == null || !KeyFieldRegex().IsMatch(KeyField))
+            errors.Add("memory.keyField: Name a field of the input: 1 to 64 letters, digits, '_', '.' and '-'.");
+
+        if (MaxMessages is < 2 or > 100)
+            errors.Add("memory.maxMessages: It must be between 2 and 100.");
+
+        if (TtlDays is < 1 or > 365)
+            errors.Add("memory.ttlDays: It must be between 1 and 365.");
+    }
+
+    private static readonly Regex _keyField = new("^[a-zA-Z0-9_.-]{1,64}$", RegexOptions.Compiled);
+
+    private static Regex KeyFieldRegex() => _keyField;
 }
 
 /// <summary>
@@ -138,6 +183,12 @@ public sealed record AgentToolConfig
 
     /// <summary>Headers sent to the MCP server. Values may refer to secrets.</summary>
     public IReadOnlyDictionary<string, string> Headers { get; init; }
+
+    /// <summary>Name or id of the knowledge base a <see cref="AgentToolKind.KnowledgeBase"/> tool searches.</summary>
+    public string KnowledgeBase { get; init; }
+
+    /// <summary>How many passages a knowledge base search returns; 5 when not set.</summary>
+    public int? TopK { get; init; }
 
     /// <summary>Tools of the MCP server the agent may use. Others it has, now or later, are not offered.</summary>
     public IReadOnlyList<string> McpTools { get; init; }
@@ -180,6 +231,17 @@ public sealed record AgentToolConfig
                     else
                         names.Add(McpToolName(tool));
                 }
+
+                break;
+
+            case AgentToolKind.KnowledgeBase:
+                names.Add(Name);
+
+                if (string.IsNullOrWhiteSpace(KnowledgeBase))
+                    errors.Add($"{path}.knowledgeBase: Choose a knowledge base.");
+
+                if (TopK is < 1 or > 20)
+                    errors.Add($"{path}.topK: It must be between 1 and 20.");
 
                 break;
 

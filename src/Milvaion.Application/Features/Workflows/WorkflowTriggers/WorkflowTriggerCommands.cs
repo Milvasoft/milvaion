@@ -184,7 +184,7 @@ public sealed class CreateWorkflowTriggerCommandValidator : AbstractValidator<Cr
         RuleFor(x => x.Kind).IsInEnum();
         RuleFor(x => x.ResponseTimeoutSeconds).InclusiveBetween(1, 60);
         RuleFor(x => x.RateLimitPerMinute).InclusiveBetween(1, 10_000);
-        RuleFor(x => x.Config).NotNull().When(x => x.Kind != WorkflowTriggerKind.Webhook).WithMessage("An event trigger needs its settings.");
+        RuleFor(x => x.Config).NotNull().When(x => !WorkflowTriggerPage.IsPage(x.Kind) && x.Kind != WorkflowTriggerKind.Webhook).WithMessage("An event trigger needs its settings.");
     }
 }
 
@@ -212,7 +212,7 @@ public sealed class TestWorkflowTriggerCommandValidator : AbstractValidator<Test
     public TestWorkflowTriggerCommandValidator()
     {
         RuleFor(x => x.WorkflowId).NotEmpty();
-        RuleFor(x => x.Kind).IsInEnum().NotEqual(WorkflowTriggerKind.Webhook).WithMessage("A webhook is tried by calling it.");
+        RuleFor(x => x.Kind).IsInEnum().Must(k => !WorkflowTriggerPage.HasToken(k) && k != WorkflowTriggerKind.Endpoint).WithMessage("A webhook, a form, a chat and an endpoint are tried by calling them.");
         RuleFor(x => x.Config).NotNull().When(x => x.TriggerId == null).WithMessage("Send the settings, or the id of a saved trigger.");
     }
 }
@@ -255,6 +255,54 @@ public record CreateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
             IsEnabled = request.IsEnabled,
             RateLimitPerMinute = request.RateLimitPerMinute,
         };
+
+        if (WorkflowTriggerPage.IsPage(request.Kind))
+        {
+            var page = WorkflowTriggerPage.Parse(request.Kind, request.Config, out var pageErrors);
+
+            if (pageErrors.Count > 0)
+                return Response<WorkflowTriggerTokenDto>.Error(default, string.Join(' ', pageErrors));
+
+            var pageToken = WorkflowTriggerToken.Create();
+
+            trigger.Config = page.ToJson();
+            trigger.TokenHash = WorkflowTriggerToken.Hash(pageToken);
+            trigger.ResponseTimeoutSeconds = request.ResponseTimeoutSeconds ?? (request.Kind == WorkflowTriggerKind.Chat ? WorkflowTriggerPage.DefaultChatTimeoutSeconds : null);
+
+            await TriggerRepository.AddAsync(trigger, cancellationToken: cancellationToken);
+
+            return Response<WorkflowTriggerTokenDto>.Success(new WorkflowTriggerTokenDto { Id = trigger.Id, Token = pageToken, Path = WorkflowTriggerPage.GetPath(request.Kind, pageToken) });
+        }
+
+        if (request.Kind == WorkflowTriggerKind.Endpoint)
+        {
+            var endpoint = WorkflowEndpoint.Parse(request.Config, out var endpointErrors);
+
+            if (endpointErrors.Count > 0)
+                return Response<WorkflowTriggerTokenDto>.Error(default, string.Join(' ', endpointErrors));
+
+            if (await WorkflowEndpointRules.FindClashAsync(TriggerRepository, endpoint, null, cancellationToken) is { } clash)
+                return Response<WorkflowTriggerTokenDto>.Error(default, clash);
+
+            var endpointSecret = WorkflowTriggerSecret.Normalize(request.SecretName);
+
+            if (endpointSecret != null)
+            {
+                if (!HttpContextAccessor.CanChooseSecretTarget())
+                    return Response<WorkflowTriggerTokenDto>.Error(default, WorkflowTriggerSecret.MissingPermissionMessage);
+
+                if (!await SecretRepository.ExistsAsync(endpointSecret, cancellationToken))
+                    return Response<WorkflowTriggerTokenDto>.Error(default, WorkflowTriggerSecret.NotFoundMessage);
+            }
+
+            trigger.Config = endpoint.ToJson();
+            trigger.SecretName = endpointSecret;
+            trigger.ResponseTimeoutSeconds = request.ResponseTimeoutSeconds ?? WorkflowEndpoint.DefaultTimeoutSeconds;
+
+            await TriggerRepository.AddAsync(trigger, cancellationToken: cancellationToken);
+
+            return Response<WorkflowTriggerTokenDto>.Success(new WorkflowTriggerTokenDto { Id = trigger.Id });
+        }
 
         if (request.Kind != WorkflowTriggerKind.Webhook)
         {
@@ -323,12 +371,40 @@ public record UpdateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
             return Response<bool>.Error(false, "Trigger not found.");
 
         var isWebhook = trigger.Kind == WorkflowTriggerKind.Webhook;
+        var isPage = WorkflowTriggerPage.IsPage(trigger.Kind);
+        var isEndpoint = trigger.Kind == WorkflowTriggerKind.Endpoint;
 
-        if (!isWebhook && (request.SecretName.IsUpdated || request.ResponseTimeoutSeconds.IsUpdated))
-            return Response<bool>.Error(false, "Only a webhook has a signing secret and a response timeout.");
+        if (!isWebhook && !isEndpoint && request.SecretName.IsUpdated)
+            return Response<bool>.Error(false, "Only a webhook and an endpoint have a secret.");
 
-        if (isWebhook && request.ResetState)
-            return Response<bool>.Error(false, "A webhook has no state.");
+        if (!isWebhook && !isPage && !isEndpoint && request.ResponseTimeoutSeconds.IsUpdated)
+            return Response<bool>.Error(false, "Only a webhook, a form, a chat and an endpoint have a response timeout.");
+
+        if ((isWebhook || isPage || isEndpoint) && request.ResetState)
+            return Response<bool>.Error(false, "A webhook, a form, a chat and an endpoint have no state.");
+
+        if (isEndpoint && request.Config.IsUpdated)
+        {
+            var endpoint = WorkflowEndpoint.Parse(request.Config.Value, out var endpointErrors);
+
+            if (endpointErrors.Count > 0)
+                return Response<bool>.Error(false, string.Join(' ', endpointErrors));
+
+            if (await WorkflowEndpointRules.FindClashAsync(TriggerRepository, endpoint, trigger.Id, cancellationToken) is { } clash)
+                return Response<bool>.Error(false, clash);
+
+            trigger.Config = endpoint.ToJson();
+        }
+
+        if (isPage && request.Config.IsUpdated)
+        {
+            var page = WorkflowTriggerPage.Parse(trigger.Kind, request.Config.Value, out var pageErrors);
+
+            if (pageErrors.Count > 0)
+                return Response<bool>.Error(false, string.Join(' ', pageErrors));
+
+            trigger.Config = page.ToJson();
+        }
 
         if (request.SecretName.IsUpdated)
         {
@@ -370,7 +446,7 @@ public record UpdateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
         if (isWebhook && trigger.Config != null && trigger.SecretName == null)
             return Response<bool>.Error(false, WorkflowTriggerSecret.PresetNeedsSecretMessage);
 
-        if (!isWebhook && request.Config.IsUpdated)
+        if (!isWebhook && !isPage && !isEndpoint && request.Config.IsUpdated)
         {
             var (config, error) = await EventTriggerRules.CheckAsync(trigger.Kind, request.Config.Value, trigger.WorkflowId, trigger, this, cancellationToken);
 
@@ -430,8 +506,8 @@ public record RotateWorkflowTriggerTokenCommandHandler(IMilvaionRepositoryBase<W
         if (trigger == null)
             return Response<WorkflowTriggerTokenDto>.Error(default, "Trigger not found.");
 
-        if (trigger.Kind != WorkflowTriggerKind.Webhook)
-            return Response<WorkflowTriggerTokenDto>.Error(default, "Only a webhook has an address.");
+        if (!WorkflowTriggerPage.HasToken(trigger.Kind))
+            return Response<WorkflowTriggerTokenDto>.Error(default, "Only a webhook, a form and a chat have an address.");
 
         var token = WorkflowTriggerToken.Create();
 
@@ -439,7 +515,7 @@ public record RotateWorkflowTriggerTokenCommandHandler(IMilvaionRepositoryBase<W
 
         await TriggerRepository.UpdateAsync(trigger, cancellationToken: cancellationToken);
 
-        return Response<WorkflowTriggerTokenDto>.Success(new WorkflowTriggerTokenDto { Id = trigger.Id, Token = token, Path = WorkflowTriggerToken.GetPath(token) });
+        return Response<WorkflowTriggerTokenDto>.Success(new WorkflowTriggerTokenDto { Id = trigger.Id, Token = token, Path = trigger.Kind == WorkflowTriggerKind.Webhook ? WorkflowTriggerToken.GetPath(token) : WorkflowTriggerPage.GetPath(trigger.Kind, token) });
     }
 }
 
@@ -666,4 +742,22 @@ internal static class WorkflowTriggerSecret
     /// </summary>
     public static async Task<bool> ExistsAsync(this IMilvaionRepositoryBase<ProjectSecret> repository, string name, CancellationToken cancellationToken)
         => name == null || (SecretRules.NamePattern().IsMatch(name) && await repository.GetFirstOrDefaultAsync(s => s.Name == name, projection: s => new ProjectSecret { Id = s.Id }, cancellationToken: cancellationToken) != null);
+}
+
+/// <summary>
+/// Rules of endpoint triggers.
+/// </summary>
+public static class WorkflowEndpointRules
+{
+    /// <summary>
+    /// Why the endpoint cannot be saved because another one of the project answers the same requests; null when none does.
+    /// </summary>
+    public static async Task<string> FindClashAsync(IMilvaionRepositoryBase<WorkflowTrigger> repository, WorkflowEndpoint endpoint, Guid? exceptId, CancellationToken cancellationToken)
+    {
+        var others = await repository.GetAllAsync(t => t.Kind == WorkflowTriggerKind.Endpoint && t.Id != exceptId, projection: t => new WorkflowTrigger { Id = t.Id, Name = t.Name, Config = t.Config }, cancellationToken: cancellationToken);
+
+        var clash = others.FirstOrDefault(t => WorkflowEndpoint.Read(t.Config)?.Shape == endpoint.Shape);
+
+        return clash == null ? null : $"The endpoint '{clash.Name}' already answers {endpoint.Method} /{endpoint.Path}.";
+    }
 }

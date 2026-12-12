@@ -19,6 +19,7 @@ const SECTION_PAGES = {
   'notification-channels': lazy(() => import('../NotificationChannels/NotificationChannelList')),
   'alert-rules': lazy(() => import('./AlertRuleSettings')),
   'ai-connections': lazy(() => import('../AiConnections/AiConnectionList')),
+  'knowledge-bases': lazy(() => import('../KnowledgeBases/KnowledgeBaseList')),
   'ai-budgets': lazy(() => import('../AiUsage/AiBudgetList')),
   connectors: lazy(() => import('../Connectors/ConnectorList')),
   secrets: lazy(() => import('../Secrets/SecretList')),

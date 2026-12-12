@@ -1319,6 +1319,12 @@ Maximum file size:
   <data name="Global.AiBudget" xml:space="preserve">
     <value>AI Budget</value>
   </data>
+  <data name="Global.KnowledgeBase" xml:space="preserve">
+    <value>Knowledge Base</value>
+  </data>
+  <data name="Global.KnowledgeDocument" xml:space="preserve">
+    <value>Knowledge Base Document</value>
+  </data>
   <data name="PG.AiAssistantManagement" xml:space="preserve">
     <value>AI assistant permissions</value>
   </data>
@@ -1450,6 +1456,9 @@ Maximum file size:
   </data>
   <data name="TestAuditForwarder" xml:space="preserve">
     <value>SIEM forwarder test</value>
+  </data>
+  <data name="AddKnowledgeDocument" xml:space="preserve">
+    <value>Knowledge base document added</value>
   </data>
   <data name="AuditForwarderNotFound" xml:space="preserve">
     <value>SIEM forwarder not found.</value>

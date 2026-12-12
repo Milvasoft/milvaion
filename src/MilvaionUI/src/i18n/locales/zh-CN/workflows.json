@@ -338,7 +338,11 @@
       "unknownKind": "包含未知类型的工具（工具 {{number}}）。",
       "tooManyTools": "最多只能有 {{max}} 个工具。",
       "duplicateName": "工具名称“{{name}}”被使用了多次。",
-      "unknownDecision": "请求对“{{name}}”做决定，但没有该工具。"
+      "unknownDecision": "请求对“{{name}}”做决定，但没有该工具。",
+      "toolKnowledgeBase": "需要为工具“{{name}}”指定知识库。",
+      "toolTopK": "工具“{{name}}”的结果数需在 {{min}} 到 {{max}} 之间。",
+      "memoryKey": "要记住对话，需要由 1 到 64 个字母、数字、'_'、'.' 和 '-' 组成的对话键。",
+      "memoryLimit": "记忆的 {{field}} 需在 {{min}} 到 {{max}} 之间。"
     },
     "status": {
       "AwaitingApproval": "等待决定",
@@ -372,7 +376,8 @@
       "refusedNote": "被拒绝的调用会告知模型，模型将在没有它的情况下继续。",
       "waitsForSomeone": "等待有权触发工作流的人批准或拒绝。",
       "decisionFailed": "未能记录该决定。"
-    }
+    },
+    "knowledgeDefaultDescription": "搜索 {{base}} 知识库"
   },
   "subWorkflows": {
     "aWorkflow": "某个工作流",
@@ -576,7 +581,17 @@
       "idPath": "请说明条目 ID 的位置。",
       "connectorInput": "输入必须是 JSON 对象。",
       "presetSecret": "服务的 Webhook 需要其签名密钥。",
-      "verifyToken": "Meta 需要保存验证令牌的密钥。"
+      "verifyToken": "Meta 需要保存验证令牌的密钥。",
+      "pageText": "{{field}}最多 {{max}} 个字符。",
+      "pageField": "{{field}}：请使用 1 到 64 个字母、数字、“_”和“-”。",
+      "sameFields": "消息和会话 ID 必须放在不同的字段中。",
+      "originCount": "最多 {{max}} 个网站。",
+      "origin": "“{{origin}}”不是 https://example.com 这样的网站地址（不含路径）。",
+      "endpointMethod": "请选择 GET、POST、PUT、PATCH 或 DELETE。",
+      "endpointPath": "请填写路径，例如 orders/{id}，最多 200 个字符。",
+      "endpointSegments": "最多使用 10 段，每段由字母、数字、“-”、“_”和“.”组成，或是花括号中的参数，例如 {id}。",
+      "endpointParameterTwice": "同一参数在路径中只能出现一次。",
+      "endpointFixedStart": "路径必须以固定段开头，例如 orders/{id}。"
     },
     "addTrigger": "添加触发器",
     "introAll": "触发器启动此工作流的运行：Webhook 在被调用时；其他类型在作业或工作流结束、检查发现内容，或邮件、消息、文件到达时。事件即运行的输入。",
@@ -586,7 +601,10 @@
       "Polling": "轮询",
       "Email": "邮件",
       "Queue": "队列",
-      "File": "文件"
+      "File": "文件",
+      "Form": "表单",
+      "Chat": "聊天",
+      "Endpoint": "端点"
     },
     "kindHints": {
       "Webhook": "向其地址发送 POST 即启动一次运行。",
@@ -594,7 +612,10 @@
       "Polling": "每隔几秒发送一次 HTTP 请求或运行一个作业，条件为真时启动运行。",
       "Email": "IMAP 文件夹中每封新邮件启动一次运行。",
       "Queue": "RabbitMQ、Kafka、SQS 或 Azure Service Bus 的每条消息启动一次运行。",
-      "File": "SFTP 服务器或 S3 存储桶中每个新文件启动一次运行。"
+      "File": "SFTP 服务器或 S3 存储桶中每个新文件启动一次运行。",
+      "Form": "拥有链接的任何人都能填写的公开表单；答案即运行的输入。",
+      "Chat": "可嵌入其他网站的公开聊天。每条消息都会启动一次运行；回复读取自其最后一步的结果。",
+      "Endpoint": "将工作流作为项目的 HTTP 端点提供：每个请求启动一次运行，并以其结果作为响应。"
     },
     "chooseKind": "类型",
     "addTitleKind": "添加{{kind}}触发器",
@@ -807,7 +828,85 @@
       "stripe": "在 Stripe 的 Webhooks 设置中将此地址添加为端点，并将其签名密钥放入项目密钥。",
       "github": "将此地址作为 Webhook 的 Payload URL（application/json）添加，并使用相同的密钥。"
     },
-    "waitHint": "留空时，调用方会立即收到“已接受”，工作流在后台运行。填写秒数（1–60）时，调用方最多等待这么久，并在响应中收到运行结果；如果运行更久，则收到“已接受”。"
+    "waitHint": "留空时，调用方会立即收到“已接受”，工作流在后台运行。填写秒数（1–60）时，调用方最多等待这么久，并在响应中收到运行结果；如果运行更久，则收到“已接受”。",
+    "page": {
+      "title": "标题",
+      "description": "说明",
+      "submitLabel": "按钮文字",
+      "successMessage": "提交后的消息",
+      "welcome": "欢迎消息",
+      "placeholder": "输入框提示",
+      "messageField": "消息字段",
+      "sessionField": "会话字段",
+      "replyField": "回复字段",
+      "allowedOrigins": "允许的网站",
+      "wait": "等待回复（秒）",
+      "anySite": "任何网站",
+      "warning": "请立即复制：它只显示这一次。拥有链接的任何人都可以使用该页面并启动运行。",
+      "open": "打开页面",
+      "embedTitle": "嵌入网站",
+      "embedHint": "将此标签放入您网站的页面中，聊天会以按钮形式显示在角落。",
+      "copyEmbed": "复制标签",
+      "rotateTitle": "新的页面地址",
+      "addressTitle": {
+        "Form": "表单地址",
+        "Chat": "聊天地址"
+      },
+      "addressHint": {
+        "Form": "分享此链接。字段来自工作流的输入架构。",
+        "Chat": "分享此链接，或使用下面的标签将聊天嵌入网站。"
+      },
+      "placeholders": {
+        "title": "留空：使用触发器名称",
+        "description": "显示在标题下方的简短说明",
+        "submitLabel": "提交",
+        "successMessage": "谢谢，我们已收到您的答案。",
+        "welcome": "您好！有什么可以帮您？",
+        "placeholder": "输入消息…"
+      },
+      "hints": {
+        "title": "页面标题。留空时使用触发器名称。",
+        "description": "显示在标题下方。",
+        "submitLabel": "提交按钮的文字。",
+        "successMessage": "答案提交且运行开始后显示。",
+        "welcome": "聊天的第一条消息，在访客输入之前显示。",
+        "placeholder": "空输入框中的提示。",
+        "messageField": "放入消息的运行输入字段。留空：message。",
+        "sessionField": "放入访客会话 ID 的输入字段，让智能体记住对话。留空：session。",
+        "replyField": "从最后一步结果中读取回复的字段。留空：text；结果为文本时直接使用。",
+        "allowedOrigins": "可以嵌入该页面的网站，每行一个，例如 https://example.com。留空：任何网站。",
+        "wait": "一条消息等待其运行结束的时间，1 到 60 秒。更长的运行会被反复查询直至结束。留空：60。",
+        "rate": "页面每分钟最多可启动的运行次数；超出的会被拒绝。"
+      }
+    },
+    "endpoint": {
+      "method": "方法",
+      "path": "路径 *",
+      "summary": "摘要",
+      "secret": "API 密钥机密",
+      "secretNone": "无：拥有地址的任何人都可以调用",
+      "responseField": "响应字段",
+      "responseFieldPlaceholder": "留空：整个结果",
+      "wait": "等待结果（秒）",
+      "call": "调用方式",
+      "copyCurl": "复制命令",
+      "secured": "需要密钥",
+      "open": "无需密钥",
+      "downloadOpenApi": "下载 OpenAPI",
+      "copyOpenApiLink": "复制 OpenAPI 链接",
+      "openApiHint": "此项目所有端点的 OpenAPI 文档。访问该链接需要已登录的用户或项目的 API 密钥。",
+      "openApiFailed": "无法加载 OpenAPI 文档。",
+      "hints": {
+        "method": "端点响应的 HTTP 方法。POST、PUT 和 PATCH 接受 JSON 请求体。",
+        "path": "项目下的路径，例如 orders/{id}。花括号中的段是参数，其值会以该名称放入运行输入。同一项目中两个端点不能响应相同的方法和路径。",
+        "summary": "简短说明，显示在 OpenAPI 文档中。",
+        "secret": "设置机密后，调用方必须以“Authorization: Bearer $KEY”或 X-Api-Key 请求头发送其值，否则返回 401。",
+        "responseField": "作为响应返回的结果字段。留空：整个结果。",
+        "wait": "请求等待运行的时间，1 到 60 秒。按时完成：返回 200 和结果。仍在运行：返回 202，运行 ID 在 X-Milvaion-Run 请求头中。留空：30。",
+        "rate": "每分钟最多请求数；超出的以 429 拒绝。",
+        "call": "路径参数、查询字符串和 JSON 请求体（POST、PUT、PATCH）会合并到运行输入中，并按工作流的输入架构校验。响应：200 结果，202 仍在运行，401 密钥错误，422 输入无效，500 运行失败。"
+      }
+    }
   },
   "canvas": {
     "items_other": "{{count}} 项",

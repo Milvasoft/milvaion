@@ -348,7 +348,11 @@
       "unknownKind": "türü bilinmeyen bir aracı var ({{number}}. araç).",
       "tooManyTools": "en fazla {{max}} aracı olabilir.",
       "duplicateName": "\"{{name}}\" araç adı birden fazla kez kullanılmış.",
-      "unknownDecision": "\"{{name}}\" için karar istiyor, ancak bu ada sahip bir aracı yok."
+      "unknownDecision": "\"{{name}}\" için karar istiyor, ancak bu ada sahip bir aracı yok.",
+      "toolKnowledgeBase": "\"{{name}}\" aracı için bir bilgi bankası gerekiyor.",
+      "toolTopK": "\"{{name}}\" aracının sonuç sayısı {{min}} ile {{max}} arasında olmalı.",
+      "memoryKey": "konuşmayı hatırlamak için 1-64 harf, rakam, '_', '.' ve '-' içeren bir konuşma anahtarı gerekiyor.",
+      "memoryLimit": "hafızadaki {{field}} değeri {{min}} ile {{max}} arasında olmalı."
     },
     "status": {
       "AwaitingApproval": "Karar bekliyor",
@@ -386,7 +390,8 @@
       "refusedNote": "Reddedilen çağrı modele bildirilir, model onsuz devam eder.",
       "waitsForSomeone": "İş akışı tetikleme yetkisi olan birinin onaylamasını veya reddetmesini bekliyor.",
       "decisionFailed": "Karar kaydedilemedi."
-    }
+    },
+    "knowledgeDefaultDescription": "{{base}} bilgi bankasında arar"
   },
   "subWorkflows": {
     "aWorkflow": "bir iş akışı",
@@ -601,7 +606,17 @@
       "idPath": "Öğe kimliğinin yerini yazın.",
       "connectorInput": "Girdi bir JSON nesnesi olmalı.",
       "presetSecret": "Bir servis için webhook'un imza sırrı gerekir.",
-      "verifyToken": "Meta için doğrulama belirtecini tutan sır gerekir."
+      "verifyToken": "Meta için doğrulama belirtecini tutan sır gerekir.",
+      "pageText": "{{field}} en fazla {{max}} karakter olabilir.",
+      "pageField": "{{field}}: 1-64 harf, rakam, \"_\" ve \"-\" kullanın.",
+      "sameFields": "Mesaj ve sohbet kimliği farklı alanlara yazılmalı.",
+      "originCount": "En fazla {{max}} site.",
+      "origin": "\"{{origin}}\" https://example.com gibi bir site adresi değil (yol olmadan).",
+      "endpointMethod": "GET, POST, PUT, PATCH veya DELETE seçin.",
+      "endpointPath": "orders/{id} gibi, en fazla 200 karakterlik bir yol girin.",
+      "endpointSegments": "Harf, rakam, \"-\", \"_\" ve \".\" içeren en fazla 10 parça ya da {id} gibi süslü parantez içinde bir parametre kullanın.",
+      "endpointParameterTwice": "Bir parametre yolda yalnızca bir kez geçebilir.",
+      "endpointFixedStart": "Yol, orders/{id} örneğindeki gibi sabit bir parçayla başlamalı."
     },
     "addTrigger": "Tetikleyici ekle",
     "introAll": "Tetikleyici bu iş akışının çalıştırmalarını başlatır: webhook çağrıldığında; diğer türler bir iş veya iş akışı bittiğinde, bir kontrol bir şey bulduğunda ya da bir e-posta, mesaj veya dosya geldiğinde. Olay, çalıştırmanın girdisidir.",
@@ -611,7 +626,10 @@
       "Polling": "Yoklama",
       "Email": "E-posta",
       "Queue": "Kuyruk",
-      "File": "Dosya"
+      "File": "Dosya",
+      "Form": "Form",
+      "Chat": "Sohbet",
+      "Endpoint": "Uç nokta"
     },
     "kindHints": {
       "Webhook": "Adresine gönderilen bir POST bir çalıştırma başlatır.",
@@ -619,7 +637,10 @@
       "Polling": "Birkaç saniyede bir HTTP isteği gönderir ya da bir iş çalıştırır; koşul doğru olduğunda bir çalıştırma başlatır.",
       "Email": "Bir IMAP klasörüne gelen her yeni e-posta için bir çalıştırma başlatır.",
       "Queue": "RabbitMQ, Kafka, SQS veya Azure Service Bus'tan gelen her mesaj için bir çalıştırma başlatır.",
-      "File": "Bir SFTP sunucusuna veya S3 kovasına gelen her yeni dosya için bir çalıştırma başlatır."
+      "File": "Bir SFTP sunucusuna veya S3 kovasına gelen her yeni dosya için bir çalıştırma başlatır.",
+      "Form": "Bağlantıya sahip herkesin doldurabileceği herkese açık bir form; cevaplar çalıştırmanın girdisi olur.",
+      "Chat": "Başka sitelere de yerleştirilebilen herkese açık bir sohbet. Her mesaj bir çalıştırma başlatır; cevap son adımın sonucundan okunur.",
+      "Endpoint": "İş akışını projenin bir HTTP uç noktası olarak sunar: her istek bir çalıştırma başlatır ve sonucunu cevap olarak alır."
     },
     "chooseKind": "Tür",
     "addTitleKind": "{{kind}} Tetikleyicisi Ekle",
@@ -833,7 +854,85 @@
       "stripe": "Bu adresi Stripe'ın Webhooks ayarlarına uç nokta olarak ekleyin ve imza sırrını proje sırrına koyun.",
       "github": "Bu adresi aynı sırla bir webhook'un payload URL'si olarak ekleyin (içerik türü application/json)."
     },
-    "waitHint": "Boş bırakırsanız webhook'u çağıran hemen \"kabul edildi\" yanıtı alır, akış arka planda çalışır. Bir süre yazarsanız (1–60 sn), çağıran en çok bu kadar bekler ve yanıtta akışın sonucunu alır; akış daha uzun sürerse \"kabul edildi\" yanıtı alır."
+    "waitHint": "Boş bırakırsanız webhook'u çağıran hemen \"kabul edildi\" yanıtı alır, akış arka planda çalışır. Bir süre yazarsanız (1–60 sn), çağıran en çok bu kadar bekler ve yanıtta akışın sonucunu alır; akış daha uzun sürerse \"kabul edildi\" yanıtı alır.",
+    "page": {
+      "title": "Başlık",
+      "description": "Açıklama",
+      "submitLabel": "Düğme metni",
+      "successMessage": "Gönderdikten sonraki mesaj",
+      "welcome": "Karşılama mesajı",
+      "placeholder": "Mesaj kutusu ipucu",
+      "messageField": "Mesaj alanı",
+      "sessionField": "Sohbet alanı",
+      "replyField": "Cevap alanı",
+      "allowedOrigins": "İzin verilen siteler",
+      "wait": "Cevap bekleme süresi (sn)",
+      "anySite": "Her site",
+      "warning": "Şimdi kopyalayın: yalnızca bir kez gösterilir. Bağlantıya sahip olan herkes sayfayı kullanıp çalıştırma başlatabilir.",
+      "open": "Sayfayı aç",
+      "embedTitle": "Siteye yerleştir",
+      "embedHint": "Bu etiketi sitenizin sayfalarına ekleyin; sohbet köşede bir düğme olarak görünür.",
+      "copyEmbed": "Etiketi kopyala",
+      "rotateTitle": "Yeni Sayfa Adresi",
+      "addressTitle": {
+        "Form": "Form adresi",
+        "Chat": "Sohbet adresi"
+      },
+      "addressHint": {
+        "Form": "Bu bağlantıyı paylaşın. Alanlar iş akışının girdi şemasından gelir.",
+        "Chat": "Bu bağlantıyı paylaşın ya da aşağıdaki etiketle sohbeti bir siteye yerleştirin."
+      },
+      "placeholders": {
+        "title": "Boş: tetikleyicinin adı",
+        "description": "Başlığın altında görünen birkaç cümle",
+        "submitLabel": "Gönder",
+        "successMessage": "Teşekkürler, cevaplarınız alındı.",
+        "welcome": "Merhaba! Nasıl yardımcı olabilirim?",
+        "placeholder": "Bir mesaj yazın…"
+      },
+      "hints": {
+        "title": "Sayfanın başlığı. Boşsa tetikleyicinin adı kullanılır.",
+        "description": "Başlığın altında gösterilir.",
+        "submitLabel": "Gönder düğmesinin metni.",
+        "successMessage": "Cevaplar gönderilip çalıştırma başladığında gösterilir.",
+        "welcome": "Ziyaretçi yazmadan önce gösterilen ilk sohbet mesajı.",
+        "placeholder": "Boş mesaj kutusunda görünen ipucu.",
+        "messageField": "Mesajın yazılacağı çalıştırma girdisi alanı. Boşsa: message.",
+        "sessionField": "Ziyaretçinin sohbet kimliğinin yazılacağı girdi alanı; böylece ajan sohbeti hatırlar. Boşsa: session.",
+        "replyField": "Cevabın okunacağı, son adımın sonucundaki alan. Boşsa: text; sonuç düz metinse olduğu gibi kullanılır.",
+        "allowedOrigins": "Sayfayı yerleştirebilecek siteler, her satıra bir tane, ör. https://example.com. Boşsa her site.",
+        "wait": "Bir mesajın, çalıştırmasının bitmesini ne kadar beklediği: 1-60 saniye. Daha uzun süren çalıştırma bitene kadar tekrar sorulur. Boşsa: 60.",
+        "rate": "Sayfanın bir dakikada başlatabileceği en fazla çalıştırma; fazlası reddedilir."
+      }
+    },
+    "endpoint": {
+      "method": "Metot",
+      "path": "Yol *",
+      "summary": "Özet",
+      "secret": "API anahtarı gizli değeri",
+      "secretNone": "Yok: adrese sahip olan herkes çağırabilir",
+      "responseField": "Cevap alanı",
+      "responseFieldPlaceholder": "Boş: sonucun tamamı",
+      "wait": "Sonuç bekleme süresi (sn)",
+      "call": "Şöyle çağırın",
+      "copyCurl": "Komutu kopyala",
+      "secured": "Anahtar gerekli",
+      "open": "Anahtarsız",
+      "downloadOpenApi": "OpenAPI indir",
+      "copyOpenApiLink": "OpenAPI bağlantısını kopyala",
+      "openApiHint": "Bu projenin tüm uç noktalarının OpenAPI belgesi. Bağlantı, oturum açmış bir kullanıcı ya da projenin bir API anahtarını gerektirir.",
+      "openApiFailed": "OpenAPI belgesi yüklenemedi.",
+      "hints": {
+        "method": "Uç noktanın cevap verdiği HTTP metodu. POST, PUT ve PATCH bir JSON gövdesi alır.",
+        "path": "Proje altındaki yol, ör. orders/{id}. Süslü parantez içindeki parça bir parametredir: değeri bu adla çalıştırma girdisine yazılır. Bir projede iki uç nokta aynı metot ve yola cevap veremez.",
+        "summary": "OpenAPI belgesinde gösterilen kısa açıklama.",
+        "secret": "Gizli değer seçilirse çağıranlar onu \"Authorization: Bearer $KEY\" ya da X-Api-Key başlığıyla göndermeli; göndermeyenler 401 alır.",
+        "responseField": "Sonuçtan cevap olarak gönderilecek alan. Boşsa sonucun tamamı.",
+        "wait": "Bir isteğin çalıştırmayı ne kadar beklediği: 1-60 saniye. Zamanında biterse sonuçla birlikte 200, sürüyorsa 202 döner; çalıştırma kimliği X-Milvaion-Run başlığındadır. Boşsa: 30.",
+        "rate": "Dakikada en fazla istek sayısı; fazlası 429 ile reddedilir.",
+        "call": "Yol parametreleri, sorgu dizesi ve JSON gövdesi (POST, PUT, PATCH) çalıştırma girdisinde birleştirilir ve iş akışının girdi şemasına göre doğrulanır. Cevaplar: 200 sonuç, 202 hâlâ çalışıyor, 401 yanlış anahtar, 422 geçersiz girdi, 500 çalıştırma başarısız."
+      }
+    }
   },
   "canvas": {
     "items_one": "{{count}} öğe",

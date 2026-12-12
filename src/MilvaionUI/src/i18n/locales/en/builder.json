@@ -418,7 +418,8 @@
     "kinds": {
       "job": "Job",
       "workflow": "Workflow",
-      "mcp": "MCP server"
+      "mcp": "MCP server",
+      "knowledgeBase": "Knowledge base"
     },
     "mcpAddress": "MCP server address",
     "mcpAddressHint": "Only servers the API allows ({{setting}}) are called. A header value may be a secret reference such as {{example}}; it never reaches the model.",
@@ -458,7 +459,7 @@
     "noTools": "No tools: the model only answers.",
     "toolsHint": "A job tool starts an occurrence with the model's arguments as its data; a workflow tool starts a run with them as its input.",
     "decisions": "Decisions",
-    "everyCall": "Every tool call waits for a decision",
+    "everyCall": "Every tool call waits for a decision, except knowledge base searches",
     "markedCalls": "Only the calls of tools marked \"{{option}}\"",
     "decisionsHint": "A call that waits is shown on the run page; someone who may trigger workflows approves or refuses it.",
     "noCallWaits": "Now no call waits: the model runs every tool on its own.",
@@ -469,7 +470,23 @@
       "maxOutputTokens": "Tokens per answer"
     },
     "limitsHint": "The step fails when the model needs more turns or tokens than this.",
-    "result": "The answer is the step's result: <expression/>, and <json/> when it is JSON."
+    "result": "The answer is the step's result: <expression/>, and <json/> when it is JSON.",
+    "knowledge": {
+      "descriptionHint": "What the model is told the tool does, so it knows when to search. Empty: it is told that the tool searches this knowledge base.",
+      "topK": "Results per search",
+      "topKHint": "How many of the closest chunks the model gets for each search, from {{min}} to {{max}}. Default 5.",
+      "calledAs": "The model calls it {{name}} with a query and gets the closest passages."
+    },
+    "memory": {
+      "toggle": "Remember the conversation",
+      "toggleHint": "Keeps the messages of earlier runs and gives them to the model again, so a chat can go on across runs.",
+      "keyField": "Conversation key",
+      "keyFieldHint": "The name of a field of the agent's input whose value identifies the conversation, such as sessionId or userId. Runs with the same value share their history; a run without the field remembers nothing.",
+      "maxMessages": "Messages to remember",
+      "maxMessagesHint": "How many of the latest messages are given to the model again, from {{min}} to {{max}}. Older ones are dropped.",
+      "ttlDays": "Keep for (days)",
+      "ttlDaysHint": "A conversation that has been quiet this long is forgotten, from {{min}} to {{max}} days."
+    }
   },
   "toolbar": {
     "namePlaceholder": "Workflow name...",

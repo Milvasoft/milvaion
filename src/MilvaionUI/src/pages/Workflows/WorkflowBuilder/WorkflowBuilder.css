@@ -704,6 +704,7 @@
 .wfb-transform-node { --wfb-node-accent: #84cc16; }
 .wfb-kv-node        { --wfb-node-accent: #06b6d4; }
 .wfb-filedata-node  { --wfb-node-accent: #10b981; }
+.wfb-knowledge-node { --wfb-node-accent: #d946ef; }
 
 .wfb-node:hover {
   border-color: color-mix(in srgb, var(--wfb-node-accent) 55%, var(--border-color));
@@ -2416,6 +2417,15 @@
   gap: 3px;
   flex: 1;
   min-width: 140px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* A labelled field of a tool card, such as the description and result count of a knowledge base tool. */
+.wfb-agent-tool-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   font-size: 0.75rem;
   color: var(--text-secondary);
 }

@@ -34,4 +34,19 @@ public enum WorkflowTriggerKind : byte
     /// A file arrived on an SFTP server or in an S3 compatible bucket.
     /// </summary>
     File = 5,
+
+    /// <summary>
+    /// A form anyone with its link fills in; the answers are the input of the run.
+    /// </summary>
+    Form = 6,
+
+    /// <summary>
+    /// A chat anyone with its link, or a site that embeds it, talks to; every message starts a run and its answer is the reply.
+    /// </summary>
+    Chat = 7,
+
+    /// <summary>
+    /// An HTTP endpoint of the project, with its own method and path: the request is the input of the run and its result the response.
+    /// </summary>
+    Endpoint = 8,
 }

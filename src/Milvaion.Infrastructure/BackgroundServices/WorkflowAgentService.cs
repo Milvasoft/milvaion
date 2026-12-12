@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Milvaion.Infrastructure.Services.Workflows;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -60,7 +61,9 @@ public class WorkflowAgentService(IServiceProvider serviceProvider, IOptions<Wor
             try
             {
                 if (worked == 0)
-                    await Task.Delay(TimeSpan.FromSeconds(Math.Max(1, _options.PollingIntervalSeconds)), stoppingToken);
+                    await (serviceProvider.GetService<WorkflowNodeWake>() is { } wake
+                        ? wake.WaitAsync(WorkflowNodeType.Agent, TimeSpan.FromSeconds(Math.Max(1, _options.PollingIntervalSeconds)), stoppingToken)
+                        : Task.Delay(TimeSpan.FromSeconds(Math.Max(1, _options.PollingIntervalSeconds)), stoppingToken));
             }
             catch (OperationCanceledException)
             {

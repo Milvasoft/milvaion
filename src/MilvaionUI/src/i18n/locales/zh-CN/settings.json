@@ -33,6 +33,10 @@
       "label": "AI 连接",
       "description": "AI 任务和助手调用的 AI 提供商，每个提供商的密钥保存在机密中。"
     },
+    "knowledgeBases": {
+      "label": "知识库",
+      "description": "智能体和工作流按含义搜索的文档，通过 AI 连接生成嵌入向量。"
+    },
     "aiBudgets": {
       "label": "AI 预算",
       "description": "AI 调用的支出上限，可针对整个项目或单个工作流。"

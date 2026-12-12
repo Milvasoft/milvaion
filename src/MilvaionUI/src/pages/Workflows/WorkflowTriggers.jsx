@@ -13,18 +13,36 @@ import { formatDate } from '../../utils/dateUtils'
 import { copyText } from '../../utils/clipboard'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { WEBHOOK_PRESETS, curlExample, presetFormOf, triggerPayload, webhookUrl } from './webhookTrigger'
-import { TRIGGER_KINDS, defaultEventForm, eventConfigFromForm, eventFormFromTrigger, eventTriggerPayload, isScheduledKind, kindIcon, triggerSource, triggerState } from './eventTriggers'
+import { CALLED_KINDS, TRIGGER_KINDS, defaultEventForm, eventConfigFromForm, eventFormFromTrigger, eventTriggerPayload, isScheduledKind, kindIcon, triggerSource, triggerState } from './eventTriggers'
 import EventTriggerFields from './EventTriggerFields'
+import PageTriggerFields from './PageTriggerFields'
+import EndpointTriggerFields from './EndpointTriggerFields'
+import { defaultEndpointForm, endpointFormFromTrigger, endpointSource, endpointTriggerPayload, openApiFileName, openApiUrl, projectSlug } from './endpointTriggers'
+import { defaultPageForm, embedSnippet, isPageKind, pageFormFromTrigger, pageSource, pageTriggerPayload, pageUrl } from './pageTriggers'
 
 const emptyWebhookForm = () => ({ kind: 'Webhook', name: '', secretName: '', responseTimeoutSeconds: '', rateLimitPerMinute: '60', isEnabled: true, ...presetFormOf(null) })
 
-const formFor = (kind) => (kind === 'Webhook' ? emptyWebhookForm() : defaultEventForm(kind))
+function formFor(kind) {
+  if (kind === 'Webhook') return emptyWebhookForm()
+  if (kind === 'Endpoint') return defaultEndpointForm()
+
+  return isPageKind(kind) ? defaultPageForm(kind) : defaultEventForm(kind)
+}
+
+/** Whether a kind is reached with an address of its own (a webhook, a form, a chat), shown once. */
+const hasAddress = (kind) => !kind || kind === 'Webhook' || isPageKind(kind)
+
+/** Whether a kind is called rather than watching on its own: it has no state to reset and nothing to test. */
+const isCalled = (kind) => !kind || CALLED_KINDS.includes(kind)
 
 /** The token of a trigger, shown once. It cannot be read again; rotating makes a new one. */
 function TokenDialog({ token, onClose }) {
   const { t } = useTranslation('workflows')
   const [copied, setCopied] = useState(null)
-  const url = webhookUrl(token.path)
+  const page = isPageKind(token.kind)
+  const url = page ? pageUrl(token.path) : webhookUrl(token.path)
+  const snippet = token.kind === 'Chat' && token.token ? embedSnippet({ token: token.token, title: token.title }) : ''
+  const heading = page ? t(`triggers.page.addressTitle.${token.kind}`) : t('triggers.addressTitle')
 
   const copy = async (what, text) => {
     await copyText(text)
@@ -34,20 +52,35 @@ function TokenDialog({ token, onClose }) {
   return (
     <ModalPortal>
     <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="modal-content wft-token" role="dialog" aria-label={t('triggers.addressTitle')}>
+      <div className="modal-content wft-token" role="dialog" aria-label={heading}>
         <div className="modal-header">
-          <h2><Icon name="key" size={22} /> {t('triggers.addressTitle')}</h2>
+          <h2><Icon name={page ? kindIcon(token.kind) : 'key'} size={22} /> {heading}</h2>
           <button className="modal-close-btn" onClick={onClose} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
         </div>
         <div className="modal-body">
-          <p className="wft-warning"><Icon name="warning" size={16} /> {t('triggers.warning')}</p>
+          <p className="wft-warning"><Icon name="warning" size={16} /> {page ? t('triggers.page.warning') : t('triggers.warning')}</p>
           <div className="wft-copy">
             <code>{url}</code>
             <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => copy('url', url)}>
               <Icon name={copied === 'url' ? 'check' : 'content_copy'} size={14} /> {copied === 'url' ? t('common:actions.copied') : t('common:actions.copy')}
             </button>
           </div>
-          {token.preset ? (
+          {page ? (
+            <>
+              <p className="wft-hint">{t(`triggers.page.addressHint.${token.kind}`)}</p>
+              <a className="wft-open-page" href={url} target="_blank" rel="noopener noreferrer"><Icon name="open_in_new" size={14} /> {t('triggers.page.open')}</a>
+              {snippet && (
+                <>
+                  <span className="wft-label">{t('triggers.page.embedTitle')}</span>
+                  <p className="wft-hint">{t('triggers.page.embedHint')}</p>
+                  <pre className="wft-example">{snippet}</pre>
+                  <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm wft-copy-snippet" onClick={() => copy('snippet', snippet)}>
+                    <Icon name={copied === 'snippet' ? 'check' : 'content_copy'} size={14} /> {copied === 'snippet' ? t('common:actions.copied') : t('triggers.page.copyEmbed')}
+                  </button>
+                </>
+              )}
+            </>
+          ) : token.preset ? (
             <p className="wft-hint">{t(`triggers.presetAddressHints.${token.preset}`)}</p>
           ) : (
             <>
@@ -126,7 +159,7 @@ TestDialog.propTypes = { test: PropTypes.object.isRequired, onClose: PropTypes.f
 function TriggerState({ trigger }) {
   const { t } = useTranslation('workflows')
   const { tone, label } = triggerState(trigger)
-  const event = trigger.kind !== 'Webhook'
+  const event = !isCalled(trigger.kind)
 
   return (
     <div className="wft-state-cell">
@@ -154,7 +187,10 @@ TriggerState.propTypes = { trigger: PropTypes.object.isRequired }
 
 const POLL_MS = 5000
 
-/** The triggers of a workflow: webhooks (POST /hooks/{token}) and event triggers (flow, polling, mail, queue, file). */
+/**
+ * The triggers of a workflow: webhooks (POST /hooks/{token}), public pages (a form at /f/{token}, a chat at /c/{token})
+ * and event triggers (flow, polling, mail, queue, file).
+ */
 function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }) {
   const { t } = useTranslation('workflows')
   const [triggers, setTriggers] = useState(null)
@@ -166,6 +202,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
   const [token, setToken] = useState(null)
   const [test, setTest] = useState(null)
   const [secretNames, setSecretNames] = useState(null)
+  const [openApiCopied, setOpenApiCopied] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -201,7 +238,9 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
     if (!trigger) setForm(formFor('Webhook'))
     else if (trigger.kind === 'Webhook') {
       setForm({ kind: 'Webhook', name: trigger.name, secretName: trigger.secretName ?? '', responseTimeoutSeconds: trigger.responseTimeoutSeconds ?? '', rateLimitPerMinute: String(trigger.rateLimitPerMinute), isEnabled: trigger.isEnabled, ...presetFormOf(trigger.config) })
-    } else setForm(eventFormFromTrigger(trigger))
+    } else if (trigger.kind === 'Endpoint') setForm(endpointFormFromTrigger(trigger))
+    else if (isPageKind(trigger.kind)) setForm(pageFormFromTrigger(trigger))
+    else setForm(eventFormFromTrigger(trigger))
 
     setFormError('')
     // Without the permission to list secrets the name is typed.
@@ -239,10 +278,63 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
     return true
   }
 
+  const savePage = async () => {
+    const payload = pageTriggerPayload(form)
+
+    if (payload.error) return setFormError(payload.error)
+
+    const { name, kind, isEnabled, rateLimitPerMinute, responseTimeoutSeconds, config } = payload.value
+
+    if (editing) {
+      await workflowService.updateTrigger(editing.id, { name, isEnabled, rateLimitPerMinute, responseTimeoutSeconds, config })
+    } else {
+      const created = (await workflowService.createTrigger({ workflowId, name, kind, isEnabled, rateLimitPerMinute, responseTimeoutSeconds, config }))?.data
+      setToken({ ...created, kind, title: config.title ?? name })
+    }
+
+    return true
+  }
+
+  const saveEndpoint = async () => {
+    const payload = endpointTriggerPayload(form)
+
+    if (payload.error) return setFormError(payload.error)
+
+    const { name, kind, isEnabled, rateLimitPerMinute, responseTimeoutSeconds, secretName, config } = payload.value
+
+    if (editing) await workflowService.updateTrigger(editing.id, { name, isEnabled, rateLimitPerMinute, responseTimeoutSeconds, secretName, config })
+    else await workflowService.createTrigger({ workflowId, name, kind, isEnabled, rateLimitPerMinute, responseTimeoutSeconds, secretName, config })
+
+    return true
+  }
+
+  // The OpenAPI document of every endpoint of the project, saved as a file.
+  const downloadOpenApi = async () => {
+    try {
+      const spec = (await workflowService.getEndpointsOpenApi())?.data
+      const blob = new Blob([JSON.stringify(spec, null, 2)], { type: 'application/json' })
+      const link = document.createElement('a')
+
+      link.href = URL.createObjectURL(blob)
+      link.download = openApiFileName(projectSlug())
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    } catch (err) {
+      showError(getApiErrorMessage(err, t('triggers.endpoint.openApiFailed')))
+    }
+  }
+
+  const copyOpenApiLink = async () => {
+    await copyText(openApiUrl())
+    setOpenApiCopied(true)
+  }
+
   const save = async () => {
     setBusy(true)
     try {
-      if (await (form.kind === 'Webhook' ? saveWebhook() : saveEvent())) {
+      const saveKind = { Webhook: saveWebhook, Endpoint: saveEndpoint }[form.kind] ?? (isPageKind(form.kind) ? savePage : saveEvent)
+
+      if (await saveKind()) {
         setForm(null)
         await load()
       }
@@ -285,11 +377,11 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
   }
 
   const rotate = async (trigger) => {
-    if (!(await showConfirm(t('triggers.rotateConfirm', { name: trigger.name }), t('triggers.rotateTitle'), t('triggers.rotateAction'), t('common:actions.cancel')))) return
+    if (!(await showConfirm(t('triggers.rotateConfirm', { name: trigger.name }), isPageKind(trigger.kind) ? t('triggers.page.rotateTitle') : t('triggers.rotateTitle'), t('triggers.rotateAction'), t('common:actions.cancel')))) return
 
     try {
       const rotated = (await workflowService.rotateTrigger(trigger.id))?.data
-      setToken({ ...rotated, signed: !!trigger.secretName, preset: trigger.config?.preset })
+      setToken({ ...rotated, kind: trigger.kind, signed: !!trigger.secretName, preset: trigger.config?.preset, title: trigger.config?.title ?? trigger.name })
     } catch (err) {
       showError(getApiErrorMessage(err, t('triggers.rotateFailed')))
     }
@@ -325,7 +417,15 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
     <div className="wft">
       <div className="wft-head">
         <span className="wft-hint">{t('triggers.introAll')}</span>
-        <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => open(null)}><Icon name="add" size={16} /> {t('triggers.addTrigger')}</button>
+        <div className="wft-head-actions">
+          {triggers?.some(trigger => trigger.kind === 'Endpoint') && (
+            <>
+              <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={downloadOpenApi} title={t('triggers.endpoint.openApiHint')}><Icon name="download" size={16} /> {t('triggers.endpoint.downloadOpenApi')}</button>
+              <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={copyOpenApiLink} title={t('triggers.endpoint.openApiHint')}><Icon name={openApiCopied ? 'check' : 'link'} size={16} /> {openApiCopied ? t('common:actions.copied') : t('triggers.endpoint.copyOpenApiLink')}</button>
+            </>
+          )}
+          <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => open(null)}><Icon name="add" size={16} /> {t('triggers.addTrigger')}</button>
+        </div>
       </div>
 
       {error && <div className="error">{error}</div>}
@@ -344,7 +444,11 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
             </thead>
             <tbody>
               {triggers.map(trigger => {
-                const webhook = trigger.kind === 'Webhook'
+                const webhook = (trigger.kind ?? 'Webhook') === 'Webhook'
+                const page = isPageKind(trigger.kind)
+                const endpoint = trigger.kind === 'Endpoint'
+                const address = webhook || page
+                const called = address || endpoint
 
                 return (
                   <tr key={trigger.id} className={'mv-table-row' + (trigger.isEnabled ? '' : ' tone-idle')}>
@@ -358,6 +462,17 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
                           {trigger.config?.preset ? <span>{t(`triggers.presets.${trigger.config.preset}`)}</span> : trigger.secretName ? <span title={t('triggers.secretTitle', { name: trigger.secretName })}>{t('triggers.columns.signed')}</span> : t('triggers.secretNone')}
                           {trigger.responseTimeoutSeconds ? ` · ${t('triggers.columns.waits')} ${t('common:time.units.sDecimal', { value: trigger.responseTimeoutSeconds })}` : ''}
                         </span>
+                      ) : endpoint ? (
+                        <span className="mv-table-muted" title={endpointSource(trigger)}>
+                          <code>{endpointSource(trigger)}</code>
+                          {' · '}{trigger.secretName ? t('triggers.endpoint.secured') : t('triggers.endpoint.open')}
+                          {trigger.responseTimeoutSeconds ? ` · ${t('triggers.columns.waits')} ${t('common:time.units.sDecimal', { value: trigger.responseTimeoutSeconds })}` : ''}
+                        </span>
+                      ) : page ? (
+                        <span className="mv-table-muted" title={pageSource(trigger)}>
+                          {pageSource(trigger)}
+                          {trigger.kind === 'Chat' && trigger.responseTimeoutSeconds ? ` · ${t('triggers.columns.waits')} ${t('common:time.units.sDecimal', { value: trigger.responseTimeoutSeconds })}` : ''}
+                        </span>
                       ) : <span className="mv-table-muted" title={triggerSource(trigger)}>{triggerSource(trigger)}</span>}
                     </td>
                     <td className="mv-col-tight">{t('triggers.perMinute', { rate: trigger.rateLimitPerMinute })}</td>
@@ -365,9 +480,9 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
                     <td className="mv-table-actions">
                       <TableActions>
                         <ActionButton icon={trigger.isEnabled ? 'pause' : 'play_arrow'} title={trigger.isEnabled ? t('common:actions.disable') : t('common:actions.enable')} onClick={() => setEnabled(trigger, !trigger.isEnabled)} />
-                        {webhook && <ActionButton icon="autorenew" title={t('triggers.newAddress')} onClick={() => rotate(trigger)} />}
-                        {!webhook && <ActionButton icon="science" title={t('triggers.test')} onClick={() => testSaved(trigger)} />}
-                        {!webhook && <ActionButton icon="restart_alt" title={t('triggers.reset')} onClick={() => resetState(trigger)} />}
+                        {address && <ActionButton icon="autorenew" title={t('triggers.newAddress')} onClick={() => rotate(trigger)} />}
+                        {!called && <ActionButton icon="science" title={t('triggers.test')} onClick={() => testSaved(trigger)} />}
+                        {!called && <ActionButton icon="restart_alt" title={t('triggers.reset')} onClick={() => resetState(trigger)} />}
                         <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => open(trigger)} />
                         <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => remove(trigger)} />
                       </TableActions>
@@ -396,7 +511,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
                 <>
                   <label className="wft-label" htmlFor="wftKind"><InfoTip text={t(`triggers.kindHints.${form.kind}`)} />{t('triggers.chooseKind')}</label>
                   <Select id="wftKind" value={form.kind} onChange={e => changeKind(e.target.value)}>
-                    {TRIGGER_KINDS.map(kind => <option key={kind} value={kind}>{kindName(kind)}</option>)}
+                    {TRIGGER_KINDS.map(kind => <option key={kind} value={kind} data-icon={kindIcon(kind)} data-description={t(`triggers.kindHints.${kind}`)}>{kindName(kind)}</option>)}
                   </Select>
                 </>
               )}
@@ -456,15 +571,19 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
                     </div>
                   </div>
                 </>
+              ) : form.kind === 'Endpoint' ? (
+                <EndpointTriggerFields form={form} set={set} secretNames={secretNames} />
+              ) : isPageKind(form.kind) ? (
+                <PageTriggerFields form={form} set={set} />
               ) : (
                 <EventTriggerFields form={form} set={set} secretNames={secretNames} workflowId={workflowId} />
               )}
 
               <label className="wft-check"><input type="checkbox" checked={form.isEnabled} onChange={e => set('isEnabled', e.target.checked)} /> {t('common:values.enabled')}</label>
-              {!editing && form.kind === 'Webhook' && <span className="wft-hint">{t('triggers.addressOnce')}</span>}
+              {!editing && hasAddress(form.kind) && <span className="wft-hint">{t('triggers.addressOnce')}</span>}
             </div>
             <div className="modal-footer">
-              {form.kind !== 'Webhook' && (
+              {!isCalled(form.kind) && (
                 <button className="wfd-btn wft-test-btn" onClick={testForm} disabled={busy}><Icon name="science" size={16} /> {t('triggers.test')}</button>
               )}
               <button className="wfd-btn" onClick={() => setForm(null)} disabled={busy}>{t('common:actions.cancel')}</button>

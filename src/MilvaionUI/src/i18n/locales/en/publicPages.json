@@ -1,0 +1,37 @@
+{
+  "form": {
+    "submit": "Send",
+    "sending": "Sending…",
+    "thanks": "Thank you, your answers were received.",
+    "again": "Send another answer",
+    "noFields": "This form has no fields; it can be sent as it is."
+  },
+  "chat": {
+    "placeholder": "Write a message…",
+    "message": "Message",
+    "send": "Send",
+    "typing": "Writing a reply",
+    "noReply": "No reply.",
+    "failed": "The reply could not be made. Please try again.",
+    "tooSlow": "The reply is taking too long. Please try again later."
+  },
+  "errors": {
+    "required": "{{field}} is required.",
+    "number": "{{field}} must be a number.",
+    "integer": "{{field}} must be a whole number.",
+    "minimum": "{{field}} must be at least {{min}}.",
+    "maximum": "{{field}} must be at most {{max}}.",
+    "json": "{{field}} is not valid JSON.",
+    "list": "{{field}} must be a JSON list.",
+    "object": "{{field}} must be a JSON object.",
+    "date": "{{field}} is not a valid date.",
+    "minLength": "{{field}} must have at least {{min}} characters.",
+    "maxLength": "{{field}} may have at most {{max}} characters.",
+    "pattern": "{{field}} is not in the expected format.",
+    "tooMany": "Too many requests. Please wait a moment and try again.",
+    "notFound": "This page is not available.",
+    "forbidden": "This page cannot be used from this site.",
+    "network": "The server could not be reached. Check your connection and try again.",
+    "failed": "Something went wrong. Please try again."
+  }
+}

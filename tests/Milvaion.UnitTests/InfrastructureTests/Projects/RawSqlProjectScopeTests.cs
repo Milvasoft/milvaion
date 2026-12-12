@@ -20,6 +20,8 @@ public partial class RawSqlProjectScopeTests
         ["src/Milvaion.Infrastructure/BackgroundServices/WorkflowEngineService.cs"] = "Claims, releases and sweeps of workflow runs by id, across projects on purpose: the engine works for every project.",
         ["src/Milvaion.Infrastructure/Services/Workflows/WorkflowPayloadStore.cs"] = "Inserts a payload with the project of the run it belongs to, given by the engine; reads go through the model and its project filter.",
         ["src/Milvaion.Infrastructure/BackgroundServices/WorkflowAgentService.cs"] = "Claims the step runs of Agent nodes by id, across projects on purpose like the engine; the agent's run gives the project of everything it does.",
+        ["src/Milvaion.Infrastructure/BackgroundServices/KnowledgeIngestionService.cs"] = "Claims knowledge documents to embed by id, across projects on purpose; each document is then processed in its own project.",
+        ["src/Milvaion.Infrastructure/BackgroundServices/WorkflowKnowledgeService.cs"] = "Claims the step runs of Knowledge nodes by id, across projects on purpose like the agent service; the run gives the project of everything the node does.",
         ["src/Milvaion.Infrastructure/Services/Workflows/WorkflowEngineSignal.cs"] = "Marks workflow runs by id for the engine, which works for every project; the callers are background services and commands that read the runs through the model.",
         ["src/Milvaion.Infrastructure/Services/Workflows/WorkflowApprovalStore.cs"] = "Inserts the token of an answer, by id; the approval itself is read and changed through the model.",
         ["src/Milvaion.Infrastructure/Persistence/DatabaseMigrator.cs"] = "Schema setup and seeding, runs outside any request.",

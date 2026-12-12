@@ -1,4 +1,5 @@
-﻿using Cronos;
+﻿using Milvaion.Infrastructure.Services.Workflows;
+using Cronos;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -233,6 +234,8 @@ public static class InfraServiceCollectionExtensions
         services.AddSingleton<IAiBudgetGuard, AiBudgetGuard>();
         services.AddSingleton<IAiUsageRecorder, AiUsageRecorder>();
         services.AddSingleton<IAiConnectionClient, AiConnectionClient>();
+        services.AddScoped<Application.Interfaces.Knowledge.IKnowledgeService, Services.Knowledge.KnowledgeService>();
+        services.AddHostedService<KnowledgeIngestionService>();
         services.AddOptions<AssistantOptions>().Bind(configuration.GetSection(AssistantOptions.SectionKey));
         services.AddScoped<ProjectSecretMasking>();
         services.AddScoped<FailureAnalysisSource>();
@@ -354,6 +357,10 @@ public static class InfraServiceCollectionExtensions
         // Agent nodes: the engine starts their jobs and workflows.
         services.AddSingleton<IAgentWork, Services.Workflows.WorkflowAgentWork>();
         services.AddHostedService<WorkflowAgentService>();
+
+        // Knowledge nodes: they call the embedding model, so they run outside the engine pass.
+        services.AddSingleton<WorkflowNodeWake>();
+        services.AddHostedService<WorkflowKnowledgeService>();
 
         return services;
     }

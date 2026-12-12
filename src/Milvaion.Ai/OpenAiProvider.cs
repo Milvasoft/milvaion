@@ -107,6 +107,37 @@ public class OpenAiProvider(IHttpClientFactory httpClientFactory) : IAiProvider
         };
     }
 
+    public async Task<AiEmbeddingResult> EmbedAsync(AiEmbeddingRequest request, CancellationToken cancellationToken)
+    {
+        var openAiClient = BoundedClientCache.GetOrAdd(_clients, (request.ApiKey, request.Config.BaseUrl, request.Config.TimeoutSeconds, AiServiceCollectionExtensions.HttpClientFor(request.Config)), CreateClient);
+        var client = openAiClient.GetEmbeddingClient(request.Model);
+        var options = new OpenAI.Embeddings.EmbeddingGenerationOptions { Dimensions = request.Dimensions };
+
+        OpenAI.Embeddings.OpenAIEmbeddingCollection result;
+
+        try
+        {
+            result = (await client.GenerateEmbeddingsAsync(request.Inputs, options, cancellationToken)).Value;
+        }
+        catch (Exception ex) when (MapError(ex) is { } mapped)
+        {
+            throw mapped;
+        }
+
+        var vectors = new float[request.Inputs.Count][];
+
+        foreach (var embedding in result)
+        {
+            if (embedding.Index >= 0 && embedding.Index < vectors.Length)
+                vectors[embedding.Index] = embedding.ToFloats().ToArray();
+        }
+
+        if (vectors.Any(v => v == null))
+            throw new AiProviderException("The embedding API returned fewer vectors than texts.", true);
+
+        return new AiEmbeddingResult { Vectors = vectors, Model = result.Model, InputTokens = result.Usage?.InputTokenCount };
+    }
+
     private (ChatClient Client, List<ChatMessage> Messages, ChatCompletionOptions Options) Prepare(AiCompletionRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Model))

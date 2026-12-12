@@ -1,0 +1,37 @@
+{
+  "form": {
+    "submit": "Gönder",
+    "sending": "Gönderiliyor…",
+    "thanks": "Teşekkürler, cevaplarınız alındı.",
+    "again": "Yeni bir cevap gönder",
+    "noFields": "Bu formda alan yok; olduğu gibi gönderebilirsiniz."
+  },
+  "chat": {
+    "placeholder": "Bir mesaj yazın…",
+    "message": "Mesaj",
+    "send": "Gönder",
+    "typing": "Cevap yazılıyor",
+    "noReply": "Cevap yok.",
+    "failed": "Cevap oluşturulamadı. Lütfen tekrar deneyin.",
+    "tooSlow": "Cevap çok uzun sürüyor. Lütfen daha sonra tekrar deneyin."
+  },
+  "errors": {
+    "required": "{{field}} zorunlu.",
+    "number": "{{field}} bir sayı olmalı.",
+    "integer": "{{field}} bir tam sayı olmalı.",
+    "minimum": "{{field}} en az {{min}} olmalı.",
+    "maximum": "{{field}} en fazla {{max}} olmalı.",
+    "json": "{{field}} geçerli bir JSON değil.",
+    "list": "{{field}} bir JSON listesi olmalı.",
+    "object": "{{field}} bir JSON nesnesi olmalı.",
+    "date": "{{field}} geçerli bir tarih değil.",
+    "minLength": "{{field}} en az {{min}} karakter olmalı.",
+    "maxLength": "{{field}} en fazla {{max}} karakter olabilir.",
+    "pattern": "{{field}} beklenen biçimde değil.",
+    "tooMany": "Çok fazla istek gönderildi. Lütfen biraz bekleyip tekrar deneyin.",
+    "notFound": "Bu sayfa kullanılamıyor.",
+    "forbidden": "Bu sayfa bu siteden kullanılamaz.",
+    "network": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+    "failed": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
+  }
+}

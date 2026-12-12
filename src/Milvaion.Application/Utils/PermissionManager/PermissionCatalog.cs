@@ -411,6 +411,23 @@ public static partial class PermissionCatalog
         public const string Delete = "AiBudgetManagement.Delete";
     }
 
+    [Description("Knowledge Base Management")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class KnowledgeBaseManagement
+    {
+        [Description("Knowledge base list permission: see the bases, their documents and search them.")]
+        public const string List = "KnowledgeBaseManagement.List";
+
+        [Description("Knowledge base create permission")]
+        public const string Create = "KnowledgeBaseManagement.Create";
+
+        [Description("Knowledge base update permission: change bases, add and remove documents.")]
+        public const string Update = "KnowledgeBaseManagement.Update";
+
+        [Description("Knowledge base delete permission")]
+        public const string Delete = "KnowledgeBaseManagement.Delete";
+    }
+
     [Description("AI Assistant")]
     [PermissionScope(PermissionScopeKind.Project)]
     public static class AiAssistantManagement

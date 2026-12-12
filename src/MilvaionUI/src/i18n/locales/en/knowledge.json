@@ -1,0 +1,206 @@
+{
+  "title": "Knowledge bases",
+  "create": "New knowledge base",
+  "update": "Save changes",
+  "open": "Open documents",
+  "noun": "knowledge bases",
+  "dimensionsShort_one": "{{count}} dimension",
+  "dimensionsShort_other": "{{count}} dimensions",
+  "documentCount_one": "{{formatted}} document",
+  "documentCount_other": "{{formatted}} documents",
+  "chunkCount_one": "{{formatted}} chunk",
+  "chunkCount_other": "{{formatted}} chunks",
+  "empty": {
+    "title": "No knowledge bases yet",
+    "text": "A knowledge base holds your documents as searchable chunks, so agents and workflow steps can find the passages that answer a question.",
+    "action": "Create a knowledge base"
+  },
+  "columns": {
+    "base": "Knowledge base",
+    "embedding": "Connection and model",
+    "documents": "Documents"
+  },
+  "delete": {
+    "title": "Delete knowledge base",
+    "message_one": "Delete '{{name}}' and its {{count}} document? Agents and workflow steps that search it will fail.",
+    "message_other": "Delete '{{name}}' and its {{count}} documents? Agents and workflow steps that search it will fail."
+  },
+  "toast": {
+    "created": "Knowledge base created",
+    "updated": "Knowledge base saved",
+    "deleted": "Knowledge base deleted",
+    "documentDeleted": "Document deleted"
+  },
+  "errors": {
+    "load": "Failed to load the knowledge bases",
+    "save": "Failed to save the knowledge base",
+    "delete": "Failed to delete the knowledge base",
+    "loadDocuments": "Failed to load the documents",
+    "addDocument": "Failed to add the document",
+    "deleteDocument": "Failed to delete the document",
+    "search": "The search failed"
+  },
+  "validation": {
+    "name": "A name is 1 to 100 letters, digits, '.', '_' or '-' and starts with a letter or digit.",
+    "connection": "Choose the AI connection that makes the embeddings.",
+    "embeddingModel": "Enter the embedding model.",
+    "dimensions": "Dimensions must be a whole number from 16 to {{maxDimensions}}, or empty.",
+    "chunkSize": "The chunk size must be a whole number from {{min}} to {{max}} characters.",
+    "chunkOverlap": "The overlap must be a whole number no more than half the chunk size.",
+    "documentName": "Enter a name for the document.",
+    "text": "Paste the text of the document.",
+    "file": "Choose a file to upload.",
+    "query": "Enter what to search for.",
+    "topK": "The number of results must be from 1 to {{max}}."
+  },
+  "form": {
+    "createTitle": "New knowledge base",
+    "editTitle": "Edit knowledge base",
+    "nameHint": "Agents and workflow steps refer to the base by this name. It cannot be changed later.",
+    "nameHintEdit": "The name cannot be changed: agents and workflow steps refer to the base by it.",
+    "namePlaceholder": "e.g. product-manuals",
+    "descriptionPlaceholder": "What the documents are about (optional)",
+    "connection": "AI connection",
+    "connectionHint": "The connection whose provider turns text into embeddings. Anthropic connections have no embeddings: use OpenAI, Gemini or an OpenAI-compatible server such as Ollama.",
+    "chooseConnection": "Choose a connection",
+    "connectionPlaceholder": "Name of the AI connection",
+    "embeddingModel": "Embedding model",
+    "embeddingModelHint": "For example text-embedding-3-small or text-embedding-3-large (OpenAI), gemini-embedding-001 (Gemini), nomic-embed-text (Ollama). Anthropic has no embedding models.",
+    "dimensions": "Dimensions",
+    "dimensionsHint": "Length of each vector. Empty uses the model's default; some models can return shorter vectors, such as 512 or 1536.",
+    "dimensionsPlaceholder": "Model default",
+    "lockedHint": "The base already has documents whose vectors were made with this model and size. Delete the documents first to change it.",
+    "chunkSize": "Chunk size (characters)",
+    "chunkSizeHint": "Documents are cut into pieces of about this many characters; a search returns pieces, not whole documents. Changes apply to documents added later.",
+    "chunkOverlap": "Overlap (characters)",
+    "chunkOverlapHint": "How many characters each piece repeats from the one before, so a sentence cut at a border is still found."
+  },
+  "detail": {
+    "back": "All knowledge bases",
+    "chunking": "chunks of {{size}}, overlap {{overlap}}",
+    "addDocument": "Add document",
+    "empty": "No documents yet. Add a file or paste text; agents and workflows can search it once it is ready.",
+    "characters_one": "{{formatted}} character",
+    "characters_other": "{{formatted}} characters",
+    "sources": {
+      "text": "Pasted text",
+      "file": "File",
+      "workflow": "Added by a workflow"
+    },
+    "columns": {
+      "document": "Document",
+      "status": "Status",
+      "chunks": "Chunks",
+      "updated": "Updated"
+    },
+    "status": {
+      "pending": "Waiting",
+      "processing": "Processing",
+      "ready": "Ready",
+      "failed": "Failed"
+    },
+    "deleteDocument": {
+      "title": "Delete document",
+      "message": "Delete '{{name}}' and its chunks? Searches no longer find it."
+    },
+    "search": {
+      "title": "Try a search",
+      "query": "Question or text",
+      "queryHint": "Searched by meaning, not by exact words. This calls the provider of the base's connection.",
+      "queryPlaceholder": "e.g. How do I reset the device?",
+      "topK": "Results",
+      "topKHint": "How many of the closest chunks to return.",
+      "run": "Search",
+      "searching": "Searching…",
+      "nothingReady": "There is nothing to search until a document is ready.",
+      "noResults": "Nothing found.",
+      "chunk": "chunk {{index}}"
+    },
+    "add": {
+      "title": "Add a document to {{name}}",
+      "source": "Content of the document",
+      "modes": {
+        "file": "Upload a file",
+        "text": "Paste text"
+      },
+      "file": "File",
+      "fileHint": "Accepted: {{types}}, up to {{size}} MB. The text is read from the file, cut into chunks and embedded in the background.",
+      "name": "Document name",
+      "nameHint": "Shown in search results and used to replace or delete the document later.",
+      "namePlaceholder": "e.g. user-guide.pdf",
+      "text": "Text",
+      "textPlaceholder": "Paste the text here",
+      "replace": "Replace a document with the same name",
+      "replaceHint": "When on, a document of the base with this name is removed first. When off, adding a name that exists is refused.",
+      "submit": "Add document"
+    }
+  },
+  "picker": {
+    "label": "Knowledge base",
+    "select": "Select a knowledge base",
+    "another": "Another name…",
+    "placeholder": "Name of the knowledge base",
+    "notFound": "There is no knowledge base named '{{name}}' yet: the step fails until one is created."
+  },
+  "catalog": {
+    "label": "Knowledge base",
+    "description": "Adds a document to a knowledge base, searches one by meaning or deletes a document, without a worker. A search returns result.context, ready to put into a prompt."
+  },
+  "node": {
+    "operation": "Operation",
+    "operations": {
+      "add": "Add a document",
+      "search": "Search",
+      "delete": "Delete a document"
+    },
+    "operationHints": {
+      "add": "Adds text or a file as a document; it is chunked and embedded before the step finishes.",
+      "search": "Finds the chunks closest in meaning to a query.",
+      "delete": "Removes a document by its name. A missing document is not an error."
+    },
+    "knowledgeBaseHint": "The base to work on, by name. Knowledge bases are managed under Settings > Knowledge bases.",
+    "query": "Query",
+    "queryHint": "The question or text to search for. Usually an expression, such as the question in the input.",
+    "topK": "Results",
+    "topKHint": "How many of the closest chunks to return, from 1 to {{max}}. Default 5.",
+    "minScore": "Minimum score",
+    "minScoreHint": "From 0 to 1. Chunks less similar than this are left out; 0 keeps every result.",
+    "documentName": "Document name",
+    "documentNameHint": "Shown in search results; a later add or delete finds the document by it.",
+    "deleteNameHint": "The name of the document to remove.",
+    "content": "Content",
+    "sources": {
+      "text": "Text",
+      "upload": "Upload a file",
+      "expression": "File from an earlier step"
+    },
+    "sourceHints": {
+      "text": "The text of the document. It may hold expressions, such as the body an HTTP step returned.",
+      "upload": "A file uploaded now and added every time the step runs.",
+      "expression": "A file ref another step returned, such as {{example}}."
+    },
+    "replace": "Replace a document with the same name",
+    "replaceHint": "When on, a document with this name is removed first. When off, the step fails if the name exists.",
+    "incomplete": "Choose a base",
+    "readElsewhere": {
+      "add": "Later steps read the new document's id with {{expression}}.",
+      "search": "Later steps read the joined text of the results with {{expression}}.",
+      "delete": "Later steps read whether a document was removed with {{expression}}."
+    },
+    "outputs": {
+      "add": "Returns documentId, documentName, chunks and characters.",
+      "search": "Returns query, results (documentName, chunkIndex, text and score of each) and context: the text of every result joined, ready for a prompt.",
+      "delete": "Returns deleted: true when a document was removed."
+    },
+    "problems": {
+      "operation": "Step '{{name}}': choose add, search or delete.",
+      "knowledgeBase": "Step '{{name}}': choose a knowledge base.",
+      "documentName": "Step '{{name}}': enter the document name.",
+      "content": "Step '{{name}}': enter the text of the document or choose a file.",
+      "bothContents": "Step '{{name}}': a document is made from text or from a file, not both.",
+      "query": "Step '{{name}}': enter what to search for.",
+      "topK": "Step '{{name}}': the number of results must be a whole number from 1 to {{max}}.",
+      "minScore": "Step '{{name}}': the minimum score must be a number from 0 to 1."
+    }
+  }
+}

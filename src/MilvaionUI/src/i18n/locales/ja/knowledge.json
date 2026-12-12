@@ -1,0 +1,201 @@
+{
+  "title": "ナレッジベース",
+  "create": "新しいナレッジベース",
+  "update": "変更を保存",
+  "open": "ドキュメントを開く",
+  "noun": "件のナレッジベース",
+  "dimensionsShort_other": "{{count}} 次元",
+  "documentCount_other": "{{formatted}} 件のドキュメント",
+  "chunkCount_other": "{{formatted}} チャンク",
+  "empty": {
+    "title": "ナレッジベースはまだありません",
+    "text": "ナレッジベースはドキュメントを検索可能なチャンクとして保持し、エージェントやワークフローのステップが質問に答える箇所を見つけられるようにします。",
+    "action": "ナレッジベースを作成"
+  },
+  "columns": {
+    "base": "ナレッジベース",
+    "embedding": "接続とモデル",
+    "documents": "ドキュメント"
+  },
+  "delete": {
+    "title": "ナレッジベースを削除",
+    "message_other": "「{{name}}」とその {{count}} 件のドキュメントを削除しますか？これを検索するエージェントやワークフローのステップは失敗します。"
+  },
+  "toast": {
+    "created": "ナレッジベースを作成しました",
+    "updated": "ナレッジベースを保存しました",
+    "deleted": "ナレッジベースを削除しました",
+    "documentDeleted": "ドキュメントを削除しました"
+  },
+  "errors": {
+    "load": "ナレッジベースを読み込めませんでした",
+    "save": "ナレッジベースを保存できませんでした",
+    "delete": "ナレッジベースを削除できませんでした",
+    "loadDocuments": "ドキュメントを読み込めませんでした",
+    "addDocument": "ドキュメントを追加できませんでした",
+    "deleteDocument": "ドキュメントを削除できませんでした",
+    "search": "検索に失敗しました"
+  },
+  "validation": {
+    "name": "名前は 1〜100 文字の英字、数字、'.'、'_'、'-' で、英字か数字で始まります。",
+    "connection": "埋め込みを作成する AI 接続を選択してください。",
+    "embeddingModel": "埋め込みモデルを入力してください。",
+    "dimensions": "次元数は 16〜{{maxDimensions}} の整数か、空欄にしてください。",
+    "chunkSize": "チャンクサイズは {{min}}〜{{max}} 文字の整数にしてください。",
+    "chunkOverlap": "オーバーラップはチャンクサイズの半分以下の整数にしてください。",
+    "documentName": "ドキュメント名を入力してください。",
+    "text": "ドキュメントのテキストを貼り付けてください。",
+    "file": "アップロードするファイルを選択してください。",
+    "query": "検索する内容を入力してください。",
+    "topK": "結果の数は 1〜{{max}} にしてください。"
+  },
+  "form": {
+    "createTitle": "新しいナレッジベース",
+    "editTitle": "ナレッジベースを編集",
+    "nameHint": "エージェントとワークフローのステップはこの名前でベースを参照します。後から変更できません。",
+    "nameHintEdit": "名前は変更できません。エージェントとワークフローのステップがこの名前で参照しています。",
+    "namePlaceholder": "例: product-manuals",
+    "descriptionPlaceholder": "ドキュメントの内容（任意）",
+    "connection": "AI 接続",
+    "connectionHint": "テキストを埋め込みに変換するプロバイダーの接続です。Anthropic の接続には埋め込みがありません。OpenAI、Gemini、または Ollama などの OpenAI 互換サーバーを使ってください。",
+    "chooseConnection": "接続を選択",
+    "connectionPlaceholder": "AI 接続の名前",
+    "embeddingModel": "埋め込みモデル",
+    "embeddingModelHint": "例: text-embedding-3-small、text-embedding-3-large（OpenAI）、gemini-embedding-001（Gemini）、nomic-embed-text（Ollama）。Anthropic には埋め込みモデルがありません。",
+    "dimensions": "次元数",
+    "dimensionsHint": "各ベクトルの長さです。空欄ならモデルの既定値を使います。512 や 1536 など短いベクトルを返せるモデルもあります。",
+    "dimensionsPlaceholder": "モデルの既定値",
+    "lockedHint": "このベースには、このモデルとサイズでベクトル化されたドキュメントがあります。変更するには先にドキュメントを削除してください。",
+    "chunkSize": "チャンクサイズ（文字）",
+    "chunkSizeHint": "ドキュメントはおよそこの文字数のチャンクに分割され、検索はドキュメント全体ではなくチャンクを返します。変更は後から追加するドキュメントに適用されます。",
+    "chunkOverlap": "オーバーラップ（文字）",
+    "chunkOverlapHint": "各チャンクが直前のチャンクから繰り返す文字数です。境界で切れた文も見つかるようにします。"
+  },
+  "detail": {
+    "back": "すべてのナレッジベース",
+    "chunking": "{{size}} 文字のチャンク、オーバーラップ {{overlap}}",
+    "addDocument": "ドキュメントを追加",
+    "empty": "ドキュメントはまだありません。ファイルを追加するかテキストを貼り付けてください。準備ができるとエージェントやワークフローから検索できます。",
+    "characters_other": "{{formatted}} 文字",
+    "sources": {
+      "text": "貼り付けたテキスト",
+      "file": "ファイル",
+      "workflow": "ワークフローが追加"
+    },
+    "columns": {
+      "document": "ドキュメント",
+      "status": "状態",
+      "chunks": "チャンク",
+      "updated": "更新"
+    },
+    "status": {
+      "pending": "待機中",
+      "processing": "処理中",
+      "ready": "準備完了",
+      "failed": "失敗"
+    },
+    "deleteDocument": {
+      "title": "ドキュメントを削除",
+      "message": "「{{name}}」とそのチャンクを削除しますか？検索で見つからなくなります。"
+    },
+    "search": {
+      "title": "検索を試す",
+      "query": "質問またはテキスト",
+      "queryHint": "完全一致ではなく意味で検索します。ベースの接続のプロバイダーを呼び出します。",
+      "queryPlaceholder": "例: デバイスをリセットするには？",
+      "topK": "結果数",
+      "topKHint": "最も近いチャンクをいくつ返すか。",
+      "run": "検索",
+      "searching": "検索中…",
+      "nothingReady": "準備ができたドキュメントがないため、まだ検索できません。",
+      "noResults": "見つかりませんでした。",
+      "chunk": "チャンク {{index}}"
+    },
+    "add": {
+      "title": "{{name}} にドキュメントを追加",
+      "source": "ドキュメントの内容",
+      "modes": {
+        "file": "ファイルをアップロード",
+        "text": "テキストを貼り付け"
+      },
+      "file": "ファイル",
+      "fileHint": "対応形式: {{types}}、最大 {{size}} MB。ファイルからテキストを読み取り、チャンクに分割してバックグラウンドで埋め込みます。",
+      "name": "ドキュメント名",
+      "nameHint": "検索結果に表示され、後でドキュメントを置き換えたり削除したりするときにも使います。",
+      "namePlaceholder": "例: user-guide.pdf",
+      "text": "テキスト",
+      "textPlaceholder": "ここにテキストを貼り付け",
+      "replace": "同じ名前のドキュメントを置き換える",
+      "replaceHint": "オンにすると、同じ名前のドキュメントを先に削除します。オフの場合、既存の名前での追加は拒否されます。",
+      "submit": "ドキュメントを追加"
+    }
+  },
+  "picker": {
+    "label": "ナレッジベース",
+    "select": "ナレッジベースを選択",
+    "another": "別の名前…",
+    "placeholder": "ナレッジベースの名前",
+    "notFound": "「{{name}}」という名前のナレッジベースはまだありません。作成されるまでステップは失敗します。"
+  },
+  "catalog": {
+    "label": "ナレッジベース",
+    "description": "ワーカーなしで、ナレッジベースへのドキュメント追加、意味による検索、ドキュメント削除を行います。検索はプロンプトにそのまま入れられる result.context を返します。"
+  },
+  "node": {
+    "operation": "操作",
+    "operations": {
+      "add": "ドキュメントを追加",
+      "search": "検索",
+      "delete": "ドキュメントを削除"
+    },
+    "operationHints": {
+      "add": "テキストまたはファイルをドキュメントとして追加します。ステップの終了前にチャンク化と埋め込みが行われます。",
+      "search": "クエリに意味が最も近いチャンクを見つけます。",
+      "delete": "名前でドキュメントを削除します。存在しなくてもエラーになりません。"
+    },
+    "knowledgeBaseHint": "対象のベースの名前です。ナレッジベースは 設定 > ナレッジベース で管理します。",
+    "query": "クエリ",
+    "queryHint": "検索する質問またはテキスト。通常は入力の質問などの式です。",
+    "topK": "結果数",
+    "topKHint": "最も近いチャンクをいくつ返すか（1〜{{max}}）。既定は 5。",
+    "minScore": "最小スコア",
+    "minScoreHint": "0〜1。これより類似度の低いチャンクは除外されます。0 ならすべての結果を残します。",
+    "documentName": "ドキュメント名",
+    "documentNameHint": "検索結果に表示されます。後の追加や削除はこの名前でドキュメントを見つけます。",
+    "deleteNameHint": "削除するドキュメントの名前。",
+    "content": "内容",
+    "sources": {
+      "text": "テキスト",
+      "upload": "ファイルをアップロード",
+      "expression": "前のステップのファイル"
+    },
+    "sourceHints": {
+      "text": "ドキュメントのテキスト。HTTP ステップが返した本文などの式を含められます。",
+      "upload": "今アップロードし、ステップが実行されるたびに追加されるファイル。",
+      "expression": "別のステップが返したファイル参照。例: {{example}}。"
+    },
+    "replace": "同じ名前のドキュメントを置き換える",
+    "replaceHint": "オンにすると、この名前のドキュメントを先に削除します。オフの場合、名前が存在するとステップは失敗します。",
+    "incomplete": "ベースを選択",
+    "readElsewhere": {
+      "add": "後続のステップは新しいドキュメントの ID を {{expression}} で読み取れます。",
+      "search": "後続のステップは結果を結合したテキストを {{expression}} で読み取れます。",
+      "delete": "後続のステップはドキュメントが削除されたかを {{expression}} で読み取れます。"
+    },
+    "outputs": {
+      "add": "documentId、documentName、chunks、characters を返します。",
+      "search": "query、results（それぞれの documentName、chunkIndex、text、score）、context を返します。context はすべての結果のテキストを結合したもので、そのままプロンプトに使えます。",
+      "delete": "ドキュメントが削除された場合は deleted: true を返します。"
+    },
+    "problems": {
+      "operation": "ステップ「{{name}}」: 追加、検索、削除のいずれかを選択してください。",
+      "knowledgeBase": "ステップ「{{name}}」: ナレッジベースを選択してください。",
+      "documentName": "ステップ「{{name}}」: ドキュメント名を入力してください。",
+      "content": "ステップ「{{name}}」: ドキュメントのテキストを入力するか、ファイルを選択してください。",
+      "bothContents": "ステップ「{{name}}」: ドキュメントはテキストかファイルのどちらか一方から作成します。",
+      "query": "ステップ「{{name}}」: 検索する内容を入力してください。",
+      "topK": "ステップ「{{name}}」: 結果の数は 1〜{{max}} の整数にしてください。",
+      "minScore": "ステップ「{{name}}」: 最小スコアは 0〜1 の数値にしてください。"
+    }
+  }
+}

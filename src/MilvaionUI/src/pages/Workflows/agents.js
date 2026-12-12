@@ -18,6 +18,23 @@ const NAME = /^[a-zA-Z0-9_-]{1,64}$/
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const MAX_INSTRUCTIONS = 50_000
 const MAX_TOOLS = 64
+const MEMORY_KEY = /^[A-Za-z0-9_.-]{1,64}$/
+
+/** Results a knowledge base tool gives the model by default, and at most. */
+export const KNOWLEDGE_TOP_K = { default: 5, range: [1, 20] }
+
+/** What remembering the conversation starts with, and what the API allows. */
+export const MEMORY_DEFAULTS = { maxMessages: 20, ttlDays: 30 }
+export const MEMORY_LIMITS = { maxMessages: [2, 100], ttlDays: [1, 365] }
+
+/** The memory settings a step starts with when remembering is turned on. */
+export const defaultMemory = () => ({ keyField: '', ...MEMORY_DEFAULTS })
+
+/** A new knowledge base tool, with a name not taken yet. */
+export const newKnowledgeTool = (taken = []) => ({ kind: 'KnowledgeBase', name: toolNameFrom('search_knowledge', taken), knowledgeBase: '' })
+
+/** What the model is told a knowledge base tool does, when the step says nothing. */
+export const knowledgeToolDescription = (tool) => t('workflows:agents.knowledgeDefaultDescription', { base: tool?.knowledgeBase || '…' })
 
 /** The names the model calls a tool by: one for a job or workflow, one per tool of an MCP server. */
 export function toolNames(tool) {
@@ -70,6 +87,9 @@ export function agentConfigProblems(config) {
 
     if (tool.kind === 'Job' || tool.kind === 'Workflow') {
       if (!GUID.test(tool.id ?? '') || /^[0-]+$/.test(tool.id)) problems.push(t(tool.kind === 'Job' ? 'workflows:agents.problems.toolJob' : 'workflows:agents.problems.toolWorkflow', { name: tool.name }))
+    } else if (tool.kind === 'KnowledgeBase') {
+      if (typeof tool.knowledgeBase !== 'string' || !tool.knowledgeBase.trim()) problems.push(t('workflows:agents.problems.toolKnowledgeBase', { name: tool.name }))
+      if (tool.topK != null && !isWhole(tool.topK, KNOWLEDGE_TOP_K.range)) problems.push(t('workflows:agents.problems.toolTopK', { name: tool.name, min: KNOWLEDGE_TOP_K.range[0], max: KNOWLEDGE_TOP_K.range[1] }))
     } else if (tool.kind === 'Mcp') {
       let url = null
 
@@ -84,6 +104,16 @@ export function agentConfigProblems(config) {
     }
 
     names.push(...toolNames(tool))
+  }
+
+  if (c.memory != null) {
+    const memory = c.memory
+
+    if (typeof memory !== 'object' || Array.isArray(memory) || !MEMORY_KEY.test(memory.keyField ?? '')) problems.push(t('workflows:agents.problems.memoryKey'))
+
+    for (const [field, range] of Object.entries(MEMORY_LIMITS)) {
+      if (memory?.[field] != null && !isWhole(memory[field], range)) problems.push(t('workflows:agents.problems.memoryLimit', { field, min: range[0], max: range[1] }))
+    }
   }
 
   if (names.length > MAX_TOOLS) problems.push(t('workflows:agents.problems.tooManyTools', { max: MAX_TOOLS }))

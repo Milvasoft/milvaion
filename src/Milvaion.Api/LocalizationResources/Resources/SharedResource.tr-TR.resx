@@ -1319,6 +1319,12 @@ Maksimum dosya boyutu:
   <data name="Global.AiBudget" xml:space="preserve">
     <value>Yapay Zeka Bütçesi</value>
   </data>
+  <data name="Global.KnowledgeBase" xml:space="preserve">
+    <value>Bilgi Bankası</value>
+  </data>
+  <data name="Global.KnowledgeDocument" xml:space="preserve">
+    <value>Bilgi Bankası Belgesi</value>
+  </data>
   <data name="PG.AiAssistantManagement" xml:space="preserve">
     <value>Yapay zeka asistanı yetkileri</value>
   </data>
@@ -1450,6 +1456,9 @@ Maksimum dosya boyutu:
   </data>
   <data name="TestAuditForwarder" xml:space="preserve">
     <value>SIEM yönlendiricisi testi</value>
+  </data>
+  <data name="AddKnowledgeDocument" xml:space="preserve">
+    <value>Bilgi bankasına belge eklendi</value>
   </data>
   <data name="AuditForwarderNotFound" xml:space="preserve">
     <value>SIEM yönlendiricisi bulunamadı.</value>

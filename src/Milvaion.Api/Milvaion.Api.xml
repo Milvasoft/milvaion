@@ -1858,6 +1858,56 @@
             <param name="cancellation"></param>
             <returns></returns>
         </member>
+        <member name="T:Milvaion.Api.Controllers.KnowledgeBasesController">
+            <summary>
+            Knowledge base endpoints: documents that agents and workflows search by meaning.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KnowledgeBasesController.#ctor(MediatR.IMediator)">
+            <summary>
+            Knowledge base endpoints: documents that agents and workflows search by meaning.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KnowledgeBasesController.GetKnowledgeBasesAsync(Milvaion.Application.Features.Knowledge.GetKnowledgeBaseListQuery,System.Threading.CancellationToken)">
+            <summary>
+            Lists the knowledge bases of the current project with their document and chunk counts.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KnowledgeBasesController.AddKnowledgeBaseAsync(Milvaion.Application.Features.Knowledge.CreateKnowledgeBaseCommand,System.Threading.CancellationToken)">
+            <summary>
+            Creates a knowledge base.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KnowledgeBasesController.UpdateKnowledgeBaseAsync(Milvaion.Application.Features.Knowledge.UpdateKnowledgeBaseCommand,System.Threading.CancellationToken)">
+            <summary>
+            Replaces the settings of a knowledge base. The embedding model is fixed while the base has documents.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KnowledgeBasesController.RemoveKnowledgeBaseAsync(Milvaion.Application.Features.Knowledge.DeleteKnowledgeBaseCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a knowledge base with its documents.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KnowledgeBasesController.GetDocumentsAsync(Milvaion.Application.Features.Knowledge.GetKnowledgeDocumentListQuery,System.Threading.CancellationToken)">
+            <summary>
+            Lists the documents of a knowledge base, newest first.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KnowledgeBasesController.AddDocumentAsync(Milvaion.Application.Features.Knowledge.AddKnowledgeDocumentCommand,System.Threading.CancellationToken)">
+            <summary>
+            Adds a text or an uploaded file to a knowledge base. It is made searchable in the background.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KnowledgeBasesController.RemoveDocumentAsync(Milvaion.Application.Features.Knowledge.DeleteKnowledgeDocumentCommand,System.Threading.CancellationToken)">
+            <summary>
+            Removes a document from its knowledge base.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KnowledgeBasesController.SearchAsync(Milvaion.Application.Features.Knowledge.SearchKnowledgeBaseQuery,System.Threading.CancellationToken)">
+            <summary>
+            Searches a knowledge base by meaning. Calls the embedding model once.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.KvController">
             <summary>
             The key/value store of the current project: state kept between runs, such as watermarks, the last processed id or
@@ -4740,6 +4790,18 @@
         <member name="M:Milvaion.Api.Migrations._20261211215751_AddWorkflowTestRuns.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Milvaion.Api.Migrations._20261211232458_AddKnowledgeBases">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261211232458_AddKnowledgeBases.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261211232458_AddKnowledgeBases.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261211232458_AddKnowledgeBases.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.
@@ -5146,7 +5208,7 @@
             Answers webhook requests. Tokens, bodies and signatures are never logged.
             </summary>
         </member>
-        <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IProjectContext,MediatR.IMediator,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Api.Services.Webhooks.WebhookLimiter,Microsoft.Extensions.Options.IOptions{Milvaion.Api.Services.Webhooks.WebhookOptions},System.TimeProvider,Microsoft.Extensions.Logging.ILogger{Milvaion.Api.Services.Webhooks.WebhookService})">
+        <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IProjectContext,MediatR.IMediator,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Api.Services.Webhooks.WebhookLimiter,Microsoft.Extensions.Options.IOptions{Milvaion.Api.Services.Webhooks.WebhookOptions},System.TimeProvider,Microsoft.Extensions.Logging.ILogger{Milvaion.Api.Services.Webhooks.WebhookService},Milvaion.Application.Interfaces.Workflows.IWorkflowPayloadStore)">
             <summary>
             Answers webhook requests. Tokens, bodies and signatures are never logged.
             </summary>
@@ -5178,7 +5240,56 @@
         </member>
         <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.GetResultsAsync(System.Guid,System.Threading.CancellationToken)">
             <summary>
-            Results of the completed Task steps no other step follows, by step key.
+            Results of the completed steps no other step follows, by step key: Task steps, and steps the engine runs itself,
+            such as agents.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.HandleEndpointAsync(System.String,System.String,Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
+            <summary>
+            Answers a request to an endpoint of a project: the request is the input of a run of the endpoint's workflow, and
+            the result of the run is the response.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.GetOpenApiAsync(Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
+            <summary>
+            The OpenAPI document of the endpoints of the current project.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Api.Services.Webhooks.WebhookService.PagesPath">
+            <summary>Path of the public form and chat endpoints. The token comes in <see cref="F:Milvaion.Api.Services.Webhooks.WebhookService.PageTokenHeader"/>, so it is not logged with the path.</summary>
+        </member>
+        <member name="F:Milvaion.Api.Services.Webhooks.WebhookService.PageTokenHeader">
+            <summary>Header that carries the token of a form or chat.</summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.DescribePageAsync(Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
+            <summary>
+            What a form or chat page shows: its texts and, for a form, the input schema of the workflow.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.SubmitFormAsync(Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
+            <summary>
+            Sends a form: its answers are the input of a new run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.ChatAsync(Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
+            <summary>
+            Sends a chat message: starts a run with the message and the conversation id, and answers with its reply when it
+            ends in time. Otherwise the reply is asked for again with <see cref="M:Milvaion.Api.Services.Webhooks.WebhookService.ChatReplyAsync(System.Guid,Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.ChatReplyAsync(System.Guid,Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
+            <summary>
+            The reply of a chat run that did not end while its message was sent. Waits a little for it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.PreflightAsync(Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
+            <summary>
+            Answers the preflight of a page embedded in another site.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.AllowOriginAsync(Microsoft.AspNetCore.Http.HttpRequest,Milvaion.Domain.WorkflowTrigger,System.Threading.CancellationToken)">
+            <summary>
+            Lets a site that embeds a chat read the answers. A page with allowed origins refuses other sites.
             </summary>
         </member>
         <member name="T:Milvaion.Api.Utils.ApiKeyAuthenticationDefaults">

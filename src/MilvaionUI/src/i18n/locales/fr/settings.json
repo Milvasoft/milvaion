@@ -33,6 +33,10 @@
       "label": "Connexions IA",
       "description": "Les fournisseurs d'IA appelés par les tâches IA et l'assistant, chacun avec sa clé dans un secret."
     },
+    "knowledgeBases": {
+      "label": "Bases de connaissances",
+      "description": "Des documents que les agents et les workflows recherchent par le sens, vectorisés via une connexion IA."
+    },
     "aiBudgets": {
       "label": "Budgets IA",
       "description": "Plafonds de dépenses pour les appels IA, pour l'ensemble du projet ou pour un seul workflow."

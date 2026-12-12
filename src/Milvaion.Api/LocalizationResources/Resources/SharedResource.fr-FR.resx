@@ -1319,6 +1319,12 @@ Taille maximale du fichier :
   <data name="Global.AiBudget" xml:space="preserve">
     <value>Budget IA</value>
   </data>
+  <data name="Global.KnowledgeBase" xml:space="preserve">
+    <value>Base de connaissances</value>
+  </data>
+  <data name="Global.KnowledgeDocument" xml:space="preserve">
+    <value>Document de base de connaissances</value>
+  </data>
   <data name="PG.AiAssistantManagement" xml:space="preserve">
     <value>Autorisations de l'assistant IA</value>
   </data>
@@ -1450,6 +1456,9 @@ Taille maximale du fichier :
   </data>
   <data name="TestAuditForwarder" xml:space="preserve">
     <value>Test du transfert SIEM</value>
+  </data>
+  <data name="AddKnowledgeDocument" xml:space="preserve">
+    <value>Document ajouté à une base de connaissances</value>
   </data>
   <data name="AuditForwarderNotFound" xml:space="preserve">
     <value>Transfert SIEM introuvable.</value>

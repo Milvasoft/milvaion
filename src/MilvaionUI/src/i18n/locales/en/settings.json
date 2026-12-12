@@ -33,6 +33,10 @@
       "label": "AI connections",
       "description": "The AI providers that AI jobs and the assistant call, each with its key in a secret."
     },
+    "knowledgeBases": {
+      "label": "Knowledge bases",
+      "description": "Documents agents and workflows search by meaning, embedded through an AI connection."
+    },
     "aiBudgets": {
       "label": "AI budgets",
       "description": "Spending limits for AI calls, for the whole project or one workflow."

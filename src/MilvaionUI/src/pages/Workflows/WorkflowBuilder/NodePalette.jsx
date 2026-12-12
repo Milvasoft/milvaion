@@ -20,7 +20,7 @@ AppLogo.propTypes = { type: PropTypes.object.isRequired, size: PropTypes.number 
  * connector; a type not listed here goes under Core.
  */
 export const SECTIONS = [
-  { key: 'ai', icon: 'smart_toy', ids: ['agent'] },
+  { key: 'ai', icon: 'smart_toy', ids: ['agent', 'knowledge'] },
   { key: 'apps', icon: 'apps', apps: true },
   { key: 'data', icon: 'data_object', ids: ['transform', 'fileRead', 'fileWrite', 'kvStore'] },
   { key: 'flow', icon: 'alt_route', ids: ['condition', 'switch', 'merge', 'forEach', 'subWorkflow', 'delay'] },

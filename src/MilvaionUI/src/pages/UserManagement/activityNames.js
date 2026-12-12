@@ -102,10 +102,15 @@ export const ACTIVITY_NAMES = [
   'UpdateAuditForwarder',
   'DeleteAuditForwarder',
   'TestAuditForwarder',
+  'CreateKnowledgeBase',
+  'UpdateKnowledgeBase',
+  'DeleteKnowledgeBase',
+  'AddKnowledgeDocument',
+  'DeleteKnowledgeDocument',
 ]
 
 const VERB_STYLES = [
-  [['Create', 'Import', 'Start', 'Publish', 'Restore'], 'activity-create'],
+  [['Create', 'Add', 'Import', 'Start', 'Publish', 'Restore'], 'activity-create'],
   [['Update', 'Save', 'Set', 'Change', 'Move', 'Rotate', 'Reschedule', 'Switch', 'Apply', 'Push', 'Pull'], 'activity-update'],
   [['Delete', 'Remove', 'Revoke', 'Archive', 'Discard', 'Cancel'], 'activity-delete'],
 ]

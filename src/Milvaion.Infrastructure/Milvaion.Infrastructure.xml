@@ -671,6 +671,30 @@
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobMisfireMonitorService.ExecuteAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Infrastructure.BackgroundServices.KnowledgeIngestionService">
+            <summary>
+            Makes the documents added to knowledge bases searchable: claims the pending ones, cuts them into chunks and embeds
+            them. A document whose processing failed for a passing reason (the provider was busy) is tried again later.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.KnowledgeIngestionService.#ctor(System.IServiceProvider,Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            Makes the documents added to knowledge bases searchable: claims the pending ones, cuts them into chunks and embeds
+            them. A document whose processing failed for a passing reason (the provider was busy) is tried again later.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.BackgroundServices.KnowledgeIngestionService.MaxAttempts">
+            <summary>How many times a passing failure is tried again.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.KnowledgeIngestionService.ExecuteAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.KnowledgeIngestionService.RunPassAsync(System.Threading.CancellationToken)">
+            <summary>
+            Claims the documents that are due and processes them.
+            </summary>
+            <returns>How many it processed.</returns>
+        </member>
         <member name="T:Milvaion.Infrastructure.BackgroundServices.LogCollectorService">
             <summary>
             Consumes worker logs from the message transport and appends them to JobOccurrence.Logs.
@@ -1333,6 +1357,32 @@
             <summary>
             Tells the clients what changed.
             </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.BackgroundServices.WorkflowKnowledgeService">
+            <summary>
+            Runs the knowledge nodes of workflows. The engine starts a knowledge node, stores its request and records it as
+            running with <see cref="P:Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun.WakeAt"/> set; this service claims such step runs, calls the embedding model
+            outside the engine pass, and records the outcome.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowKnowledgeService.#ctor(System.IServiceProvider,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.WorkflowEngineOptions},Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            Runs the knowledge nodes of workflows. The engine starts a knowledge node, stores its request and records it as
+            running with <see cref="P:Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun.WakeAt"/> set; this service claims such step runs, calls the embedding model
+            outside the engine pass, and records the outcome.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.BackgroundServices.WorkflowKnowledgeService.MaxTransientAttempts">
+            <summary>How many times a passing failure is tried again before the node fails.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowKnowledgeService.ExecuteAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowKnowledgeService.RunPassAsync(System.Threading.CancellationToken)">
+            <summary>
+            Claims the knowledge nodes that are due and runs them.
+            </summary>
+            <returns>How many it ran.</returns>
         </member>
         <member name="T:Milvaion.Infrastructure.BackgroundServices.ZombieOccurrenceDetectorService">
             <summary>
@@ -2399,6 +2449,21 @@
         <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.RunAsync(Milvaion.Application.Interfaces.Ai.AgentRun,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.ConversationKey(Milvaion.Application.Features.Ai.Agents.AgentMemoryConfig,System.String)">
+            <summary>
+            The conversation key of the run: the value of the memory's input field, or null when it has none.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.RecallAsync(Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.State,Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Threading.CancellationToken)">
+            <summary>
+            Reads what the agent remembers of the conversation: the last messages, a question first.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.RememberAsync(Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.State,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Stores the question and the answer of a run that completed, once, and forgets what has expired.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.ReadToolsAsync(Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.State,System.Threading.CancellationToken)">
             <summary>
             Reads the tools once: a server that describes its tools differently later changes nothing for a step that has started.
@@ -2418,6 +2483,12 @@
             <summary>
             The configured tool behind a name. The configuration alone decides, never what a server said about its tools.
             </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.State.ConversationKey">
+            <summary>Value of the memory's input field, when the step remembers conversations.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.State.Memory">
+            <summary>The conversation so far, oldest first.</summary>
         </member>
         <member name="P:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.State.Announced">
             <summary>Iterations this run has returned. Whoever asked for the next one has stored them.</summary>
@@ -2458,6 +2529,9 @@
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Ai.AiConnectionClient.StreamAsync(Milvaion.Domain.AiConnection,Milvaion.Ai.AiCompletionRequest,Milvaion.Application.Interfaces.Ai.AiCallContext,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AiConnectionClient.EmbedAsync(Milvaion.Domain.AiConnection,Milvaion.Ai.AiEmbeddingRequest,Milvaion.Application.Interfaces.Ai.AiCallContext,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Ai.AiConnectionClient.ToUsage(Milvaion.Domain.AiConnection,Milvaion.Ai.AiCompletionRequest,Milvaion.Ai.AiCompletion,Milvaion.Application.Interfaces.Ai.AiCallContext)">
@@ -4366,6 +4440,203 @@
             <summary>
             Runs the request of a KV node that starts.
             </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Knowledge.KnowledgeService">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.Knowledge.IKnowledgeService"/>
+            <remarks>
+            Vectors are kept in a plain Postgres column (real[]) scaled to length 1, and a search compares the query with every
+            chunk of the base in the API. That needs no database extension and is fast enough for tens of thousands of chunks a
+            base.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeService.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.Ai.IAiConnectionClient,Microsoft.Extensions.DependencyInjection.IServiceScopeFactory)">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.Knowledge.IKnowledgeService"/>
+            <remarks>
+            Vectors are kept in a plain Postgres column (real[]) scaled to length 1, and a search compares the query with every
+            chunk of the base in the API. That needs no database extension and is fast enough for tens of thousands of chunks a
+            base.
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Knowledge.KnowledgeService.EmbeddingBatchSize">
+            <summary>Texts sent to the embedding model in one call.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Knowledge.KnowledgeService.MaxChunksPerDocument">
+            <summary>Most chunks a document may have.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeService.FindBaseAsync(System.Int32,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeService.AddDocumentAsync(Milvaion.Domain.KnowledgeBase,System.String,System.String,System.String,Milvaion.Domain.Enums.KnowledgeDocumentSource,System.Boolean,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeService.ProcessDocumentAsync(System.Guid,Milvaion.Application.Interfaces.Ai.AiCallContext,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeService.SearchAsync(Milvaion.Domain.KnowledgeBase,System.String,System.Int32,System.Double,Milvaion.Application.Interfaces.Ai.AiCallContext,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeService.DeleteDocumentsAsync(Milvaion.Domain.KnowledgeBase,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeService.CountAsync(System.Collections.Generic.IReadOnlyList{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeService.ExecuteNodeAsync(System.Int32,Milvaion.Application.Workflows.WorkflowKnowledgeRequest,Milvaion.Application.Interfaces.Ai.AiCallContext,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeService.AddFromWorkflowAsync(Milvaion.Domain.KnowledgeBase,Milvaion.Application.Workflows.WorkflowKnowledgeRequest,Milvaion.Application.Interfaces.Ai.AiCallContext,System.Threading.CancellationToken)">
+            <summary>
+            Adds a document and makes it searchable before the node ends, so the next step finds it. The documents it replaces
+            are removed only once it is.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeService.EmbedAsync(Milvaion.Domain.KnowledgeBase,System.Collections.Generic.List{System.String},Milvaion.Application.Interfaces.Ai.AiCallContext,System.Threading.CancellationToken)">
+            <summary>
+            The vectors of the texts, scaled to length 1, from the embedding model of the base.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeService.ReadFileAsync(System.Int32,System.String,System.Threading.CancellationToken)">
+            <summary>
+            The text of a stored file of the project.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Knowledge.KnowledgeException">
+            <summary>
+            A knowledge base cannot do what was asked, for a reason that trying again does not change.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeException.#ctor(System.String)">
+            <summary>
+            A knowledge base cannot do what was asked, for a reason that trying again does not change.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Knowledge.KnowledgeText">
+            <summary>
+            Reads the text of a file for a knowledge base: plain text, Markdown, CSV, JSON, HTML, Excel, Word and PDF.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Knowledge.KnowledgeText.Extensions">
+            <summary>Extensions of the files whose text can be read.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeText.Extract(System.Byte[],System.String)">
+            <summary>
+            The text of a file.
+            </summary>
+            <exception cref="T:System.FormatException">The file is of a kind that cannot be read, or it is damaged.</exception>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeText.HiddenRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>&lt;(script|style|noscript|head)[^&gt;]*&gt;.*?&lt;/\1\s*&gt;</code><br/>
+            Options:<br/>
+            <code>RegexOptions.IgnoreCase | RegexOptions.Singleline</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match '&lt;'.<br/>
+            ○ 1st capture group.<br/>
+                ○ Match with 3 alternative expressions.<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Ss].<br/>
+                        ○ Match with 2 alternative expressions.<br/>
+                            ○ Match a sequence of expressions.<br/>
+                                ○ Match a character in the set [Cc].<br/>
+                                ○ Match a character in the set [Rr].<br/>
+                                ○ Match a character in the set [Ii].<br/>
+                                ○ Match a character in the set [Pp].<br/>
+                                ○ Match a character in the set [Tt].<br/>
+                            ○ Match a sequence of expressions.<br/>
+                                ○ Match a character in the set [Tt].<br/>
+                                ○ Match a character in the set [Yy].<br/>
+                                ○ Match a character in the set [Ll].<br/>
+                                ○ Match a character in the set [Ee].<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Nn].<br/>
+                        ○ Match a character in the set [Oo].<br/>
+                        ○ Match a character in the set [Ss].<br/>
+                        ○ Match a character in the set [Cc].<br/>
+                        ○ Match a character in the set [Rr].<br/>
+                        ○ Match a character in the set [Ii].<br/>
+                        ○ Match a character in the set [Pp].<br/>
+                        ○ Match a character in the set [Tt].<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Hh].<br/>
+                        ○ Match a character in the set [Ee].<br/>
+                        ○ Match a character in the set [Aa].<br/>
+                        ○ Match a character in the set [Dd].<br/>
+            ○ Match a character other than '&gt;' atomically any number of times.<br/>
+            ○ Match '&gt;'.<br/>
+            ○ Match any character lazily any number of times.<br/>
+            ○ Match the string "&lt;/".<br/>
+            ○ Match the same text as matched by the 1st capture group.<br/>
+            ○ Match a whitespace character atomically any number of times.<br/>
+            ○ Match '&gt;'.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeText.BlockRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>&lt;\s*(br|/p|/div|/li|/h[1-6]|/tr|/section|/article)[^&gt;]*&gt;</code><br/>
+            Options:<br/>
+            <code>RegexOptions.IgnoreCase</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match '&lt;'.<br/>
+            ○ Match a whitespace character atomically any number of times.<br/>
+            ○ 1st capture group.<br/>
+                ○ Match with 2 alternative expressions.<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Bb].<br/>
+                        ○ Match a character in the set [Rr].<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match '/'.<br/>
+                        ○ Match with 7 alternative expressions.<br/>
+                            ○ Match a character in the set [Pp].<br/>
+                            ○ Match a sequence of expressions.<br/>
+                                ○ Match a character in the set [Dd].<br/>
+                                ○ Match a character in the set [Ii].<br/>
+                                ○ Match a character in the set [Vv].<br/>
+                            ○ Match a sequence of expressions.<br/>
+                                ○ Match a character in the set [Ll].<br/>
+                                ○ Match a character in the set [Ii].<br/>
+                            ○ Match a sequence of expressions.<br/>
+                                ○ Match a character in the set [Hh].<br/>
+                                ○ Match a character in the set [1-6].<br/>
+                            ○ Match a sequence of expressions.<br/>
+                                ○ Match a character in the set [Tt].<br/>
+                                ○ Match a character in the set [Rr].<br/>
+                            ○ Match a sequence of expressions.<br/>
+                                ○ Match a character in the set [Ss].<br/>
+                                ○ Match a character in the set [Ee].<br/>
+                                ○ Match a character in the set [Cc].<br/>
+                                ○ Match a character in the set [Tt].<br/>
+                                ○ Match a character in the set [Ii].<br/>
+                                ○ Match a character in the set [Oo].<br/>
+                                ○ Match a character in the set [Nn].<br/>
+                            ○ Match a sequence of expressions.<br/>
+                                ○ Match a character in the set [Aa].<br/>
+                                ○ Match a character in the set [Rr].<br/>
+                                ○ Match a character in the set [Tt].<br/>
+                                ○ Match a character in the set [Ii].<br/>
+                                ○ Match a character in the set [Cc].<br/>
+                                ○ Match a character in the set [Ll].<br/>
+                                ○ Match a character in the set [Ee].<br/>
+            ○ Match a character other than '&gt;' atomically any number of times.<br/>
+            ○ Match '&gt;'.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Knowledge.KnowledgeText.TagRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>&lt;[^&gt;]+&gt;</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match '&lt;'.<br/>
+            ○ Match a character other than '&gt;' atomically at least once.<br/>
+            ○ Match '&gt;'.<br/>
+            </code>
+            </remarks>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.LdapAuthenticator">
             <summary>
@@ -8433,6 +8704,23 @@
         <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowEngineSignal.WakeAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Workflows.WorkflowNodeWake">
+            <summary>
+            The fast path of nodes the engine hands to a service of its own (agents and knowledge nodes): when the engine of this
+            instance leaves such a node for its service, the service is woken at once instead of at its next poll. Services of
+            other instances still find the work when they poll.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowNodeWake.Notify(Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowNodeType)">
+            <summary>
+            Wakes the service of the node type, if it waits.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowNodeWake.WaitAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowNodeType,System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Waits until the engine leaves work for the node type, or until <paramref name="timeout"/>.
+            </summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Workflows.WorkflowPayloadStore">
             <summary>
             The payload store in the database: a row per output, deleted with its run.
@@ -8888,66 +9176,137 @@
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.WorkerIdPattern_6">
-            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the WorkerIdPattern method.</summary>
+        <member name="T:System.Text.RegularExpressions.Generated.HiddenRegex_6">
+            <summary>Caches a <see cref="T:System.Text.RegularExpressions.Regex"/> instance for the HiddenRegex method.</summary>
+            <remarks>A custom Regex-derived type could not be generated because the expression contains case-insensitive backreferences which are not supported by the source generator.</remarks>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.WorkerIdPattern_6.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.HiddenRegex_6.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_6.#ctor">
+        <member name="T:System.Text.RegularExpressions.Generated.BlockRegex_7">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the BlockRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.BlockRegex_7.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.BlockRegex_7.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.WorkerIdPattern_6.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.BlockRegex_7.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_6.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.BlockRegex_7.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.WorkerIdPattern_6.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.BlockRegex_7.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_6.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.BlockRegex_7.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_6.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.BlockRegex_7.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_6.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.BlockRegex_7.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.RoutingPatternChars_7">
-            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the RoutingPatternChars method.</summary>
+        <member name="T:System.Text.RegularExpressions.Generated.TagRegex_8">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the TagRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.RoutingPatternChars_7.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.TagRegex_8.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.RoutingPatternChars_7.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.TagRegex_8.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.RoutingPatternChars_7.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.TagRegex_8.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.RoutingPatternChars_7.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.TagRegex_8.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.RoutingPatternChars_7.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.TagRegex_8.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.RoutingPatternChars_7.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.TagRegex_8.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.RoutingPatternChars_7.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.TagRegex_8.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.RoutingPatternChars_7.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.TagRegex_8.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.WorkerIdPattern_9">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the WorkerIdPattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.WorkerIdPattern_9.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_9.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.WorkerIdPattern_9.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_9.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.WorkerIdPattern_9.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_9.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_9.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_9.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.RoutingPatternChars_10">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the RoutingPatternChars method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.RoutingPatternChars_10.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.RoutingPatternChars_10.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.RoutingPatternChars_10.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.RoutingPatternChars_10.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.RoutingPatternChars_10.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.RoutingPatternChars_10.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.RoutingPatternChars_10.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.RoutingPatternChars_10.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>

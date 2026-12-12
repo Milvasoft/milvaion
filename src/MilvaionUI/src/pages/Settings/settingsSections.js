@@ -18,6 +18,7 @@ const KEY_OF = {
   'alert-rules': 'alertRules',
   'ai-connections': 'aiConnections',
   'ai-budgets': 'aiBudgets',
+  'knowledge-bases': 'knowledgeBases',
   'single-sign-on': 'singleSignOn',
   'api-keys': 'apiKeys',
   'activity-logs': 'activityLogs',
@@ -89,6 +90,11 @@ export const SETTINGS_GROUPS = [
         id: 'ai-connections',
         icon: 'smart_toy',
         permission: 'AiConnectionManagement.List',
+      },
+      {
+        id: 'knowledge-bases',
+        icon: 'menu_book',
+        permission: 'KnowledgeBaseManagement.List',
       },
       {
         id: 'ai-budgets',

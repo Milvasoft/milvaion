@@ -1134,6 +1134,9 @@
         <member name="F:Milvaion.Domain.Enums.AiUsageSource.Eval">
             <summary>An evaluation run.</summary>
         </member>
+        <member name="F:Milvaion.Domain.Enums.AiUsageSource.Knowledge">
+            <summary>Embedding the documents and searches of a knowledge base.</summary>
+        </member>
         <member name="T:Milvaion.Domain.Enums.AlertType">
             <summary>
             Defines the types of alerts that can be sent through the alerting system.
@@ -1380,6 +1383,37 @@
         <member name="F:Milvaion.Domain.Enums.GitConflictPolicy.MilvaionWins">
             <summary>Milvaion wins: the item is left as it is and goes to the repository with the next push.</summary>
         </member>
+        <member name="T:Milvaion.Domain.Enums.KnowledgeDocumentSource">
+            <summary>
+            Where the text of a knowledge document came from.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.KnowledgeDocumentSource.Text">
+            <summary>Typed or pasted.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.KnowledgeDocumentSource.File">
+            <summary>Read from a stored file.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.KnowledgeDocumentSource.Workflow">
+            <summary>Added by a workflow.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.KnowledgeDocumentStatus">
+            <summary>
+            Where processing a knowledge document got to.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.KnowledgeDocumentStatus.Pending">
+            <summary>Waiting to be cut into chunks and embedded.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.KnowledgeDocumentStatus.Processing">
+            <summary>Being processed.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.KnowledgeDocumentStatus.Ready">
+            <summary>Searchable.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.KnowledgeDocumentStatus.Failed">
+            <summary>Processing failed; see the error.</summary>
+        </member>
         <member name="T:Milvaion.Domain.Enums.KvValueType">
             <summary>
             JSON type of a key/value store value.
@@ -1490,6 +1524,21 @@
         <member name="F:Milvaion.Domain.Enums.WorkflowTriggerKind.File">
             <summary>
             A file arrived on an SFTP server or in an S3 compatible bucket.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.WorkflowTriggerKind.Form">
+            <summary>
+            A form anyone with its link fills in; the answers are the input of the run.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.WorkflowTriggerKind.Chat">
+            <summary>
+            A chat anyone with its link, or a site that embeds it, talks to; every message starts a run and its answer is the reply.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.WorkflowTriggerKind.Endpoint">
+            <summary>
+            An HTTP endpoint of the project, with its own method and path: the request is the input of the run and its result the response.
             </summary>
         </member>
         <member name="T:Milvaion.Domain.ExclusionCalendar">
@@ -2181,6 +2230,133 @@
             <summary>
             Response content type.
             </summary>
+        </member>
+        <member name="T:Milvaion.Domain.KnowledgeBase">
+            <summary>
+            A set of documents that agents and workflows search by meaning. Its documents are cut into chunks, and every chunk is
+            turned into a vector by the embedding model of an AI connection; a search turns the question into a vector the same
+            way and returns the chunks whose vectors are closest.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeBase.ProjectId">
+            <summary>Id of the owning project.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeBase.Name">
+            <summary>Name, unique in the project. Workflows and agents refer to the base by it.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeBase.Description">
+            <summary>What the base holds.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeBase.ConnectionName">
+            <summary>Name of the AI connection whose embedding model makes the vectors.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeBase.EmbeddingModel">
+            <summary>The embedding model. Vectors of different models cannot be compared, so it is fixed once the base has documents.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeBase.Dimensions">
+            <summary>Length the vectors are shortened to, for models that can; null for the model's own.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeBase.ChunkSize">
+            <summary>Most characters in a chunk.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeBase.ChunkOverlap">
+            <summary>Characters a chunk repeats from the end of the one before, so that a sentence cut in two is found whole in one of them.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.KnowledgeDocument">
+            <summary>
+            A document of a <see cref="T:Milvaion.Domain.KnowledgeBase"/>: its text, and where processing it got to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeDocument.ProjectId">
+            <summary>Id of the owning project.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeDocument.KnowledgeBaseId">
+            <summary>The base.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeDocument.Name">
+            <summary>Name the document is listed and found by: a file name or a title.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeDocument.Source">
+            <summary>Where the text came from.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeDocument.FileRef">
+            <summary>The file the text was read from, for a document added from a file.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeDocument.Text">
+            <summary>The text, until it is cut into chunks; cleared once it is.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeDocument.Status">
+            <summary>Where processing got to.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeDocument.Error">
+            <summary>Why processing failed.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeDocument.ChunkCount">
+            <summary>Number of chunks.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeDocument.CharacterCount">
+            <summary>Length of the text.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeDocument.Attempts">
+            <summary>How many times processing was tried.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeDocument.NextAttemptAt">
+            <summary>When processing may be tried again after a passing failure, or when a claim on it ends.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.KnowledgeChunk">
+            <summary>
+            A piece of a <see cref="T:Milvaion.Domain.KnowledgeDocument"/> and its vector.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeChunk.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeChunk.ProjectId">
+            <summary>Id of the owning project.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeChunk.KnowledgeBaseId">
+            <summary>The base.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeChunk.DocumentId">
+            <summary>The document.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeChunk.Index">
+            <summary>Place of the chunk in the document, from 0.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeChunk.Text">
+            <summary>The text.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.KnowledgeChunk.Embedding">
+            <summary>The vector, scaled to length 1.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.AgentMemoryMessage">
+            <summary>
+            One message of a conversation an agent remembers: what it was asked, or what it answered.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AgentMemoryMessage.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.AgentMemoryMessage.ProjectId">
+            <summary>Id of the owning project.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.AgentMemoryMessage.WorkflowId">
+            <summary>The workflow of the agent: agents of other workflows do not see the conversation.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.AgentMemoryMessage.ConversationKey">
+            <summary>Who the conversation is with: the value of the input field the agent is set to remember by.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.AgentMemoryMessage.FromAgent">
+            <summary>True for an answer of the agent, false for what it was asked.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.AgentMemoryMessage.Text">
+            <summary>The text.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.AgentMemoryMessage.CreatedAt">
+            <summary>When it was said.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.AgentMemoryMessage.ExpiresAt">
+            <summary>When it is forgotten.</summary>
         </member>
         <member name="T:Milvaion.Domain.KvEntry">
             <summary>

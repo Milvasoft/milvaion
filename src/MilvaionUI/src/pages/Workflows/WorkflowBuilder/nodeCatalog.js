@@ -2,6 +2,7 @@ import { t } from '../../../i18n'
 import { TRANSFORM_NODE_TYPE } from './transform'
 import { KV_NODE_TYPE } from './kvNode'
 import { FILE_DATA_NODE_TYPE, defaultReadConfig, defaultWriteConfig } from './fileDataNode'
+import { KNOWLEDGE_NODE_TYPE } from './knowledgeNode'
 
 /**
  * Every kind of node the builder can add. The palette and the step panel both read this, so a
@@ -56,6 +57,7 @@ export const nodeCatalog = [
   node('subWorkflow', 8, 'actions', 'subworkflow', 'account_tree', 'child nested call workflow reuse run another', 'Sub-workflow'),
   node('forEach', 7, 'actions', 'foreach', 'repeat', 'loop each list items map batch iterate parallel workflow', 'For each'),
   node('agent', 9, 'actions', 'agent', 'smart_toy', 'ai llm model assistant tools gpt claude agentic mcp', 'Agent'),
+  ownNode('knowledge', 'knowledge', KNOWLEDGE_NODE_TYPE, 'actions', 'knowledge', 'menu_book', 'knowledge base rag vector embedding search semantic document retrieve context ai memory', 'Knowledge base'),
   node('condition', 1, 'flowControl', 'condition', 'alt_route', 'if else branch rule true false', 'Condition'),
   node('switch', 3, 'flowControl', 'switch', 'call_split', 'case branch route cases else if', 'Switch'),
   node('merge', 2, 'flowControl', 'merge', 'call_merge', 'join wait parallel branches', 'Merge'),

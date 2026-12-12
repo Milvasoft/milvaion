@@ -117,6 +117,63 @@ public class GeminiAiProvider(IHttpClientFactory httpClientFactory) : IAiProvide
         }
     }
 
+    public async Task<AiEmbeddingResult> EmbedAsync(AiEmbeddingRequest request, CancellationToken cancellationToken)
+    {
+        var model = request.Model.StartsWith("models/", StringComparison.Ordinal) ? request.Model["models/".Length..] : request.Model;
+        var baseUrl = string.IsNullOrWhiteSpace(request.Config.BaseUrl) ? _defaultBaseUrl : request.Config.BaseUrl.TrimEnd('/');
+
+        var body = new JsonObject
+        {
+            ["requests"] = new JsonArray([.. request.Inputs.Select(text =>
+            {
+                var item = new JsonObject
+                {
+                    ["model"] = $"models/{model}",
+                    ["content"] = new JsonObject { ["parts"] = new JsonArray(new JsonObject { ["text"] = text }) }
+                };
+
+                if (request.Dimensions is { } dimensions)
+                    item["outputDimensionality"] = dimensions;
+
+                return (JsonNode)item;
+            })])
+        };
+
+        using var message = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}/v1beta/models/{Uri.EscapeDataString(model)}:batchEmbedContents") { Content = JsonContent.Create(body) };
+
+        message.Headers.Add("x-goog-api-key", request.ApiKey);
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+        timeout.CancelAfter(TimeSpan.FromSeconds(request.Config.TimeoutSeconds));
+
+        string responseText;
+
+        try
+        {
+            using var response = await SendAsync(message, AiServiceCollectionExtensions.HttpClientFor(request.Config), timeout.Token);
+
+            responseText = await response.Content.ReadAsStringAsync(timeout.Token);
+        }
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new AiProviderException($"Gemini did not answer within {request.Config.TimeoutSeconds} seconds.", true, ex);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException)
+        {
+            throw new AiProviderException($"Could not reach the Gemini API: {ex.Message}", true, ex);
+        }
+
+        var vectors = (JsonNode.Parse(responseText)?["embeddings"]?.AsArray() ?? [])
+                      .Select(e => (e?["values"]?.AsArray() ?? []).Select(v => v.GetValue<float>()).ToArray())
+                      .ToList();
+
+        if (vectors.Count != request.Inputs.Count)
+            throw new AiProviderException("The embedding API returned fewer vectors than texts.", true);
+
+        return new AiEmbeddingResult { Vectors = vectors, Model = model };
+    }
+
     private static HttpRequestMessage BuildMessage(AiCompletionRequest request, string method)
     {
         if (string.IsNullOrWhiteSpace(request.Model))

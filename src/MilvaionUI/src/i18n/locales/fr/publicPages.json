@@ -1,0 +1,37 @@
+{
+  "form": {
+    "submit": "Envoyer",
+    "sending": "Envoi…",
+    "thanks": "Merci, vos réponses ont été reçues.",
+    "again": "Envoyer une autre réponse",
+    "noFields": "Ce formulaire n'a pas de champ ; il peut être envoyé tel quel."
+  },
+  "chat": {
+    "placeholder": "Écrivez un message…",
+    "message": "Message",
+    "send": "Envoyer",
+    "typing": "Rédaction de la réponse",
+    "noReply": "Pas de réponse.",
+    "failed": "La réponse n'a pas pu être produite. Veuillez réessayer.",
+    "tooSlow": "La réponse prend trop de temps. Veuillez réessayer plus tard."
+  },
+  "errors": {
+    "required": "{{field}} est obligatoire.",
+    "number": "{{field}} doit être un nombre.",
+    "integer": "{{field}} doit être un nombre entier.",
+    "minimum": "{{field}} doit être au moins {{min}}.",
+    "maximum": "{{field}} doit être au plus {{max}}.",
+    "json": "{{field}} n'est pas un JSON valide.",
+    "list": "{{field}} doit être une liste JSON.",
+    "object": "{{field}} doit être un objet JSON.",
+    "date": "{{field}} n'est pas une date valide.",
+    "minLength": "{{field}} doit avoir au moins {{min}} caractères.",
+    "maxLength": "{{field}} ne peut dépasser {{max}} caractères.",
+    "pattern": "{{field}} n'est pas au format attendu.",
+    "tooMany": "Trop de requêtes. Veuillez patienter un instant et réessayer.",
+    "notFound": "Cette page n'est pas disponible.",
+    "forbidden": "Cette page ne peut pas être utilisée depuis ce site.",
+    "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+    "failed": "Un problème est survenu. Veuillez réessayer."
+  }
+}

@@ -72,4 +72,9 @@ public enum WorkflowNodeType
     /// Reads a CSV, Excel or JSON file into rows, or writes rows to such a file, inside the engine.
     /// </summary>
     FileData = 40,
+
+    /// <summary>
+    /// Adds a document to a knowledge base, searches one by meaning, or removes a document, in the API: no worker runs it.
+    /// </summary>
+    Knowledge = 50,
 }

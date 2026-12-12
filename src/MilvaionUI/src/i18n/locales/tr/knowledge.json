@@ -1,0 +1,206 @@
+{
+  "title": "Bilgi bankaları",
+  "create": "Yeni bilgi bankası",
+  "update": "Değişiklikleri kaydet",
+  "open": "Belgeleri aç",
+  "noun": "bilgi bankası",
+  "dimensionsShort_one": "{{count}} boyut",
+  "dimensionsShort_other": "{{count}} boyut",
+  "documentCount_one": "{{formatted}} belge",
+  "documentCount_other": "{{formatted}} belge",
+  "chunkCount_one": "{{formatted}} parça",
+  "chunkCount_other": "{{formatted}} parça",
+  "empty": {
+    "title": "Henüz bilgi bankası yok",
+    "text": "Bilgi bankası belgelerinizi aranabilir parçalar halinde tutar; ajanlar ve iş akışı adımları bir soruyu yanıtlayan bölümleri bulur.",
+    "action": "Bilgi bankası oluştur"
+  },
+  "columns": {
+    "base": "Bilgi bankası",
+    "embedding": "Bağlantı ve model",
+    "documents": "Belgeler"
+  },
+  "delete": {
+    "title": "Bilgi bankasını sil",
+    "message_one": "'{{name}}' ve içindeki {{count}} belge silinsin mi? Onu arayan ajanlar ve iş akışı adımları hata verir.",
+    "message_other": "'{{name}}' ve içindeki {{count}} belge silinsin mi? Onu arayan ajanlar ve iş akışı adımları hata verir."
+  },
+  "toast": {
+    "created": "Bilgi bankası oluşturuldu",
+    "updated": "Bilgi bankası kaydedildi",
+    "deleted": "Bilgi bankası silindi",
+    "documentDeleted": "Belge silindi"
+  },
+  "errors": {
+    "load": "Bilgi bankaları yüklenemedi",
+    "save": "Bilgi bankası kaydedilemedi",
+    "delete": "Bilgi bankası silinemedi",
+    "loadDocuments": "Belgeler yüklenemedi",
+    "addDocument": "Belge eklenemedi",
+    "deleteDocument": "Belge silinemedi",
+    "search": "Arama yapılamadı"
+  },
+  "validation": {
+    "name": "Ad 1-100 harf, rakam, '.', '_' ya da '-' olur ve harf ya da rakamla başlar.",
+    "connection": "Embedding'leri üretecek AI bağlantısını seçin.",
+    "embeddingModel": "Embedding modelini girin.",
+    "dimensions": "Boyut 16 ile {{maxDimensions}} arasında bir tam sayı olmalı ya da boş kalmalı.",
+    "chunkSize": "Parça boyutu {{min}} ile {{max}} karakter arasında bir tam sayı olmalı.",
+    "chunkOverlap": "Örtüşme, parça boyutunun en fazla yarısı kadar bir tam sayı olmalı.",
+    "documentName": "Belge için bir ad girin.",
+    "text": "Belgenin metnini yapıştırın.",
+    "file": "Yüklenecek bir dosya seçin.",
+    "query": "Ne aranacağını yazın.",
+    "topK": "Sonuç sayısı 1 ile {{max}} arasında olmalı."
+  },
+  "form": {
+    "createTitle": "Yeni bilgi bankası",
+    "editTitle": "Bilgi bankasını düzenle",
+    "nameHint": "Ajanlar ve iş akışı adımları bankaya bu adla başvurur. Sonradan değiştirilemez.",
+    "nameHintEdit": "Ad değiştirilemez: ajanlar ve iş akışı adımları bankaya bu adla başvurur.",
+    "namePlaceholder": "örn. urun-kilavuzlari",
+    "descriptionPlaceholder": "Belgelerin konusu (isteğe bağlı)",
+    "connection": "AI bağlantısı",
+    "connectionHint": "Metni embedding'e çeviren sağlayıcının bağlantısı. Anthropic bağlantılarında embedding yok: OpenAI, Gemini ya da Ollama gibi OpenAI uyumlu bir sunucu kullanın.",
+    "chooseConnection": "Bir bağlantı seçin",
+    "connectionPlaceholder": "AI bağlantısının adı",
+    "embeddingModel": "Embedding modeli",
+    "embeddingModelHint": "Örneğin text-embedding-3-small ya da text-embedding-3-large (OpenAI), gemini-embedding-001 (Gemini), nomic-embed-text (Ollama). Anthropic'in embedding modeli yok.",
+    "dimensions": "Boyut",
+    "dimensionsHint": "Her vektörün uzunluğu. Boş bırakılırsa modelin varsayılanı kullanılır; bazı modeller 512 ya da 1536 gibi daha kısa vektör döndürebilir.",
+    "dimensionsPlaceholder": "Model varsayılanı",
+    "lockedHint": "Bankada bu model ve boyutla vektörlenmiş belgeler var. Değiştirmek için önce belgeleri silin.",
+    "chunkSize": "Parça boyutu (karakter)",
+    "chunkSizeHint": "Belgeler yaklaşık bu kadar karakterlik parçalara bölünür; arama belgenin tamamını değil parçaları döndürür. Değişiklik sonradan eklenen belgelere uygulanır.",
+    "chunkOverlap": "Örtüşme (karakter)",
+    "chunkOverlapHint": "Her parçanın bir öncekinden tekrar ettiği karakter sayısı; böylece sınırda bölünen bir cümle de bulunur."
+  },
+  "detail": {
+    "back": "Tüm bilgi bankaları",
+    "chunking": "{{size}} karakterlik parçalar, {{overlap}} örtüşme",
+    "addDocument": "Belge ekle",
+    "empty": "Henüz belge yok. Bir dosya ekleyin ya da metin yapıştırın; hazır olunca ajanlar ve iş akışları içinde arama yapabilir.",
+    "characters_one": "{{formatted}} karakter",
+    "characters_other": "{{formatted}} karakter",
+    "sources": {
+      "text": "Yapıştırılan metin",
+      "file": "Dosya",
+      "workflow": "Bir iş akışı ekledi"
+    },
+    "columns": {
+      "document": "Belge",
+      "status": "Durum",
+      "chunks": "Parça",
+      "updated": "Güncellendi"
+    },
+    "status": {
+      "pending": "Sırada",
+      "processing": "İşleniyor",
+      "ready": "Hazır",
+      "failed": "Başarısız"
+    },
+    "deleteDocument": {
+      "title": "Belgeyi sil",
+      "message": "'{{name}}' ve parçaları silinsin mi? Aramalar artık onu bulmaz."
+    },
+    "search": {
+      "title": "Arama dene",
+      "query": "Soru ya da metin",
+      "queryHint": "Birebir kelimelerle değil anlamla aranır. Bankanın bağlantısındaki sağlayıcı çağrılır.",
+      "queryPlaceholder": "örn. Cihazı nasıl sıfırlarım?",
+      "topK": "Sonuç",
+      "topKHint": "En yakın kaç parçanın döneceği.",
+      "run": "Ara",
+      "searching": "Aranıyor…",
+      "nothingReady": "Bir belge hazır olana kadar aranacak bir şey yok.",
+      "noResults": "Bir şey bulunamadı.",
+      "chunk": "{{index}}. parça"
+    },
+    "add": {
+      "title": "{{name}} bankasına belge ekle",
+      "source": "Belgenin içeriği",
+      "modes": {
+        "file": "Dosya yükle",
+        "text": "Metin yapıştır"
+      },
+      "file": "Dosya",
+      "fileHint": "Kabul edilenler: {{types}}, en çok {{size}} MB. Metin dosyadan okunur, parçalara bölünür ve arka planda embedding'e çevrilir.",
+      "name": "Belge adı",
+      "nameHint": "Arama sonuçlarında görünür; belgeyi sonradan değiştirmek ya da silmek için de kullanılır.",
+      "namePlaceholder": "örn. kullanim-kilavuzu.pdf",
+      "text": "Metin",
+      "textPlaceholder": "Metni buraya yapıştırın",
+      "replace": "Aynı adlı belgenin yerine geçsin",
+      "replaceHint": "Açıksa bankadaki aynı adlı belge önce silinir. Kapalıysa var olan bir adla ekleme reddedilir.",
+      "submit": "Belgeyi ekle"
+    }
+  },
+  "picker": {
+    "label": "Bilgi bankası",
+    "select": "Bir bilgi bankası seçin",
+    "another": "Başka bir ad…",
+    "placeholder": "Bilgi bankasının adı",
+    "notFound": "'{{name}}' adlı bir bilgi bankası henüz yok: oluşturulana kadar adım hata verir."
+  },
+  "catalog": {
+    "label": "Bilgi bankası",
+    "description": "Worker olmadan bir bilgi bankasına belge ekler, bankada anlama göre arar ya da bir belgeyi siler. Arama, prompt'a konmaya hazır result.context döndürür."
+  },
+  "node": {
+    "operation": "İşlem",
+    "operations": {
+      "add": "Belge ekle",
+      "search": "Ara",
+      "delete": "Belge sil"
+    },
+    "operationHints": {
+      "add": "Metni ya da bir dosyayı belge olarak ekler; adım bitmeden parçalara bölünür ve embedding'e çevrilir.",
+      "search": "Bir sorguya anlamca en yakın parçaları bulur.",
+      "delete": "Bir belgeyi adıyla siler. Belge yoksa hata sayılmaz."
+    },
+    "knowledgeBaseHint": "Üzerinde çalışılacak banka, adıyla. Bilgi bankaları Ayarlar > Bilgi bankaları altından yönetilir.",
+    "query": "Sorgu",
+    "queryHint": "Aranacak soru ya da metin. Genellikle girdideki soru gibi bir ifadedir.",
+    "topK": "Sonuç",
+    "topKHint": "En yakın kaç parçanın döneceği, 1 ile {{max}} arası. Varsayılan 5.",
+    "minScore": "En düşük skor",
+    "minScoreHint": "0 ile 1 arası. Bundan az benzeyen parçalar dışarıda kalır; 0 her sonucu tutar.",
+    "documentName": "Belge adı",
+    "documentNameHint": "Arama sonuçlarında görünür; sonraki bir ekleme ya da silme belgeyi bu adla bulur.",
+    "deleteNameHint": "Silinecek belgenin adı.",
+    "content": "İçerik",
+    "sources": {
+      "text": "Metin",
+      "upload": "Dosya yükle",
+      "expression": "Önceki adımdan dosya"
+    },
+    "sourceHints": {
+      "text": "Belgenin metni. HTTP adımının döndürdüğü gövde gibi ifadeler içerebilir.",
+      "upload": "Şimdi yüklenen ve adım her çalıştığında eklenen bir dosya.",
+      "expression": "Başka bir adımın döndürdüğü dosya referansı, örneğin {{example}}."
+    },
+    "replace": "Aynı adlı belgenin yerine geçsin",
+    "replaceHint": "Açıksa bu adlı belge önce silinir. Kapalıysa ad zaten varsa adım hata verir.",
+    "incomplete": "Bir banka seçin",
+    "readElsewhere": {
+      "add": "Sonraki adımlar yeni belgenin kimliğini {{expression}} ile okur.",
+      "search": "Sonraki adımlar sonuçların birleştirilmiş metnini {{expression}} ile okur.",
+      "delete": "Sonraki adımlar bir belgenin silinip silinmediğini {{expression}} ile okur."
+    },
+    "outputs": {
+      "add": "documentId, documentName, chunks ve characters döndürür.",
+      "search": "query, results (her birinin documentName, chunkIndex, text ve score değeri) ve context döndürür: context, prompt'a hazır olarak tüm sonuçların birleştirilmiş metnidir.",
+      "delete": "Bir belge silindiyse deleted: true döndürür."
+    },
+    "problems": {
+      "operation": "'{{name}}' adımı: ekle, ara ya da sil seçin.",
+      "knowledgeBase": "'{{name}}' adımı: bir bilgi bankası seçin.",
+      "documentName": "'{{name}}' adımı: belge adını girin.",
+      "content": "'{{name}}' adımı: belgenin metnini girin ya da bir dosya seçin.",
+      "bothContents": "'{{name}}' adımı: belge ya metinden ya dosyadan oluşur, ikisinden birden değil.",
+      "query": "'{{name}}' adımı: ne aranacağını girin.",
+      "topK": "'{{name}}' adımı: sonuç sayısı 1 ile {{max}} arasında bir tam sayı olmalı.",
+      "minScore": "'{{name}}' adımı: en düşük skor 0 ile 1 arasında bir sayı olmalı."
+    }
+  }
+}

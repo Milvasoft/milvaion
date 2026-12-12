@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agentConfigProblems, conversation, needsDecision, tokenText, toolNameFrom, toolNames, withDecision } from './agents'
+import { agentConfigProblems, conversation, defaultMemory, knowledgeToolDescription, needsDecision, newKnowledgeTool, tokenText, toolNameFrom, toolNames, withDecision } from './agents'
 
 const job = { kind: 'Job', name: 'refund', id: '0193a0b0-0000-7000-8000-000000000002' }
 const flow = { kind: 'Workflow', name: 'lookup', id: '0193a0b0-0000-7000-8000-000000000003' }
@@ -87,5 +87,32 @@ describe('conversation', () => {
     expect(tokenText(950)).toBe('950')
     expect(tokenText(12345)).toBe('12.3k')
     expect(tokenText(2_500_000)).toBe('2.5M')
+  })
+})
+
+describe('knowledge base tools and memory', () => {
+  const kb = { kind: 'KnowledgeBase', name: 'search_manuals', knowledgeBase: 'manuals', topK: 5 }
+
+  it('accepts a knowledge base tool and a memory', () => {
+    expect(agentConfigProblems({ ...ok, tools: [job, kb] })).toEqual([])
+    expect(agentConfigProblems({ ...ok, memory: { keyField: 'session.id', maxMessages: 20, ttlDays: 30 } })).toEqual([])
+    expect(agentConfigProblems({ ...ok, memory: defaultMemory() }).join(' ')).toMatch(/conversation key/)
+  })
+
+  it.each([
+    ['a tool without a base', { tools: [{ ...kb, knowledgeBase: ' ' }] }, /knowledge base of the tool/],
+    ['too many results', { tools: [{ ...kb, topK: 21 }] }, /from 1 to 20 results/],
+    ['a bad tool name', { tools: [{ ...kb, name: 'has space' }] }, /needs a name/],
+    ['a key with spaces', { memory: { keyField: 'session id' } }, /conversation key/],
+    ['too few messages', { memory: { keyField: 'sessionId', maxMessages: 1 } }, /maxMessages from 2 to 100/],
+    ['too long a keep', { memory: { keyField: 'sessionId', ttlDays: 366 } }, /ttlDays from 1 to 365/],
+  ])('refuses %s', (_name, change, expected) => {
+    expect(agentConfigProblems({ ...ok, ...change }).join(' ')).toMatch(expected)
+  })
+
+  it('calls a knowledge base tool by its name and names new ones uniquely', () => {
+    expect(toolNames(kb)).toEqual(['search_manuals'])
+    expect(newKnowledgeTool(['search_knowledge'])).toEqual({ kind: 'KnowledgeBase', name: 'search_knowledge_2', knowledgeBase: '' })
+    expect(knowledgeToolDescription(kb)).toBe('Searches the manuals knowledge base')
   })
 })

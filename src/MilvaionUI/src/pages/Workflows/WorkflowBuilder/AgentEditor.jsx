@@ -7,7 +7,11 @@ import JobSelect from '../../../components/JobSelect'
 import aiConnectionService from '../../../services/aiConnectionService'
 import workflowService from '../../../services/workflowService'
 import InputEditor from './InputEditor'
-import { LIMITS, needsDecision, toolNameFrom, toolNames, withDecision } from '../agents'
+import KnowledgeBasePicker from './KnowledgeBasePicker'
+import {
+  KNOWLEDGE_TOP_K, LIMITS, MEMORY_DEFAULTS, MEMORY_LIMITS, defaultMemory, knowledgeToolDescription, needsDecision,
+  newKnowledgeTool, toolNameFrom, toolNames, withDecision,
+} from '../agents'
 
 // Asked once per page.
 let connectionsRequest = null
@@ -28,8 +32,8 @@ const loadWorkflows = () => (workflowsRequest ??= workflowService.getAll({ rowCo
   .catch(() => []))
 
 // Keys of agent.kinds, by the kind of a tool.
-const kindKey = { Job: 'job', Workflow: 'workflow', Mcp: 'mcp' }
-const kindIcon = { Job: 'work', Workflow: 'account_tree', Mcp: 'hub' }
+const kindKey = { Job: 'job', Workflow: 'workflow', Mcp: 'mcp', KnowledgeBase: 'knowledgeBase' }
+const kindIcon = { Job: 'work', Workflow: 'account_tree', Mcp: 'hub', KnowledgeBase: 'menu_book' }
 
 /** Headers of an MCP server as `Name: value` lines, and back. */
 const headersText = (headers) => Object.entries(headers ?? {}).map(([k, v]) => `${k}: ${v}`).join('\n')
@@ -160,6 +164,10 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
         </>
       )}
 
+      {tool.kind === 'KnowledgeBase' && (
+        <KnowledgeBasePicker value={tool.knowledgeBase} onChange={knowledgeBase => set('knowledgeBase', knowledgeBase)} />
+      )}
+
       <div className="wfb-agent-tool-row">
         <label>
           {t('common:fields.name')}
@@ -170,7 +178,35 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
           {t('agent.askBefore')}
         </label>
       </div>
-      {tool.kind !== 'Mcp' && (
+      {tool.kind === 'KnowledgeBase' && (
+        <>
+          <label className="wfb-agent-tool-field">
+            <span><InfoTip text={t('agent.knowledge.descriptionHint')} />{t('agent.toolDescription')}</span>
+            <input
+              className="wfb-input"
+              value={tool.description ?? ''}
+              onChange={e => set('description', e.target.value || null)}
+              placeholder={knowledgeToolDescription(tool)}
+              aria-label={t('agent.toolDescription')}
+            />
+          </label>
+          <label className="wfb-agent-tool-field">
+            <span><InfoTip text={t('agent.knowledge.topKHint', { min: KNOWLEDGE_TOP_K.range[0], max: KNOWLEDGE_TOP_K.range[1] })} />{t('agent.knowledge.topK')}</span>
+            <input
+              className="wfb-input"
+              type="number"
+              min={KNOWLEDGE_TOP_K.range[0]}
+              max={KNOWLEDGE_TOP_K.range[1]}
+              value={tool.topK ?? ''}
+              placeholder={String(KNOWLEDGE_TOP_K.default)}
+              onChange={e => set('topK', e.target.value === '' ? null : Number(e.target.value))}
+              aria-label={t('agent.knowledge.topK')}
+            />
+          </label>
+          {names.length > 0 && <span className="wfb-hint">{t('agent.knowledge.calledAs', { name: names[0] })}</span>}
+        </>
+      )}
+      {tool.kind !== 'Mcp' && tool.kind !== 'KnowledgeBase' && (
         <input
           className="wfb-input"
           value={tool.description ?? ''}
@@ -221,8 +257,21 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
 
   const addTool = (kind) => setConfig({
     ...config,
-    tools: [...tools, kind === 'Mcp' ? { kind, name: toolNameFrom('server', tools.map(t => t.name)), url: '', mcpTools: [] } : { kind, name: '', id: '' }],
+    tools: [...tools, kind === 'Mcp'
+      ? { kind, name: toolNameFrom('server', tools.map(t => t.name)), url: '', mcpTools: [] }
+      : kind === 'KnowledgeBase' ? newKnowledgeTool(tools.flatMap(toolNames)) : { kind, name: '', id: '' }],
   })
+
+  const memory = config.memory && typeof config.memory === 'object' ? config.memory : null
+  const setMemory = (changes) => setConfig({ ...config, memory: { ...memory, ...changes } })
+  const toggleMemory = (on) => {
+    const next = { ...config }
+
+    if (on) next.memory = defaultMemory()
+    else delete next.memory
+
+    setConfig(next)
+  }
 
   const changeTool = (index, tool) => {
     const before = toolNames(tools[index])
@@ -314,6 +363,7 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
           <button type="button" className="wfb-btn-xs" onClick={() => addTool('Job')}><Icon name="add" size={13} /> {t('agent.kinds.job')}</button>
           <button type="button" className="wfb-btn-xs" onClick={() => addTool('Workflow')}><Icon name="add" size={13} /> {t('agent.kinds.workflow')}</button>
           <button type="button" className="wfb-btn-xs" onClick={() => addTool('Mcp')}><Icon name="add" size={13} /> {t('agent.kinds.mcp')}</button>
+          <button type="button" className="wfb-btn-xs" onClick={() => addTool('KnowledgeBase')}><Icon name="add" size={13} /> {t('agent.kinds.knowledgeBase')}</button>
         </div>
       </div>
 
@@ -328,6 +378,44 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
           {t('agent.markedCalls', { option: t('agent.askBefore') })}
         </label>
         {!everyCall && (config.approveTools?.length ?? 0) === 0 && <span className="wfb-hint">{t('agent.noCallWaits')}</span>}
+      </div>
+
+      <div className="wfb-field">
+        <label className="wfb-check">
+          <input type="checkbox" checked={!!memory} onChange={e => toggleMemory(e.target.checked)} />
+          <InfoTip text={t('agent.memory.toggleHint')} />
+          {t('agent.memory.toggle')}
+        </label>
+        {memory && (
+          <div className="wfb-policy">
+            <label>
+              <span><InfoTip text={t('agent.memory.keyFieldHint')} />{t('agent.memory.keyField')}</span>
+              <input
+                className="wfb-input"
+                value={memory.keyField ?? ''}
+                onChange={e => setMemory({ keyField: e.target.value })}
+                placeholder="sessionId"
+                maxLength={64}
+                spellCheck={false}
+                aria-label={t('agent.memory.keyField')}
+              />
+            </label>
+            {[['maxMessages', 'agent.memory.maxMessages', 'agent.memory.maxMessagesHint'], ['ttlDays', 'agent.memory.ttlDays', 'agent.memory.ttlDaysHint']].map(([field, label, hint]) => (
+              <label key={field}>
+                <span><InfoTip text={t(hint, { min: MEMORY_LIMITS[field][0], max: MEMORY_LIMITS[field][1] })} />{t(label)}</span>
+                <input
+                  className="wfb-input"
+                  type="number"
+                  min={MEMORY_LIMITS[field][0]}
+                  max={MEMORY_LIMITS[field][1]}
+                  value={memory[field] ?? MEMORY_DEFAULTS[field]}
+                  onChange={e => setMemory({ [field]: e.target.value === '' ? null : Number(e.target.value) })}
+                  aria-label={t(label)}
+                />
+              </label>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="wfb-field">

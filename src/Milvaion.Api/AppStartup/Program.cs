@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Options;
+﻿using Milvaion.Application.Features.Workflows.WorkflowTriggers;
+using Microsoft.Extensions.Options;
 using Milvaion.Api;
 using Milvaion.Api.AppStartup;
 using Milvaion.Api.Grpc;
@@ -217,6 +218,23 @@ try
 
     // Meta checks a webhook's address with a GET when it is saved in an app.
     app.MapGet(WebhookService.Path + "/{token}", (string token, HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.VerifyAsync(token, request, cancellation))
+       .AllowAnonymous()
+       .RequireRateLimiting(StartupExtensions.WebhookRateLimitPolicy)
+       .ExcludeFromDescription();
+
+    // Public form and chat pages: the token is in a header, not the path.
+    var pages = app.MapGroup(WebhookService.PagesPath).AllowAnonymous().RequireRateLimiting(StartupExtensions.WebhookRateLimitPolicy).ExcludeFromDescription();
+    pages.MapPost("/describe", (HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.DescribePageAsync(request, cancellation));
+    pages.MapPost("/form", (HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.SubmitFormAsync(request, cancellation));
+    pages.MapPost("/chat", (HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.ChatAsync(request, cancellation));
+    pages.MapPost("/chat/{runId:guid}", (Guid runId, HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.ChatReplyAsync(runId, request, cancellation));
+    pages.MapMethods("/{**path}", ["OPTIONS"], (HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.PreflightAsync(request, cancellation));
+
+    // Workflows served as endpoints of their project. The OpenAPI document of the current project needs a sign-in.
+    app.MapGet(WorkflowEndpoint.BasePath + "/openapi.json", (HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.GetOpenApiAsync(request, cancellation))
+       .RequireAuthorization()
+       .ExcludeFromDescription();
+    app.MapMethods(WorkflowEndpoint.BasePath + "/{project}/{**path}", WorkflowEndpoint.Methods, (string project, string path, HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.HandleEndpointAsync(project, path, request, cancellation))
        .AllowAnonymous()
        .RequireRateLimiting(StartupExtensions.WebhookRateLimitPolicy)
        .ExcludeFromDescription();

@@ -358,7 +358,11 @@
       "unknownKind": "contient un outil d'un type inconnu (outil {{number}}).",
       "tooManyTools": "peut comporter au maximum {{max}} outils.",
       "duplicateName": "utilise plusieurs fois le nom d'outil « {{name}} ».",
-      "unknownDecision": "demande une décision sur « {{name}} », qui n'est pas l'un de ses outils."
+      "unknownDecision": "demande une décision sur « {{name}} », qui n'est pas l'un de ses outils.",
+      "toolKnowledgeBase": "a besoin de la base de connaissances de l'outil « {{name}} ».",
+      "toolTopK": "a besoin de {{min}} à {{max}} résultats pour l'outil « {{name}} ».",
+      "memoryKey": "a besoin d'une clé de conversation de 1 à 64 lettres, chiffres, '_', '.' et '-' pour se souvenir de la conversation.",
+      "memoryLimit": "a besoin de {{field}} de mémoire entre {{min}} et {{max}}."
     },
     "status": {
       "AwaitingApproval": "En attente d'une décision",
@@ -400,7 +404,8 @@
       "refusedNote": "Un appel refusé est signalé au modèle, qui poursuit sans lui.",
       "waitsForSomeone": "En attente d'une personne pouvant déclencher des workflows, pour approuver ou refuser l'appel.",
       "decisionFailed": "La décision n'a pas été enregistrée."
-    }
+    },
+    "knowledgeDefaultDescription": "Recherche dans la base de connaissances {{base}}"
   },
   "subWorkflows": {
     "aWorkflow": "un workflow",
@@ -626,7 +631,17 @@
       "idPath": "Indiquez où se trouve l'id d'un élément.",
       "connectorInput": "L'entrée doit être un objet JSON.",
       "presetSecret": "Un webhook de service a besoin de son secret de signature.",
-      "verifyToken": "Meta a besoin du secret qui contient le jeton de vérification."
+      "verifyToken": "Meta a besoin du secret qui contient le jeton de vérification.",
+      "pageText": "{{field}} ne peut dépasser {{max}} caractères.",
+      "pageField": "{{field}} : utilisez 1 à 64 lettres, chiffres, « _ » et « - ».",
+      "sameFields": "Le message et l'identifiant de conversation doivent aller dans des champs différents.",
+      "originCount": "{{max}} sites au plus.",
+      "origin": "« {{origin}} » n'est pas une adresse de site comme https://example.com (sans chemin).",
+      "endpointMethod": "Choisissez GET, POST, PUT, PATCH ou DELETE.",
+      "endpointPath": "Indiquez le chemin, comme orders/{id}, de 200 caractères au plus.",
+      "endpointSegments": "Utilisez au plus 10 segments de lettres, chiffres, « - », « _ » et « . », ou un paramètre entre accolades comme {id}.",
+      "endpointParameterTwice": "Un paramètre ne peut apparaître qu'une fois dans le chemin.",
+      "endpointFixedStart": "Commencez le chemin par un segment fixe, comme orders/{id}."
     },
     "addTrigger": "Ajouter un déclencheur",
     "introAll": "Un déclencheur démarre des exécutions de ce workflow : un webhook quand il est appelé ; les autres types quand un job ou un workflow se termine, qu'une vérification trouve quelque chose, ou qu'un e-mail, un message ou un fichier arrive. L'événement est l'entrée de l'exécution.",
@@ -636,7 +651,10 @@
       "Polling": "Interrogation",
       "Email": "E-mail",
       "Queue": "File de messages",
-      "File": "Fichier"
+      "File": "Fichier",
+      "Form": "Formulaire",
+      "Chat": "Chat",
+      "Endpoint": "Point de terminaison"
     },
     "kindHints": {
       "Webhook": "Un POST à son adresse démarre une exécution.",
@@ -644,7 +662,10 @@
       "Polling": "Envoie une requête HTTP, ou exécute un job, toutes les quelques secondes, et démarre une exécution quand la condition est vraie.",
       "Email": "Démarre une exécution pour chaque nouvel e-mail d'un dossier IMAP.",
       "Queue": "Démarre une exécution pour chaque message de RabbitMQ, Kafka, SQS ou Azure Service Bus.",
-      "File": "Démarre une exécution pour chaque nouveau fichier sur un serveur SFTP ou dans un bucket S3."
+      "File": "Démarre une exécution pour chaque nouveau fichier sur un serveur SFTP ou dans un bucket S3.",
+      "Form": "Un formulaire public que toute personne ayant le lien peut remplir ; les réponses sont l'entrée de l'exécution.",
+      "Chat": "Un chat public, intégrable aussi dans d'autres sites. Chaque message démarre une exécution ; la réponse est lue dans le résultat de sa dernière étape.",
+      "Endpoint": "Sert le workflow comme point de terminaison HTTP du projet : une requête démarre une exécution et reçoit son résultat en réponse."
     },
     "chooseKind": "Type",
     "addTitleKind": "Ajouter un déclencheur {{kind}}",
@@ -859,7 +880,85 @@
       "stripe": "Ajoutez cette adresse comme point de terminaison dans les paramètres Webhooks de Stripe et placez son secret de signature dans le secret du projet.",
       "github": "Ajoutez cette adresse comme payload URL d'un webhook (type application/json) avec le même secret."
     },
-    "waitHint": "Vide : l'appelant reçoit « accepté » aussitôt et le workflow s'exécute en arrière-plan. Avec un nombre de secondes (1–60), l'appelant attend jusqu'à cette durée et reçoit le résultat de l'exécution dans la réponse ; si elle dure plus longtemps, il reçoit « accepté »."
+    "waitHint": "Vide : l'appelant reçoit « accepté » aussitôt et le workflow s'exécute en arrière-plan. Avec un nombre de secondes (1–60), l'appelant attend jusqu'à cette durée et reçoit le résultat de l'exécution dans la réponse ; si elle dure plus longtemps, il reçoit « accepté ».",
+    "page": {
+      "title": "Titre",
+      "description": "Description",
+      "submitLabel": "Texte du bouton",
+      "successMessage": "Message après l'envoi",
+      "welcome": "Message d'accueil",
+      "placeholder": "Indication de la zone de message",
+      "messageField": "Champ du message",
+      "sessionField": "Champ de la conversation",
+      "replyField": "Champ de la réponse",
+      "allowedOrigins": "Sites autorisés",
+      "wait": "Attente de la réponse (s)",
+      "anySite": "Tout site",
+      "warning": "Copiez-la maintenant : elle n'est affichée qu'une fois. Quiconque a le lien peut utiliser la page et démarrer des exécutions.",
+      "open": "Ouvrir la page",
+      "embedTitle": "Intégrer dans un site",
+      "embedHint": "Placez cette balise dans les pages de votre site ; elle affiche le chat sous forme de bouton dans le coin.",
+      "copyEmbed": "Copier la balise",
+      "rotateTitle": "Nouvelle adresse de page",
+      "addressTitle": {
+        "Form": "Adresse du formulaire",
+        "Chat": "Adresse du chat"
+      },
+      "addressHint": {
+        "Form": "Partagez ce lien. Les champs viennent du schéma d'entrée du workflow.",
+        "Chat": "Partagez ce lien, ou intégrez le chat dans un site avec la balise ci-dessous."
+      },
+      "placeholders": {
+        "title": "Vide : le nom du déclencheur",
+        "description": "Quelques mots affichés sous le titre",
+        "submitLabel": "Envoyer",
+        "successMessage": "Merci, vos réponses ont été reçues.",
+        "welcome": "Bonjour ! Comment puis-je vous aider ?",
+        "placeholder": "Écrivez un message…"
+      },
+      "hints": {
+        "title": "Le titre de la page. Vide : le nom du déclencheur.",
+        "description": "Affichée sous le titre.",
+        "submitLabel": "Le texte du bouton d'envoi.",
+        "successMessage": "Affiché une fois les réponses envoyées et l'exécution démarrée.",
+        "welcome": "Le premier message du chat, affiché avant que le visiteur écrive.",
+        "placeholder": "L'indication dans la zone de message vide.",
+        "messageField": "Le champ d'entrée de l'exécution qui reçoit le message. Vide : message.",
+        "sessionField": "Le champ d'entrée qui reçoit l'identifiant de conversation du visiteur, pour qu'un agent se souvienne de la conversation. Vide : session.",
+        "replyField": "Le champ du résultat de la dernière étape d'où la réponse est lue. Vide : text ; un résultat textuel est utilisé tel quel.",
+        "allowedOrigins": "Les sites qui peuvent intégrer la page, un par ligne, comme https://example.com. Vide : tout site.",
+        "wait": "Combien de temps un message attend la fin de son exécution, de 1 à 60 secondes. Une exécution plus longue est redemandée jusqu'à sa fin. Vide : 60.",
+        "rate": "Le nombre maximal d'exécutions que la page peut démarrer par minute ; au-delà, elles sont refusées."
+      }
+    },
+    "endpoint": {
+      "method": "Méthode",
+      "path": "Chemin *",
+      "summary": "Résumé",
+      "secret": "Secret de la clé d'API",
+      "secretNone": "Aucun : quiconque a l'adresse peut l'appeler",
+      "responseField": "Champ de réponse",
+      "responseFieldPlaceholder": "Vide : le résultat entier",
+      "wait": "Attente du résultat (s)",
+      "call": "Appelez-le ainsi",
+      "copyCurl": "Copier la commande",
+      "secured": "Clé requise",
+      "open": "Sans clé",
+      "downloadOpenApi": "Télécharger OpenAPI",
+      "copyOpenApiLink": "Copier le lien OpenAPI",
+      "openApiHint": "Le document OpenAPI de tous les points de terminaison de ce projet. Le lien demande un utilisateur connecté ou une clé d'API du projet.",
+      "openApiFailed": "Le document OpenAPI n'a pas pu être chargé.",
+      "hints": {
+        "method": "La méthode HTTP à laquelle répond le point de terminaison. POST, PUT et PATCH acceptent un corps JSON.",
+        "path": "Le chemin sous le projet, comme orders/{id}. Un segment entre accolades est un paramètre : sa valeur va dans l'entrée de l'exécution sous ce nom. Deux points de terminaison d'un projet ne peuvent pas répondre à la même méthode et au même chemin.",
+        "summary": "Une courte description, affichée dans le document OpenAPI.",
+        "secret": "Avec un secret, les appelants doivent envoyer sa valeur en « Authorization: Bearer $KEY » ou dans l'en-tête X-Api-Key ; les autres reçoivent 401.",
+        "responseField": "Le champ du résultat envoyé en réponse. Vide : le résultat entier.",
+        "wait": "Combien de temps une requête attend l'exécution, de 1 à 60 secondes. Terminée à temps : 200 avec le résultat. Encore en cours : 202, avec l'identifiant de l'exécution dans l'en-tête X-Milvaion-Run. Vide : 30.",
+        "rate": "Le nombre maximal de requêtes par minute ; au-delà, elles sont refusées avec 429.",
+        "call": "Les paramètres du chemin, la chaîne de requête et le corps JSON (POST, PUT, PATCH) sont fusionnés dans l'entrée de l'exécution et vérifiés avec le schéma d'entrée du workflow. Réponses : 200 le résultat, 202 encore en cours, 401 mauvaise clé, 422 entrée non valide, 500 l'exécution a échoué."
+      }
+    }
   },
   "canvas": {
     "items_one": "{{count}} élément",

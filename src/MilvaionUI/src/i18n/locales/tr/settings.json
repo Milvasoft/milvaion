@@ -33,6 +33,10 @@
       "label": "AI bağlantıları",
       "description": "AI işlerinin ve asistanın çağırdığı AI sağlayıcıları; her birinin anahtarı bir gizli değerde durur."
     },
+    "knowledgeBases": {
+      "label": "Bilgi bankaları",
+      "description": "Ajanların ve iş akışlarının anlama göre aradığı, bir AI bağlantısıyla embedding'e çevrilen belgeler."
+    },
     "aiBudgets": {
       "label": "AI bütçeleri",
       "description": "AI çağrıları için harcama limitleri; tüm proje ya da tek bir iş akışı için."

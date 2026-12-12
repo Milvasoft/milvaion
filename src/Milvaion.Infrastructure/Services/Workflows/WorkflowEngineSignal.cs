@@ -40,7 +40,9 @@ public sealed class WorkflowEngineSignal(IServiceScopeFactory scopeFactory, ISig
             WHERE r."Id" = changed."Id"
             """, cancellationToken);
 
-        if (marked > 0)
+        // A run already due (its evaluation time has passed) is not marked again, but it still waits for the engine's next
+        // poll: wake the engine for it too.
+        if (marked > 0 || await dbContext.WorkflowRuns.IgnoreQueryFilters().AnyAsync(r => ids.Contains(r.Id) && (r.Status == WorkflowStatus.Pending || r.Status == WorkflowStatus.Running), cancellationToken))
             await WakeAsync(cancellationToken);
     }
 

@@ -23,6 +23,13 @@ public interface IAiClient
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <exception cref="AiProviderException">The provider rejected the request or could not be reached. May be thrown after some text has been returned.</exception>
     IAsyncEnumerable<AiStreamEvent> StreamAsync(AiProviderConfig connection, AiCompletionRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Turns texts into vectors with an embedding model.
+    /// </summary>
+    /// <exception cref="AiProviderException">The provider rejected the request, could not be reached or has no embeddings.</exception>
+    Task<AiEmbeddingResult> EmbedAsync(AiProviderConfig connection, AiEmbeddingRequest request, CancellationToken cancellationToken = default)
+        => throw new AiProviderException("Embeddings are not supported by this client.", false);
 }
 
 /// <summary>

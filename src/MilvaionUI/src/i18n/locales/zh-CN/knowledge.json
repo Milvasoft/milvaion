@@ -1,0 +1,201 @@
+{
+  "title": "知识库",
+  "create": "新建知识库",
+  "update": "保存更改",
+  "open": "打开文档",
+  "noun": "个知识库",
+  "dimensionsShort_other": "{{count}} 维",
+  "documentCount_other": "{{formatted}} 个文档",
+  "chunkCount_other": "{{formatted}} 个分块",
+  "empty": {
+    "title": "还没有知识库",
+    "text": "知识库把文档保存为可搜索的分块，让智能体和工作流步骤找到回答问题的段落。",
+    "action": "创建知识库"
+  },
+  "columns": {
+    "base": "知识库",
+    "embedding": "连接与模型",
+    "documents": "文档"
+  },
+  "delete": {
+    "title": "删除知识库",
+    "message_other": "删除“{{name}}”及其 {{count}} 个文档？搜索它的智能体和工作流步骤将会失败。"
+  },
+  "toast": {
+    "created": "知识库已创建",
+    "updated": "知识库已保存",
+    "deleted": "知识库已删除",
+    "documentDeleted": "文档已删除"
+  },
+  "errors": {
+    "load": "无法加载知识库",
+    "save": "无法保存知识库",
+    "delete": "无法删除知识库",
+    "loadDocuments": "无法加载文档",
+    "addDocument": "无法添加文档",
+    "deleteDocument": "无法删除文档",
+    "search": "搜索失败"
+  },
+  "validation": {
+    "name": "名称为 1 到 100 个字母、数字、'.'、'_' 或 '-'，并以字母或数字开头。",
+    "connection": "请选择用于生成嵌入向量的 AI 连接。",
+    "embeddingModel": "请输入嵌入模型。",
+    "dimensions": "维度必须是 16 到 {{maxDimensions}} 的整数，或留空。",
+    "chunkSize": "分块大小必须是 {{min}} 到 {{max}} 个字符之间的整数。",
+    "chunkOverlap": "重叠必须是不超过分块大小一半的整数。",
+    "documentName": "请输入文档名称。",
+    "text": "请粘贴文档的文本。",
+    "file": "请选择要上传的文件。",
+    "query": "请输入要搜索的内容。",
+    "topK": "结果数必须在 1 到 {{max}} 之间。"
+  },
+  "form": {
+    "createTitle": "新建知识库",
+    "editTitle": "编辑知识库",
+    "nameHint": "智能体和工作流步骤通过此名称引用知识库，之后无法更改。",
+    "nameHintEdit": "名称无法更改：智能体和工作流步骤通过它引用知识库。",
+    "namePlaceholder": "例如 product-manuals",
+    "descriptionPlaceholder": "文档的内容（可选）",
+    "connection": "AI 连接",
+    "connectionHint": "由其提供方把文本转换为嵌入向量的连接。Anthropic 连接没有嵌入功能：请使用 OpenAI、Gemini 或 Ollama 等 OpenAI 兼容服务器。",
+    "chooseConnection": "选择连接",
+    "connectionPlaceholder": "AI 连接的名称",
+    "embeddingModel": "嵌入模型",
+    "embeddingModelHint": "例如 text-embedding-3-small 或 text-embedding-3-large（OpenAI）、gemini-embedding-001（Gemini）、nomic-embed-text（Ollama）。Anthropic 没有嵌入模型。",
+    "dimensions": "维度",
+    "dimensionsHint": "每个向量的长度。留空则使用模型默认值；部分模型可以返回更短的向量，例如 512 或 1536。",
+    "dimensionsPlaceholder": "模型默认值",
+    "lockedHint": "此知识库已有用该模型和维度生成向量的文档。要更改，请先删除这些文档。",
+    "chunkSize": "分块大小（字符）",
+    "chunkSizeHint": "文档会被切成大约这么多字符的分块；搜索返回的是分块而不是整个文档。更改只适用于之后添加的文档。",
+    "chunkOverlap": "重叠（字符）",
+    "chunkOverlapHint": "每个分块重复上一个分块的字符数，这样在边界处被切断的句子仍能被找到。"
+  },
+  "detail": {
+    "back": "所有知识库",
+    "chunking": "{{size}} 字符分块，重叠 {{overlap}}",
+    "addDocument": "添加文档",
+    "empty": "还没有文档。添加文件或粘贴文本；处理完成后，智能体和工作流即可搜索它。",
+    "characters_other": "{{formatted}} 个字符",
+    "sources": {
+      "text": "粘贴的文本",
+      "file": "文件",
+      "workflow": "由工作流添加"
+    },
+    "columns": {
+      "document": "文档",
+      "status": "状态",
+      "chunks": "分块",
+      "updated": "更新时间"
+    },
+    "status": {
+      "pending": "等待中",
+      "processing": "处理中",
+      "ready": "就绪",
+      "failed": "失败"
+    },
+    "deleteDocument": {
+      "title": "删除文档",
+      "message": "删除“{{name}}”及其分块？搜索将不再找到它。"
+    },
+    "search": {
+      "title": "试一试搜索",
+      "query": "问题或文本",
+      "queryHint": "按含义而不是按精确字词搜索。会调用知识库连接的提供方。",
+      "queryPlaceholder": "例如：如何重置设备？",
+      "topK": "结果数",
+      "topKHint": "返回多少个最接近的分块。",
+      "run": "搜索",
+      "searching": "正在搜索…",
+      "nothingReady": "在有文档就绪之前没有可搜索的内容。",
+      "noResults": "未找到结果。",
+      "chunk": "第 {{index}} 块"
+    },
+    "add": {
+      "title": "向 {{name}} 添加文档",
+      "source": "文档内容",
+      "modes": {
+        "file": "上传文件",
+        "text": "粘贴文本"
+      },
+      "file": "文件",
+      "fileHint": "支持：{{types}}，最大 {{size}} MB。系统从文件读取文本，切成分块并在后台生成嵌入向量。",
+      "name": "文档名称",
+      "nameHint": "显示在搜索结果中，之后替换或删除文档时也用它。",
+      "namePlaceholder": "例如 user-guide.pdf",
+      "text": "文本",
+      "textPlaceholder": "在此粘贴文本",
+      "replace": "替换同名文档",
+      "replaceHint": "开启时，先删除知识库中同名的文档。关闭时，添加已存在的名称会被拒绝。",
+      "submit": "添加文档"
+    }
+  },
+  "picker": {
+    "label": "知识库",
+    "select": "选择知识库",
+    "another": "其他名称…",
+    "placeholder": "知识库的名称",
+    "notFound": "还没有名为“{{name}}”的知识库：创建之前该步骤会失败。"
+  },
+  "catalog": {
+    "label": "知识库",
+    "description": "无需工作器，即可向知识库添加文档、按含义搜索或删除文档。搜索返回 result.context，可直接放入提示词。"
+  },
+  "node": {
+    "operation": "操作",
+    "operations": {
+      "add": "添加文档",
+      "search": "搜索",
+      "delete": "删除文档"
+    },
+    "operationHints": {
+      "add": "把文本或文件添加为文档；在步骤结束前完成分块和嵌入。",
+      "search": "找出与查询含义最接近的分块。",
+      "delete": "按名称删除文档。文档不存在不算错误。"
+    },
+    "knowledgeBaseHint": "要操作的知识库名称。知识库在 设置 > 知识库 中管理。",
+    "query": "查询",
+    "queryHint": "要搜索的问题或文本，通常是一个表达式，例如输入中的问题。",
+    "topK": "结果数",
+    "topKHint": "返回多少个最接近的分块，1 到 {{max}}。默认 5。",
+    "minScore": "最低分数",
+    "minScoreHint": "0 到 1。相似度低于此值的分块会被排除；0 保留所有结果。",
+    "documentName": "文档名称",
+    "documentNameHint": "显示在搜索结果中；之后的添加或删除会按此名称找到文档。",
+    "deleteNameHint": "要删除的文档名称。",
+    "content": "内容",
+    "sources": {
+      "text": "文本",
+      "upload": "上传文件",
+      "expression": "前序步骤的文件"
+    },
+    "sourceHints": {
+      "text": "文档的文本。可以包含表达式，例如 HTTP 步骤返回的正文。",
+      "upload": "现在上传、每次步骤运行时都会添加的文件。",
+      "expression": "其他步骤返回的文件引用，例如 {{example}}。"
+    },
+    "replace": "替换同名文档",
+    "replaceHint": "开启时，先删除同名文档。关闭时，名称已存在则步骤失败。",
+    "incomplete": "选择知识库",
+    "readElsewhere": {
+      "add": "后续步骤可用 {{expression}} 读取新文档的 ID。",
+      "search": "后续步骤可用 {{expression}} 读取合并后的结果文本。",
+      "delete": "后续步骤可用 {{expression}} 读取是否删除了文档。"
+    },
+    "outputs": {
+      "add": "返回 documentId、documentName、chunks 和 characters。",
+      "search": "返回 query、results（每项的 documentName、chunkIndex、text 和 score）以及 context：所有结果文本合并而成，可直接用于提示词。",
+      "delete": "删除了文档时返回 deleted: true。"
+    },
+    "problems": {
+      "operation": "步骤“{{name}}”：请选择添加、搜索或删除。",
+      "knowledgeBase": "步骤“{{name}}”：请选择知识库。",
+      "documentName": "步骤“{{name}}”：请输入文档名称。",
+      "content": "步骤“{{name}}”：请输入文档文本或选择文件。",
+      "bothContents": "步骤“{{name}}”：文档只能来自文本或文件，不能两者兼有。",
+      "query": "步骤“{{name}}”：请输入要搜索的内容。",
+      "topK": "步骤“{{name}}”：结果数必须是 1 到 {{max}} 的整数。",
+      "minScore": "步骤“{{name}}”：最低分数必须是 0 到 1 之间的数字。"
+    }
+  }
+}

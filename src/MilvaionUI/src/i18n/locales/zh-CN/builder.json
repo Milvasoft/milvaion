@@ -405,7 +405,8 @@
     "kinds": {
       "job": "任务",
       "workflow": "工作流",
-      "mcp": "MCP 服务器"
+      "mcp": "MCP 服务器",
+      "knowledgeBase": "知识库"
     },
     "mcpAddress": "MCP 服务器地址",
     "mcpAddressHint": "只会调用 API 允许的服务器（{{setting}}）。请求头的值可以是 {{example}} 这样的机密引用，它永远不会传给模型。",
@@ -445,7 +446,7 @@
     "noTools": "无工具：模型只会回答。",
     "toolsHint": "任务工具以模型的参数作为数据启动一次执行；工作流工具以其作为输入启动一次运行。",
     "decisions": "决定",
-    "everyCall": "每次工具调用都等待决定",
+    "everyCall": "除知识库搜索外，每次工具调用都等待决定",
     "markedCalls": "仅限标记为“{{option}}”的工具调用",
     "decisionsHint": "等待中的调用会显示在运行页面上；有权触发工作流的人可以批准或拒绝。",
     "noCallWaits": "当前没有调用需要等待：模型会自行运行所有工具。",
@@ -456,7 +457,23 @@
       "maxOutputTokens": "每次回答 token"
     },
     "limitsHint": "模型需要的轮次或 token 超过此限制时，步骤会失败。",
-    "result": "回答即步骤的结果：<expression/>，回答为 JSON 时还有 <json/>。"
+    "result": "回答即步骤的结果：<expression/>，回答为 JSON 时还有 <json/>。",
+    "knowledge": {
+      "descriptionHint": "告诉模型该工具的用途，让它知道何时搜索。留空时会告诉模型该工具搜索此知识库。",
+      "topK": "每次搜索的结果数",
+      "topKHint": "模型每次搜索获得的最接近分块数，{{min}} 到 {{max}}。默认 5。",
+      "calledAs": "模型以 {{name}} 调用它并传入查询，获得最接近的段落。"
+    },
+    "memory": {
+      "toggle": "记住对话",
+      "toggleHint": "保存之前运行的消息并再次提供给模型，使对话可以跨运行延续。",
+      "keyField": "对话键",
+      "keyFieldHint": "智能体输入中用于标识对话的字段名称，例如 sessionId 或 userId。值相同的运行共享历史；没有该字段的运行不会记住任何内容。",
+      "maxMessages": "记住的消息数",
+      "maxMessagesHint": "再次提供给模型的最新消息数，{{min}} 到 {{max}}。更早的消息会被丢弃。",
+      "ttlDays": "保留天数",
+      "ttlDaysHint": "在此期间没有活动的对话会被遗忘，{{min}} 到 {{max}} 天。"
+    }
   },
   "toolbar": {
     "namePlaceholder": "工作流名称...",

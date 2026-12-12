@@ -737,6 +737,13 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             await transaction.CommitAsync(ct);
         }, cancellationToken);
 
+        // Fast path: the services of agents and knowledge nodes go on with what this pass left them now, not at their next poll.
+        if (_serviceProvider.GetService<WorkflowNodeWake>() is { } nodeWake)
+        {
+            foreach (var nodeType in stepRunChanges.Where(c => c.WakeAt != null && c.Status == WorkflowStepStatus.Running).Select(c => c.NodeType).Distinct())
+                nodeWake.Notify(nodeType);
+        }
+
         foreach (var run in activeRuns)
         {
             if (racedRunIds.Contains(run.Id))
@@ -1620,6 +1627,16 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     continue;
                 }
 
+                // Runs in WorkflowKnowledgeService: it calls the embedding model, which must not hold up the pass.
+                if (step.NodeType == WorkflowNodeType.Knowledge)
+                {
+                    context ??= CreateExpressionContext(run, (steps, edges), now);
+
+                    keys[stepId] = new WaitKey(null, null, null) { Input = WorkflowKnowledgeNodes.Serialize(WorkflowKnowledgeNodes.CreateRequest(step.Config, context, since, run.WorkflowId)) };
+
+                    continue;
+                }
+
                 // Runs in ExecuteKvNodesAsync too: reading or writing a file is done before the pass is saved.
                 if (step.NodeType == WorkflowNodeType.FileData)
                 {
@@ -2153,8 +2170,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             // Only a delay the run reached waits; one it has not reached has no time to wake at.
             if (status == WorkflowStepStatus.Delayed && step.NodeType == WorkflowNodeType.Delay)
                 wakeAt = plan?.WaitingUntil;
-            else if (!final && step.NodeType == WorkflowNodeType.Agent)
-                wakeAt = waiting && key != null ? now : current?.WakeAt; // When the agent service goes on with it.
+            else if (!final && step.NodeType is WorkflowNodeType.Agent or WorkflowNodeType.Knowledge)
+                wakeAt = waiting && key != null ? now : current?.WakeAt; // When the agent or knowledge service goes on with it.
             else if (waiting && step.NodeType is WorkflowNodeType.WaitForEvent or WorkflowNodeType.Approval && WorkflowRunPlanner.ReadTimeoutSeconds(step.Config) is int timeout)
                 wakeAt = node.At?.AddSeconds(timeout);
 

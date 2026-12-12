@@ -61,6 +61,45 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
         }
     }
 
+    /// <inheritdoc/>
+    public async Task<AiEmbeddingResult> EmbedAsync(AiConnection connection, AiEmbeddingRequest request, AiCallContext context, CancellationToken cancellationToken = default)
+    {
+        var config = await PrepareAsync(connection, context, cancellationToken);
+        AiEmbeddingResult result = null;
+
+        try
+        {
+            result = await client.EmbedAsync(config, request, cancellationToken);
+
+            return result;
+        }
+        finally
+        {
+            if (result != null || cancellationToken.IsCancellationRequested)
+            {
+                // Embedding models charge for input only; without a count, about four characters a token.
+                var tokens = result?.InputTokens ?? request.Inputs.Sum(i => (long)(i?.Length ?? 0)) / 4 + 1;
+                var usage = Usage(connection, new AiCompletionRequest { Model = request.Model }, new AiCompletion { Model = result?.Model ?? request.Model, InputTokens = tokens, OutputTokens = 0 }, context);
+
+                if (result?.InputTokens == null)
+                {
+                    usage.EstimatedCost = usage.Cost;
+                    usage.Cost = null;
+                    usage.InputTokens = null;
+                }
+
+                try
+                {
+                    await usageRecorder.RecordAsync(usage, CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Error(ex, "Usage of an embedding call through connection {Connection} could not be stored", connection.Name);
+                }
+            }
+        }
+    }
+
     private async Task<AiProviderConfig> PrepareAsync(AiConnection connection, AiCallContext context, CancellationToken cancellationToken)
     {
         if (!connection.IsEnabled && !context.AllowDisabled)

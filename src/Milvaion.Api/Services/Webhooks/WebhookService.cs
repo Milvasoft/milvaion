@@ -7,6 +7,7 @@ using Milvaion.Application.Features.Workflows.WorkflowTriggers;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Infrastructure.Persistence.Context;
+using Milvaion.Domain.Enums;
 using Milvasoft.Milvaion.Sdk.Domain.Enums;
 using System.Security.Cryptography;
 using System.Text;
@@ -25,7 +26,8 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
                                    WebhookLimiter limiter,
                                    IOptions<WebhookOptions> options,
                                    TimeProvider timeProvider,
-                                   ILogger<WebhookService> logger)
+                                   ILogger<WebhookService> logger,
+                                   Milvaion.Application.Interfaces.Workflows.IWorkflowPayloadStore payloadStore)
 {
     /// <summary>
     /// Path of the webhooks, followed by the token.
@@ -36,6 +38,7 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
     private const string _timestampHeader = "X-Milvaion-Timestamp";
     private const int _tokenLength = 43;
     private static readonly TimeSpan _pollInterval = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan _fastPollInterval = TimeSpan.FromMilliseconds(100);
 
     /// <summary>
     /// Triggers the workflow of the token.
@@ -43,7 +46,7 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
     public async Task<IResult> HandleAsync(string token, HttpRequest request, CancellationToken cancellationToken)
     {
         // The request names no project: the token decides it.
-        var trigger = await FindAsync(token, cancellationToken);
+        var trigger = await FindAsync(token, WorkflowTriggerKind.Webhook, cancellationToken);
 
         if (trigger == null)
             return Error(StatusCodes.Status404NotFound, "Not found.");
@@ -136,7 +139,7 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
     /// </summary>
     public async Task<IResult> VerifyAsync(string token, HttpRequest request, CancellationToken cancellationToken)
     {
-        var trigger = await FindAsync(token, cancellationToken);
+        var trigger = await FindAsync(token, WorkflowTriggerKind.Webhook, cancellationToken);
 
         if (trigger == null || WebhookPresetConfig.Read(trigger.Config) is not { Preset: WebhookPresets.Meta, VerifyTokenSecret: { } secretName })
             return Error(StatusCodes.Status404NotFound, "Not found.");
@@ -258,7 +261,7 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
         return await dbContext.Database.ExecuteSqlAsync($"""INSERT INTO "WorkflowTriggerFirings" ("TriggerId", "Key", "FiredAt", "SeenAt") VALUES ({triggerId}, {key}, {now}, {now}) ON CONFLICT DO NOTHING""", cancellationToken) == 1;
     }
 
-    private async Task<WorkflowTrigger> FindAsync(string token, CancellationToken cancellationToken)
+    private async Task<WorkflowTrigger> FindAsync(string token, WorkflowTriggerKind kind, CancellationToken cancellationToken)
     {
         if (token?.Length != _tokenLength)
             return null;
@@ -266,7 +269,7 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
         using var scope = projectContext.EnterSystemScope();
 
         var hash = WorkflowTriggerToken.Hash(token);
-        var trigger = await dbContext.WorkflowTriggers.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash && t.IsEnabled, cancellationToken);
+        var trigger = await dbContext.WorkflowTriggers.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash && t.IsEnabled && t.Kind == kind, cancellationToken);
 
         return trigger != null && await dbContext.Projects.AnyAsync(p => p.Id == trigger.ProjectId && p.ArchivedAt == null, cancellationToken) ? trigger : null;
     }
@@ -358,7 +361,8 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
     }
 
     /// <summary>
-    /// Results of the completed Task steps no other step follows, by step key.
+    /// Results of the completed steps no other step follows, by step key: Task steps, and steps the engine runs itself,
+    /// such as agents.
     /// </summary>
     private async Task<JsonObject> GetResultsAsync(Guid runId, CancellationToken cancellationToken)
     {
@@ -375,6 +379,28 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
                 results[step.Key] = ToNode(occurrence.Result);
         }
 
+        var leaves = definition.Steps.Where(s => !sources.Contains(s.Id) && !results.ContainsKey(s.Key)).Select(s => s.Id).ToList();
+
+        if (leaves.Count > 0)
+        {
+            var stepRuns = await dbContext.WorkflowStepRuns.AsNoTracking()
+                                          .Where(s => s.RunId == runId && s.Iteration == 0 && s.OccurrenceId == null && s.Status == WorkflowStepStatus.Completed && leaves.Contains(s.StepId))
+                                          .Select(s => new { s.StepId, s.Output, s.PayloadRef })
+                                          .ToListAsync(cancellationToken);
+
+            var stored = stepRuns.Exists(s => s.PayloadRef != null)
+                ? await payloadStore.LoadAsync(stepRuns.Where(s => s.PayloadRef != null).Select(s => s.PayloadRef), cancellationToken)
+                : [];
+
+            foreach (var stepRun in stepRuns)
+            {
+                var key = definition.Steps.Find(s => s.Id == stepRun.StepId)?.Key;
+
+                if (key != null)
+                    results[key] = ToNode(stepRun.PayloadRef != null ? stored.GetValueOrDefault(stepRun.PayloadRef) : stepRun.Output);
+            }
+        }
+
         return results;
     }
 
@@ -389,6 +415,497 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
             return JsonValue.Create(result);
         }
     }
+
+    #region Endpoints
+
+    /// <summary>
+    /// Answers a request to an endpoint of a project: the request is the input of a run of the endpoint's workflow, and
+    /// the result of the run is the response.
+    /// </summary>
+    public async Task<IResult> HandleEndpointAsync(string projectSlug, string path, HttpRequest request, CancellationToken cancellationToken)
+    {
+        var segments = (path ?? string.Empty).Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        if (segments.Length == 0 || string.IsNullOrWhiteSpace(projectSlug))
+            return Error(StatusCodes.Status404NotFound, "Not found.");
+
+        WorkflowTrigger trigger = null;
+        WorkflowEndpoint endpoint = null;
+        Dictionary<string, string> parameters = null;
+
+        using (projectContext.EnterSystemScope())
+        {
+            var projectId = await dbContext.Projects.AsNoTracking().Where(p => p.Slug == projectSlug && p.ArchivedAt == null).Select(p => (int?)p.Id).FirstOrDefaultAsync(cancellationToken);
+
+            if (projectId == null)
+                return Error(StatusCodes.Status404NotFound, "Not found.");
+
+            var candidates = await dbContext.WorkflowTriggers.IgnoreQueryFilters().AsNoTracking()
+                                            .Where(t => t.ProjectId == projectId && t.Kind == WorkflowTriggerKind.Endpoint && t.IsEnabled)
+                                            .ToListAsync(cancellationToken);
+
+            foreach (var candidate in candidates)
+            {
+                var settings = WorkflowEndpoint.Read(candidate.Config);
+
+                if (settings != null && settings.TryMatch(request.Method, segments, out parameters))
+                {
+                    (trigger, endpoint) = (candidate, settings);
+                    break;
+                }
+            }
+
+            if (trigger == null)
+            {
+                // The path is known but not the method.
+                var known = candidates.Select(c => WorkflowEndpoint.Read(c.Config)).Where(c => c != null).Any(c => c.TryMatch(c.Method, segments, out _));
+
+                return known ? Error(StatusCodes.Status405MethodNotAllowed, "Method not allowed.") : Error(StatusCodes.Status404NotFound, "Not found.");
+            }
+        }
+
+        using var scope = projectContext.EnterProjectScope(trigger.ProjectId);
+
+        if (trigger.SecretName != null)
+        {
+            var secret = await GetSecretAsync(trigger, trigger.SecretName, cancellationToken);
+
+            if (secret == null)
+                return Error(StatusCodes.Status503ServiceUnavailable, "The key cannot be checked.");
+
+            var authorization = request.Headers.Authorization.ToString();
+            var given = authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? authorization[7..].Trim() : request.Headers["X-Api-Key"].ToString();
+
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(given), Encoding.UTF8.GetBytes(secret)))
+            {
+                request.HttpContext.Response.Headers.WWWAuthenticate = "Bearer";
+                return Error(StatusCodes.Status401Unauthorized, "The key is missing or not valid.");
+            }
+        }
+
+        var input = new JsonObject();
+
+        if (!HttpMethods.IsGet(request.Method) && !HttpMethods.IsDelete(request.Method))
+        {
+            var body = await ReadBodyAsync(request, cancellationToken);
+
+            if (body == null)
+                return Error(StatusCodes.Status413PayloadTooLarge, $"The body is larger than {options.Value.MaxBodyBytes} bytes.");
+
+            if (body.Length > 0)
+            {
+                if (!request.HasJsonContentType())
+                    return Error(StatusCodes.Status415UnsupportedMediaType, "The body must be JSON.");
+
+                try
+                {
+                    if (JsonNode.Parse(body) is not JsonObject obj)
+                        return Error(StatusCodes.Status400BadRequest, "The body must be a JSON object.");
+
+                    input = obj;
+                }
+                catch (JsonException)
+                {
+                    return Error(StatusCodes.Status400BadRequest, "The body is not valid JSON.");
+                }
+            }
+        }
+
+        foreach (var (key, values) in request.Query)
+            input[key] = values.Count == 1 ? JsonValue.Create(values[0]) : new JsonArray([.. values.Select(v => (JsonNode)JsonValue.Create(v))]);
+
+        foreach (var (key, value) in parameters)
+            input[key] = value;
+
+        var (runId, startError) = await StartAsync(trigger, input, $"Endpoint {endpoint.Method} /{endpoint.Path}", cancellationToken);
+
+        if (runId == null)
+            return startError;
+
+        request.HttpContext.Response.Headers["X-Milvaion-Run"] = runId.Value.ToString();
+
+        if (!await limiter.Waiting.WaitAsync(TimeSpan.Zero, cancellationToken))
+            return Accepted(runId.Value, WorkflowStatus.Pending);
+
+        try
+        {
+            var until = timeProvider.GetUtcNow().AddSeconds(trigger.ResponseTimeoutSeconds ?? WorkflowEndpoint.DefaultTimeoutSeconds);
+
+            while (true)
+            {
+                var run = await dbContext.WorkflowRuns.AsNoTracking().Where(r => r.Id == runId).Select(r => new { r.Status, r.Error }).FirstAsync(cancellationToken);
+
+                switch (run.Status)
+                {
+                    case WorkflowStatus.Completed:
+                        return Results.Json(endpoint.ReadResponse(await GetResultsAsync(runId.Value, cancellationToken)));
+                    case WorkflowStatus.Pending or WorkflowStatus.Running:
+                        break;
+                    default:
+                        return Error(StatusCodes.Status500InternalServerError, $"The workflow ended {run.Status.ToString().ToLowerInvariant()}.");
+                }
+
+                if (timeProvider.GetUtcNow() >= until)
+                    return Accepted(runId.Value, run.Status);
+
+                await Task.Delay(_fastPollInterval, timeProvider, cancellationToken);
+            }
+        }
+        finally
+        {
+            limiter.Waiting.Release();
+        }
+    }
+
+    /// <summary>
+    /// The OpenAPI document of the endpoints of the current project.
+    /// </summary>
+    public async Task<IResult> GetOpenApiAsync(HttpRequest request, CancellationToken cancellationToken)
+    {
+        if (projectContext.Kind != ProjectScopeKind.Resolved)
+            return Error(StatusCodes.Status400BadRequest, "Select a project.");
+
+        var triggers = await dbContext.WorkflowTriggers.AsNoTracking().Where(t => t.Kind == WorkflowTriggerKind.Endpoint).ToListAsync(cancellationToken);
+        var workflowIds = triggers.Select(t => t.WorkflowId).Distinct().ToList();
+        var workflows = await dbContext.Workflows.AsNoTracking().Where(w => workflowIds.Contains(w.Id)).Select(w => new { w.Id, w.Name, w.Definition }).ToDictionaryAsync(w => w.Id, cancellationToken);
+
+        var paths = new JsonObject();
+        var anySecured = false;
+
+        foreach (var trigger in triggers.OrderBy(t => WorkflowEndpoint.Read(t.Config)?.Path))
+        {
+            var endpoint = WorkflowEndpoint.Read(trigger.Config);
+
+            if (endpoint == null)
+                continue;
+
+            var workflow = workflows.GetValueOrDefault(trigger.WorkflowId);
+            var schema = workflow?.Definition?.InputSchema?.DeepClone() as JsonObject;
+            var parameters = new JsonArray();
+
+            foreach (var name in endpoint.Segments.Where(s => s.StartsWith('{')).Select(s => s[1..^1]))
+                parameters.Add(new JsonObject { ["name"] = name, ["in"] = "path", ["required"] = true, ["schema"] = new JsonObject { ["type"] = "string" } });
+
+            var withBody = endpoint.Method is not ("GET" or "DELETE");
+
+            if (!withBody && schema?["properties"] is JsonObject properties)
+            {
+                var required = (schema["required"] as JsonArray)?.Select(r => r?.ToString()).ToHashSet() ?? [];
+
+                foreach (var (name, property) in properties.Where(p => !endpoint.Segments.Contains($"{{{p.Key}}}")))
+                    parameters.Add(new JsonObject { ["name"] = name, ["in"] = "query", ["required"] = required.Contains(name), ["schema"] = property?.DeepClone() ?? new JsonObject() });
+            }
+
+            var operation = new JsonObject
+            {
+                ["operationId"] = $"{endpoint.Method.ToLowerInvariant()}_{string.Join('_', endpoint.Segments.Select(s => s.Trim('{', '}')))}",
+                ["summary"] = endpoint.Summary ?? trigger.Name,
+                ["description"] = $"Runs the workflow '{workflow?.Name}'.",
+                ["parameters"] = parameters,
+                ["responses"] = new JsonObject
+                {
+                    ["200"] = new JsonObject { ["description"] = "The result of the run." },
+                    ["202"] = new JsonObject { ["description"] = "The run did not end in time; its id is in the body and in the X-Milvaion-Run header." },
+                    ["401"] = new JsonObject { ["description"] = "The key is missing or not valid." },
+                    ["422"] = new JsonObject { ["description"] = "The input does not match the workflow's input schema." },
+                    ["429"] = new JsonObject { ["description"] = "Too many requests." },
+                    ["500"] = new JsonObject { ["description"] = "The run failed." },
+                },
+            };
+
+            if (withBody)
+                operation["requestBody"] = new JsonObject { ["required"] = schema?["required"] is JsonArray { Count: > 0 }, ["content"] = new JsonObject { ["application/json"] = new JsonObject { ["schema"] = schema ?? new JsonObject { ["type"] = "object" } } } };
+
+            if (trigger.SecretName != null)
+            {
+                anySecured = true;
+                operation["security"] = new JsonArray(new JsonObject { ["bearer"] = new JsonArray() });
+            }
+
+            var key = "/" + endpoint.Path;
+
+            if (paths[key] is not JsonObject item)
+                paths[key] = item = new JsonObject();
+
+            item[endpoint.Method.ToLowerInvariant()] = operation;
+        }
+
+        var document = new JsonObject
+        {
+            ["openapi"] = "3.0.3",
+            ["info"] = new JsonObject { ["title"] = $"{projectContext.ProjectSlug} endpoints", ["version"] = "1" },
+            ["servers"] = new JsonArray(new JsonObject { ["url"] = $"{request.Scheme}://{request.Host}{request.PathBase}{WorkflowEndpoint.BasePath}/{projectContext.ProjectSlug}" }),
+            ["paths"] = paths,
+        };
+
+        if (anySecured)
+            document["components"] = new JsonObject { ["securitySchemes"] = new JsonObject { ["bearer"] = new JsonObject { ["type"] = "http", ["scheme"] = "bearer" } } };
+
+        return Results.Json(document);
+    }
+
+    #endregion
+
+    #region Public pages
+
+    /// <summary>Path of the public form and chat endpoints. The token comes in <see cref="PageTokenHeader"/>, so it is not logged with the path.</summary>
+    public const string PagesPath = "/api/v1/public/pages";
+
+    /// <summary>Header that carries the token of a form or chat.</summary>
+    public const string PageTokenHeader = "X-Milvaion-Page";
+
+    private const int _maxMessageLength = 4000;
+
+    /// <summary>
+    /// What a form or chat page shows: its texts and, for a form, the input schema of the workflow.
+    /// </summary>
+    public async Task<IResult> DescribePageAsync(HttpRequest request, CancellationToken cancellationToken)
+    {
+        var (trigger, error) = await FindPageAsync(request, null, cancellationToken);
+
+        if (trigger == null)
+            return error;
+
+        var page = WorkflowTriggerPage.Read(trigger.Config);
+
+        JsonObject schema = null;
+
+        if (trigger.Kind == WorkflowTriggerKind.Form)
+        {
+            using var scope = projectContext.EnterProjectScope(trigger.ProjectId);
+
+            var definition = await dbContext.Workflows.AsNoTracking().Where(w => w.Id == trigger.WorkflowId).Select(w => w.Definition).FirstOrDefaultAsync(cancellationToken);
+
+            schema = definition?.InputSchema?.DeepClone() as JsonObject;
+        }
+
+        return Results.Json(new
+        {
+            kind = trigger.Kind == WorkflowTriggerKind.Chat ? "chat" : "form",
+            title = page.Title ?? trigger.Name,
+            description = page.Description,
+            submitLabel = page.SubmitLabel,
+            successMessage = page.SuccessMessage,
+            welcome = page.Welcome,
+            placeholder = page.Placeholder,
+            schema,
+        });
+    }
+
+    /// <summary>
+    /// Sends a form: its answers are the input of a new run.
+    /// </summary>
+    public async Task<IResult> SubmitFormAsync(HttpRequest request, CancellationToken cancellationToken)
+    {
+        var (trigger, error) = await FindPageAsync(request, WorkflowTriggerKind.Form, cancellationToken);
+
+        if (trigger == null)
+            return error;
+
+        var (input, inputError) = await ReadObjectAsync(request, cancellationToken);
+
+        if (input == null)
+            return inputError;
+
+        var (runId, startError) = await StartAsync(trigger, input, $"Form '{trigger.Name}'", cancellationToken);
+
+        if (runId == null)
+            return startError;
+
+        return Results.Json(new { ok = true, message = WorkflowTriggerPage.Read(trigger.Config).SuccessMessage });
+    }
+
+    /// <summary>
+    /// Sends a chat message: starts a run with the message and the conversation id, and answers with its reply when it
+    /// ends in time. Otherwise the reply is asked for again with <see cref="ChatReplyAsync"/>.
+    /// </summary>
+    public async Task<IResult> ChatAsync(HttpRequest request, CancellationToken cancellationToken)
+    {
+        var (trigger, error) = await FindPageAsync(request, WorkflowTriggerKind.Chat, cancellationToken);
+
+        if (trigger == null)
+            return error;
+
+        var (body, bodyError) = await ReadObjectAsync(request, cancellationToken);
+
+        if (body == null)
+            return bodyError;
+
+        var message = body["message"] is JsonValue m && m.TryGetValue<string>(out var text) ? text.Trim() : null;
+        var session = body["session"] is JsonValue sv && sv.TryGetValue<string>(out var sessionText) ? sessionText.Trim() : null;
+
+        if (string.IsNullOrEmpty(message) || message.Length > _maxMessageLength)
+            return Error(StatusCodes.Status400BadRequest, $"Write a message of at most {_maxMessageLength} characters.");
+
+        if (session != null && (session.Length > 100 || !session.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')))
+            return Error(StatusCodes.Status400BadRequest, "The conversation id is not valid.");
+
+        var page = WorkflowTriggerPage.Read(trigger.Config);
+
+        var input = new JsonObject { [page.MessageKey] = message };
+
+        if (session != null)
+            input[page.SessionKey] = session;
+
+        var (runId, startError) = await StartAsync(trigger, input, $"Chat '{trigger.Name}'", cancellationToken);
+
+        if (runId == null)
+            return startError;
+
+        return await ReplyAsync(trigger, page, runId.Value, trigger.ResponseTimeoutSeconds ?? WorkflowTriggerPage.DefaultChatTimeoutSeconds, cancellationToken);
+    }
+
+    /// <summary>
+    /// The reply of a chat run that did not end while its message was sent. Waits a little for it.
+    /// </summary>
+    public async Task<IResult> ChatReplyAsync(Guid runId, HttpRequest request, CancellationToken cancellationToken)
+    {
+        var (trigger, error) = await FindPageAsync(request, WorkflowTriggerKind.Chat, cancellationToken);
+
+        if (trigger == null)
+            return error;
+
+        using var scope = projectContext.EnterProjectScope(trigger.ProjectId);
+
+        // Only runs this chat started.
+        if (!await dbContext.WorkflowRuns.AsNoTracking().AnyAsync(r => r.Id == runId && r.TriggerId == trigger.Id, cancellationToken))
+            return Error(StatusCodes.Status404NotFound, "Not found.");
+
+        return await ReplyAsync(trigger, WorkflowTriggerPage.Read(trigger.Config), runId, 20, cancellationToken);
+    }
+
+    /// <summary>
+    /// Answers the preflight of a page embedded in another site.
+    /// </summary>
+    public async Task<IResult> PreflightAsync(HttpRequest request, CancellationToken cancellationToken)
+    {
+        await AllowOriginAsync(request, null, cancellationToken);
+
+        request.HttpContext.Response.Headers.AccessControlAllowMethods = "POST, OPTIONS";
+        request.HttpContext.Response.Headers.AccessControlAllowHeaders = $"Content-Type, {PageTokenHeader}";
+        request.HttpContext.Response.Headers.AccessControlMaxAge = "600";
+
+        return Results.NoContent();
+    }
+
+    private async Task<IResult> ReplyAsync(WorkflowTrigger trigger, WorkflowTriggerPage page, Guid runId, int timeoutSeconds, CancellationToken cancellationToken)
+    {
+        using var scope = projectContext.EnterProjectScope(trigger.ProjectId);
+
+        if (!await limiter.Waiting.WaitAsync(TimeSpan.Zero, cancellationToken))
+            return Results.Json(new { runId, status = WorkflowStatus.Pending.ToString(), reply = (string)null }, statusCode: StatusCodes.Status202Accepted);
+
+        try
+        {
+            var until = timeProvider.GetUtcNow().AddSeconds(timeoutSeconds);
+
+            while (true)
+            {
+                var status = await dbContext.WorkflowRuns.AsNoTracking().Where(r => r.Id == runId).Select(r => r.Status).FirstAsync(cancellationToken);
+
+                if (status is not (WorkflowStatus.Pending or WorkflowStatus.Running))
+                {
+                    if (status != WorkflowStatus.Completed)
+                        return Results.Json(new { runId, status = status.ToString(), reply = (string)null, error = "The reply could not be made." });
+
+                    var reply = page.ReadReply(await GetResultsAsync(runId, cancellationToken));
+
+                    return Results.Json(new { runId, status = status.ToString(), reply });
+                }
+
+                if (timeProvider.GetUtcNow() >= until)
+                    return Results.Json(new { runId, status = status.ToString(), reply = (string)null }, statusCode: StatusCodes.Status202Accepted);
+
+                await Task.Delay(_fastPollInterval, timeProvider, cancellationToken);
+            }
+        }
+        finally
+        {
+            limiter.Waiting.Release();
+        }
+    }
+
+    private async Task<(Guid? RunId, IResult Error)> StartAsync(WorkflowTrigger trigger, JsonObject input, string reason, CancellationToken cancellationToken)
+    {
+        using var scope = projectContext.EnterProjectScope(trigger.ProjectId);
+
+        if (!limiter.TryAcquire(trigger))
+            return (null, Error(StatusCodes.Status429TooManyRequests, "Too many requests."));
+
+        var response = await mediator.Send(new TriggerWorkflowCommand
+        {
+            WorkflowId = trigger.WorkflowId,
+            Reason = reason,
+            Input = input,
+            TriggerId = trigger.Id,
+            ShouldLogActivity = false
+        }, cancellationToken);
+
+        if (!response.IsSuccess)
+            return (null, Error(StatusCodes.Status422UnprocessableEntity, response.Messages?.FirstOrDefault()?.Message ?? "The workflow could not be started."));
+
+        await dbContext.WorkflowTriggers.Where(t => t.Id == trigger.Id)
+                       .ExecuteUpdateAsync(s => s.SetProperty(t => t.FireCount, t => t.FireCount + 1)
+                                                 .SetProperty(t => t.LastTriggeredAt, timeProvider.GetUtcNow().UtcDateTime), CancellationToken.None);
+
+        return (response.Data.Id, null);
+    }
+
+    private async Task<(JsonObject Body, IResult Error)> ReadObjectAsync(HttpRequest request, CancellationToken cancellationToken)
+    {
+        var body = await ReadBodyAsync(request, cancellationToken);
+
+        if (body == null)
+            return (null, Error(StatusCodes.Status413PayloadTooLarge, $"The body is larger than {options.Value.MaxBodyBytes} bytes."));
+
+        try
+        {
+            return body.Length == 0 ? (new JsonObject(), null) : JsonNode.Parse(body) is JsonObject obj ? (obj, null) : (null, Error(StatusCodes.Status400BadRequest, "The body must be a JSON object."));
+        }
+        catch (JsonException)
+        {
+            return (null, Error(StatusCodes.Status400BadRequest, "The body is not valid JSON."));
+        }
+    }
+
+    private async Task<(WorkflowTrigger Trigger, IResult Error)> FindPageAsync(HttpRequest request, WorkflowTriggerKind? kind, CancellationToken cancellationToken)
+    {
+        var token = request.Headers[PageTokenHeader].ToString();
+
+        var trigger = await FindAsync(token, WorkflowTriggerKind.Form, cancellationToken) ?? await FindAsync(token, WorkflowTriggerKind.Chat, cancellationToken);
+
+        if (trigger == null || (kind != null && trigger.Kind != kind))
+            return (null, Error(StatusCodes.Status404NotFound, "This page is not available."));
+
+        if (!await AllowOriginAsync(request, trigger, cancellationToken))
+            return (null, Error(StatusCodes.Status403Forbidden, "This page cannot be used from this site."));
+
+        return (trigger, null);
+    }
+
+    /// <summary>
+    /// Lets a site that embeds a chat read the answers. A page with allowed origins refuses other sites.
+    /// </summary>
+    private Task<bool> AllowOriginAsync(HttpRequest request, WorkflowTrigger trigger, CancellationToken cancellationToken)
+    {
+        var origin = request.Headers.Origin.ToString();
+
+        if (string.IsNullOrEmpty(origin))
+            return Task.FromResult(true);
+
+        var self = $"{request.Scheme}://{request.Host}";
+        var allowed = trigger == null ? [] : WorkflowTriggerPage.Read(trigger.Config).AllowedOrigins;
+
+        if (trigger != null && allowed.Count > 0 && !string.Equals(origin, self, StringComparison.OrdinalIgnoreCase) && !allowed.Contains(origin.TrimEnd('/').ToLowerInvariant()))
+            return Task.FromResult(false);
+
+        request.HttpContext.Response.Headers.AccessControlAllowOrigin = origin;
+        request.HttpContext.Response.Headers.Vary = "Origin";
+
+        return Task.FromResult(true);
+    }
+
+    #endregion
 
     private static IResult Accepted(Guid runId, WorkflowStatus status) => Results.Json(new { runId, status = status.ToString() }, statusCode: StatusCodes.Status202Accepted);
 

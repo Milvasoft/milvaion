@@ -1319,6 +1319,12 @@
   <data name="Global.AiBudget" xml:space="preserve">
     <value>AI 预算</value>
   </data>
+  <data name="Global.KnowledgeBase" xml:space="preserve">
+    <value>知识库</value>
+  </data>
+  <data name="Global.KnowledgeDocument" xml:space="preserve">
+    <value>知识库文档</value>
+  </data>
   <data name="PG.AiAssistantManagement" xml:space="preserve">
     <value>AI 助手权限</value>
   </data>
@@ -1450,6 +1456,9 @@
   </data>
   <data name="TestAuditForwarder" xml:space="preserve">
     <value>SIEM 转发器测试</value>
+  </data>
+  <data name="AddKnowledgeDocument" xml:space="preserve">
+    <value>已向知识库添加文档</value>
   </data>
   <data name="AuditForwarderNotFound" xml:space="preserve">
     <value>未找到 SIEM 转发器。</value>

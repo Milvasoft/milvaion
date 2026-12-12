@@ -431,7 +431,8 @@
     "kinds": {
       "job": "Tâche",
       "workflow": "Workflow",
-      "mcp": "Serveur MCP"
+      "mcp": "Serveur MCP",
+      "knowledgeBase": "Base de connaissances"
     },
     "mcpAddress": "Adresse du serveur MCP",
     "mcpAddressHint": "Seuls les serveurs autorisés par l'API ({{setting}}) sont appelés. La valeur d'un en-tête peut être une référence de secret, comme {{example}} ; elle n'atteint jamais le modèle.",
@@ -471,7 +472,7 @@
     "noTools": "Aucun outil : le modèle se contente de répondre.",
     "toolsHint": "Un outil de tâche démarre une exécution avec les arguments du modèle comme données ; un outil de workflow démarre une exécution avec ces arguments comme entrée.",
     "decisions": "Décisions",
-    "everyCall": "Chaque appel d'outil attend une décision",
+    "everyCall": "Chaque appel d'outil attend une décision, sauf les recherches dans une base de connaissances",
     "markedCalls": "Seulement les appels des outils marqués « {{option}} »",
     "decisionsHint": "Un appel en attente est affiché sur la page de l'exécution ; une personne autorisée à déclencher des workflows l'approuve ou le refuse.",
     "noCallWaits": "Pour l'instant, aucun appel n'attend : le modèle exécute chaque outil de lui-même.",
@@ -482,7 +483,23 @@
       "maxOutputTokens": "Jetons par réponse"
     },
     "limitsHint": "L'étape échoue si le modèle a besoin de plus de tours ou de jetons que cette limite.",
-    "result": "La réponse est le résultat de l'étape : <expression/>, et <json/> lorsqu'elle est du JSON."
+    "result": "La réponse est le résultat de l'étape : <expression/>, et <json/> lorsqu'elle est du JSON.",
+    "knowledge": {
+      "descriptionHint": "Ce que l'on dit au modèle sur l'outil, pour qu'il sache quand chercher. Vide : on lui dit que l'outil recherche dans cette base de connaissances.",
+      "topK": "Résultats par recherche",
+      "topKHint": "Combien de fragments parmi les plus proches le modèle reçoit à chaque recherche, de {{min}} à {{max}}. 5 par défaut.",
+      "calledAs": "Le modèle l'appelle {{name}} avec une requête et reçoit les passages les plus proches."
+    },
+    "memory": {
+      "toggle": "Se souvenir de la conversation",
+      "toggleHint": "Garde les messages des exécutions précédentes et les redonne au modèle, pour qu'une conversation continue d'une exécution à l'autre.",
+      "keyField": "Clé de conversation",
+      "keyFieldHint": "Le nom d'un champ de l'entrée de l'agent dont la valeur identifie la conversation, comme sessionId ou userId. Les exécutions avec la même valeur partagent leur historique ; une exécution sans ce champ ne se souvient de rien.",
+      "maxMessages": "Messages à retenir",
+      "maxMessagesHint": "Combien des derniers messages sont redonnés au modèle, de {{min}} à {{max}}. Les plus anciens sont abandonnés.",
+      "ttlDays": "Conserver (jours)",
+      "ttlDaysHint": "Une conversation inactive depuis cette durée est oubliée, de {{min}} à {{max}} jours."
+    }
   },
   "toolbar": {
     "namePlaceholder": "Nom du workflow...",

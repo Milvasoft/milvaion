@@ -61,6 +61,9 @@ const WorkflowRunDetail = lazy(() => import('./pages/Workflows/WorkflowRunDetail
 const WorkflowWorkspace = lazy(() => import('./pages/Workflows/Workspace/WorkflowWorkspace'))
 const WorkflowStepBottleneckReport = lazy(() => import('./pages/Reports/WorkflowStepBottleneckReport'))
 const WorkflowSuccessRateReport = lazy(() => import('./pages/Reports/WorkflowSuccessRateReport'))
+// Public pages of a workflow: opened by visitors without an account.
+const PublicForm = lazy(() => import('./pages/PublicPages/PublicForm'))
+const PublicChat = lazy(() => import('./pages/PublicPages/PublicChat'))
 
 /**
  * Shown while a page chunk is downloading.
@@ -118,6 +121,8 @@ function App() {
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/approvals/link" element={<ApprovalLink />} />
           <Route path="/setup" element={<Setup />} />
+          <Route path="/f/:token" element={<Suspense fallback={null}><PublicForm /></Suspense>} />
+          <Route path="/c/:token" element={<Suspense fallback={null}><PublicChat /></Suspense>} />
 
           <Route
             path="/*"

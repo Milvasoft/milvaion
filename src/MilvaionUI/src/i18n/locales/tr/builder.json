@@ -418,7 +418,8 @@
     "kinds": {
       "job": "İş",
       "workflow": "İş akışı",
-      "mcp": "MCP sunucusu"
+      "mcp": "MCP sunucusu",
+      "knowledgeBase": "Bilgi bankası"
     },
     "mcpAddress": "MCP sunucusu adresi",
     "mcpAddressHint": "Yalnızca API'nin izin verdiği sunucular ({{setting}}) çağrılır. Bir header değeri {{example}} gibi bir gizli değer referansı olabilir; modele asla ulaşmaz.",
@@ -458,7 +459,7 @@
     "noTools": "Araç yok: model yalnızca yanıt verir.",
     "toolsHint": "Bir iş aracı, modelin argümanlarını veri olarak kullanarak bir çalıştırma başlatır; bir iş akışı aracı onları girdi olarak kullanarak bir çalıştırma başlatır.",
     "decisions": "Kararlar",
-    "everyCall": "Her araç çağrısı bir karar bekler",
+    "everyCall": "Bilgi bankası aramaları dışında her araç çağrısı bir karar bekler",
     "markedCalls": "Yalnızca \"{{option}}\" işaretli araçların çağrıları",
     "decisionsHint": "Bekleyen bir çağrı çalıştırma sayfasında gösterilir; iş akışlarını tetikleyebilen biri onu onaylar veya reddeder.",
     "noCallWaits": "Şu an hiçbir çağrı beklemiyor: model her aracı kendi başına çalıştırır.",
@@ -469,7 +470,23 @@
       "maxOutputTokens": "Yanıt başına token"
     },
     "limitsHint": "Model bundan fazla tur veya token gerektirirse adım başarısız olur.",
-    "result": "Yanıt adımın sonucudur: <expression/>; yanıt JSON ise <json/> de."
+    "result": "Yanıt adımın sonucudur: <expression/>; yanıt JSON ise <json/> de.",
+    "knowledge": {
+      "descriptionHint": "Modele aracın ne yaptığı böyle anlatılır, böylece ne zaman arama yapacağını bilir. Boşsa aracın bu bilgi bankasında arama yaptığı söylenir.",
+      "topK": "Arama başına sonuç",
+      "topKHint": "Modelin her aramada aldığı en yakın parça sayısı, {{min}} ile {{max}} arası. Varsayılan 5.",
+      "calledAs": "Model bunu bir sorguyla {{name}} adıyla çağırır ve en yakın bölümleri alır."
+    },
+    "memory": {
+      "toggle": "Konuşmayı hatırla",
+      "toggleHint": "Önceki çalıştırmaların mesajlarını saklar ve modele yeniden verir; böylece bir sohbet çalıştırmalar boyunca sürebilir.",
+      "keyField": "Konuşma anahtarı",
+      "keyFieldHint": "Ajanın girdisinde, değeri konuşmayı belirleyen alanın adı; örneğin sessionId ya da userId. Aynı değerle çalışan çalıştırmalar geçmişi paylaşır; bu alan olmadan çalışan bir çalıştırma hiçbir şey hatırlamaz.",
+      "maxMessages": "Hatırlanacak mesaj",
+      "maxMessagesHint": "Modele yeniden verilecek en son mesaj sayısı, {{min}} ile {{max}} arası. Daha eskiler atılır.",
+      "ttlDays": "Saklama (gün)",
+      "ttlDaysHint": "Bu kadar süre sessiz kalan bir konuşma unutulur; {{min}} ile {{max}} gün arası."
+    }
   },
   "toolbar": {
     "namePlaceholder": "İş akışı adı...",

@@ -169,6 +169,9 @@ export const workflowService = {
 
   rotateTrigger: async (triggerId) => api.post('/workflows/workflow/triggers/rotate', { triggerId }),
 
+  // The OpenAPI document of the endpoint triggers of the current project.
+  getEndpointsOpenApi: async () => api.get('/endpoints/openapi.json'),
+
   deleteTrigger: async (triggerId) => api.delete('/workflows/workflow/triggers', { params: { triggerId } }),
 
   // Cancel workflow run

@@ -1319,6 +1319,12 @@
   <data name="Global.AiBudget" xml:space="preserve">
     <value>AI 予算</value>
   </data>
+  <data name="Global.KnowledgeBase" xml:space="preserve">
+    <value>ナレッジベース</value>
+  </data>
+  <data name="Global.KnowledgeDocument" xml:space="preserve">
+    <value>ナレッジベースのドキュメント</value>
+  </data>
   <data name="PG.AiAssistantManagement" xml:space="preserve">
     <value>AI アシスタントの権限</value>
   </data>
@@ -1450,6 +1456,9 @@
   </data>
   <data name="TestAuditForwarder" xml:space="preserve">
     <value>SIEM 転送のテスト</value>
+  </data>
+  <data name="AddKnowledgeDocument" xml:space="preserve">
+    <value>ナレッジベースにドキュメントを追加</value>
   </data>
   <data name="AuditForwarderNotFound" xml:space="preserve">
     <value>SIEM 転送が見つかりません。</value>

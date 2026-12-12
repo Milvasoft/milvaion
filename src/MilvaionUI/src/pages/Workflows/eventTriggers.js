@@ -2,8 +2,11 @@
 
 import { t } from '../../i18n'
 
-export const TRIGGER_KINDS = ['Webhook', 'Flow', 'Polling', 'Email', 'Queue', 'File']
-export const EVENT_KINDS = TRIGGER_KINDS.filter(k => k !== 'Webhook')
+export const TRIGGER_KINDS = ['Webhook', 'Endpoint', 'Form', 'Chat', 'Flow', 'Polling', 'Email', 'Queue', 'File']
+/** Kinds that are called (a webhook, an endpoint, a form, a chat) rather than watching for events themselves. */
+export const CALLED_KINDS = ['Webhook', 'Endpoint', 'Form', 'Chat']
+/** Kinds that start runs on events they watch for. */
+export const EVENT_KINDS = TRIGGER_KINDS.filter(k => !CALLED_KINDS.includes(k))
 export const FLOW_STATES = ['success', 'failure', 'timeout', 'cancelled', 'partial']
 export const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD']
 export const BROKERS = ['rabbitmq', 'kafka', 'sqs', 'serviceBus']
@@ -11,6 +14,9 @@ export const BROKERS = ['rabbitmq', 'kafka', 'sqs', 'serviceBus']
 /** Icon of a kind, for its badge. */
 export const kindIcon = (kind) => ({
   Webhook: 'webhook',
+  Endpoint: 'api',
+  Form: 'assignment',
+  Chat: 'chat',
   Flow: 'account_tree',
   Polling: 'sync',
   Email: 'mail',
@@ -399,8 +405,8 @@ export function eventConfigFromForm(form) {
  */
 export function triggerState(trigger) {
   if (!trigger.isEnabled) return { tone: 'off' }
-  // A webhook does not run between calls: once on, it listens for the next one.
-  if (trigger.kind === 'Webhook') return { tone: 'active', label: 'listening' }
+  // A webhook, an endpoint, a form and a chat do not run between calls: once on, they listen for the next one.
+  if (CALLED_KINDS.includes(trigger.kind)) return { tone: 'active', label: 'listening' }
   if (trigger.lastError) return { tone: 'error' }
   if (trigger.isActive) return { tone: 'active' }
 

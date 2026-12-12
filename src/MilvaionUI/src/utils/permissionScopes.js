@@ -15,6 +15,7 @@ export const PROJECT_PERMISSION_GROUPS = new Set([
   'AiConnectionManagement',
   'ConnectorManagement',
   'AiBudgetManagement',
+  'KnowledgeBaseManagement',
   'AiAssistantManagement',
   'WorkerGateway',
   'AiEvalManagement',

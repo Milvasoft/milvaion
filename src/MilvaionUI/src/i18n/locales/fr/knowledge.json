@@ -1,0 +1,211 @@
+{
+  "title": "Bases de connaissances",
+  "create": "Nouvelle base de connaissances",
+  "update": "Enregistrer les modifications",
+  "open": "Ouvrir les documents",
+  "noun": "bases de connaissances",
+  "dimensionsShort_one": "{{count}} dimension",
+  "dimensionsShort_many": "{{count}} dimensions",
+  "dimensionsShort_other": "{{count}} dimensions",
+  "documentCount_one": "{{formatted}} document",
+  "documentCount_many": "{{formatted}} documents",
+  "documentCount_other": "{{formatted}} documents",
+  "chunkCount_one": "{{formatted}} fragment",
+  "chunkCount_many": "{{formatted}} fragments",
+  "chunkCount_other": "{{formatted}} fragments",
+  "empty": {
+    "title": "Aucune base de connaissances",
+    "text": "Une base de connaissances garde vos documents en fragments interrogeables, pour que les agents et les étapes de workflow trouvent les passages qui répondent à une question.",
+    "action": "Créer une base de connaissances"
+  },
+  "columns": {
+    "base": "Base de connaissances",
+    "embedding": "Connexion et modèle",
+    "documents": "Documents"
+  },
+  "delete": {
+    "title": "Supprimer la base de connaissances",
+    "message_one": "Supprimer « {{name}} » et son {{count}} document ? Les agents et les étapes de workflow qui l'interrogent échoueront.",
+    "message_many": "Supprimer « {{name}} » et ses {{count}} documents ? Les agents et les étapes de workflow qui l'interrogent échoueront.",
+    "message_other": "Supprimer « {{name}} » et ses {{count}} documents ? Les agents et les étapes de workflow qui l'interrogent échoueront."
+  },
+  "toast": {
+    "created": "Base de connaissances créée",
+    "updated": "Base de connaissances enregistrée",
+    "deleted": "Base de connaissances supprimée",
+    "documentDeleted": "Document supprimé"
+  },
+  "errors": {
+    "load": "Impossible de charger les bases de connaissances",
+    "save": "Impossible d'enregistrer la base de connaissances",
+    "delete": "Impossible de supprimer la base de connaissances",
+    "loadDocuments": "Impossible de charger les documents",
+    "addDocument": "Impossible d'ajouter le document",
+    "deleteDocument": "Impossible de supprimer le document",
+    "search": "La recherche a échoué"
+  },
+  "validation": {
+    "name": "Un nom compte de 1 à 100 lettres, chiffres, '.', '_' ou '-' et commence par une lettre ou un chiffre.",
+    "connection": "Choisissez la connexion IA qui produit les embeddings.",
+    "embeddingModel": "Saisissez le modèle d'embedding.",
+    "dimensions": "Les dimensions doivent être un nombre entier de 16 à {{maxDimensions}}, ou rester vides.",
+    "chunkSize": "La taille des fragments doit être un nombre entier de {{min}} à {{max}} caractères.",
+    "chunkOverlap": "Le chevauchement doit être un nombre entier ne dépassant pas la moitié de la taille des fragments.",
+    "documentName": "Saisissez un nom pour le document.",
+    "text": "Collez le texte du document.",
+    "file": "Choisissez un fichier à envoyer.",
+    "query": "Saisissez ce qu'il faut rechercher.",
+    "topK": "Le nombre de résultats doit être compris entre 1 et {{max}}."
+  },
+  "form": {
+    "createTitle": "Nouvelle base de connaissances",
+    "editTitle": "Modifier la base de connaissances",
+    "nameHint": "Les agents et les étapes de workflow désignent la base par ce nom. Il ne peut plus être modifié ensuite.",
+    "nameHintEdit": "Le nom ne peut pas être modifié : les agents et les étapes de workflow désignent la base par lui.",
+    "namePlaceholder": "ex. manuels-produits",
+    "descriptionPlaceholder": "Sujet des documents (facultatif)",
+    "connection": "Connexion IA",
+    "connectionHint": "La connexion dont le fournisseur transforme le texte en embeddings. Les connexions Anthropic n'ont pas d'embeddings : utilisez OpenAI, Gemini ou un serveur compatible OpenAI comme Ollama.",
+    "chooseConnection": "Choisissez une connexion",
+    "connectionPlaceholder": "Nom de la connexion IA",
+    "embeddingModel": "Modèle d'embedding",
+    "embeddingModelHint": "Par exemple text-embedding-3-small ou text-embedding-3-large (OpenAI), gemini-embedding-001 (Gemini), nomic-embed-text (Ollama). Anthropic n'a pas de modèle d'embedding.",
+    "dimensions": "Dimensions",
+    "dimensionsHint": "Longueur de chaque vecteur. Vide : la valeur par défaut du modèle ; certains modèles peuvent renvoyer des vecteurs plus courts, comme 512 ou 1536.",
+    "dimensionsPlaceholder": "Valeur du modèle",
+    "lockedHint": "La base contient déjà des documents vectorisés avec ce modèle et cette taille. Supprimez d'abord les documents pour la changer.",
+    "chunkSize": "Taille des fragments (caractères)",
+    "chunkSizeHint": "Les documents sont découpés en morceaux d'environ ce nombre de caractères ; une recherche renvoie des morceaux, pas des documents entiers. Les changements s'appliquent aux documents ajoutés ensuite.",
+    "chunkOverlap": "Chevauchement (caractères)",
+    "chunkOverlapHint": "Nombre de caractères que chaque morceau reprend du précédent, pour qu'une phrase coupée à la limite soit encore trouvée."
+  },
+  "detail": {
+    "back": "Toutes les bases",
+    "chunking": "fragments de {{size}}, chevauchement {{overlap}}",
+    "addDocument": "Ajouter un document",
+    "empty": "Aucun document pour l'instant. Ajoutez un fichier ou collez du texte ; les agents et les workflows pourront le rechercher une fois prêt.",
+    "characters_one": "{{formatted}} caractère",
+    "characters_many": "{{formatted}} caractères",
+    "characters_other": "{{formatted}} caractères",
+    "sources": {
+      "text": "Texte collé",
+      "file": "Fichier",
+      "workflow": "Ajouté par un workflow"
+    },
+    "columns": {
+      "document": "Document",
+      "status": "État",
+      "chunks": "Fragments",
+      "updated": "Mis à jour"
+    },
+    "status": {
+      "pending": "En attente",
+      "processing": "En traitement",
+      "ready": "Prêt",
+      "failed": "Échec"
+    },
+    "deleteDocument": {
+      "title": "Supprimer le document",
+      "message": "Supprimer « {{name}} » et ses fragments ? Les recherches ne le trouveront plus."
+    },
+    "search": {
+      "title": "Essayer une recherche",
+      "query": "Question ou texte",
+      "queryHint": "La recherche porte sur le sens, pas sur les mots exacts. Elle appelle le fournisseur de la connexion de la base.",
+      "queryPlaceholder": "ex. Comment réinitialiser l'appareil ?",
+      "topK": "Résultats",
+      "topKHint": "Combien de fragments parmi les plus proches renvoyer.",
+      "run": "Rechercher",
+      "searching": "Recherche…",
+      "nothingReady": "Rien à rechercher tant qu'aucun document n'est prêt.",
+      "noResults": "Aucun résultat.",
+      "chunk": "fragment {{index}}"
+    },
+    "add": {
+      "title": "Ajouter un document à {{name}}",
+      "source": "Contenu du document",
+      "modes": {
+        "file": "Envoyer un fichier",
+        "text": "Coller du texte"
+      },
+      "file": "Fichier",
+      "fileHint": "Acceptés : {{types}}, jusqu'à {{size}} Mo. Le texte est lu dans le fichier, découpé en fragments et vectorisé en arrière-plan.",
+      "name": "Nom du document",
+      "nameHint": "Affiché dans les résultats de recherche et utilisé pour remplacer ou supprimer le document plus tard.",
+      "namePlaceholder": "ex. guide-utilisateur.pdf",
+      "text": "Texte",
+      "textPlaceholder": "Collez le texte ici",
+      "replace": "Remplacer un document du même nom",
+      "replaceHint": "Activé : un document de la base portant ce nom est d'abord supprimé. Désactivé : l'ajout d'un nom existant est refusé.",
+      "submit": "Ajouter le document"
+    }
+  },
+  "picker": {
+    "label": "Base de connaissances",
+    "select": "Choisissez une base de connaissances",
+    "another": "Un autre nom…",
+    "placeholder": "Nom de la base de connaissances",
+    "notFound": "Aucune base nommée « {{name}} » pour l'instant : l'étape échoue tant qu'elle n'est pas créée."
+  },
+  "catalog": {
+    "label": "Base de connaissances",
+    "description": "Ajoute un document à une base de connaissances, y recherche par le sens ou supprime un document, sans worker. Une recherche renvoie result.context, prêt à placer dans un prompt."
+  },
+  "node": {
+    "operation": "Opération",
+    "operations": {
+      "add": "Ajouter un document",
+      "search": "Rechercher",
+      "delete": "Supprimer un document"
+    },
+    "operationHints": {
+      "add": "Ajoute du texte ou un fichier comme document ; il est découpé et vectorisé avant la fin de l'étape.",
+      "search": "Trouve les fragments les plus proches d'une requête par le sens.",
+      "delete": "Supprime un document par son nom. Un document absent n'est pas une erreur."
+    },
+    "knowledgeBaseHint": "La base concernée, par son nom. Les bases de connaissances se gèrent dans Paramètres > Bases de connaissances.",
+    "query": "Requête",
+    "queryHint": "La question ou le texte à rechercher. En général une expression, comme la question de l'entrée.",
+    "topK": "Résultats",
+    "topKHint": "Combien de fragments parmi les plus proches renvoyer, de 1 à {{max}}. 5 par défaut.",
+    "minScore": "Score minimal",
+    "minScoreHint": "De 0 à 1. Les fragments moins similaires sont écartés ; 0 garde tous les résultats.",
+    "documentName": "Nom du document",
+    "documentNameHint": "Affiché dans les résultats de recherche ; un ajout ou une suppression ultérieure retrouve le document par ce nom.",
+    "deleteNameHint": "Le nom du document à supprimer.",
+    "content": "Contenu",
+    "sources": {
+      "text": "Texte",
+      "upload": "Envoyer un fichier",
+      "expression": "Fichier d'une étape précédente"
+    },
+    "sourceHints": {
+      "text": "Le texte du document. Il peut contenir des expressions, comme le corps renvoyé par une étape HTTP.",
+      "upload": "Un fichier envoyé maintenant et ajouté à chaque exécution de l'étape.",
+      "expression": "Une référence de fichier renvoyée par une autre étape, comme {{example}}."
+    },
+    "replace": "Remplacer un document du même nom",
+    "replaceHint": "Activé : un document portant ce nom est d'abord supprimé. Désactivé : l'étape échoue si le nom existe.",
+    "incomplete": "Choisissez une base",
+    "readElsewhere": {
+      "add": "Les étapes suivantes lisent l'identifiant du nouveau document avec {{expression}}.",
+      "search": "Les étapes suivantes lisent le texte joint des résultats avec {{expression}}.",
+      "delete": "Les étapes suivantes savent si un document a été supprimé avec {{expression}}."
+    },
+    "outputs": {
+      "add": "Renvoie documentId, documentName, chunks et characters.",
+      "search": "Renvoie query, results (documentName, chunkIndex, text et score de chacun) et context : le texte de tous les résultats joint, prêt pour un prompt.",
+      "delete": "Renvoie deleted: true quand un document a été supprimé."
+    },
+    "problems": {
+      "operation": "Étape « {{name}} » : choisissez ajouter, rechercher ou supprimer.",
+      "knowledgeBase": "Étape « {{name}} » : choisissez une base de connaissances.",
+      "documentName": "Étape « {{name}} » : saisissez le nom du document.",
+      "content": "Étape « {{name}} » : saisissez le texte du document ou choisissez un fichier.",
+      "bothContents": "Étape « {{name}} » : un document vient d'un texte ou d'un fichier, pas des deux.",
+      "query": "Étape « {{name}} » : saisissez ce qu'il faut rechercher.",
+      "topK": "Étape « {{name}} » : le nombre de résultats doit être un entier de 1 à {{max}}.",
+      "minScore": "Étape « {{name}} » : le score minimal doit être un nombre de 0 à 1."
+    }
+  }
+}

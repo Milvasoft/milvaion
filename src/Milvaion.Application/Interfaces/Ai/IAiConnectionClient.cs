@@ -23,6 +23,14 @@ public interface IAiConnectionClient
     /// <exception cref="AiProviderException">The provider rejected the request or could not be reached.</exception>
     /// <exception cref="SecretResolutionException">The key could not be read, the connection is disabled or a budget refuses the call.</exception>
     IAsyncEnumerable<AiStreamEvent> StreamAsync(AiConnection connection, AiCompletionRequest request, AiCallContext context, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Turns texts into vectors with an embedding model of the connection, and records what it used.
+    /// </summary>
+    /// <exception cref="AiProviderException">The provider rejected the request, could not be reached or has no embeddings.</exception>
+    /// <exception cref="SecretResolutionException">The key could not be read, the connection is disabled or a budget refuses the call.</exception>
+    Task<AiEmbeddingResult> EmbedAsync(AiConnection connection, AiEmbeddingRequest request, AiCallContext context, CancellationToken cancellationToken = default)
+        => throw new AiProviderException("Embeddings are not supported.", false);
 }
 
 /// <summary>

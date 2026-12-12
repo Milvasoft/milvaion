@@ -1,0 +1,356 @@
+/* Public form and chat pages: no sign-in, no sidebar. With ?embed=1 they fill the frame without the outer chrome. */
+
+.pp-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 3rem 1rem;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.pp-card {
+  width: 100%;
+  max-width: 640px;
+  padding: 2rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl, 16px);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-lg);
+}
+
+.pp-page--embed {
+  padding: 0;
+  align-items: stretch;
+}
+
+.pp-page--embed .pp-card {
+  max-width: none;
+  padding: 1rem;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.pp-card {
+  text-align: start;
+}
+
+.pp-header {
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+.pp-header h1 {
+  margin: 0;
+  font-size: var(--text-xl, 1.375rem);
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.pp-description {
+  margin: 0.5rem 0 0;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pp-muted {
+  color: var(--text-muted);
+}
+
+.pp-unavailable {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem 1rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* -- Form ------------------------------------------------ */
+.pp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.pp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.pp-label {
+  font-size: var(--text-sm, 0.8125rem);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.pp-required {
+  color: var(--error-color);
+}
+
+.pp-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-base, 0.9375rem);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.pp-input:focus {
+  outline: none;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.pp-input[aria-invalid='true'] {
+  border-color: var(--error-color);
+}
+
+.pp-textarea {
+  resize: vertical;
+  min-height: 5rem;
+}
+
+.pp-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-sm, 0.8125rem);
+}
+
+.pp-check {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  cursor: pointer;
+}
+
+.pp-check input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--accent-color);
+}
+
+.pp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.7rem 1.2rem;
+  border: none;
+  border-radius: var(--radius-md, 8px);
+  background: var(--accent-color);
+  color: var(--accent-contrast, #0a0a0a);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.pp-button:hover:not(:disabled) {
+  background: var(--accent-text);
+}
+
+.pp-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.pp-button--ghost {
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.pp-button--ghost:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.pp-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-md, 8px);
+  background: rgba(var(--error-color-rgb, 239, 68, 68), 0.12);
+  color: var(--error-color);
+  font-size: var(--text-sm, 0.8125rem);
+  overflow-wrap: anywhere;
+}
+
+.pp-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.5rem 0.5rem;
+  text-align: center;
+}
+
+.pp-done-icon {
+  color: var(--success-color);
+}
+
+.pp-done-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* -- Chat ------------------------------------------------ */
+.pp-chat {
+  display: flex;
+  flex-direction: column;
+  height: min(760px, calc(100dvh - 6rem));
+  padding: 0;
+  overflow: hidden;
+}
+
+.pp-page--embed .pp-chat {
+  height: 100vh;
+  height: 100dvh;
+  padding: 0;
+}
+
+.pp-chat-header {
+  margin: 0;
+  padding: 1.25rem 1.5rem 1rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pp-chat-pad,
+.pp-chat .pp-unavailable {
+  padding: 1.5rem;
+}
+
+.pp-messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 1.25rem;
+  overflow-y: auto;
+}
+
+.pp-message {
+  display: flex;
+  text-align: start;
+  align-items: flex-start;
+  gap: 0.35rem;
+  max-width: 85%;
+  padding: 0.6rem 0.85rem;
+  border-radius: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pp-message--bot {
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.pp-message--user {
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  background: var(--accent-color);
+  color: var(--accent-contrast, #0a0a0a);
+}
+
+.pp-message--empty {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.pp-message--error {
+  align-self: flex-start;
+  background: rgba(var(--error-color-rgb, 239, 68, 68), 0.12);
+  color: var(--error-color);
+  font-size: var(--text-sm, 0.8125rem);
+}
+
+.pp-typing {
+  gap: 4px;
+  padding: 0.8rem 0.9rem;
+}
+
+.pp-typing span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  animation: pp-bounce 1.2s infinite ease-in-out;
+}
+
+.pp-typing span:nth-child(2) { animation-delay: 0.15s; }
+.pp-typing span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes pp-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-typing span { animation: none; }
+}
+
+.pp-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.pp-composer-input {
+  flex: 1;
+  max-height: 9rem;
+  resize: none;
+  field-sizing: content;
+}
+
+.pp-send {
+  flex-shrink: 0;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+@media (max-width: 600px) {
+  .pp-page {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .pp-card {
+    max-width: none;
+    padding: 1.25rem 1rem;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .pp-chat {
+    height: 100vh;
+    height: 100dvh;
+    padding: 0;
+  }
+
+  .pp-message {
+    max-width: 92%;
+  }
+}

@@ -17,6 +17,7 @@ import { knownAppTypes } from './useAppTypes'
 import { transformProblem, transformSummary } from './transform'
 import { kvProblem, kvSummary } from './kvNode'
 import { fileDataProblem, fileDataSummary } from './fileDataNode'
+import { knowledgeProblem, knowledgeSummary } from './knowledgeNode'
 
 /** "sendMessage" as "Send message", for an action whose app has not loaded yet. */
 const actionLabel = (name) => {
@@ -101,6 +102,12 @@ function bodyOf(t, step, jobName, incomingCount, subWorkflowName) {
       const summary = fileDataSummary(config)
 
       return summary && !fileDataProblem(config) ? { code: summary } : { problem: t('fileData:incomplete') }
+    }
+
+    case NODE_TYPE.knowledge: {
+      const summary = knowledgeSummary(config)
+
+      return summary && !knowledgeProblem(config) ? { code: summary } : { problem: t('knowledge:node.incomplete') }
     }
 
     default: {

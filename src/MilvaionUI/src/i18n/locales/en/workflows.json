@@ -348,7 +348,11 @@
       "unknownKind": "has a tool of an unknown kind (tool {{number}}).",
       "tooManyTools": "can have at most {{max}} tools.",
       "duplicateName": "uses the tool name \"{{name}}\" more than once.",
-      "unknownDecision": "asks for a decision on \"{{name}}\", which is no tool of it."
+      "unknownDecision": "asks for a decision on \"{{name}}\", which is no tool of it.",
+      "toolKnowledgeBase": "needs the knowledge base of the tool \"{{name}}\".",
+      "toolTopK": "needs from {{min}} to {{max}} results for the tool \"{{name}}\".",
+      "memoryKey": "needs a conversation key of 1 to 64 letters, digits, '_', '.' and '-' to remember the conversation.",
+      "memoryLimit": "needs memory {{field}} from {{min}} to {{max}}."
     },
     "status": {
       "AwaitingApproval": "Waits for a decision",
@@ -386,7 +390,8 @@
       "refusedNote": "A refused call is told to the model, which goes on without it.",
       "waitsForSomeone": "Waits for someone who may trigger workflows to approve or refuse it.",
       "decisionFailed": "The decision was not recorded."
-    }
+    },
+    "knowledgeDefaultDescription": "Searches the {{base}} knowledge base"
   },
   "subWorkflows": {
     "aWorkflow": "a workflow",
@@ -601,7 +606,17 @@
       "idPath": "Say where the id of an item is.",
       "connectorInput": "The input must be a JSON object.",
       "presetSecret": "A webhook for a service needs its signing secret.",
-      "verifyToken": "Meta needs the secret that holds the verify token."
+      "verifyToken": "Meta needs the secret that holds the verify token.",
+      "pageText": "{{field}} may have at most {{max}} characters.",
+      "pageField": "{{field}}: use 1 to 64 letters, digits, \"_\" and \"-\".",
+      "sameFields": "The message and the conversation id must go in different fields.",
+      "originCount": "At most {{max}} sites.",
+      "origin": "\"{{origin}}\" is not a site address such as https://example.com (no path).",
+      "endpointMethod": "Choose GET, POST, PUT, PATCH or DELETE.",
+      "endpointPath": "Give the path, such as orders/{id}, at most 200 characters.",
+      "endpointSegments": "Use at most 10 segments of letters, digits, \"-\", \"_\" and \".\", or a parameter in braces such as {id}.",
+      "endpointParameterTwice": "A parameter may appear only once in the path.",
+      "endpointFixedStart": "Start the path with a fixed segment, such as orders/{id}."
     },
     "addTrigger": "Add trigger",
     "introAll": "A trigger starts runs of this workflow: a webhook when it is called; the other kinds when a job or workflow ends, a check finds something, or a mail, a message or a file arrives. The event is the input of the run.",
@@ -611,7 +626,10 @@
       "Polling": "Polling",
       "Email": "Mail",
       "Queue": "Queue",
-      "File": "File"
+      "File": "File",
+      "Form": "Form",
+      "Chat": "Chat",
+      "Endpoint": "Endpoint"
     },
     "kindHints": {
       "Webhook": "A POST to its address starts a run.",
@@ -619,7 +637,10 @@
       "Polling": "Sends an HTTP request, or runs a job, every few seconds, and starts a run when the condition is true.",
       "Email": "Starts a run for every new mail in an IMAP folder.",
       "Queue": "Starts a run for every message from RabbitMQ, Kafka, SQS or Azure Service Bus.",
-      "File": "Starts a run for every new file on an SFTP server or in an S3 bucket."
+      "File": "Starts a run for every new file on an SFTP server or in an S3 bucket.",
+      "Form": "A public form anyone with the link can fill in; the answers are the input of the run.",
+      "Chat": "A public chat, also embeddable in other sites. Every message starts a run; the reply is read from the result of its last step.",
+      "Endpoint": "Serves the workflow as an HTTP endpoint of the project: a request starts a run and gets its result as the answer."
     },
     "chooseKind": "Kind",
     "addTitleKind": "Add {{kind}} Trigger",
@@ -833,7 +854,85 @@
       "stripe": "Add this address as an endpoint in Stripe's Webhooks settings and put its signing secret in the project secret.",
       "github": "Add this address as the payload URL of a webhook (content type application/json) with the same secret."
     },
-    "waitHint": "Empty: the caller gets \"accepted\" right away and the workflow runs in the background. With a number of seconds (1–60), the caller waits up to that long and gets the result of the run in the answer; if the run takes longer, it gets \"accepted\"."
+    "waitHint": "Empty: the caller gets \"accepted\" right away and the workflow runs in the background. With a number of seconds (1–60), the caller waits up to that long and gets the result of the run in the answer; if the run takes longer, it gets \"accepted\".",
+    "page": {
+      "title": "Title",
+      "description": "Description",
+      "submitLabel": "Button text",
+      "successMessage": "Message after sending",
+      "welcome": "Welcome message",
+      "placeholder": "Message box hint",
+      "messageField": "Message field",
+      "sessionField": "Conversation field",
+      "replyField": "Reply field",
+      "allowedOrigins": "Allowed sites",
+      "wait": "Wait for the reply (s)",
+      "anySite": "Any site",
+      "warning": "Copy it now: it is shown only this once. Whoever has the link can use the page and start runs.",
+      "open": "Open the page",
+      "embedTitle": "Embed in a site",
+      "embedHint": "Put this tag in the pages of your site; it shows the chat as a button in the corner.",
+      "copyEmbed": "Copy the tag",
+      "rotateTitle": "New Page Address",
+      "addressTitle": {
+        "Form": "Form address",
+        "Chat": "Chat address"
+      },
+      "addressHint": {
+        "Form": "Share this link. The fields come from the input schema of the workflow.",
+        "Chat": "Share this link, or embed the chat in a site with the tag below."
+      },
+      "placeholders": {
+        "title": "Empty: the name of the trigger",
+        "description": "A few words shown under the title",
+        "submitLabel": "Send",
+        "successMessage": "Thank you, your answers were received.",
+        "welcome": "Hello! How can I help?",
+        "placeholder": "Write a message…"
+      },
+      "hints": {
+        "title": "The heading of the page. Empty: the name of the trigger.",
+        "description": "Shown under the heading.",
+        "submitLabel": "The text of the send button.",
+        "successMessage": "Shown once the answers are sent and the run has started.",
+        "welcome": "The first message of the chat, shown before the visitor writes.",
+        "placeholder": "The hint in the empty message box.",
+        "messageField": "The input field of the run the message goes in. Empty: message.",
+        "sessionField": "The input field the visitor's conversation id goes in, so an agent remembers the conversation. Empty: session.",
+        "replyField": "The field of the last step's result the reply is read from. Empty: text; a result that is text is used as it is.",
+        "allowedOrigins": "Sites that may embed the page, one a line, such as https://example.com. Empty: any site.",
+        "wait": "How long a message waits for its run to end, 1 to 60 seconds. A longer run is asked for again until it ends. Empty: 60.",
+        "rate": "The most runs the page may start in a minute; more are refused."
+      }
+    },
+    "endpoint": {
+      "method": "Method",
+      "path": "Path *",
+      "summary": "Summary",
+      "secret": "API key secret",
+      "secretNone": "None: anyone with the address may call it",
+      "responseField": "Response field",
+      "responseFieldPlaceholder": "Empty: the whole result",
+      "wait": "Wait for the result (s)",
+      "call": "Call it like this",
+      "copyCurl": "Copy the command",
+      "secured": "Key required",
+      "open": "No key",
+      "downloadOpenApi": "Download OpenAPI",
+      "copyOpenApiLink": "Copy OpenAPI link",
+      "openApiHint": "The OpenAPI document of every endpoint of this project. The link needs a signed-in user or an API key of the project.",
+      "openApiFailed": "The OpenAPI document could not be loaded.",
+      "hints": {
+        "method": "The HTTP method the endpoint answers. POST, PUT and PATCH take a JSON body.",
+        "path": "The path under the project, such as orders/{id}. A segment in braces is a parameter: its value goes in the run input under that name. Two endpoints of a project cannot answer the same method and path.",
+        "summary": "A short description, shown in the OpenAPI document.",
+        "secret": "With a secret, callers must send its value as \"Authorization: Bearer $KEY\" or in the X-Api-Key header; others get 401.",
+        "responseField": "The field of the result sent as the answer. Empty: the whole result.",
+        "wait": "How long a request waits for the run, 1 to 60 seconds. Done in time: 200 with the result. Still running: 202, with the run id in the X-Milvaion-Run header. Empty: 30.",
+        "rate": "The most requests a minute; more are refused with 429.",
+        "call": "Path parameters, the query string and the JSON body (POST, PUT, PATCH) are merged into the run input and checked against the input schema of the workflow. Answers: 200 the result, 202 still running, 401 wrong key, 422 input not valid, 500 the run failed."
+      }
+    }
   },
   "canvas": {
     "items_one": "{{count}} item",

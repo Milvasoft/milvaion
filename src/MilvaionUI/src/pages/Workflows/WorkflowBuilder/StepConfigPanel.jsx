@@ -9,6 +9,7 @@ import InlineTaskEditor from './InlineTaskEditor'
 import TransformEditor from './TransformEditor'
 import KvNodeEditor from './KvNodeEditor'
 import FileDataEditor from './FileDataEditor'
+import KnowledgeNodeEditor from './KnowledgeNodeEditor'
 import { jobTypeOfStep } from './inlineTasks'
 import NodeDataColumn from './NodeDataColumn'
 import ColumnResizer from './ColumnResizer'
@@ -17,6 +18,7 @@ import { FieldsContext, stepFields } from './stepFields'
 import ConditionBuilder from './ConditionBuilder'
 import { FILE_DATA_NODE_TYPE } from './fileDataNode'
 import { KV_NODE_TYPE } from './kvNode'
+import { KNOWLEDGE_NODE_TYPE, knowledgeOperationOf } from './knowledgeNode'
 import DraftInput from './DraftInput'
 import { SwitchEditor, MergeEditor, DelayEditor, WaitForEventEditor, PolicyEditor } from './nodeEditors'
 import ApprovalEditor from './ApprovalEditor'
@@ -290,6 +292,10 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
           <FileDataEditor step={step} onChange={config => update('config', config)} context={previewContext} />
         )}
 
+        {step.nodeType === NODE_TYPE.knowledge && (
+          <KnowledgeNodeEditor key={step.tempId} step={step} onChange={config => update('config', config)} context={previewContext} />
+        )}
+
         {step.nodeType === NODE_TYPE.condition && (
           <div className="wfb-field">
             <label>{t('cond.label')}</label>
@@ -380,7 +386,10 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         workflowId={workflowId}
       >
         {/* Steps that run in the engine (a file read, a KV read) have results too: whatever the last run kept is shown. */}
-        {isTask || step.nodeType === NODE_TYPE.transform || step.nodeType === FILE_DATA_NODE_TYPE || step.nodeType === KV_NODE_TYPE
+        {step.nodeType === KNOWLEDGE_NODE_TYPE && (
+          <span className="wfb-data-note">{t(`knowledge:node.outputs.${knowledgeOperationOf(step.config)}`)}</span>
+        )}
+        {isTask || step.nodeType === NODE_TYPE.transform || step.nodeType === FILE_DATA_NODE_TYPE || step.nodeType === KV_NODE_TYPE || step.nodeType === KNOWLEDGE_NODE_TYPE
           || sample.results.get(step.tempId)?.outputData != null
           ? (
             <StepDataView

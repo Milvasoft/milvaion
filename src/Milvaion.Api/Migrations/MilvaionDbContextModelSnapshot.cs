@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211215751_AddWorkflowTestRuns";
+    public override string LastMigrationId => "20261211232458_AddKnowledgeBases";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -111,6 +111,45 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .HasAnnotation("Npgsql:CreatedConcurrently", true);
 
                 b.ToTable("ActivityLogs");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AgentMemoryMessage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ConversationKey")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("FromAgent")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid>("WorkflowId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedAt");
+
+                b.HasIndex("ProjectId", "WorkflowId", "ConversationKey", "CreatedAt");
+
+                b.ToTable("AgentMemoryMessages");
             });
 
         modelBuilder.Entity("Milvaion.Domain.AiBudget", b =>
@@ -1330,6 +1369,165 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("RecipientUserName");
 
                 b.ToTable("InternalNotifications");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.KnowledgeBase", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("ChunkOverlap")
+                    .HasColumnType("integer");
+
+                b.Property<int>("ChunkSize")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ConnectionName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<int?>("Dimensions")
+                    .HasColumnType("integer");
+
+                b.Property<string>("EmbeddingModel")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId", "Name")
+                    .IsUnique();
+
+                b.ToTable("KnowledgeBases");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.KnowledgeChunk", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("DocumentId")
+                    .HasColumnType("uuid");
+
+                b.PrimitiveCollection<float[]>("Embedding")
+                    .IsRequired()
+                    .HasColumnType("real[]");
+
+                b.Property<int>("Index")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("KnowledgeBaseId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DocumentId");
+
+                b.HasIndex("KnowledgeBaseId");
+
+                b.ToTable("KnowledgeChunks");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.KnowledgeDocument", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer");
+
+                b.Property<int>("CharacterCount")
+                    .HasColumnType("integer");
+
+                b.Property<int>("ChunkCount")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.Property<string>("FileRef")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<Guid>("KnowledgeBaseId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)");
+
+                b.Property<DateTime?>("NextAttemptAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Source")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Text")
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Status");
+
+                b.HasIndex("KnowledgeBaseId", "Name");
+
+                b.ToTable("KnowledgeDocuments");
             });
 
         modelBuilder.Entity("Milvaion.Domain.KvEntry", b =>
@@ -3252,6 +3450,15 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
+        modelBuilder.Entity("Milvaion.Domain.AgentMemoryMessage", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Milvaion.Domain.AiBudget", b =>
             {
                 b.HasOne("Milvaion.Domain.Project", null)
@@ -3428,6 +3635,33 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.KnowledgeBase", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.KnowledgeChunk", b =>
+            {
+                b.HasOne("Milvaion.Domain.KnowledgeDocument", null)
+                    .WithMany()
+                    .HasForeignKey("DocumentId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.KnowledgeDocument", b =>
+            {
+                b.HasOne("Milvaion.Domain.KnowledgeBase", null)
+                    .WithMany()
+                    .HasForeignKey("KnowledgeBaseId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
