@@ -26,7 +26,7 @@
 	</ItemGroup>
 
 	<PropertyGroup>
-		<PackageVersion>11.8.0</PackageVersion>
+		<PackageVersion>11.9.0</PackageVersion>
 		<!-- The assembly carries the package version, which workers report as their SDK version. -->
 		<Version>$(PackageVersion)</Version>
 		<Authors>Milvasoft Corporation</Authors>
