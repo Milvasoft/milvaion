@@ -19,7 +19,7 @@ public class RunSshCommandJob(IOptions<SshWorkerOptions> options) : IAsyncJobWit
 
     public async Task<SshCommandResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<SshCommandJobData>() ?? throw new PermanentJobException("SshCommandJobData is required but was null");
+        var data = context.GetRequiredData<SshCommandJobData>();
 
         var commands = data.Commands?.Where(c => !string.IsNullOrWhiteSpace(c)).ToList() ?? [];
 

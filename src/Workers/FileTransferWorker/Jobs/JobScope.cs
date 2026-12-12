@@ -45,7 +45,7 @@ public sealed class JobScope<TData> : IAsyncDisposable where TData : WorkspaceJo
     /// </summary>
     public static async Task<JobScope<TData>> OpenAsync(IJobContext context, FileTransferWorkerOptions options)
     {
-        var data = context.GetData<TData>() ?? throw new PermanentJobException($"{typeof(TData).Name} is required but was null");
+        var data = context.GetRequiredData<TData>();
 
         var deleted = WorkspaceManager.CleanupExpired(options);
 

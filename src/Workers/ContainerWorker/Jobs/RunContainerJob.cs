@@ -21,7 +21,7 @@ public class RunContainerJob(IOptions<ContainerWorkerOptions> options, DockerCli
 
     public async Task<RunContainerResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<RunContainerJobData>() ?? throw new PermanentJobException("RunContainerJobData is required but was null");
+        var data = context.GetRequiredData<RunContainerJobData>();
         var spec = ContainerRunPlanner.Plan(data, _options.Docker);
         var output = new OutputLogger(context, _options.MaxLoggedLines, _options.MaxOutputBytes, _options.MaxResultOutputChars);
 

@@ -12,7 +12,7 @@ public class StorageCopyJob(IStorageClientFactory factory) : IAsyncJobWithResult
     /// <inheritdoc/>
     public Task<StorageTransferResult> ExecuteAsync(IJobContext context) => StorageJobSupport.RunAsync(context, () =>
     {
-        var data = context.GetData<StorageCopyJobData>() ?? throw new PermanentJobException("StorageCopyJobData is required but was null");
+        var data = context.GetRequiredData<StorageCopyJobData>();
 
         return StorageTransfer.RunAsync(context, factory, data, move: false);
     });
@@ -26,7 +26,7 @@ public class StorageMoveJob(IStorageClientFactory factory) : IAsyncJobWithResult
     /// <inheritdoc/>
     public Task<StorageTransferResult> ExecuteAsync(IJobContext context) => StorageJobSupport.RunAsync(context, () =>
     {
-        var data = context.GetData<StorageMoveJobData>() ?? throw new PermanentJobException("StorageMoveJobData is required but was null");
+        var data = context.GetRequiredData<StorageMoveJobData>();
 
         return StorageTransfer.RunAsync(context, factory, data, move: true);
     });

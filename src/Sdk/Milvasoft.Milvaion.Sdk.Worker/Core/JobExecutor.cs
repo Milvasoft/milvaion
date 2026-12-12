@@ -21,6 +21,34 @@ public class JobExecutor(ILoggerFactory loggerFactory)
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<IMilvaLogger>();
 
     /// <summary>
+    /// How long a cancelled body may take to stop before the worker logs that it was left running in the background.
+    /// </summary>
+    internal TimeSpan AbandonWarningGracePeriod { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// Logs that a cancelled job was left running, unless it stops within <see cref="AbandonWarningGracePeriod"/>.
+    /// Returns whether it logged.
+    /// </summary>
+    internal async Task<bool> WarnIfStillRunningAsync(Task execution, string jobName, Guid correlationId)
+    {
+        try
+        {
+            if (await Task.WhenAny(execution, Task.Delay(AbandonWarningGracePeriod)) == execution)
+                return false;
+
+            _logger.Warning("Job {JobName} (OccurrenceId: {OccurrenceId}) did not stop within {GraceSeconds}s after it was cancelled. It is reported as stopped and left to run in the background.",
+                            jobName, correlationId, AbandonWarningGracePeriod.TotalSeconds);
+
+            return true;
+        }
+        catch (Exception)
+        {
+            // Logging must not fault a fire-and-forget task.
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Executes a job with full error handling and metrics.
     /// </summary>
     /// <param name="job">The job instance to execute</param>
@@ -128,7 +156,9 @@ public class JobExecutor(ILoggerFactory loggerFactory)
                 _ = execution.ContinueWith(t => _logger.Warning(t.Exception, "Job {JobName} (OccurrenceId: {OccurrenceId}) failed after it was abandoned", scheduledJob.JobNameInWorker, correlationId),
                                            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
 
-                _logger.Warning("Job {JobName} (OccurrenceId: {OccurrenceId}) did not stop when it was cancelled. It is reported as stopped and left to run in the background.", scheduledJob.JobNameInWorker, correlationId);
+                // Most bodies stop a moment after their token fires; only one still running after the grace period was
+                // really left behind. The run is reported now either way.
+                _ = WarnIfStillRunningAsync(execution, scheduledJob.JobNameInWorker, correlationId);
 
                 throw;
             }

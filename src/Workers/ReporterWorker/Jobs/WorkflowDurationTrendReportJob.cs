@@ -17,7 +17,7 @@ public class WorkflowDurationTrendReportJob(IOptions<ReporterOptions> options) :
     {
         context.LogInformation("Starting Workflow Duration Trend Report generation");
 
-        var jobData = context.GetData<ReporterJobData>() ?? new ReporterJobData();
+        var jobData = context.GetDataOrNew<ReporterJobData>();
         var window = ReportWindow.Resolve(jobData);
         var periodStart = window.Start;
         var periodEnd = window.End;

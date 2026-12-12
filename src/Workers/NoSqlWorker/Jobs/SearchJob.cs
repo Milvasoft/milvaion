@@ -17,7 +17,7 @@ public class SearchJob(SearchClientProvider provider) : IAsyncJobWithResult<Sear
     /// <inheritdoc/>
     public async Task<SearchJobResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<SearchJobData>() ?? throw new PermanentJobException("SearchJobData is required but was null");
+        var data = context.GetRequiredData<SearchJobData>();
 
         var config = provider.GetConfig(data.Connection);
         var options = provider.Options;

@@ -69,12 +69,24 @@ public static class WorkDirArchive
     }
 
     /// <summary>
+    /// Room for the tar headers, padding and end blocks around the file when the archive is buffered.
+    /// </summary>
+    public const int TarOverheadBytes = 64 * 1024;
+
+    /// <summary>
     /// Reads the first regular file of a tar archive, up to <paramref name="maxBytes"/> bytes. Returns null when the
     /// archive has no file, and throws <see cref="InvalidDataException"/> when the file is larger.
     /// </summary>
+    /// <remarks>
+    /// The archive Docker sends is a chunked HTTP stream that cannot seek: the tar reader reading it directly failed
+    /// with <see cref="EndOfStreamException"/>. The archive is copied into memory first, at most
+    /// <paramref name="maxBytes"/> plus <see cref="TarOverheadBytes"/>, and read from there.
+    /// </remarks>
     public static async Task<string> ReadSingleFileAsync(Stream archive, int maxBytes, CancellationToken cancellationToken)
     {
-        await using var reader = new TarReader(archive, leaveOpen: true);
+        using var buffered = await BufferAsync(archive, maxBytes, cancellationToken);
+
+        await using var reader = new TarReader(buffered, leaveOpen: true);
 
         while (await reader.GetNextEntryAsync(copyData: false, cancellationToken) is { } entry)
         {
@@ -93,6 +105,54 @@ public static class WorkDirArchive
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Copies <paramref name="archive"/> into memory, stopping with <see cref="InvalidDataException"/> past
+    /// <paramref name="maxBytes"/> plus <see cref="TarOverheadBytes"/>. A stream that ends with
+    /// <see cref="EndOfStreamException"/> after some data keeps what was read; the tar reader then decides whether it
+    /// is enough.
+    /// </summary>
+    private static async Task<MemoryStream> BufferAsync(Stream archive, int maxBytes, CancellationToken cancellationToken)
+    {
+        var limit = maxBytes > 0 ? (long)maxBytes + TarOverheadBytes : long.MaxValue;
+        var buffered = new MemoryStream();
+        var buffer = new byte[16 * 1024];
+
+        try
+        {
+            while (true)
+            {
+                int read;
+
+                try
+                {
+                    read = await archive.ReadAsync(buffer, cancellationToken);
+                }
+                catch (EndOfStreamException) when (buffered.Length > 0)
+                {
+                    // The chunked response ended without its closing chunk: keep what arrived.
+                    break;
+                }
+
+                if (read == 0)
+                    break;
+
+                if (buffered.Length + read > limit)
+                    throw new InvalidDataException($"The archive takes more than {limit} bytes, more than the limit of {maxBytes} bytes for the file allows.");
+
+                buffered.Write(buffer, 0, read);
+            }
+        }
+        catch
+        {
+            await buffered.DisposeAsync();
+            throw;
+        }
+
+        buffered.Position = 0;
+
+        return buffered;
     }
 
     private static void WriteDirectory(TarWriter writer, string name)

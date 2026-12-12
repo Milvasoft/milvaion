@@ -20,7 +20,7 @@ public class AwsGlueStartJobRunJob(IOptions<CloudJobsWorkerOptions> options) : I
     /// <inheritdoc/>
     public async Task<CloudJobResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<AwsGlueStartJobRunJobData>() ?? throw new PermanentJobException("AwsGlueStartJobRunJobData is required but was null.");
+        var data = context.GetRequiredData<AwsGlueStartJobRunJobData>();
 
         if (string.IsNullOrWhiteSpace(data.JobName))
             throw new PermanentJobException("JobName is required.");

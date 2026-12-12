@@ -40,7 +40,7 @@ public class WebScrapeJob(IHttpClientFactory httpClientFactory, HttpTargetPolicy
     /// <inheritdoc/>
     public async Task<string> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<WebScrapeJobData>() ?? throw new PermanentJobException("WebScrapeJobData is required but was null");
+        var data = context.GetRequiredData<WebScrapeJobData>();
         var token = context.CancellationToken;
 
         if (!Uri.TryCreate(data.Url?.Trim(), UriKind.Absolute, out var start) || (start.Scheme != Uri.UriSchemeHttp && start.Scheme != Uri.UriSchemeHttps))

@@ -600,6 +600,7 @@
     "duplicateKey": "\"{{key}}\" anahtarı birden fazla adımda kullanılıyor.",
     "stepInput": "\"{{name}}\" adımının girdisi kullanılamıyor: {{error}}",
     "noJob": "\"{{name}}\" görev adımında iş seçilmedi.",
+    "appConnection": "\"{{name}}\" uygulama adımında bağlantı seçilmedi.",
     "strayPort": "\"{{name}}\": sahip olmadığı \"{{port}}\" portunda bir bağlantı var.",
     "cycle": "İş akışında bir döngü var: {{steps}}. Bu bağlantılardan birini kaldırın.",
     "condition": "\"{{name}}\": {{example}} gibi tek bir ifade gerekir.",

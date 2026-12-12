@@ -20,7 +20,7 @@ public class DatabricksRunJob(IHttpClientFactory httpClientFactory, IOptions<Clo
     /// <inheritdoc/>
     public async Task<CloudJobResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<DatabricksRunJobData>() ?? throw new PermanentJobException("DatabricksRunJobData is required but was null.");
+        var data = context.GetRequiredData<DatabricksRunJobData>();
 
         if (data.JobId <= 0)
             throw new PermanentJobException("JobId is required.");

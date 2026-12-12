@@ -21,7 +21,7 @@ public class GcpCloudRunJobExecuteJob(IOptions<CloudJobsWorkerOptions> options) 
     /// <inheritdoc/>
     public async Task<CloudJobResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<GcpCloudRunJobExecuteJobData>() ?? throw new PermanentJobException("GcpCloudRunJobExecuteJobData is required but was null.");
+        var data = context.GetRequiredData<GcpCloudRunJobExecuteJobData>();
 
         if (string.IsNullOrWhiteSpace(data.JobName))
             throw new PermanentJobException("JobName is required.");

@@ -104,6 +104,37 @@ public sealed class PgpServiceTests(PgpKeysFixture keys) : IClassFixture<PgpKeys
     }
 
     [Fact]
+    public async Task InvalidKeyMaterial_ShouldFailPermanently_NotBeRetried()
+    {
+        var input = Write("plain.txt", "hello");
+
+        await PgpService.EncryptAsync(input, PathOf("plain.txt.pgp"), ToBob(), false, false);
+
+        var encrypt = () => PgpService.EncryptAsync(input, PathOf("x.pgp"), new PgpKeyMaterial(["not a key\n"], null, null), false, false);
+        var encryptAndSign = () => PgpService.EncryptAsync(input, PathOf("y.pgp"), new PgpKeyMaterial([keys.BobPublic], "not a key\n", "x"), true, false);
+        var decrypt = () => PgpService.DecryptAsync(PathOf("plain.txt.pgp"), PathOf("x.out"), new PgpKeyMaterial([], "not a key\n", "x"), false);
+        var sign = () => PgpService.SignAsync(input, PathOf("x.sig"), new PgpKeyMaterial([], "not a key\n", "x"), PgpSignatureMode.Detached, false);
+
+        (await encrypt.Should().ThrowAsync<PermanentJobException>()).WithMessage("*key*");
+        await encryptAndSign.Should().ThrowAsync<PermanentJobException>();
+        await decrypt.Should().ThrowAsync<PermanentJobException>();
+        await sign.Should().ThrowAsync<PermanentJobException>();
+        File.Exists(PathOf("x.pgp")).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Verify_WithAnInvalidPublicKey_ShouldFailPermanently()
+    {
+        var input = Write("signed.txt", "hello");
+
+        await PgpService.SignAsync(input, PathOf("signed.txt.sig"), new PgpKeyMaterial([], keys.AlicePrivate, PgpKeysFixture.AlicePassphrase), PgpSignatureMode.Detached, false);
+
+        var verify = () => PgpService.VerifyAsync(input, PathOf("signed.txt.sig"), null, new PgpKeyMaterial(["not a key\n"], null, null), PgpSignatureMode.Detached);
+
+        await verify.Should().ThrowAsync<PermanentJobException>();
+    }
+
+    [Fact]
     public async Task EncryptAndSign_ThenDecryptAndVerify_ShouldCheckTheSender()
     {
         var input = Write("payroll.txt", "salaries");

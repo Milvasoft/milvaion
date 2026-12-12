@@ -20,7 +20,7 @@ public class RolloutRestartJob(IOptions<ContainerWorkerOptions> options, Kuberne
 
     public async Task<RolloutRestartResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<RolloutRestartJobData>() ?? throw new PermanentJobException("RolloutRestartJobData is required but was null");
+        var data = context.GetRequiredData<RolloutRestartJobData>();
         var k8sOptions = _options.Kubernetes;
 
         if (!k8sOptions.AllowRolloutRestart)

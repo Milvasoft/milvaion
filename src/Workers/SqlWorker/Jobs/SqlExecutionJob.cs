@@ -32,7 +32,7 @@ public class SqlExecutionJob(ISqlConnectionFactory connectionFactory) : IAsyncJo
     public async Task<string> ExecuteAsync(IJobContext context)
     {
         // 1. Deserialize job data
-        var jobData = context.GetData<SqlJobData>() ?? throw new PermanentJobException("SqlJobData is required but was null");
+        var jobData = context.GetRequiredData<SqlJobData>();
 
         // 2. The configured connection it names, or its own connection string
         var connectionConfig = _connectionFactory.Resolve(jobData);

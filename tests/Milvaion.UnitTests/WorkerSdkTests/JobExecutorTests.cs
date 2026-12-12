@@ -551,6 +551,55 @@ public class JobExecutorTests
         result.Exception.Should().Contain("Inner Exception");
     }
 
+    [Fact]
+    public async Task WarnIfStillRunningAsync_ShouldNotWarn_WhenTheJobStopsWithinTheGracePeriod()
+    {
+        _jobExecutor.AbandonWarningGracePeriod = TimeSpan.FromSeconds(5);
+
+        var stopsSoon = Task.Delay(50);
+
+        (await _jobExecutor.WarnIfStillRunningAsync(stopsSoon, "Job", Guid.CreateVersion7())).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task WarnIfStillRunningAsync_ShouldWarn_WhenTheJobIsStillRunningAfterTheGracePeriod()
+    {
+        _jobExecutor.AbandonWarningGracePeriod = TimeSpan.FromMilliseconds(50);
+
+        var neverStops = new TaskCompletionSource().Task;
+
+        (await _jobExecutor.WarnIfStillRunningAsync(neverStops, "Job", Guid.CreateVersion7())).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldReportCancelled_WhenAJobStopsShortlyAfterItsTokenFires()
+    {
+        var workerOptions = new WorkerOptions { WorkerId = "test-worker" };
+        workerOptions.RegenerateInstanceId();
+
+        var mockJob = new Mock<IAsyncJob>();
+        mockJob.Setup(x => x.ExecuteAsync(It.IsAny<IJobContext>()))
+               .Returns<IJobContext>(async context =>
+               {
+                   // Honors the token, but needs a moment to wind down.
+                   try
+                   {
+                       await Task.Delay(Timeout.Infinite, context.CancellationToken);
+                   }
+                   catch (OperationCanceledException)
+                   {
+                       await Task.Delay(20);
+                       throw;
+                   }
+               });
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+
+        var result = await _jobExecutor.ExecuteAsync(mockJob.Object, CreateScheduledJob(Guid.CreateVersion7(), "SlowStop"), Guid.CreateVersion7(), null, workerOptions, new JobConsumerConfig { ExecutionTimeoutSeconds = 60 }, cts.Token);
+
+        result.Status.Should().Be(JobOccurrenceStatus.Cancelled);
+    }
+
     private static ScheduledJob CreateScheduledJob(Guid jobId, string jobNameInWorker) => new()
     {
         Id = jobId,

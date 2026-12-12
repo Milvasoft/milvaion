@@ -12,7 +12,7 @@ public class StorageDeleteJob(IStorageClientFactory factory) : IAsyncJobWithResu
     /// <inheritdoc/>
     public Task<StorageDeleteResult> ExecuteAsync(IJobContext context) => StorageJobSupport.RunAsync(context, async () =>
     {
-        var data = context.GetData<StorageDeleteJobData>() ?? throw new PermanentJobException("StorageDeleteJobData is required but was null");
+        var data = context.GetRequiredData<StorageDeleteJobData>();
 
         var singleKey = !string.IsNullOrWhiteSpace(data.Key);
 

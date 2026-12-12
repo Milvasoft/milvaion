@@ -13,7 +13,7 @@ public class StorageDownloadJob(IStorageClientFactory factory) : IAsyncJobWithRe
     /// <inheritdoc/>
     public Task<StorageDownloadResult> ExecuteAsync(IJobContext context) => StorageJobSupport.RunAsync(context, async () =>
     {
-        var data = context.GetData<StorageDownloadJobData>() ?? throw new PermanentJobException("StorageDownloadJobData is required but was null");
+        var data = context.GetRequiredData<StorageDownloadJobData>();
 
         if (!data.SaveToFile && !data.ReturnContent)
             throw new PermanentJobException("Set SaveToFile, ReturnContent or both.");

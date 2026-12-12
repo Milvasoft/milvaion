@@ -20,7 +20,7 @@ public class AwsAthenaQueryJob(IOptions<CloudJobsWorkerOptions> options) : IAsyn
     /// <inheritdoc/>
     public async Task<CloudJobResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<AwsAthenaQueryJobData>() ?? throw new PermanentJobException("AwsAthenaQueryJobData is required but was null.");
+        var data = context.GetRequiredData<AwsAthenaQueryJobData>();
 
         if (string.IsNullOrWhiteSpace(data.Query))
             throw new PermanentJobException("Query is required.");

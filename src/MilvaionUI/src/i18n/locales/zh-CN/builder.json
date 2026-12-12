@@ -586,6 +586,7 @@
     "duplicateKey": "键“{{key}}”被多个步骤使用。",
     "stepInput": "无法使用“{{name}}”的输入：{{error}}",
     "noJob": "任务步骤“{{name}}”未选择任务。",
+    "appConnection": "应用步骤“{{name}}”未选择连接。",
     "strayPort": "“{{name}}”在其不存在的端口“{{port}}”上有连接。",
     "cycle": "工作流存在循环：{{steps}}。请移除其中一个连接。",
     "condition": "“{{name}}”需要一个表达式，例如 {{example}}。",

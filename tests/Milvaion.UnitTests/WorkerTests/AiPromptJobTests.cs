@@ -44,7 +44,7 @@ public class AiPromptJobTests
         var context = new Mock<IJobContext>();
 
         context.Setup(c => c.GetData<AiJobConnection>()).Returns(new AiJobConnection { Connection = data.Connection, ResolvedConnection = resolvedConnection });
-        context.Setup(c => c.GetData<AiJobData>()).Returns(data);
+        context.Setup(c => c.GetRequiredData<AiJobData>()).Returns(data);
         context.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
 
         var job = new AiPromptJob(new AiClient(providers), Microsoft.Extensions.Options.Options.Create(Options()));

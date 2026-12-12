@@ -18,7 +18,7 @@ public class StorageUploadJob(IStorageClientFactory factory, IHttpClientFactory 
     /// <inheritdoc/>
     public Task<StorageUploadResult> ExecuteAsync(IJobContext context) => StorageJobSupport.RunAsync(context, async () =>
     {
-        var data = context.GetData<StorageUploadJobData>() ?? throw new PermanentJobException("StorageUploadJobData is required but was null");
+        var data = context.GetRequiredData<StorageUploadJobData>();
 
         var connection = factory.Resolve(data.Connection, data.Bucket, data.Credentials);
         var key = StorageKeys.NormalizeKey(data.Key);

@@ -21,7 +21,7 @@ public class AwsEcsRunTaskJob(IOptions<CloudJobsWorkerOptions> options) : IAsync
     /// <inheritdoc/>
     public async System.Threading.Tasks.Task<CloudJobResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<AwsEcsRunTaskJobData>() ?? throw new PermanentJobException("AwsEcsRunTaskJobData is required but was null.");
+        var data = context.GetRequiredData<AwsEcsRunTaskJobData>();
 
         if (string.IsNullOrWhiteSpace(data.TaskDefinition))
             throw new PermanentJobException("TaskDefinition is required.");

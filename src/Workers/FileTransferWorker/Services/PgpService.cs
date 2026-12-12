@@ -52,18 +52,25 @@ public static class PgpService
         if (sign && keys.PrivateKey == null)
             throw new PermanentJobException("Signing needs a private key.");
 
-        var encryptionKeys = sign
+        var encryptionKeys = CreateKeys(() => sign
             ? new EncryptionKeys(keys.PublicKeys, keys.PrivateKey, keys.Passphrase ?? "")
-            : new EncryptionKeys(keys.PublicKeys);
+            : new EncryptionKeys(keys.PublicKeys));
 
         using var pgp = new PGP(encryptionKeys);
 
         await WithOutputAsync(outputPath, async temporary =>
         {
-            if (sign)
-                await pgp.EncryptAndSignAsync(new FileInfo(inputPath), new FileInfo(temporary), armor, true, Path.GetFileName(inputPath));
-            else
-                await pgp.EncryptAsync(new FileInfo(inputPath), new FileInfo(temporary), armor, true, Path.GetFileName(inputPath));
+            try
+            {
+                if (sign)
+                    await pgp.EncryptAndSignAsync(new FileInfo(inputPath), new FileInfo(temporary), armor, true, Path.GetFileName(inputPath));
+                else
+                    await pgp.EncryptAsync(new FileInfo(inputPath), new FileInfo(temporary), armor, true, Path.GetFileName(inputPath));
+            }
+            catch (Exception ex) when (ex is InvalidKeyMaterialException or Org.BouncyCastle.Bcpg.OpenPgp.PgpException)
+            {
+                throw new PermanentJobException($"'{Path.GetFileName(inputPath)}' could not be encrypted{(sign ? " and signed" : "")}: {ex.Message}", ex);
+            }
         });
     }
 
@@ -78,9 +85,9 @@ public static class PgpService
         if (verify && keys.PublicKeys.Count == 0)
             throw new PermanentJobException("Verifying the signature needs the sender's public key.");
 
-        var encryptionKeys = verify
+        var encryptionKeys = CreateKeys(() => verify
             ? new EncryptionKeys(keys.PublicKeys, keys.PrivateKey, keys.Passphrase ?? "")
-            : new EncryptionKeys(keys.PrivateKey, keys.Passphrase ?? "");
+            : new EncryptionKeys(keys.PrivateKey, keys.Passphrase ?? ""));
 
         using var pgp = new PGP(encryptionKeys);
 
@@ -93,7 +100,7 @@ public static class PgpService
                 else
                     await pgp.DecryptAsync(new FileInfo(inputPath), new FileInfo(temporary));
             }
-            catch (Exception ex) when (ex is Org.BouncyCastle.Bcpg.OpenPgp.PgpException or ArgumentException or InvalidOperationException)
+            catch (Exception ex) when (ex is InvalidKeyMaterialException or Org.BouncyCastle.Bcpg.OpenPgp.PgpException or ArgumentException or InvalidOperationException)
             {
                 throw new PermanentJobException($"'{Path.GetFileName(inputPath)}' could not be decrypted{(verify ? " and verified" : "")}: {ex.Message}", ex);
             }
@@ -108,23 +115,30 @@ public static class PgpService
         if (keys.PrivateKey == null)
             throw new PermanentJobException("Signing needs a private key.");
 
-        using var pgp = new PGP(new EncryptionKeys(keys.PrivateKey, keys.Passphrase ?? ""));
+        using var pgp = new PGP(CreateKeys(() => new EncryptionKeys(keys.PrivateKey, keys.Passphrase ?? "")));
 
         await WithOutputAsync(outputPath, async temporary =>
         {
-            switch (mode)
+            try
             {
-                case PgpSignatureMode.Detached:
-                    await pgp.SignDetachedAsync(new FileInfo(inputPath), new FileInfo(temporary), armor);
-                    break;
+                switch (mode)
+                {
+                    case PgpSignatureMode.Detached:
+                        await pgp.SignDetachedAsync(new FileInfo(inputPath), new FileInfo(temporary), armor);
+                        break;
 
-                case PgpSignatureMode.Clear:
-                    await pgp.ClearSignAsync(new FileInfo(inputPath), new FileInfo(temporary));
-                    break;
+                    case PgpSignatureMode.Clear:
+                        await pgp.ClearSignAsync(new FileInfo(inputPath), new FileInfo(temporary));
+                        break;
 
-                default:
-                    await pgp.SignAsync(new FileInfo(inputPath), new FileInfo(temporary), armor, Path.GetFileName(inputPath));
-                    break;
+                    default:
+                        await pgp.SignAsync(new FileInfo(inputPath), new FileInfo(temporary), armor, Path.GetFileName(inputPath));
+                        break;
+                }
+            }
+            catch (Exception ex) when (ex is InvalidKeyMaterialException or Org.BouncyCastle.Bcpg.OpenPgp.PgpException)
+            {
+                throw new PermanentJobException($"'{Path.GetFileName(inputPath)}' could not be signed: {ex.Message}", ex);
             }
         });
     }
@@ -142,7 +156,7 @@ public static class PgpService
         if (keys.PublicKeys.Count == 0)
             throw new PermanentJobException("Verifying needs the signer's public key.");
 
-        using var pgp = new PGP(new EncryptionKeys(keys.PublicKeys));
+        using var pgp = new PGP(CreateKeys(() => new EncryptionKeys(keys.PublicKeys)));
 
         try
         {
@@ -198,6 +212,23 @@ public static class PgpService
             return key;
 
         return key.Contains('\n') ? key.Trim() + "\n" : key.Replace("\\n", "\n").Trim() + "\n";
+    }
+
+    /// <summary>
+    /// Parses the keys. Key material that is not a PGP key, or a private key the passphrase does not open, will not
+    /// get better on a retry, so it fails the job permanently.
+    /// </summary>
+    private static EncryptionKeys CreateKeys(Func<EncryptionKeys> create)
+    {
+        try
+        {
+            return create();
+        }
+        catch (Exception ex) when (ex is InvalidKeyMaterialException or Org.BouncyCastle.Bcpg.OpenPgp.PgpException or ArgumentException
+                                       || (ex is IOException && ex is not FileNotFoundException and not DirectoryNotFoundException))
+        {
+            throw new PermanentJobException($"The PGP key material is not valid: {ex.Message}", ex);
+        }
     }
 
     private static string ReadKeyFile(string path) => string.IsNullOrWhiteSpace(path) ? null : File.ReadAllText(path);

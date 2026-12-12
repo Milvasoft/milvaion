@@ -184,10 +184,23 @@ public class DockerScriptRunner(DockerClientFactory clientFactory)
         try
         {
             var response = await client.Containers.GetArchiveFromContainerAsync(id, new ContainerPathStatParameters { Path = path }, false, cancellationToken);
+            var stream = response.Stream;
 
-            await using var stream = response.Stream;
-
-            return await WorkDirArchive.ReadSingleFileAsync(stream, maxBytes, cancellationToken);
+            try
+            {
+                return await WorkDirArchive.ReadSingleFileAsync(stream, maxBytes, cancellationToken);
+            }
+            finally
+            {
+                // Closing the chunked response can read past its end as well; the outputs are already read by then.
+                try
+                {
+                    await stream.DisposeAsync();
+                }
+                catch (IOException)
+                {
+                }
+            }
         }
         catch (DockerApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
         {
@@ -195,6 +208,12 @@ public class DockerScriptRunner(DockerClientFactory clientFactory)
         }
         catch (InvalidDataException ex)
         {
+            log($"The outputs file was not read: {ex.Message}");
+            return null;
+        }
+        catch (IOException ex)
+        {
+            // A broken copy stream loses the outputs, not the run: the script itself finished.
             log($"The outputs file was not read: {ex.Message}");
             return null;
         }

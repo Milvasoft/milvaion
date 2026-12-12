@@ -25,7 +25,7 @@ public class AzureContainerAppsJobStartJob(IHttpClientFactory httpClientFactory,
     /// <inheritdoc/>
     public async Task<CloudJobResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<AzureContainerAppsJobStartJobData>() ?? throw new PermanentJobException("AzureContainerAppsJobStartJobData is required but was null.");
+        var data = context.GetRequiredData<AzureContainerAppsJobStartJobData>();
         var settings = CloudJobMapping.PollSettingsFor(data, _options);
         var connection = ConnectionResolver.Resolve("Azure", _options.Azure, data.ConnectionName, data.Connection, _options.AllowInlineConnections);
         var jobPath = CloudJobMapping.ContainerAppsJobPath(connection.SubscriptionId, data.ResourceGroup, data.JobName);
@@ -114,7 +114,7 @@ public class AzureFunctionInvokeJob(IHttpClientFactory httpClientFactory, IOptio
     /// <inheritdoc/>
     public async Task<CloudJobResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<AzureFunctionInvokeJobData>() ?? throw new PermanentJobException("AzureFunctionInvokeJobData is required but was null.");
+        var data = context.GetRequiredData<AzureFunctionInvokeJobData>();
 
         if (!string.IsNullOrWhiteSpace(data.Url) && !_options.AllowInlineConnections)
             throw new PermanentJobException("This worker does not allow function URLs in job data (AllowInlineConnections is false). Use a configured function app and FunctionName.");

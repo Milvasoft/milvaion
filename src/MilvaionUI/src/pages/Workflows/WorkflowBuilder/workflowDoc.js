@@ -10,6 +10,7 @@ import { parseSchema } from './inputSchema'
 import { agentConfigProblems } from '../agents'
 import { t } from '../../../i18n'
 import { isInlineTask, inlineTaskProblem } from './inlineTasks'
+import { connectorCallOf } from './connectorSteps'
 import { TRANSFORM_NODE_TYPE, defaultTransformConfig, transformProblem } from './transform'
 import { KV_NODE_TYPE, defaultKvConfig, kvProblem } from './kvNode'
 import { FILE_DATA_NODE_TYPE, defaultFileDataConfig, fileDataProblem } from './fileDataNode'
@@ -695,6 +696,9 @@ export function findSaveErrors({ form, steps, edges, schemaText }, { draft = fal
       const inline = inlineTaskProblem(step)
 
       if (inline) return t(`inlineTasks:problems.${inline}`, { name })
+
+      // An app step without a connection would only fail when it runs.
+      if (connectorCallOf(step)?.connection.trim() === '') return t('builder:problems.appConnection', { name })
 
       const policy = policyError(step.policy, name)
 

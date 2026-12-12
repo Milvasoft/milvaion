@@ -17,7 +17,7 @@ public class CronScheduleVsActualReportJob(IOptions<ReporterOptions> options) : 
     {
         context.LogInformation("Starting Cron Schedule vs Actual Report generation");
 
-        var jobData = context.GetData<ReporterJobData>() ?? new ReporterJobData();
+        var jobData = context.GetDataOrNew<ReporterJobData>();
         var window = ReportWindow.Resolve(jobData);
         var periodStart = window.Start;
         var periodEnd = window.End;

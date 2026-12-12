@@ -44,8 +44,28 @@ public interface IJobContext
     /// Uses the Job.JobData JSON string.
     /// </summary>
     /// <typeparam name="T">The type to deserialize to</typeparam>
-    /// <returns>Deserialized job data or default if null/empty</returns>
+    /// <returns>Deserialized job data, or default when the data is empty or cannot be read. A read error is written to
+    /// the occurrence log as a warning.</returns>
     T GetData<T>() where T : class;
+
+    /// <summary>
+    /// Deserializes the job data as <typeparamref name="T"/> and fails the job without retries when it cannot.
+    /// Unlike <see cref="GetData{T}"/>, the reason (for example the JSON path and value that could not be converted)
+    /// becomes the job's error instead of a null.
+    /// </summary>
+    /// <typeparam name="T">The type to deserialize to</typeparam>
+    /// <returns>The deserialized job data, never null.</returns>
+    /// <exception cref="Exceptions.PermanentJobException">The data is empty, null or cannot be read as <typeparamref name="T"/>.</exception>
+    T GetRequiredData<T>() where T : class
+        => GetData<T>() ?? throw new Exceptions.PermanentJobException($"{typeof(T).Name} is required but was null.");
+
+    /// <summary>
+    /// Returns a new <typeparamref name="T"/> when the job has no data, and otherwise behaves like
+    /// <see cref="GetRequiredData{T}"/>: data that cannot be read fails the job instead of falling back to defaults.
+    /// </summary>
+    /// <typeparam name="T">The type to deserialize to</typeparam>
+    T GetDataOrNew<T>() where T : class, new()
+        => string.IsNullOrWhiteSpace(Job?.JobData) ? new T() : GetRequiredData<T>();
 
     /// <summary>
     /// Shorthand for logging information without structured data.

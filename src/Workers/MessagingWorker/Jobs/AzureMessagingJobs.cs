@@ -21,7 +21,7 @@ public class ServiceBusPublishJob(IOptions<MessagingWorkerOptions> options) : IA
     /// <inheritdoc/>
     public async Task<PublishResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<ServiceBusPublishJobData>() ?? throw new PermanentJobException("ServiceBusPublishJobData is required but was null.");
+        var data = context.GetRequiredData<ServiceBusPublishJobData>();
 
         if (string.IsNullOrWhiteSpace(data.EntityPath))
             throw new PermanentJobException("EntityPath is required.");
@@ -97,7 +97,7 @@ public class ServiceBusConsumeBatchJob(IOptions<MessagingWorkerOptions> options)
     /// <inheritdoc/>
     public async Task<ConsumeResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<ServiceBusConsumeBatchJobData>() ?? throw new PermanentJobException("ServiceBusConsumeBatchJobData is required but was null.");
+        var data = context.GetRequiredData<ServiceBusConsumeBatchJobData>();
 
         if (string.IsNullOrWhiteSpace(data.EntityPath))
             throw new PermanentJobException("EntityPath is required.");
@@ -207,7 +207,7 @@ public class EventHubsPublishJob(IOptions<MessagingWorkerOptions> options) : IAs
     /// <inheritdoc/>
     public async Task<PublishResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<EventHubsPublishJobData>() ?? throw new PermanentJobException("EventHubsPublishJobData is required but was null.");
+        var data = context.GetRequiredData<EventHubsPublishJobData>();
 
         if (string.IsNullOrWhiteSpace(data.EventHubName))
             throw new PermanentJobException("EventHubName is required.");

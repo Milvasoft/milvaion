@@ -19,7 +19,7 @@ public class AiPromptJob(IAiClient client, IOptions<AiWorkerOptions> options) : 
 
     public async Task<AiJobResult> ExecuteAsync(IJobContext context)
     {
-        var jobData = context.GetData<AiJobData>() ?? throw new PermanentJobException("AiJobData is required but was null");
+        var jobData = context.GetRequiredData<AiJobData>();
 
         if (string.IsNullOrWhiteSpace(jobData.Prompt))
             throw new PermanentJobException("Prompt is required");

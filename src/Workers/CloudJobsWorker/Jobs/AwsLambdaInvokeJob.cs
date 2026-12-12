@@ -22,7 +22,7 @@ public class AwsLambdaInvokeJob(IOptions<CloudJobsWorkerOptions> options) : IAsy
     /// <inheritdoc/>
     public async Task<CloudJobResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<AwsLambdaInvokeJobData>() ?? throw new PermanentJobException("AwsLambdaInvokeJobData is required but was null.");
+        var data = context.GetRequiredData<AwsLambdaInvokeJobData>();
 
         if (string.IsNullOrWhiteSpace(data.FunctionName))
             throw new PermanentJobException("FunctionName is required.");

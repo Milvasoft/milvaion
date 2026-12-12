@@ -162,6 +162,22 @@ public class JobDataTypeHelperTests
         json.Should().Contain("\"recipient\"");
     }
 
+    [Fact]
+    public void GenerateSchemaJson_ShouldWriteEnumNamesAndEnumDefaultsByName()
+    {
+        var json = JobDataTypeHelper.GenerateSchemaJson(typeof(EnumDefaultJobData));
+        var properties = System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("properties");
+
+        var byEnum = properties.GetProperty("priority");
+        byEnum.GetProperty("type").GetString().Should().Be("string");
+        byEnum.GetProperty("enum").EnumerateArray().Select(e => e.GetString()).Should().Equal("Low", "Normal", "High");
+        byEnum.GetProperty("default").GetString().Should().Be("High");
+
+        properties.GetProperty("byNumber").GetProperty("default").GetString().Should().Be("Normal");
+        properties.GetProperty("nullable").GetProperty("default").GetString().Should().Be("Low");
+        properties.GetProperty("byName").GetProperty("default").GetString().Should().Be("High");
+    }
+
     #endregion
 
     #region GetJobDataInfo
@@ -673,6 +689,28 @@ public class JobDataTypeHelperTests
         public string Script { get; set; }
 
         public string Name { get; set; }
+    }
+
+    public enum SchemaPriority
+    {
+        Low,
+        Normal,
+        High
+    }
+
+    public class EnumDefaultJobData
+    {
+        [DefaultValue(SchemaPriority.High)]
+        public SchemaPriority Priority { get; set; }
+
+        [DefaultValue(1)]
+        public SchemaPriority ByNumber { get; set; }
+
+        [DefaultValue(SchemaPriority.Low)]
+        public SchemaPriority? Nullable { get; set; }
+
+        [DefaultValue("High")]
+        public SchemaPriority ByName { get; set; }
     }
 
     #endregion

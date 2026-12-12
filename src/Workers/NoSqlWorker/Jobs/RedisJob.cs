@@ -15,7 +15,7 @@ public class RedisJob(RedisConnectionProvider provider) : IAsyncJobWithResult<Re
     /// <inheritdoc/>
     public async Task<RedisJobResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<RedisJobData>() ?? throw new PermanentJobException("RedisJobData is required but was null");
+        var data = context.GetRequiredData<RedisJobData>();
 
         var config = provider.GetConfig(data.Connection);
 

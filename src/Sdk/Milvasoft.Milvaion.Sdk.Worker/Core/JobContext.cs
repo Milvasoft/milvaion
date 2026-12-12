@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
+using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
 using Milvasoft.Milvaion.Sdk.Worker.Options;
 using Milvasoft.Milvaion.Sdk.Worker.Persistence;
 using System.Text.Json;
@@ -65,13 +66,58 @@ public class JobContext(Guid occurrenceId,
 
         try
         {
-            return JsonSerializer.Deserialize<T>(Job.JobData, ConstantJsonOptions.PropNameCaseInsensitive);
+            return JsonSerializer.Deserialize<T>(Job.JobData, ConstantJsonOptions.JobData);
         }
         catch (JsonException ex)
         {
             Logger?.Warning(ex, "Failed to deserialize job data to {Type}: {Message}", typeof(T).Name, ex.Message);
+
+            // The occurrence log is where the job's owner looks: without this the job only reports a null.
+            LogWarning(DescribeReadError<T>(ex));
+
             return default;
         }
+    }
+
+    /// <inheritdoc/>
+    public T GetRequiredData<T>() where T : class
+    {
+        if (string.IsNullOrWhiteSpace(Job?.JobData))
+            throw new PermanentJobException($"{typeof(T).Name} is required but the job has no data.");
+
+        T data;
+
+        try
+        {
+            data = JsonSerializer.Deserialize<T>(Job.JobData, ConstantJsonOptions.JobData);
+        }
+        catch (JsonException ex)
+        {
+            var message = DescribeReadError<T>(ex);
+
+            Logger?.Warning(ex, "Failed to deserialize job data to {Type}: {Message}", typeof(T).Name, ex.Message);
+            LogError(message);
+
+            throw new PermanentJobException(message, ex);
+        }
+
+        return data ?? throw new PermanentJobException($"{typeof(T).Name} is required but the job data was null.");
+    }
+
+    /// <inheritdoc/>
+    public T GetDataOrNew<T>() where T : class, new()
+        => string.IsNullOrWhiteSpace(Job?.JobData) ? new T() : GetRequiredData<T>();
+
+    /// <summary>
+    /// Turns a deserialization error into a sentence naming the type, the JSON path and the reason.
+    /// </summary>
+    private static string DescribeReadError<T>(JsonException ex)
+    {
+        // System.Text.Json messages already end with "Path: $.x | LineNumber: 0 | BytePositionInLine: 12."; the path
+        // is added only when the message does not carry it.
+        var path = !string.IsNullOrEmpty(ex.Path) && !ex.Message.Contains(ex.Path, StringComparison.Ordinal) ? $" (at {ex.Path})" : string.Empty;
+
+        return $"The job data could not be read as {typeof(T).Name}{path}: {ex.Message}";
     }
 
     /// <inheritdoc/>

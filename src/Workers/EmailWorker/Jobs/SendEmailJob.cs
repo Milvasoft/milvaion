@@ -17,7 +17,7 @@ public class SendEmailJob(IEmailSender emailSender) : IAsyncJobWithResult<EmailJ
     public async Task<string> ExecuteAsync(IJobContext context)
     {
         // 1. Get typed job data
-        var jobData = context.GetData<EmailJobData>() ?? throw new PermanentJobException("EmailJobData is required but was null");
+        var jobData = context.GetRequiredData<EmailJobData>();
 
         // 2. Validate required fields
         if (jobData.To == null || jobData.To.Count == 0)

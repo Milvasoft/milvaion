@@ -492,8 +492,27 @@ public static class JobDataTypeHelper
     private static object GetDefaultValue(PropertyInfo prop)
     {
         var defaultAttr = prop.GetCustomAttribute<System.ComponentModel.DefaultValueAttribute>();
+        var value = defaultAttr?.Value;
 
-        return defaultAttr?.Value;
+        // The schema lists enum values by name, so the default is written by name too: [DefaultValue(Priority.High)]
+        // and [DefaultValue(2)] both become "High" instead of a number the form cannot match.
+        var enumType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+
+        if (value != null && enumType.IsEnum && value is not string)
+        {
+            try
+            {
+                var enumValue = Enum.ToObject(enumType, value);
+
+                return Enum.GetName(enumType, enumValue) ?? enumValue.ToString();
+            }
+            catch (ArgumentException)
+            {
+                return value;
+            }
+        }
+
+        return value;
     }
 
     private static string ToCamelCase(string str)

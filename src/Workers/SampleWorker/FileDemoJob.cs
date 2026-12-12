@@ -15,7 +15,7 @@ public class FileDemoJob : IAsyncJobWithResult<FileDemoJobData, FileDemoJobResul
 {
     public async Task<FileDemoJobResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<FileDemoJobData>() ?? new FileDemoJobData();
+        var data = context.GetDataOrNew<FileDemoJobData>();
 
         if (!context.Files.IsAvailable)
             throw new InvalidOperationException("The file store is not configured for this worker (Worker:Files or the HTTP gateway settings).");

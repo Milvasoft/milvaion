@@ -19,7 +19,7 @@ public class RabbitMqPublishJob(IOptions<MessagingWorkerOptions> options) : IAsy
     /// <inheritdoc/>
     public async Task<PublishResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<RabbitMqPublishJobData>() ?? throw new PermanentJobException("RabbitMqPublishJobData is required but was null.");
+        var data = context.GetRequiredData<RabbitMqPublishJobData>();
         var exchange = data.Exchange ?? "";
         var routingKey = data.RoutingKey ?? "";
 
@@ -94,7 +94,7 @@ public class RabbitMqConsumeBatchJob(IOptions<MessagingWorkerOptions> options) :
     /// <inheritdoc/>
     public async Task<ConsumeResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<RabbitMqConsumeBatchJobData>() ?? throw new PermanentJobException("RabbitMqConsumeBatchJobData is required but was null.");
+        var data = context.GetRequiredData<RabbitMqConsumeBatchJobData>();
 
         if (string.IsNullOrWhiteSpace(data.Queue))
             throw new PermanentJobException("Queue is required.");

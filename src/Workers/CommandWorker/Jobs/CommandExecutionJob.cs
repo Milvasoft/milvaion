@@ -16,7 +16,7 @@ public class CommandExecutionJob(IOptions<CommandWorkerOptions> options) : IAsyn
 
     public async Task<CommandResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<CommandJobData>() ?? throw new PermanentJobException("CommandJobData is required but was null");
+        var data = context.GetRequiredData<CommandJobData>();
         var command = CommandLineBuilder.Build(data, _options);
 
         // Arguments can carry parameter values, which may be secrets, so only the command and executable are logged.

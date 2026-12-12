@@ -394,7 +394,7 @@ public class JobContextTests
     }
 
     [Fact]
-    public void GetData_WithInvalidJson_ShouldReturnDefault_AndLogWarning()
+    public void GetData_WithInvalidJson_ShouldReturnDefault_AndLogWarningToTheWorkerAndTheOccurrence()
     {
         // Arrange
         var job = new ScheduledJob
@@ -409,9 +409,98 @@ public class JobContextTests
         // Act
         var data = context.GetData<TestJobData>();
 
-        // Assert
+        // Assert: third-party workers still get null, and the reason reaches the occurrence log
         data.Should().BeNull();
-        _loggerMock.Verify(x => x.Warning(It.IsAny<Exception>(), It.IsAny<string>(), It.IsAny<object[]>()), Times.Once);
+        _loggerMock.Verify(x => x.Warning(It.IsAny<Exception>(), It.Is<string>(m => m.StartsWith("Failed to deserialize")), It.IsAny<object[]>()), Times.Once);
+        context.GetLogs().Should().ContainSingle(l => l.Level == "Warning" && l.Message.Contains(nameof(TestJobData)));
+    }
+
+    [Fact]
+    public void GetData_WithAValueOfTheWrongType_ShouldLogTheJsonPathToTheOccurrence()
+    {
+        var job = new ScheduledJob { Id = Guid.CreateVersion7(), JobNameInWorker = "TestJob", JobData = """{"Arguments": ["a", 1]}""" };
+        var context = new JobContext(_correlationId, job, _workerId, _loggerMock.Object, _outboxServiceMock.Object, _jobConsumerConfig, CancellationToken.None);
+
+        context.GetData<ArgumentsJobData>().Should().BeNull();
+
+        context.GetLogs().Should().ContainSingle().Which.Message.Should().Contain("$.Arguments[1]");
+    }
+
+    [Fact]
+    public void GetRequiredData_WithValidJson_ShouldDeserialize()
+    {
+        var job = new ScheduledJob { Id = Guid.CreateVersion7(), JobNameInWorker = "TestJob", JobData = """{"name": "x", "count": 3}""" };
+        var context = new JobContext(_correlationId, job, _workerId, _loggerMock.Object, _outboxServiceMock.Object, _jobConsumerConfig, CancellationToken.None);
+
+        var data = context.GetRequiredData<TestJobData>();
+
+        data.Name.Should().Be("x");
+        data.Count.Should().Be(3);
+        context.GetLogs().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void GetRequiredData_WithAValueOfTheWrongType_ShouldThrowPermanentJobException_WithTheJsonPath()
+    {
+        var job = new ScheduledJob { Id = Guid.CreateVersion7(), JobNameInWorker = "TestJob", JobData = """{"Arguments": ["a", 1]}""" };
+        var context = new JobContext(_correlationId, job, _workerId, _loggerMock.Object, _outboxServiceMock.Object, _jobConsumerConfig, CancellationToken.None);
+
+        var act = () => context.GetRequiredData<ArgumentsJobData>();
+
+        act.Should().Throw<Milvasoft.Milvaion.Sdk.Worker.Exceptions.PermanentJobException>()
+           .WithMessage("*ArgumentsJobData*$.Arguments[1]*")
+           .WithInnerException<System.Text.Json.JsonException>();
+
+        context.GetLogs().Should().ContainSingle(l => l.Level == "Error" && l.Message.Contains("$.Arguments[1]"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("null")]
+    public void GetRequiredData_WithoutData_ShouldThrowPermanentJobException(string jobData)
+    {
+        var job = new ScheduledJob { Id = Guid.CreateVersion7(), JobNameInWorker = "TestJob", JobData = jobData };
+        var context = new JobContext(_correlationId, job, _workerId, _loggerMock.Object, _outboxServiceMock.Object, _jobConsumerConfig, CancellationToken.None);
+
+        var act = () => context.GetRequiredData<TestJobData>();
+
+        act.Should().Throw<Milvasoft.Milvaion.Sdk.Worker.Exceptions.PermanentJobException>().WithMessage("*TestJobData is required*");
+    }
+
+    [Fact]
+    public void GetDataOrNew_ShouldGiveDefaults_OnlyWhenThereIsNoData()
+    {
+        var empty = new JobContext(_correlationId, new ScheduledJob { JobData = "" }, _workerId, _loggerMock.Object, _outboxServiceMock.Object, _jobConsumerConfig, CancellationToken.None);
+        var broken = new JobContext(_correlationId, new ScheduledJob { JobData = """{"Count": "many"}""" }, _workerId, _loggerMock.Object, _outboxServiceMock.Object, _jobConsumerConfig, CancellationToken.None);
+
+        empty.GetDataOrNew<TestJobData>().Should().NotBeNull();
+
+        var act = () => broken.GetDataOrNew<TestJobData>();
+
+        act.Should().Throw<Milvasoft.Milvaion.Sdk.Worker.Exceptions.PermanentJobException>().WithMessage("*$.Count*");
+    }
+
+    [Fact]
+    public void GetRequiredData_ThroughTheInterface_ShouldUseTheContextsImplementation()
+    {
+        Milvasoft.Milvaion.Sdk.Worker.Abstractions.IJobContext context = new JobContext(_correlationId, new ScheduledJob { JobData = """{"Count": "many"}""" }, _workerId, _loggerMock.Object, _outboxServiceMock.Object, _jobConsumerConfig, CancellationToken.None);
+
+        var act = () => context.GetRequiredData<TestJobData>();
+
+        // The default interface member would say "was null"; JobContext gives the reason.
+        act.Should().Throw<Milvasoft.Milvaion.Sdk.Worker.Exceptions.PermanentJobException>().WithMessage("*$.Count*");
+    }
+
+    [Theory]
+    [InlineData("""{"Priority": "High"}""", TestPriority.High)]
+    [InlineData("""{"Priority": "high"}""", TestPriority.High)]
+    [InlineData("""{"Priority": 1}""", TestPriority.Normal)]
+    public void GetData_ShouldReadEnumsByNameOrNumber(string jobData, TestPriority expected)
+    {
+        var context = new JobContext(_correlationId, new ScheduledJob { JobData = jobData }, _workerId, _loggerMock.Object, _outboxServiceMock.Object, _jobConsumerConfig, CancellationToken.None);
+
+        context.GetRequiredData<EnumJobData>().Priority.Should().Be(expected);
     }
 
     [Fact]
@@ -585,5 +674,23 @@ public class JobContextTests
     {
         public string Name { get; set; }
         public int Count { get; set; }
+    }
+
+    private class ArgumentsJobData
+    {
+        public List<string> Arguments { get; set; }
+    }
+
+    public enum TestPriority
+    {
+        Low,
+        Normal,
+        High
+    }
+
+    private class EnumJobData
+    {
+        // No [JsonConverter]: the SDK's job data options read the name the schema lists.
+        public TestPriority Priority { get; set; }
     }
 }

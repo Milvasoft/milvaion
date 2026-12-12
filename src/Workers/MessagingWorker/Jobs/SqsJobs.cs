@@ -23,7 +23,7 @@ public class SqsPublishJob(IOptions<MessagingWorkerOptions> options) : IAsyncJob
     /// <inheritdoc/>
     public async Task<PublishResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<SqsPublishJobData>() ?? throw new PermanentJobException("SqsPublishJobData is required but was null.");
+        var data = context.GetRequiredData<SqsPublishJobData>();
 
         if (string.IsNullOrWhiteSpace(data.Queue))
             throw new PermanentJobException("Queue is required.");
@@ -82,7 +82,7 @@ public class SqsConsumeBatchJob(IOptions<MessagingWorkerOptions> options) : IAsy
     /// <inheritdoc/>
     public async Task<ConsumeResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<SqsConsumeBatchJobData>() ?? throw new PermanentJobException("SqsConsumeBatchJobData is required but was null.");
+        var data = context.GetRequiredData<SqsConsumeBatchJobData>();
 
         if (string.IsNullOrWhiteSpace(data.Queue))
             throw new PermanentJobException("Queue is required.");

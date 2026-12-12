@@ -614,6 +614,7 @@
     "duplicateKey": "La clé « {{key}} » est utilisée par plusieurs étapes.",
     "stepInput": "L'entrée de « {{name}} » ne peut pas être utilisée : {{error}}",
     "noJob": "L'étape de tâche « {{name}} » n'a aucune tâche sélectionnée.",
+    "appConnection": "L'étape d'application « {{name}} » n'a aucune connexion sélectionnée.",
     "strayPort": "« {{name}} » a une connexion sur le port « {{port}} », qu'elle n'a pas.",
     "cycle": "Le workflow contient une boucle : {{steps}}. Supprimez l'une de ces connexions.",
     "condition": "« {{name}} » a besoin d'une expression, par exemple {{example}}.",

@@ -267,7 +267,7 @@ public sealed class ConnectorWorkerTests : IDisposable
         var context = new Mock<IJobContext>();
 
         factory.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(() => new HttpClient());
-        context.Setup(c => c.GetData<HttpJobData>()).Returns(JsonSerializer.Deserialize<HttpJobData>(jobData, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }));
+        context.Setup(c => c.GetRequiredData<HttpJobData>()).Returns(JsonSerializer.Deserialize<HttpJobData>(jobData, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }));
         context.Setup(c => c.LogInformation(It.IsAny<string>(), It.IsAny<Dictionary<string, object>>())).Callback((string message, Dictionary<string, object> _) => _logs.Add(message));
         context.Setup(c => c.LogWarning(It.IsAny<string>(), It.IsAny<Dictionary<string, object>>())).Callback((string message, Dictionary<string, object> _) => _logs.Add(message));
 

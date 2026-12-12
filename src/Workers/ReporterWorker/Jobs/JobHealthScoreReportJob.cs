@@ -17,7 +17,7 @@ public class JobHealthScoreReportJob(IOptions<ReporterOptions> options) : IAsync
     {
         context.LogInformation("Starting Job Health Score Report generation");
 
-        var jobData = context.GetData<ReporterJobData>() ?? new ReporterJobData();
+        var jobData = context.GetDataOrNew<ReporterJobData>();
         var window = ReportWindow.Resolve(jobData);
         var periodStart = window.Start;
         var periodEnd = window.End;

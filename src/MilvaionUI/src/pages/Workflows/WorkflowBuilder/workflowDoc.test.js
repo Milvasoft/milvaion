@@ -221,6 +221,19 @@ describe('save checks', () => {
     expect(errorOf(steps, [edge('a', 'c'), edge('c', 's', 'true'), edge('c', 'm', 'false'), edge('s', 'm', 'x'), edge('m', 'd'), edge('d', 'w')])).toBeNull()
   })
 
+  it('stop an app step without a connection from being published, not from being drafted', () => {
+    const app = (connection) => step('a', {
+      key: 'a', jobId: '', config: { inline: { workerId: 'http-worker', jobType: 'HttpRequestSenderJob' } },
+      inputText: JSON.stringify({ connector: { connection, action: 'list', version: 1 }, input: {} }),
+    })
+
+    expect(errorOf([app('')])).toMatch(/App step "a" has no connection/)
+    expect(errorOf([app('  ')])).toMatch(/no connection/)
+    expect(errorOf([app('crm')])).toBeNull()
+    expect(errorOf([app('{{ input.connection }}')])).toBeNull()
+    expect(findSaveError(doc([app('')]), { draft: true })).toBeNull()
+  })
+
   it.each([
     ['no name', [step('a', { stepName: ' ' })], /needs a name/],
     ['no job', [step('a', { jobId: '' })], /no job/],

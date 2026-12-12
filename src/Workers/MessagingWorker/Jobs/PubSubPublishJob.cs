@@ -20,7 +20,7 @@ public class PubSubPublishJob(IOptions<MessagingWorkerOptions> options) : IAsync
     /// <inheritdoc/>
     public async Task<PublishResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<PubSubPublishJobData>() ?? throw new PermanentJobException("PubSubPublishJobData is required but was null.");
+        var data = context.GetRequiredData<PubSubPublishJobData>();
 
         if (string.IsNullOrWhiteSpace(data.Topic))
             throw new PermanentJobException("Topic is required.");

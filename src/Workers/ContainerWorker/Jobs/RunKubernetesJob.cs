@@ -26,7 +26,7 @@ public class RunKubernetesJob(IOptions<ContainerWorkerOptions> options, Kubernet
 
     public async Task<RunKubernetesJobResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<RunKubernetesJobData>() ?? throw new PermanentJobException("RunKubernetesJobData is required but was null");
+        var data = context.GetRequiredData<RunKubernetesJobData>();
         var k8sOptions = _options.Kubernetes;
 
         if (!k8sOptions.AllowRunJob)

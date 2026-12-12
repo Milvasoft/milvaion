@@ -19,7 +19,7 @@ public class MongoJob(MongoClientProvider provider) : IAsyncJobWithResult<MongoJ
     /// <inheritdoc/>
     public async Task<MongoJobResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<MongoJobData>() ?? throw new PermanentJobException("MongoJobData is required but was null");
+        var data = context.GetRequiredData<MongoJobData>();
 
         var config = provider.GetConfig(data.Connection);
         var options = provider.Options;

@@ -12,7 +12,7 @@ public class StoragePresignJob(IStorageClientFactory factory) : IAsyncJobWithRes
     /// <inheritdoc/>
     public Task<StoragePresignResult> ExecuteAsync(IJobContext context) => StorageJobSupport.RunAsync(context, async () =>
     {
-        var data = context.GetData<StoragePresignJobData>() ?? throw new PermanentJobException("StoragePresignJobData is required but was null");
+        var data = context.GetRequiredData<StoragePresignJobData>();
 
         var connection = factory.Resolve(data.Connection, data.Bucket, data.Credentials);
         var key = StorageKeys.NormalizeKey(data.Key);

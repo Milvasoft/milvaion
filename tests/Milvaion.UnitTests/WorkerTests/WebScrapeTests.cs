@@ -447,7 +447,7 @@ public sealed class WebScrapeJobTests : IDisposable
         var json = JsonSerializer.Serialize(data);
 
         factory.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(() => new HttpClient());
-        context.Setup(c => c.GetData<WebScrapeJobData>()).Returns(JsonSerializer.Deserialize<WebScrapeJobData>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }));
+        context.Setup(c => c.GetRequiredData<WebScrapeJobData>()).Returns(JsonSerializer.Deserialize<WebScrapeJobData>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }));
         context.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
         context.Setup(c => c.LogInformation(It.IsAny<string>(), It.IsAny<Dictionary<string, object>>())).Callback((string message, Dictionary<string, object> _) => _logs.Add(message));
         context.Setup(c => c.LogWarning(It.IsAny<string>(), It.IsAny<Dictionary<string, object>>())).Callback((string message, Dictionary<string, object> _) => _logs.Add(message));

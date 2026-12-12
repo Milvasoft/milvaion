@@ -47,7 +47,7 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
     public async Task<string> ExecuteAsync(IJobContext context)
     {
         // 1. Deserialize job data (type-safe)
-        var jobData = context.GetData<HttpJobData>() ?? throw new PermanentJobException("HttpJobData is required but was null");
+        var jobData = context.GetRequiredData<HttpJobData>();
 
         context.LogInformation($"Starting HTTP {jobData.Method} request to {Describe(jobData, jobData.Url)}");
 

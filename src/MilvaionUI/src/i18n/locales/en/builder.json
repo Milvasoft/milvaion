@@ -600,6 +600,7 @@
     "duplicateKey": "The key \"{{key}}\" is used by more than one step.",
     "stepInput": "The input of \"{{name}}\" cannot be used: {{error}}",
     "noJob": "Task step \"{{name}}\" has no job selected.",
+    "appConnection": "App step \"{{name}}\" has no connection selected.",
     "strayPort": "\"{{name}}\" has a connection at the port \"{{port}}\", which it does not have.",
     "cycle": "The workflow has a loop: {{steps}}. Remove one of these connections.",
     "condition": "\"{{name}}\" needs one expression, such as {{example}}.",

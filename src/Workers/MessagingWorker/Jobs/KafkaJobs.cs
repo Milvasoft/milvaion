@@ -17,7 +17,7 @@ public class KafkaPublishJob(IOptions<MessagingWorkerOptions> options) : IAsyncJ
     /// <inheritdoc/>
     public async Task<PublishResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<KafkaPublishJobData>() ?? throw new PermanentJobException("KafkaPublishJobData is required but was null.");
+        var data = context.GetRequiredData<KafkaPublishJobData>();
 
         if (string.IsNullOrWhiteSpace(data.Topic))
             throw new PermanentJobException("Topic is required.");
@@ -94,7 +94,7 @@ public class KafkaConsumeBatchJob(IOptions<MessagingWorkerOptions> options) : IA
     /// <inheritdoc/>
     public Task<ConsumeResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<KafkaConsumeBatchJobData>() ?? throw new PermanentJobException("KafkaConsumeBatchJobData is required but was null.");
+        var data = context.GetRequiredData<KafkaConsumeBatchJobData>();
 
         if (string.IsNullOrWhiteSpace(data.Topic))
             throw new PermanentJobException("Topic is required.");

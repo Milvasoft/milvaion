@@ -24,7 +24,7 @@ public class NatsPublishJob(IOptions<MessagingWorkerOptions> options) : IAsyncJo
     /// <inheritdoc/>
     public async Task<PublishResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<NatsPublishJobData>() ?? throw new PermanentJobException("NatsPublishJobData is required but was null.");
+        var data = context.GetRequiredData<NatsPublishJobData>();
 
         if (string.IsNullOrWhiteSpace(data.Subject))
             throw new PermanentJobException("Subject is required.");
@@ -111,7 +111,7 @@ public class MqttPublishJob(IOptions<MessagingWorkerOptions> options) : IAsyncJo
     /// <inheritdoc/>
     public async Task<PublishResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<MqttPublishJobData>() ?? throw new PermanentJobException("MqttPublishJobData is required but was null.");
+        var data = context.GetRequiredData<MqttPublishJobData>();
 
         if (string.IsNullOrWhiteSpace(data.Topic))
             throw new PermanentJobException("Topic is required.");
@@ -225,7 +225,7 @@ public class RedisStreamAddJob(IOptions<MessagingWorkerOptions> options) : IAsyn
     /// <inheritdoc/>
     public async Task<PublishResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<RedisStreamAddJobData>() ?? throw new PermanentJobException("RedisStreamAddJobData is required but was null.");
+        var data = context.GetRequiredData<RedisStreamAddJobData>();
 
         if (string.IsNullOrWhiteSpace(data.Stream))
             throw new PermanentJobException("Stream is required.");

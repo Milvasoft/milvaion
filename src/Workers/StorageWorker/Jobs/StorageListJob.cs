@@ -12,7 +12,7 @@ public class StorageListJob(IStorageClientFactory factory) : IAsyncJobWithResult
     /// <inheritdoc/>
     public Task<StorageListResult> ExecuteAsync(IJobContext context) => StorageJobSupport.RunAsync(context, async () =>
     {
-        var data = context.GetData<StorageListJobData>() ?? throw new PermanentJobException("StorageListJobData is required but was null");
+        var data = context.GetRequiredData<StorageListJobData>();
 
         var connection = factory.Resolve(data.Connection, data.Bucket, data.Credentials);
         var prefix = StorageKeys.NormalizePrefix(data.Prefix);

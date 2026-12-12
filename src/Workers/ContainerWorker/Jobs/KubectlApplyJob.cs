@@ -20,7 +20,7 @@ public class KubectlApplyJob(IOptions<ContainerWorkerOptions> options, Kubernete
 
     public async Task<KubectlApplyResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<KubectlApplyJobData>() ?? throw new PermanentJobException("KubectlApplyJobData is required but was null");
+        var data = context.GetRequiredData<KubectlApplyJobData>();
         var k8sOptions = _options.Kubernetes;
 
         if (!k8sOptions.AllowApply)

@@ -21,7 +21,7 @@ public class ScriptJob(IOptions<ScriptWorkerOptions> options, DockerScriptRunner
 
     public async Task<ScriptResult> ExecuteAsync(IJobContext context)
     {
-        var data = context.GetData<ScriptJobData>() ?? throw new PermanentJobException("ScriptJobData is required but was null");
+        var data = context.GetRequiredData<ScriptJobData>();
 
         ScriptRunSettings.EnsureRunnerAllowed(data, _options);
 
