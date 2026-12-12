@@ -18,6 +18,8 @@
   padding: 1.5rem 0 0 0;
   border-right: 1px solid var(--border-color);
   position: fixed;
+  /* Above the page, so the profile menu that opens beside the collapsed sidebar is not painted under it; below dialogs. */
+  z-index: 60;
   height: 100vh;
   overflow-y: auto;
   overflow-x: hidden;
