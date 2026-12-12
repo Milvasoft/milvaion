@@ -53,6 +53,10 @@ const SAFETY_RELOAD_MS = 30000
 const TICK_MS = 1500
 
 const VIEWS = ['gantt', 'flow', 'list']
+// How often the logs of a running step are read again.
+const LOG_POLL_MS = 3000
+// When the logs of a step that has ended are read again, for the lines its worker sent last.
+const LOG_TAIL_DELAYS_MS = [2000, 5000, 10000]
 const VIEW_KEY = 'milvaion.workflowRun.view'
 const RUN_ICON = { good: 'check_circle', bad: 'error', warn: 'warning', run: 'sync', idle: 'schedule' }
 
@@ -138,6 +142,7 @@ function WorkflowRunDetail({ embedded = false }) {
   // another page, a needless jump when that is what one came for.
   const [selectedStep, setSelectedStep] = useState(null)
   const [stepLogs, setStepLogs] = useState({ loading: false, lines: [], error: null })
+  const [logTick, setLogTick] = useState(0)
   const autoSelectedRef = useRef(null)
 
   const runRef = useRef(null)
@@ -215,6 +220,22 @@ function WorkflowRunDetail({ embedded = false }) {
       })
 
     return () => { cancelled = true }
+  }, [selectedOccurrenceId, selectedStatus, logTick])
+
+  // A worker sends its log lines apart from the status, in batches, so the last of them reach the server after the step
+  // has finished. The logs are read again every few seconds while the step runs, and a few times after it has ended.
+  useEffect(() => {
+    if (!selectedOccurrenceId || selectedStatus == null) return undefined
+
+    const bump = () => setLogTick(tick => tick + 1)
+
+    if (selectedStatus === STEP_RUNNING) {
+      const timer = setInterval(bump, LOG_POLL_MS)
+      return () => clearInterval(timer)
+    }
+
+    const timers = LOG_TAIL_DELAYS_MS.map(delay => setTimeout(bump, delay))
+    return () => timers.forEach(clearTimeout)
   }, [selectedOccurrenceId, selectedStatus])
 
   const loadRun = useCallback(async (showSpinner = false) => {

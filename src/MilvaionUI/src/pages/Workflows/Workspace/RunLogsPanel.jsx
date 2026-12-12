@@ -22,7 +22,16 @@ function RunLogsPanel({ run, detail, runPath }) {
   // The logs are read again when a step changes, and on every read of the run while a step is on a worker.
   const stepRuns = useMemo(() => (detail?.stepRuns ?? []).filter(s => s.occurrenceId), [detail])
   const signature = (detail?.stepRuns ?? []).map(s => `${s.occurrenceId}:${s.status}`).join(',')
+  const [tail, setTail] = useState(0)
   const tick = stepRuns.some(s => s.status === 1) ? detail : null
+
+  // A worker sends its last log lines after the step's status, so the logs are read a few more times once a step ends.
+  useEffect(() => {
+    if (!detail) return undefined
+    const timers = [2000, 5000, 10000].map(delay => setTimeout(() => setTail(n => n + 1), delay))
+    return () => timers.forEach(clearTimeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detail?.id, signature])
 
   useEffect(() => {
     if (!detail) return undefined
@@ -46,7 +55,7 @@ function RunLogsPanel({ run, detail, runPath }) {
 
     return () => { active = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detail?.id, signature, tick])
+  }, [detail?.id, signature, tick, tail])
 
   const shown = useMemo(() => state.lines.filter(line =>
     (!stepId || line.stepId === stepId) && (level === 'all' || logLevelRank(line.level) >= logLevelRank(level))), [state.lines, stepId, level])
