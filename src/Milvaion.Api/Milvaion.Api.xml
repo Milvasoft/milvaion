@@ -3956,6 +3956,23 @@
             <returns>Id of the updated workflow.</returns>
             <exception cref="T:ModelContextProtocol.McpException">Thrown when the workflow could not be updated.</exception>
         </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.UpdateWorkflowStepAsync(System.Guid,System.String,System.String,System.Text.Json.Nodes.JsonNode,System.Text.Json.Nodes.JsonObject,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepPolicy,System.Nullable{System.Int32},System.Nullable{System.Boolean},System.Threading.CancellationToken)">
+            <summary>
+            Changes one step of a workflow. The other steps and the edges are taken from the stored definition, so the
+            caller does not send them back, and the secret references in them never pass through it.
+            </summary>
+            <param name="workflowId">Workflow id.</param>
+            <param name="stepKey">Key of the step to change.</param>
+            <param name="stepName">New display name, or null to leave unchanged.</param>
+            <param name="input">Merged into the step's input as a JSON merge patch, or null to leave unchanged.</param>
+            <param name="config">Merged into the step's config as a JSON merge patch, or null to leave unchanged.</param>
+            <param name="policy">Replacement retry policy, or null to leave unchanged.</param>
+            <param name="delaySeconds">New delay before the step runs, or null to leave unchanged.</param>
+            <param name="disabled">True to turn the step off, false to turn it on, or null to leave unchanged.</param>
+            <param name="cancellationToken"></param>
+            <returns>Id of the updated workflow.</returns>
+            <exception cref="T:ModelContextProtocol.McpException">Thrown when the step could not be changed.</exception>
+        </member>
         <member name="T:Milvaion.Api.Mcp.MilvaionProjectTools">
             <summary>
             MCP tools that tell a client which project it works in and which others it could use. Every other tool works in the

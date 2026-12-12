@@ -292,6 +292,7 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `set_job_auto_disable` | Whether and when a job disables itself after repeated failures | `ScheduledJobManagement.Update` |
 | `create_workflow` | Creates a workflow from steps and edges | `WorkflowManagement.Create` |
 | `update_workflow` | Changes a workflow; steps and edges replace the graph as a unit | `WorkflowManagement.Update` |
+| `update_workflow_step` | Changes one step by its key and publishes it: name, input, config (both merged as a JSON merge patch), retry policy, delay, on/off. The other steps and edges stay as stored, so they are never sent back | `WorkflowManagement.Update` |
 | `update_branding` | Application title and subtitle | `SystemAdministration.Update` |
 | `configure_notification` | Turns an alert type on or off and sets its channels | `SystemAdministration.Update` |
 | `plan_import` | Reads exports of n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET or Temporal (`source`, `files: [{ name, content }]`, optional workers and time zone) and returns the plan: every item as converted, needs attention or unsupported, and the secrets to create. Changes nothing; marked read-only | `ImportManagement.Plan` |

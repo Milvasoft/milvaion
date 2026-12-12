@@ -463,6 +463,56 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         update.Single(e => e.Type == "confirm").Call.Changes.Should().ContainSingle().Which.Should().Match<Change>(c => c.Field == "description" && c.After == "Better");
     }
 
+    [Fact]
+    public async Task OneStep_ShouldBeChangedWithoutSendingTheOthers_NorTheirSecretReferences()
+    {
+        await SeedUserAsync("sam", 500, PermissionCatalog.AiAssistantManagement.Use, PermissionCatalog.WorkflowManagement.Detail, PermissionCatalog.WorkflowManagement.Update);
+        var sam = await _factory.CreateClient().LoginAsync("sam");
+
+        var first = new WorkflowStepDefinition { Id = Guid.CreateVersion7(), Key = "first", StepName = "First", NodeType = WorkflowNodeType.Task, JobId = _jobId, Order = 1 };
+        var second = new WorkflowStepDefinition
+        {
+            Id = Guid.CreateVersion7(), Key = "save", StepName = "Save", NodeType = WorkflowNodeType.Task, JobId = _jobId, Order = 2,
+            Input = System.Text.Json.Nodes.JsonNode.Parse("""{"ConnectionString":"{{secret:db-writer}}","Query":"INSERT"}"""),
+        };
+        var workflow = new Workflow
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = ProjectDefaults.DefaultProjectId,
+            Name = $"Two steps {Guid.NewGuid():N}",
+            IsActive = false,
+            Definition = new WorkflowDefinition
+            {
+                SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
+                Steps = [first, second],
+                Edges = [new WorkflowEdgeDefinition { SourceStepId = first.Id, TargetStepId = second.Id, Order = 1 }],
+            },
+        };
+
+        var db = GetDbContext();
+        db.Workflows.Add(workflow);
+        await db.SaveChangesAsync();
+
+        Script(_ => ToolCall("update_workflow_step", new { workflowId = workflow.Id, stepKey = "first", stepName = "Renamed", input = new { Code = "Console.WriteLine(1);" } }), _ => Text("Done."));
+
+        var events = await SendAsync(sam, "rename the first step");
+        var changes = events.Single(e => e.Type == "confirm").Call.Changes;
+
+        changes.Should().Contain(c => c.Field == "first.stepName" && c.After == "Renamed");
+        changes.Should().Contain(c => c.Field == "first.input" && c.After.Contains("Console.WriteLine(1);"));
+
+        await DecideAsync(sam, events, approve: true);
+
+        var saved = (await GetDbContext().Workflows.AsNoTracking().SingleAsync(w => w.Id == workflow.Id)).Definition;
+
+        saved.Steps.Should().HaveCount(2);
+        saved.Steps.Single(s => s.Key == "first").StepName.Should().Be("Renamed");
+        saved.Steps.Single(s => s.Key == "first").Input["Code"].GetValue<string>().Should().Be("Console.WriteLine(1);");
+        saved.Steps.Single(s => s.Key == "save").Input["ConnectionString"].GetValue<string>().Should().Be("{{secret:db-writer}}");
+        saved.Steps.Single(s => s.Key == "save").Id.Should().Be(second.Id);
+        saved.Edges.Should().ContainSingle(e => e.SourceStepId == first.Id && e.TargetStepId == second.Id);
+    }
+
     #endregion
 
     #region Limits

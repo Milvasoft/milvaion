@@ -16,6 +16,7 @@ using Milvaion.Application.Features.Workflows.GetWorkflowRunList;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Features.Workflows.UpdateWorkflow;
 using Milvasoft.Milvaion.Sdk.Domain.Enums;
+using Milvasoft.Milvaion.Sdk.Domain.JsonModels;
 using Milvasoft.Types.Structs;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
@@ -567,7 +568,7 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
     /// <returns>Id of the updated workflow.</returns>
     /// <exception cref="McpException">Thrown when the workflow could not be updated.</exception>
     [McpServerTool(Name = "update_workflow", Idempotent = true)]
-    [Description("Updates a workflow. Only the arguments you supply are changed. To rewire the graph, supply both steps and edges - they replace the existing definition as a unit and take effect for new runs; active runs keep their version. Call get_workflow first so you are editing from the current definition rather than guessing it. To pause a workflow use set_workflow_active instead.")]
+    [Description("Updates a workflow. Only the arguments you supply are changed. To rewire the graph, supply both steps and edges - they replace the existing definition as a unit and take effect for new runs; active runs keep their version. Call get_workflow first so you are editing from the current definition rather than guessing it. To change one step, use update_workflow_step: it does not need the other steps. To pause a workflow use set_workflow_active instead.")]
     public async Task<object> UpdateWorkflowAsync(
         [Description("The workflow's GUID id.")] Guid workflowId,
         [Description("New display name. Omit to leave unchanged.")] string name = null,
@@ -652,6 +653,75 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
         {
             workflowId = response.Data,
             message = "Workflow updated. Use get_workflow to confirm the result."
+        };
+    }
+
+    /// <summary>
+    /// Changes one step of a workflow. The other steps and the edges are taken from the stored definition, so the
+    /// caller does not send them back, and the secret references in them never pass through it.
+    /// </summary>
+    /// <param name="workflowId">Workflow id.</param>
+    /// <param name="stepKey">Key of the step to change.</param>
+    /// <param name="stepName">New display name, or null to leave unchanged.</param>
+    /// <param name="input">Merged into the step's input as a JSON merge patch, or null to leave unchanged.</param>
+    /// <param name="config">Merged into the step's config as a JSON merge patch, or null to leave unchanged.</param>
+    /// <param name="policy">Replacement retry policy, or null to leave unchanged.</param>
+    /// <param name="delaySeconds">New delay before the step runs, or null to leave unchanged.</param>
+    /// <param name="disabled">True to turn the step off, false to turn it on, or null to leave unchanged.</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns>Id of the updated workflow.</returns>
+    /// <exception cref="McpException">Thrown when the step could not be changed.</exception>
+    [McpServerTool(Name = "update_workflow_step", Idempotent = true)]
+    [Description("Changes one step of a workflow and publishes it, leaving every other step and edge exactly as stored. Prefer it to update_workflow whenever the graph itself does not change: you send only the step's key and what changes, never the other steps. input and config are merged as a JSON merge patch (RFC 7386): send only the properties to change; an object is merged into the one there, a property set to null is removed, anything else (strings, numbers, arrays) replaces the value. Read the step with get_workflow first so you know its key and the names of its input properties. New runs use the change; active runs keep their version.")]
+    public async Task<object> UpdateWorkflowStepAsync(
+        [Description("The workflow's GUID id.")] Guid workflowId,
+        [Description("The key of the step to change, as get_workflow shows it, for example read_file.")] string stepKey,
+        [Description("New display name of the step. Omit to leave unchanged.")] string stepName = null,
+        [Description("Properties of the step's input (its job data) to set, merged into what is there. Omit to leave unchanged.")] JsonNode input = null,
+        [Description("Properties of the step's config to set, merged into what is there. Omit to leave unchanged.")] JsonObject config = null,
+        [Description("Replacement retry policy of the step. Omit to leave unchanged.")] WorkflowStepPolicy policy = null,
+        [Description("New delay in seconds before the step runs. Omit to leave unchanged.")] int? delaySeconds = null,
+        [Description("True to turn the step off (it is skipped), false to turn it back on. Omit to leave unchanged.")] bool? disabled = null,
+        CancellationToken cancellationToken = default)
+    {
+        _guard.Require(PermissionCatalog.WorkflowManagement.Update);
+
+        var detail = await _mediator.Send(new GetWorkflowDetailQuery { WorkflowId = workflowId }, cancellationToken);
+
+        if (!detail.IsSuccess || detail.Data == null)
+            throw new McpException(detail.Messages?.FirstOrDefault()?.Message ?? "The workflow was not found.");
+
+        var steps = WorkflowStepPatch.ToSteps(detail.Data.Steps);
+        var problem = WorkflowStepPatch.Apply(steps, stepKey, new WorkflowStepChange
+        {
+            StepName = stepName,
+            Input = input,
+            Config = config,
+            Policy = policy,
+            DelaySeconds = delaySeconds,
+            Disabled = disabled,
+        });
+
+        if (problem != null)
+            throw new McpException(problem);
+
+        var response = await _mediator.Send(new UpdateWorkflowCommand
+        {
+            WorkflowId = workflowId,
+            Steps = new UpdateProperty<List<CreateWorkflowStepDto>> { Value = steps, IsUpdated = true },
+            Edges = new UpdateProperty<List<CreateWorkflowEdgeDto>> { Value = WorkflowStepPatch.ToEdges(detail.Data.Edges), IsUpdated = true },
+        }, cancellationToken);
+
+        if (!response.IsSuccess)
+            throw new McpException(response.Messages?.FirstOrDefault()?.Message ?? "Failed to update the step.");
+
+        return new
+        {
+            workflowId = response.Data,
+            stepKey,
+            message = detail.Data.Draft == null
+                ? "Step updated and published. Use get_workflow to confirm the result."
+                : "Step updated and published. The workflow also has an unpublished draft in the editor, which does not have this change; tell the user."
         };
     }
 }

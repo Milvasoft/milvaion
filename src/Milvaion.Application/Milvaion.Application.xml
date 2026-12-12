@@ -10218,6 +10218,11 @@
             <param name="arguments">Its arguments.</param>
             <param name="current">The present state, or null when something is created.</param>
         </member>
+        <member name="M:Milvaion.Application.Features.Ai.Assistant.AssistantDraft.StepChanges(System.String,System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            The changes of one step: its fields as stored against what they become, input and config merged as the tool merges them.
+            </summary>
+        </member>
         <member name="M:Milvaion.Application.Features.Ai.Assistant.AssistantDraft.List(System.Text.Json.Nodes.JsonNode,System.String[])">
             <summary>
             Steps or edges in one shape and order for both sides, so that a field the new definition leaves out shows as removed.
@@ -19770,6 +19775,60 @@
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommandValidator.#ctor">
             <inheritdoc cref="T:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.UpdateWorkflow.WorkflowStepPatch">
+            <summary>
+            Changes one step of a workflow without its caller sending the others. The definition is rebuilt from what is
+            stored, so the other steps go back exactly as they are, secret references included, and nobody has to repeat them.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.UpdateWorkflow.WorkflowStepPatch.ToSteps(System.Collections.Generic.IEnumerable{Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto})">
+            <summary>
+            The stored steps as an update sends them: each keeps its id (as its temp id) and its key.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.UpdateWorkflow.WorkflowStepPatch.ToEdges(System.Collections.Generic.IEnumerable{Milvaion.Application.Dtos.WorkflowDtos.WorkflowEdgeDto})">
+            <summary>
+            The stored edges as an update sends them.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.UpdateWorkflow.WorkflowStepPatch.Apply(System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto},System.String,Milvaion.Application.Features.Workflows.UpdateWorkflow.WorkflowStepChange)">
+            <summary>
+            Applies the change to the step with the key. Input and config are merged as a JSON merge patch (RFC 7386): a
+            property set to null is removed, an object is merged into the one there, anything else replaces it.
+            </summary>
+            <returns>Why the change cannot be made, or null when it was made.</returns>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.UpdateWorkflow.WorkflowStepPatch.Merge(System.Text.Json.Nodes.JsonNode,System.Text.Json.Nodes.JsonNode)">
+            <summary>
+            JSON merge patch (RFC 7386) of <paramref name="patch"/> into a copy of <paramref name="target"/>.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.UpdateWorkflow.WorkflowStepChange">
+            <summary>
+            What to change in a step; null leaves a field as it is.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.WorkflowStepChange.StepName">
+            <summary>New display name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.WorkflowStepChange.Input">
+            <summary>Merged into the input of the step.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.WorkflowStepChange.Config">
+            <summary>Merged into the config of the step.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.WorkflowStepChange.Policy">
+            <summary>Replaces the retry policy of the step.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.WorkflowStepChange.DelaySeconds">
+            <summary>New delay before the step runs.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.WorkflowStepChange.Disabled">
+            <summary>Turns the step off or on.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.WorkflowStepChange.HasChanges">
+            <summary>Whether anything is to change.</summary>
         </member>
         <member name="T:Milvaion.Application.Features.Workflows.WorkflowDefinitionBuilder">
             <summary>

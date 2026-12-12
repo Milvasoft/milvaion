@@ -27,7 +27,7 @@ public static class AssistantDraft
     public static (string Tool, string IdArgument)? ReaderFor(string toolName) => toolName switch
     {
         "update_job" or "set_job_active" => ("get_job", "jobId"),
-        "update_workflow" or "set_workflow_active" => ("get_workflow", "workflowId"),
+        "update_workflow" or "update_workflow_step" or "set_workflow_active" => ("get_workflow", "workflowId"),
         _ => null
     };
 
@@ -48,6 +48,9 @@ public static class AssistantDraft
         var idArgument = ReaderFor(toolName)?.IdArgument;
         var changes = new List<AssistantChangeDto>();
 
+        if (toolName == "update_workflow_step")
+            return StepChanges(arguments, before);
+
         foreach (var (name, value) in (JsonObject)JsonNode.Parse(arguments)!)
         {
             if (string.Equals(name, idArgument, StringComparison.OrdinalIgnoreCase))
@@ -61,6 +64,36 @@ public static class AssistantDraft
                 continue;
 
             changes.Add(new AssistantChangeDto { Field = name, Before = old, After = @new });
+        }
+
+        return changes;
+    }
+
+    /// <summary>
+    /// The changes of one step: its fields as stored against what they become, input and config merged as the tool merges them.
+    /// </summary>
+    private static List<AssistantChangeDto> StepChanges(string arguments, JsonObject workflow)
+    {
+        var call = (JsonObject)JsonNode.Parse(arguments)!;
+        var key = Find(call, "stepKey")?.GetValue<string>();
+        var step = (Find(workflow, "steps") as JsonArray)?.OfType<JsonObject>().FirstOrDefault(s => Find(s, "key")?.GetValue<string>() == key);
+        var changes = new List<AssistantChangeDto>();
+
+        foreach (var (name, value) in call)
+        {
+            if (value == null || name.Equals("workflowId", StringComparison.OrdinalIgnoreCase) || name.Equals("stepKey", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var stored = Find(step, name);
+            var merged = name.Equals("input", StringComparison.OrdinalIgnoreCase) || name.Equals("config", StringComparison.OrdinalIgnoreCase)
+                ? Workflows.UpdateWorkflow.WorkflowStepPatch.Merge(stored, value)
+                : value;
+
+            var old = Show(name, stored);
+            var @new = Show(name, merged);
+
+            if (old != @new)
+                changes.Add(new AssistantChangeDto { Field = $"{key}.{name}", Before = old, After = @new });
         }
 
         return changes;
