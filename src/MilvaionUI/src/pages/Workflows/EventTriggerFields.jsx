@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 import InfoTip from '../../components/InfoTip'
 import Select from '../../components/Select'
+import SecretPicker from '../../components/SecretPicker'
 import JobSelect from '../../components/JobSelect'
 import JsonEditor from '../../components/JsonEditor'
 import workflowService from '../../services/workflowService'
@@ -54,14 +55,8 @@ function Secret({ id, label, value, onChange, secretNames, hint, optional }) {
   return (
     <div>
       <label className="wft-label" htmlFor={id}><InfoTip text={hint} />{label}</label>
-      {secretNames ? (
-        <Select id={id} value={value ?? ''} onChange={e => onChange(e.target.value)}>
-          <option value="">{optional ? t('triggers.secretNone') : '—'}</option>
-          {secretNames.map(name => <option key={name} value={name}>{name}</option>)}
-        </Select>
-      ) : (
-        <input id={id} className="form-input" value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={t('triggers.secretPlaceholder')} autoComplete="off" />
-      )}
+      <SecretPicker id={id} value={value ?? ''} onChange={onChange} names={secretNames}
+        emptyLabel={optional ? t('triggers.secretNone') : '—'} placeholder={t('triggers.secretPlaceholder')} />
     </div>
   )
 }
@@ -83,10 +78,7 @@ function Pairs({ label, rows, onChange, valueLabel, secretNames, secret, hint })
         <div className="wft-pair" key={index}>
           <input className="form-input" value={row.key} onChange={e => setRow(index, 'key', e.target.value)} placeholder={t('triggers.fields.headerName')} aria-label={t('triggers.fields.headerName')} autoComplete="off" />
           {secret && secretNames ? (
-            <Select value={row.value} onChange={e => setRow(index, 'value', e.target.value)} aria-label={valueLabel}>
-              <option value="">—</option>
-              {secretNames.map(name => <option key={name} value={name}>{name}</option>)}
-            </Select>
+            <SecretPicker value={row.value} onChange={v => setRow(index, 'value', v)} names={secretNames} emptyLabel="—" />
           ) : (
             <input className="form-input" value={row.value} onChange={e => setRow(index, 'value', e.target.value)} placeholder={secret ? t('triggers.secretPlaceholder') : valueLabel} aria-label={valueLabel} autoComplete="off" />
           )}

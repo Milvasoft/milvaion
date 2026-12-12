@@ -7,6 +7,7 @@ import ModalPortal from '../../components/ModalPortal'
 import Icon from '../../components/Icon'
 import InfoTip from '../../components/InfoTip'
 import Select from '../../components/Select'
+import SecretPicker from '../../components/SecretPicker'
 import JsonView from '../../components/JsonView'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { formatDate } from '../../utils/dateUtils'
@@ -528,26 +529,15 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
                   </Select>
 
                   <label className="wft-label" htmlFor="wftSecret">{!form.preset && <InfoTip text={t('triggers.secretHint')} />}{form.preset ? t(`triggers.presetSecrets.${form.preset}`) : t('triggers.secret')}</label>
-                  {secretNames ? (
-                    <Select id="wftSecret" value={form.secretName} onChange={e => set('secretName', e.target.value)}>
-                      <option value="">{t('triggers.secretNone')}</option>
-                      {secretNames.map(name => <option key={name} value={name}>{name}</option>)}
-                    </Select>
-                  ) : (
-                    <input id="wftSecret" className="form-input" value={form.secretName} onChange={e => set('secretName', e.target.value)} placeholder={t('triggers.secretPlaceholder')} autoComplete="off" />
-                  )}
+                  <SecretPicker id="wftSecret" value={form.secretName} onChange={v => set('secretName', v)} names={secretNames}
+                    onNamesChange={setSecretNames} emptyLabel={t('triggers.secretNone')} placeholder={t('triggers.secretPlaceholder')}
+                    suggestedName={form.preset ? `${form.preset}-webhook-secret` : 'webhook-secret'} />
 
                   {form.preset === 'meta' && (
                     <>
                       <label className="wft-label" htmlFor="wftVerifyToken">{t('triggers.verifyTokenSecret')}</label>
-                      {secretNames ? (
-                        <Select id="wftVerifyToken" value={form.verifyTokenSecret} onChange={e => set('verifyTokenSecret', e.target.value)}>
-                          <option value="">—</option>
-                          {secretNames.map(name => <option key={name} value={name}>{name}</option>)}
-                        </Select>
-                      ) : (
-                        <input id="wftVerifyToken" className="form-input" value={form.verifyTokenSecret} onChange={e => set('verifyTokenSecret', e.target.value)} placeholder={t('triggers.secretPlaceholder')} autoComplete="off" />
-                      )}
+                      <SecretPicker id="wftVerifyToken" value={form.verifyTokenSecret} onChange={v => set('verifyTokenSecret', v)} names={secretNames}
+                        onNamesChange={setSecretNames} emptyLabel="—" placeholder={t('triggers.secretPlaceholder')} suggestedName="meta-verify-token" />
                     </>
                   )}
 

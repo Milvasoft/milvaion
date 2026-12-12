@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 import InfoTip from '../../components/InfoTip'
 import Select from '../../components/Select'
+import SecretPicker from '../../components/SecretPicker'
 import { copyText } from '../../utils/clipboard'
 import { ENDPOINT_METHODS, endpointCurl, endpointPathError, endpointUrl, normalizePath } from './endpointTriggers'
 
@@ -39,14 +40,8 @@ function EndpointTriggerFields({ form, set, secretNames }) {
       <input id="wftEndpointSummary" className="form-input" value={form.summary} onChange={e => set('summary', e.target.value)} maxLength={200} autoComplete="off" />
 
       <label className="wft-label" htmlFor="wftEndpointSecret"><InfoTip text={t('triggers.endpoint.hints.secret')} />{t('triggers.endpoint.secret')}</label>
-      {secretNames ? (
-        <Select id="wftEndpointSecret" value={form.secretName} onChange={e => set('secretName', e.target.value)}>
-          <option value="">{t('triggers.endpoint.secretNone')}</option>
-          {secretNames.map(name => <option key={name} value={name}>{name}</option>)}
-        </Select>
-      ) : (
-        <input id="wftEndpointSecret" className="form-input" value={form.secretName} onChange={e => set('secretName', e.target.value)} placeholder={t('triggers.secretPlaceholder')} autoComplete="off" />
-      )}
+      <SecretPicker id="wftEndpointSecret" value={form.secretName} onChange={v => set('secretName', v)} names={secretNames}
+        emptyLabel={t('triggers.endpoint.secretNone')} placeholder={t('triggers.secretPlaceholder')} suggestedName="endpoint-secret" />
 
       <div className="wft-row">
         <div>
