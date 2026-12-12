@@ -667,7 +667,7 @@
     "action": "Action",
     "pickAction": "Pick an action",
     "inputs": "Inputs",
-    "inputsHint": "A value can be fixed, or read from the run input or an earlier step with an expression.",
+    "inputsHint": "A value can be fixed, or read from the run input or an earlier step with an expression. You can also drag a field from the Input column onto a box.",
     "noWorker": "No worker that runs app steps is online. Start the HTTP worker to run this step."
   },
   "addPanel": {

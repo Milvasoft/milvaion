@@ -681,7 +681,7 @@
     "action": "Action",
     "pickAction": "Choisir une action",
     "inputs": "Entrées",
-    "inputsHint": "Une valeur peut être fixe, ou lue dans l'entrée de l'exécution ou une étape précédente avec une expression.",
+    "inputsHint": "Une valeur peut être fixe, ou lue dans l'entrée de l'exécution ou une étape précédente avec une expression. Vous pouvez aussi faire glisser un champ de la colonne Input sur une case.",
     "noWorker": "Aucun worker qui exécute les étapes d'application n'est en ligne. Démarrez le worker HTTP pour exécuter cette étape."
   },
   "addPanel": {

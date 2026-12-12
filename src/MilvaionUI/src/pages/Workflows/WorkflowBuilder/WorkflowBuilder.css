@@ -3080,3 +3080,9 @@ body.wfb-resizing .wfb-config-panel--node {
   border: 0; border-radius: 6px; background: transparent; color: var(--text-secondary); cursor: pointer;
 }
 .wfb-config-back:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+/* A text box of a form that a dragged field would go into. */
+.wfb-drop-target {
+  outline: 2px dashed var(--accent-color);
+  outline-offset: 1px;
+}

@@ -18,7 +18,7 @@
     "workerFirst": "Pick a worker first",
     "offlineHint": "The worker is not connected now. The step keeps its worker and job type; publishing checks them again.",
     "jobData": "Job data",
-    "jobDataHint": "All the job data of this step. Values can read earlier steps with expressions such as steps.<key>.result."
+    "jobDataHint": "All the job data of this step. Values can read earlier steps with expressions such as steps.<key>.result. You can also drag a field from the Input column onto a box."
   },
   "problems": {
     "inlineWorker": "\"{{name}}\" has no worker.",

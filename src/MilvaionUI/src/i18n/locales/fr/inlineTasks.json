@@ -18,7 +18,7 @@
     "workerFirst": "Choisissez d'abord un worker",
     "offlineHint": "Le worker n'est pas connecté. L'étape garde son worker et son type de job ; la publication les vérifie à nouveau.",
     "jobData": "Données du job",
-    "jobDataHint": "Toutes les données du job de cette étape. Les valeurs peuvent lire les étapes précédentes avec des expressions comme steps.<key>.result."
+    "jobDataHint": "Toutes les données du job de cette étape. Les valeurs peuvent lire les étapes précédentes avec des expressions comme steps.<key>.result. Vous pouvez aussi faire glisser un champ de la colonne Input sur une case."
   },
   "problems": {
     "inlineWorker": "« {{name}} » n'a pas de worker.",

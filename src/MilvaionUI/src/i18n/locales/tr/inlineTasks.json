@@ -18,7 +18,7 @@
     "workerFirst": "Önce bir worker seçin",
     "offlineHint": "Worker şu an bağlı değil. Adım worker'ını ve iş tipini korur; yayınlama bunları yeniden denetler.",
     "jobData": "İş verisi",
-    "jobDataHint": "Bu adımın tüm iş verisi. Değerler önceki adımları steps.<key>.result gibi ifadelerle okuyabilir."
+    "jobDataHint": "Bu adımın tüm iş verisi. Değerler önceki adımları steps.<key>.result gibi ifadelerle okuyabilir. Input sütunundaki bir alanı sürükleyip bir kutuya da bırakabilirsiniz."
   },
   "problems": {
     "inlineWorker": "\"{{name}}\" için worker seçilmedi.",

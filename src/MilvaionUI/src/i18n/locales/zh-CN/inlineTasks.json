@@ -18,7 +18,7 @@
     "workerFirst": "请先选择 Worker",
     "offlineHint": "该 Worker 当前未连接。步骤会保留其 Worker 和作业类型，发布时会再次检查。",
     "jobData": "作业数据",
-    "jobDataHint": "此步骤的全部作业数据。值可以通过 steps.<key>.result 等表达式读取前面的步骤。"
+    "jobDataHint": "此步骤的全部作业数据。值可以通过 steps.<key>.result 等表达式读取前面的步骤。 也可以把 Input 列中的字段拖到输入框中。"
   },
   "problems": {
     "inlineWorker": "“{{name}}”没有 Worker。",

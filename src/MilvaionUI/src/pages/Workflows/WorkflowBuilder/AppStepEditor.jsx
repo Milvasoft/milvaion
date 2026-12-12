@@ -6,6 +6,7 @@ import InfoTip from '../../../components/InfoTip'
 import JobDataPanel from '../../../components/JobDataForm'
 import connectorService from '../../../services/connectorService'
 import InputEditor from './InputEditor'
+import FieldDropZone from './FieldDropZone'
 import { AppLogo } from './NodePalette'
 import { connectorCallOf, connectorKeyOf, httpWorkerOf, withConnectorCall, withConnectorInput } from './connectorSteps'
 import { inlineTaskOf, withInlineTask } from './inlineTasks'
@@ -97,7 +98,7 @@ function AppStepEditor({ step, onChange, workers = [], context }) {
       )}
 
       {/* The action's inputs, a form from its input schema; JSON for expressions too long for a field. */}
-      <div className="wfb-field">
+      <FieldDropZone className="wfb-field">
         <label><InfoTip text={t('apps.inputsHint')} />{t('apps.inputs')}</label>
         <JobDataPanel
           schema={action?.inputSchema}
@@ -116,7 +117,7 @@ function AppStepEditor({ step, onChange, workers = [], context }) {
             />
           )}
         />
-      </div>
+      </FieldDropZone>
 
       {workerMissing && <span className="wfb-data-note wfb-data-note--problem">{t('apps.noWorker')}</span>}
     </>

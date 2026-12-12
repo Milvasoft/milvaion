@@ -667,7 +667,7 @@
     "action": "Aksiyon",
     "pickAction": "Bir aksiyon seçin",
     "inputs": "Girdiler",
-    "inputsHint": "Bir değer sabit olabilir ya da bir ifadeyle çalıştırma girdisinden veya önceki bir adımdan okunabilir.",
+    "inputsHint": "Bir değer sabit olabilir ya da bir ifadeyle çalıştırma girdisinden veya önceki bir adımdan okunabilir. Input sütunundaki bir alanı sürükleyip bir kutuya da bırakabilirsiniz.",
     "noWorker": "Uygulama adımlarını çalıştıran bir worker çevrimiçi değil. Bu adımın çalışması için HTTP worker'ı başlatın."
   },
   "addPanel": {
