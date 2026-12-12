@@ -33042,6 +33042,21 @@
             Largest result of a read, so later steps can still read it: an expression result is at most 1 MiB.
             </summary>
         </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowFileNodes.MaxSkipRows">
+            <summary>Most rows a read skips.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowFileNodes.MaxSheetNameLength">
+            <summary>Longest name of an Excel sheet.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowFileNodes.MaxExcelCellLength">
+            <summary>Most characters an Excel cell holds.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowFileNodes.SheetNameProblem(System.String)">
+            <summary>
+            What is wrong with the name of the Excel sheet a write makes, or null when Excel takes it. An empty name is fine:
+            the sheet is then Sheet1.
+            </summary>
+        </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowFileNodes.Validate(System.Text.Json.Nodes.JsonObject)">
             <summary>
             Checks the configuration of a file data node.

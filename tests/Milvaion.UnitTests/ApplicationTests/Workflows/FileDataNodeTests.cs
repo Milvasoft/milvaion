@@ -248,6 +248,161 @@ public class FileDataNodeTests
 
     #endregion
 
+    #region Fixes
+
+    [Fact]
+    public async Task ReadAsync_OfJson_ShouldReturnTheRows_WithoutFailingOnTheirParent()
+    {
+        var outcome = await WorkflowFileSupport.ReadAsync(null!, Read() with { File = """[{"a":1,"b":"x"},{"a":2}]""" }, _now.UtcDateTime, default);
+
+        outcome.Status.Should().Be(WorkflowStepStatus.Completed);
+
+        var result = JsonNode.Parse(outcome.Result)!;
+
+        result["columns"]!.AsArray().Select(c => c!.GetValue<string>()).Should().Equal("a", "b");
+        result["rows"]!.AsArray().Should().HaveCount(2);
+        result["rows"]![1]!["a"]!.GetValue<int>().Should().Be(2);
+    }
+
+    [Fact]
+    public void Read_OfJsonWithARepeatedProperty_ShouldFailAsAFormatError()
+        => FluentActions.Invoking(() => ReadText("""[{"a":1,"a":2}]""").Rows[0]["a"]).Should().Throw<FormatException>();
+
+    [Theory]
+    [InlineData("Q1/Q2")]
+    [InlineData("a:b")]
+    [InlineData("[x]")]
+    [InlineData("why?")]
+    [InlineData("a*")]
+    [InlineData("back\\slash")]
+    [InlineData("'quoted'")]
+    [InlineData("a name that is longer than thirty-one characters")]
+    public void Excel_Write_ShouldRefuseASheetNameExcelDoesNotTake(string sheet)
+    {
+        FluentActions.Invoking(() => TabularFiles.Write(JsonNode.Parse("""[{"a":1}]""")!.AsArray(), "xlsx", new WorkflowFileRequest { Operation = "write", Sheet = sheet }))
+                     .Should().Throw<FormatException>().WithMessage("Config.sheet*");
+
+        var config = new JsonObject { ["operation"] = "write", ["rows"] = "{{ steps.load.result.rows }}", ["format"] = "xlsx", ["sheet"] = sheet };
+
+        FluentActions.Invoking(() => WorkflowFileNodes.Validate(config)).Should().Throw<FormatException>().WithMessage("Config.sheet*");
+    }
+
+    [Fact]
+    public void Validate_ShouldLeaveASheetNameMadeByAnExpressionToTheRun_AndTakeACommaInAName()
+    {
+        foreach (var sheet in new[] { "{{ input.sheet }}", "Orders, 2026" })
+        {
+            var config = new JsonObject { ["operation"] = "write", ["rows"] = "{{ steps.load.result.rows }}", ["format"] = "xlsx", ["sheet"] = sheet };
+
+            FluentActions.Invoking(() => WorkflowFileNodes.Validate(config)).Should().NotThrow();
+        }
+    }
+
+    [Fact]
+    public void Excel_Write_ShouldRefuseACellLongerThanExcelHolds_ButCsvWritesIt()
+    {
+        var rows = new JsonArray(new JsonObject { ["note"] = new string('x', WorkflowFileNodes.MaxExcelCellLength + 1) });
+
+        FluentActions.Invoking(() => TabularFiles.Write(rows, "xlsx", new WorkflowFileRequest { Operation = "write" }))
+                     .Should().Throw<FormatException>().WithMessage("Row 2, column 1*32767*");
+
+        TabularFiles.Write(rows, "csv", new WorkflowFileRequest { Operation = "write" }).Content.Length.Should().BeGreaterThan(WorkflowFileNodes.MaxExcelCellLength);
+    }
+
+    [Theory]
+    [InlineData("maxRows", "1e20")]
+    [InlineData("maxRows", "99999999999")]
+    [InlineData("skipRows", "1e20")]
+    [InlineData("skipRows", "-1")]
+    public void CreateRequest_ShouldRefuseANumberOutOfRange_ByItsName(string field, string value)
+    {
+        var config = new JsonObject { ["operation"] = "read", ["file"] = "a,b", [field] = value };
+
+        FluentActions.Invoking(() => WorkflowFileNodes.CreateRequest(config, Context(), _now))
+                     .Should().Throw<FormatException>().WithMessage($"Config.{field}*");
+    }
+
+    [Fact]
+    public void Csv_ShouldGuessTheSeparatorFromTheFirstLineAfterTheSkippedOnes()
+    {
+        var data = ReadText("Report, December, 2026\nname;qty\npen;3\n", Read(skipRows: 1));
+
+        data.Columns.Should().Equal("name", "qty");
+        data.Rows.Single()["qty"]!.GetValue<decimal>().Should().Be(3);
+    }
+
+    [Fact]
+    public void Json_Write_ShouldKeepOnlyTheColumns_InTheirOrder_AndNotEscapeLettersOrPlus()
+    {
+        var rows = JsonNode.Parse("""[{"id":1,"city":"İzmir","phone":"+90 555","secret":"x"},[2,"Muğla"]]""")!.AsArray();
+
+        var (content, columns) = TabularFiles.Write(rows, "json", new WorkflowFileRequest { Operation = "write", Columns = ["phone", "city", "id"] });
+
+        columns.Should().Equal("phone", "city", "id");
+
+        var text = Encoding.UTF8.GetString(content);
+
+        text.Should().Contain("İzmir").And.Contain("+90 555").And.NotContain("secret");
+
+        var written = JsonNode.Parse(text)!.AsArray();
+
+        written[0]!.AsObject().Select(p => p.Key).Should().Equal("phone", "city", "id");
+        written[1]!["city"]!.GetValue<string>().Should().Be("Muğla", "a row that is a list is named by position");
+        written[1]!["id"].Should().BeNull();
+        rows[0]!["secret"]!.GetValue<string>().Should().Be("x", "the rows given are not changed");
+    }
+
+    [Fact]
+    public void Json_Write_WithoutColumns_ShouldWriteEveryProperty()
+    {
+        var (content, _) = TabularFiles.Write(JsonNode.Parse("""[{"a":1,"b":2}]""")!.AsArray(), "json", new WorkflowFileRequest { Operation = "write" });
+
+        JsonNode.Parse(content)![0]!.AsObject().Select(p => p.Key).Should().Equal("a", "b");
+    }
+
+    [Theory]
+    [InlineData("report.v2", "csv", "report.v2.csv")]
+    [InlineData("orders.2026.12", "xlsx", "orders.2026.12.xlsx")]
+    [InlineData("report.csv", "csv", "report.csv")]
+    [InlineData("report.CSV", "csv", "report.CSV")]
+    [InlineData("report.csv", "xlsx", "report.xlsx")]
+    [InlineData("", "json", "export.json")]
+    public void FileNameFor_ShouldKeepEveryPartOfTheName(string name, string format, string expected)
+        => TabularFiles.FileNameFor(name, format).Should().Be(expected);
+
+    [Fact]
+    public void Csv_Write_ShouldWriteFormulaLikeTextAsText_ButNotNumbers()
+    {
+        var rows = JsonNode.Parse("""[{"a":"=HYPERLINK(\"x\")","b":"+90","c":"-x","d":"@sum","e":-5,"f":"plain"}]""")!.AsArray();
+
+        var (content, _) = TabularFiles.Write(rows, "csv", new WorkflowFileRequest { Operation = "write" });
+
+        var back = TabularFiles.Read(content, "x.csv", Read(inferTypes: false)).Rows.Single();
+
+        back["a"]!.GetValue<string>().Should().Be("'=HYPERLINK(\"x\")");
+        back["b"]!.GetValue<string>().Should().Be("'+90");
+        back["c"]!.GetValue<string>().Should().Be("'-x");
+        back["d"]!.GetValue<string>().Should().Be("'@sum");
+        back["e"]!.GetValue<string>().Should().Be("-5");
+        back["f"]!.GetValue<string>().Should().Be("plain");
+    }
+
+    [Fact]
+    public void Excel_Write_ShouldKeepFormulaLikeTextAsATextCell()
+    {
+        var (content, _) = TabularFiles.Write(JsonNode.Parse("""[{"a":"=1+1"}]""")!.AsArray(), "xlsx", new WorkflowFileRequest { Operation = "write" });
+
+        using var workbook = new XLWorkbook(new MemoryStream(content));
+
+        var cell = workbook.Worksheet(1).Cell(2, 1);
+
+        cell.HasFormula.Should().BeFalse();
+        cell.GetString().Should().Be("=1+1");
+        cell.Style.IncludeQuotePrefix.Should().BeTrue();
+    }
+
+    #endregion
+
     private static Encoding CodePagesEncoding(int codePage)
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);

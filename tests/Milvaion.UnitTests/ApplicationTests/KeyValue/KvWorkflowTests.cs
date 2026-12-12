@@ -177,5 +177,41 @@ public class KvWorkflowTests
         conflict.Status.Should().Be(WorkflowStepStatus.Failed);
     }
 
+    [Theory]
+    [InlineData("ttlSeconds", "1e20")]
+    [InlineData("ttlSeconds", "-5")]
+    [InlineData("expectedVersion", "1e20")]
+    public void CreateRequest_ShouldRefuseANumberOutOfRange_ByItsName(string field, string value)
+    {
+        var config = new JsonObject { ["operation"] = "increment", ["key"] = "k", [field] = value };
+
+        FluentActions.Invoking(() => WorkflowKvNodes.CreateRequest(config, Context(), _now)).Should().Throw<FormatException>().WithMessage($"Config.{field}*");
+    }
+
+    [Theory]
+    [InlineData("42", "42")]
+    [InlineData(" 12.5 ", "12.5")]
+    [InlineData("true", "true")]
+    [InlineData("""{"page": 2}""", """{"page":2}""")]
+    [InlineData("[1, 2]", "[1,2]")]
+    [InlineData("\"quoted\"", "\"quoted\"")]
+    [InlineData("hello", "\"hello\"")]
+    [InlineData("last-{{ input.id }}", "\"last-17\"")]
+    [InlineData("{{ input.id }}", "17")]
+    public void CreateRequest_Set_ShouldStoreTextThatIsJsonAsJson_AndOtherTextAsText(string value, string json)
+    {
+        var request = WorkflowKvNodes.CreateRequest(new JsonObject { ["operation"] = "set", ["key"] = "k", ["value"] = value }, Context(), _now);
+
+        request.Value.ToJsonString().Should().Be(json);
+    }
+
+    [Fact]
+    public void CreateRequest_Set_ShouldKeepAnExpressionThatReturnsTextAsText()
+    {
+        var request = WorkflowKvNodes.CreateRequest(new JsonObject { ["operation"] = "set", ["key"] = "k", ["value"] = "{{ input.code }}" }, Context("""{"code": "42"}"""), _now);
+
+        request.Value.ToJsonString().Should().Be("\"42\"");
+    }
+
     #endregion
 }

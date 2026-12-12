@@ -107,7 +107,7 @@
     },
     "ttl": "过期时间（秒）",
     "ttlHint": "留空：键不会过期。",
-    "ttlHintIncrement": "仅在创建键时生效；之后的递增保留其过期时间。",
+    "ttlHintIncrement": "填写后，每次运行都会从该次运行起重新设置过期时间。留空：键保留当前的过期时间。",
     "expectedVersion": "预期版本",
     "expectedVersionHint": "可选。键的版本不同时步骤失败；0 表示键必须尚不存在。",
     "failIfMissing": "键不存在时失败",

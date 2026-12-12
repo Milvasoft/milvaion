@@ -107,7 +107,7 @@
     },
     "ttl": "Expire après (secondes)",
     "ttlHint": "Vide : la clé n'expire pas.",
-    "ttlHintIncrement": "S'applique seulement à la création de la clé ; les incréments suivants gardent son expiration.",
+    "ttlHintIncrement": "Avec une valeur ici, chaque exécution fixe à nouveau l'expiration, comptée à partir de cette exécution. Vide : la clé garde son expiration actuelle.",
     "expectedVersion": "Version attendue",
     "expectedVersionHint": "Facultatif. L'étape échoue si la clé a une autre version ; 0 signifie qu'elle ne doit pas encore exister.",
     "failIfMissing": "Échouer si la clé n'existe pas",

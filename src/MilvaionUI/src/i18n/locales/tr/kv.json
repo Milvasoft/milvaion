@@ -107,7 +107,7 @@
     },
     "ttl": "Şu süre sonra bitsin (saniye)",
     "ttlHint": "Boş: anahtarın süresi dolmaz.",
-    "ttlHintIncrement": "Yalnızca anahtar oluşturulurken uygulanır; sonraki artırmalar bitişi korur.",
+    "ttlHintIncrement": "Burada değer varken her çalışma bitişi o andan itibaren yeniden ayarlar. Boş: anahtar mevcut bitişini korur.",
     "expectedVersion": "Beklenen sürüm",
     "expectedVersionHint": "İsteğe bağlı. Anahtarın sürümü farklıysa adım başarısız olur; 0 anahtarın henüz olmaması gerektiği anlamına gelir.",
     "failIfMissing": "Anahtar yoksa başarısız ol",

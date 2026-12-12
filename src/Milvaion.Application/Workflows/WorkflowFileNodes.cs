@@ -89,7 +89,41 @@ public static class WorkflowFileNodes
     /// </summary>
     public const int MaxResultBytes = 900 * 1024;
 
+    /// <summary>Most rows a read skips.</summary>
+    public const int MaxSkipRows = 1_000_000;
+
+    /// <summary>Longest name of an Excel sheet.</summary>
+    public const int MaxSheetNameLength = 31;
+
+    /// <summary>Most characters an Excel cell holds.</summary>
+    public const int MaxExcelCellLength = 32_767;
+
+    private static readonly char[] _sheetNameInvalid = ['/', '\\', ':', '[', ']', '?', '*'];
+
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>
+    /// What is wrong with the name of the Excel sheet a write makes, or null when Excel takes it. An empty name is fine:
+    /// the sheet is then Sheet1.
+    /// </summary>
+    public static string SheetNameProblem(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return null;
+
+        name = name.Trim();
+
+        if (name.Length > MaxSheetNameLength)
+            return $"A sheet name is at most {MaxSheetNameLength} characters; '{name}' has {name.Length}.";
+
+        if (name.IndexOfAny(_sheetNameInvalid) >= 0)
+            return $"A sheet name cannot hold / \\ : [ ] ? or *; '{name}' does.";
+
+        if (name.StartsWith('\'') || name.EndsWith('\''))
+            return $"A sheet name cannot start or end with an apostrophe; '{name}' does.";
+
+        return null;
+    }
 
     /// <summary>
     /// Checks the configuration of a file data node.
@@ -113,7 +147,7 @@ public static class WorkflowFileNodes
                 throw new FormatException($"Config.format: Use {string.Join(", ", ReadFormats)}.");
 
             CheckNumber(config["maxRows"], "Config.maxRows", 1, MaxReadRows);
-            CheckNumber(config["skipRows"], "Config.skipRows", 0, 1_000_000);
+            CheckNumber(config["skipRows"], "Config.skipRows", 0, MaxSkipRows);
         }
         else
         {
@@ -125,6 +159,9 @@ public static class WorkflowFileNodes
 
             if (config["columns"] is JsonNode columns && columns is not JsonArray && !(columns is JsonValue v && v.GetValueKind() == JsonValueKind.String))
                 throw new FormatException("Config.columns: A list of column names.");
+
+            if (ReadText(config["sheet"]) is { } sheet && !IsTemplate(sheet) && SheetNameProblem(sheet) is { } problem)
+                throw new FormatException("Config.sheet: " + problem);
         }
 
         if (ReadText(config["delimiter"]) is { Length: > 0 } delimiter && !IsTemplate(delimiter) && ParseDelimiter(delimiter) == null)
@@ -171,14 +208,18 @@ public static class WorkflowFileNodes
         if (operation == "write" && rows is not JsonArray)
             throw new FormatException("Config.rows: The rows must be a list, such as {{ steps.load.result.rows }}.");
 
-        var maxRows = (int)(ReadDecimal(evaluated["maxRows"], "Config.maxRows") ?? DefaultMaxRows);
-        var skipRows = (int)(ReadDecimal(evaluated["skipRows"], "Config.skipRows") ?? 0);
+        // Ranges are checked before the numbers become ints, so 1e20 is refused by name instead of overflowing.
+        var maxRowsValue = ReadDecimal(evaluated["maxRows"], "Config.maxRows") ?? DefaultMaxRows;
+        var skipRowsValue = ReadDecimal(evaluated["skipRows"], "Config.skipRows") ?? 0;
 
-        if (maxRows < 1 || maxRows > MaxReadRows)
+        if (maxRowsValue < 1 || maxRowsValue > MaxReadRows)
             throw new FormatException($"Config.maxRows: Use a number from 1 to {MaxReadRows}.");
 
-        if (skipRows < 0)
-            throw new FormatException("Config.skipRows: Use 0 or more.");
+        if (skipRowsValue < 0 || skipRowsValue > MaxSkipRows)
+            throw new FormatException($"Config.skipRows: Use a number from 0 to {MaxSkipRows}.");
+
+        var maxRows = (int)decimal.Truncate(maxRowsValue);
+        var skipRows = (int)decimal.Truncate(skipRowsValue);
 
         var delimiter = ReadScalar(evaluated["delimiter"]);
 

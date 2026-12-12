@@ -116,10 +116,10 @@ public static class WorkflowKvNodes
             Operation = ReadText(evaluated["operation"])?.Trim().ToLowerInvariant(),
             Namespace = ReadText(evaluated["namespace"]),
             Key = ReadScalar(evaluated["key"]),
-            Value = evaluated["value"]?.DeepClone(),
+            Value = ReadValue(config?["value"], evaluated["value"]),
             By = ReadDecimal(evaluated["by"], "Config.by") ?? 1,
-            TtlSeconds = (long?)ReadDecimal(evaluated["ttlSeconds"], "Config.ttlSeconds"),
-            ExpectedVersion = (long?)ReadDecimal(evaluated["expectedVersion"], "Config.expectedVersion"),
+            TtlSeconds = ReadLong(evaluated["ttlSeconds"], "Config.ttlSeconds", 0, KvRules.MaxTtlSeconds),
+            ExpectedVersion = ReadLong(evaluated["expectedVersion"], "Config.expectedVersion", 0, long.MaxValue),
             FailIfMissing = evaluated["failIfMissing"] is JsonValue flag && flag.GetValueKind() == JsonValueKind.True,
         };
 
@@ -228,6 +228,45 @@ public static class WorkflowKvNodes
         return decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
             ? number
             : throw new FormatException($"{path}: '{text}' is not a number.");
+    }
+
+    // The value of a set. Text written in the configuration without an expression is read as JSON when it is JSON, so
+    // 42 stays a number and {"a":1} an object, as the API's own set does; text that is not JSON is stored as text. A
+    // value made by an expression keeps what the expression returned.
+    private static JsonNode ReadValue(JsonNode raw, JsonNode evaluated)
+    {
+        if (raw is JsonValue value && value.GetValueKind() == JsonValueKind.String && evaluated is JsonValue result && result.GetValueKind() == JsonValueKind.String)
+        {
+            var text = value.GetValue<string>();
+
+            if (!text.Contains("{{", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(text))
+            {
+                try
+                {
+                    return JsonNode.Parse(text.Trim());
+                }
+                catch (JsonException)
+                {
+                    // Plain text.
+                }
+            }
+        }
+
+        return evaluated?.DeepClone();
+    }
+
+    // A whole number in a range; a value past it (1e30) is refused with the field's name instead of overflowing.
+    private static long? ReadLong(JsonNode node, string path, long min, long max)
+    {
+        var number = ReadDecimal(node, path);
+
+        if (number == null)
+            return null;
+
+        if (number < min || number > max)
+            throw new FormatException($"{path}: Use a number between {min.ToString(CultureInfo.InvariantCulture)} and {max.ToString(CultureInfo.InvariantCulture)}.");
+
+        return (long)decimal.Truncate(number.Value);
     }
 
     private static void CheckNumber(JsonNode node, string path, decimal min, decimal max)

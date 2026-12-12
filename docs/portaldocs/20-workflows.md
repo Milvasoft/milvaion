@@ -483,7 +483,7 @@ A File node (`nodeType` 40) turns a file into rows that later steps can use, or 
 
 - `file` is a file ref (`milvaion://...`): an upload, or a file another step wrote. It can also be the content itself, such as the CSV or JSON body an HTTP step returned.
 - `format` is `auto` (from the file name, else the content), `csv`, `xlsx` or `json`. Old `.xls` files are refused; save them as `.xlsx` or CSV.
-- CSV: the separator (`,` `;` tab `|`) is found from the first line unless `delimiter` is set. UTF-8 and the Windows-1254 files Excel saves in Turkish are both read. `skipRows` skips lines above the table.
+- CSV: the separator (`,` `;` tab `|`) is found from the first line read (after `skipRows`) unless `delimiter` is set. UTF-8 and the Windows-1254 files Excel saves in Turkish are both read. `skipRows` skips lines above the table.
 - Excel: `sheet` is a sheet name or number; the first sheet by default. Dates become `2026-12-11`, numbers stay numbers.
 - With `inferTypes` (on by default), `12.5` and `true` become a number and a boolean; `007` and phone numbers stay text.
 - The result is `{ file, format, sheet, sheets, columns, rowCount, totalRows, truncated, rows }`. Later steps read `steps.<key>.result.rows`; a ForEach can run a workflow per row and a Transform can filter or sum them.
@@ -495,8 +495,11 @@ A File node (`nodeType` 40) turns a file into rows that later steps can use, or 
 { "operation": "write", "rows": "{{ steps.read.result.rows }}", "format": "xlsx", "fileName": "orders-{{ input.day }}.xlsx", "columns": ["id", "qty", "total"], "sheet": "Orders" }
 ```
 
-- `rows` is a list of objects (a column per property) or of lists. `columns` chooses and orders the columns; every property is written when it is empty.
-- `format` is `csv` (UTF-8 with a BOM, so Excel opens it correctly), `xlsx` (a bold, frozen header row) or `json`.
+- `rows` is a list of objects (a column per property) or of lists. `columns` chooses and orders the columns, in CSV, Excel and JSON alike; every property is written when it is empty.
+- `format` is `csv` (UTF-8 with a BOM, so Excel opens it correctly), `xlsx` (a bold, frozen header row) or `json` (indented UTF-8; Turkish letters and `+` are written as they are).
+- `fileName` gets the format's extension: `report.v2` becomes `report.v2.csv`. A name that already ends in `.csv`, `.xlsx` or `.json` has it replaced by the format's.
+- Excel: `sheet` is at most 31 characters and cannot hold `/ \ : [ ] ? *` or start or end with `'`; a cell holds at most 32,767 characters. Other values fail the node with a message that names them (write CSV or JSON for longer text).
+- Text cells that start with `=`, `+`, `-`, `@`, a tab or a carriage return could run as formulas when the file is opened in a spreadsheet. In CSV they are written with a leading `'` (`=SUM(A1)` becomes `'=SUM(A1)`); in Excel they are text cells marked with Excel's quote prefix and keep their value. Numbers are not changed, and JSON is written as it is.
 - The result is `{ ref, name, size, format, contentType, rowCount, columns }`: pass `steps.<key>.result.ref` to an e-mail attachment (`Attachments: [{ "File": "{{ steps.<key>.result.ref }}" }]` of the e-mail worker), a job that takes a file, or a later Read. Examples: `docs/examples/workflows`. The file appears under the run's files and expires like other run files.
 - Up to 100,000 rows. If the engine cannot save the pass that ran a write, the node runs again and a second copy of the file is stored.
 

@@ -107,7 +107,7 @@
     },
     "ttl": "Expires after (seconds)",
     "ttlHint": "Empty: the key does not expire.",
-    "ttlHintIncrement": "Applies only when the key is created; later increments keep its expiry.",
+    "ttlHintIncrement": "Every run with a value here sets the expiry again, counted from that run. Empty: the key keeps the expiry it has.",
     "expectedVersion": "Expected version",
     "expectedVersionHint": "Optional. The step fails when the key has another version; 0 means it must not exist yet.",
     "failIfMissing": "Fail when the key does not exist",

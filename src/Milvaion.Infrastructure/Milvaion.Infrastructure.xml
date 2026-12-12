@@ -3884,16 +3884,27 @@
             <summary>
             Writes rows to a file of a format: the bytes and the columns written.
             </summary>
+            <exception cref="T:System.FormatException">The rows or a setting do not fit the format, such as a sheet name Excel refuses.</exception>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Files.TabularFiles.ContentTypeOf(System.String)">
             <summary>The content type of a format.</summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Files.TabularFiles.FileNameFor(System.String,System.String)">
-            <summary>A file name with the extension of the format.</summary>
+            <summary>
+            A file name with the extension of the format: <c>report.v2</c> becomes <c>report.v2.csv</c>. A name that ends in the
+            extension of another format this node writes (<c>report.csv</c> written as xlsx) has it replaced.
+            </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Files.TabularFiles.ParseCsv(System.String,System.Char)">
             <summary>
             Splits CSV text into records (RFC 4180): quoted cells may hold the separator, line breaks and doubled quotes.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.TabularFiles.NoFormula(System.String)">
+            <summary>
+            Text of a CSV cell that a spreadsheet would run as a formula (it starts with = + - @, a tab or a carriage return)
+            gets a leading apostrophe, so a value such as <c>=HYPERLINK(...)</c> from an API opens as text. Numbers are
+            written as numbers and are not changed.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Files.TabularFiles.Whitespace">
