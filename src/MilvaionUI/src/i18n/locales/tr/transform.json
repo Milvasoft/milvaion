@@ -85,7 +85,8 @@
     "mapPath": "\"{{name}}\": {{n}}. alanın yolu yok.",
     "aggregateFunction": "\"{{name}}\": {{n}}. toplamanın fonksiyonu bilinmiyor.",
     "aggregateField": "\"{{name}}\": {{n}}. toplama ({{fn}}) bir alan yolu ister.",
-    "groupBy": "\"{{name}}\": gruplama bir yol değil."
+    "groupBy": "\"{{name}}\": gruplama bir yol değil.",
+    "groupByTaken": "\"{{name}}\": {{field}} gruplama sütununun adı; hesaplamaya başka bir ad verin."
   },
   "flowNode": {
     "incomplete": "Ayarlanmadı"

@@ -1,5 +1,6 @@
 using FluentValidation;
 using Milvaion.Application.Dtos.WorkflowDtos;
+using Milvaion.Application.Interfaces.Workflows;
 using Milvaion.Application.Workflows;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -57,7 +58,9 @@ public sealed class RerunWorkflowCommandValidator : AbstractValidator<RerunWorkf
 public record RerunWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> WorkflowRepository,
                                           IMilvaionRepositoryBase<WorkflowRun> RunRepository,
                                           IMilvaionRepositoryBase<JobOccurrence> OccurrenceRepository,
-                                          IMilvaionRepositoryBase<ScheduledJob> JobRepository) : IInterceptable, ICommandHandler<RerunWorkflowCommand, TriggerWorkflowResponse>
+                                          IMilvaionRepositoryBase<ScheduledJob> JobRepository,
+                                          IMilvaionRepositoryBase<WorkflowStepRun> StepRunRepository = null,
+                                          IWorkflowPayloadStore PayloadStore = null) : IInterceptable, ICommandHandler<RerunWorkflowCommand, TriggerWorkflowResponse>
 {
     /// <inheritdoc/>
     public async Task<Response<TriggerWorkflowResponse>> Handle(RerunWorkflowCommand request, CancellationToken cancellationToken)
@@ -114,20 +117,36 @@ public record RerunWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Work
         run.StepJobData = original.StepJobData;
 
         if (request.FromStepId.HasValue)
-            await KeepResultsAsync(run, original.Id, definition, request.FromStepId.Value, cancellationToken);
+            await KeepResultsAsync(run, original, workflow, definition, request.FromStepId.Value, cancellationToken);
 
         await RunRepository.AddAsync(run, cancellationToken: cancellationToken);
 
         return Response<TriggerWorkflowResponse>.Success(new TriggerWorkflowResponse { Id = run.Id }, "Workflow triggered successfully.");
     }
 
-    private async Task KeepResultsAsync(WorkflowRun run, Guid originalRunId, WorkflowDefinition definition, Guid fromStepId, CancellationToken cancellationToken)
+    private async Task KeepResultsAsync(WorkflowRun run, WorkflowRun original, Workflow workflow, WorkflowDefinition definition, Guid fromStepId, CancellationToken cancellationToken)
     {
+        var originalRunId = original.Id;
         var occurrences = (await OccurrenceRepository.GetAllAsync(o => o.WorkflowRunId == originalRunId && o.WorkflowStepId != null, projection: o => o, cancellationToken: cancellationToken))
                           .GroupBy(o => o.WorkflowStepId.Value)
                           .ToDictionary(g => g.Key, g => g.OrderBy(o => o.StartTime ?? o.CreatedAt).Last());
 
-        var kept = WorkflowRunFactory.GetKeptSteps(definition, occurrences, fromStepId);
+        var stepRuns = await ReadNodesAsync(originalRunId, cancellationToken);
+        var nodes = stepRuns.Where(s => s.Iteration == 0).DistinctBy(s => s.StepId).ToDictionary(s => s.StepId);
+
+        // Nodes are compared with what the finished run executed; without that version nothing is known about them.
+        var previous = run.WorkflowVersion == original.WorkflowVersion
+            ? null
+            : original.WorkflowVersion == workflow.Version || workflow.Versions?.Any(v => v.Version == original.WorkflowVersion && v.Steps != null) == true
+                ? WorkflowVersioning.GetRunDefinition(workflow, original.WorkflowVersion)
+                : new WorkflowDefinition { Steps = [], Edges = [] };
+
+        var kept = WorkflowRunFactory.GetKeptSteps(definition, occurrences, fromStepId, nodes, previous);
+
+        // Nodes that completed are copied with what they recorded; the engine keeps a completed node as it is. A skipped
+        // one is worked out again from the steps before it.
+        foreach (var step in definition.Steps.Where(s => s.NodeType != WorkflowNodeType.Task && kept.Contains(s.Id) && nodes[s.Id].Status == WorkflowStepStatus.Completed))
+            run.StepRuns.AddRange(WorkflowRunFactory.CopyNode(run, stepRuns.Where(s => s.StepId == step.Id).OrderBy(s => s.Iteration)));
 
         foreach (var occurrence in run.StepOccurrences.Where(o => kept.Contains(o.WorkflowStepId.Value)))
         {
@@ -146,6 +165,46 @@ public record RerunWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Work
             occurrence.Result = source.Result;
             occurrence.Exception = source.Exception;
         }
+    }
+
+    /// <summary>
+    /// The step runs of the nodes of a run, with what is in the payload store read into them. A node whose payload cannot
+    /// be read is left out, so it runs again.
+    /// </summary>
+    private async Task<List<WorkflowStepRun>> ReadNodesAsync(Guid runId, CancellationToken cancellationToken)
+    {
+        if (StepRunRepository == null)
+            return [];
+
+        var rows = await StepRunRepository.GetAllAsync(s => s.RunId == runId && s.OccurrenceId == null && s.NodeType != WorkflowNodeType.Task, projection: s => s, cancellationToken: cancellationToken);
+        var references = rows.SelectMany(s => new[] { s.PayloadRef, s.InputRef }).Where(r => r != null).ToList();
+
+        if (references.Count == 0)
+            return [.. rows];
+
+        Dictionary<string, string> loaded = PayloadStore == null ? [] : await PayloadStore.LoadAsync(references, cancellationToken);
+        var lost = new HashSet<Guid>();
+
+        foreach (var row in rows)
+        {
+            if (row.PayloadRef != null)
+            {
+                if (loaded.TryGetValue(row.PayloadRef, out var output))
+                    row.Output = output;
+                else
+                    lost.Add(row.StepId);
+            }
+
+            if (row.InputRef != null)
+            {
+                if (loaded.TryGetValue(row.InputRef, out var input))
+                    row.Input = input;
+                else
+                    lost.Add(row.StepId);
+            }
+        }
+
+        return [.. rows.Where(s => !lost.Contains(s.StepId))];
     }
 
     private static Response<TriggerWorkflowResponse> Error(string message) => Response<TriggerWorkflowResponse>.Error(default, message);

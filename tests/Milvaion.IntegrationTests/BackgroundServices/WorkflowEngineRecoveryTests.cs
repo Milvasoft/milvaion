@@ -142,6 +142,88 @@ public class WorkflowEngineRecoveryTests(ServicesWebApplicationFactory factory, 
     }
 
     [Fact]
+    public async Task RerunAfterAnAnsweredApproval_ShouldKeepTheAnswerAndNotAskAgain()
+    {
+        await InitializeAsync();
+
+        var job = await SeedScheduledJobAsync($"RerunApproval_{Guid.CreateVersion7():N}");
+        var approvalId = Guid.CreateVersion7();
+        var stepId = Guid.CreateVersion7();
+
+        var workflow = new Workflow
+        {
+            Id = Guid.CreateVersion7(),
+            Name = $"RerunApproval_{Guid.CreateVersion7():N}",
+            IsActive = true,
+            TimeoutSeconds = 3600,
+            FailureStrategy = WorkflowFailureStrategy.StopOnFirstFailure,
+            Definition = new WorkflowDefinition
+            {
+                Steps =
+                [
+                    new WorkflowStepDefinition { Id = approvalId, Key = "ask", StepName = "Ask", NodeType = WorkflowNodeType.Approval, Order = 1, Config = new System.Text.Json.Nodes.JsonObject { ["title"] = "Pay", ["approverRoles"] = new System.Text.Json.Nodes.JsonArray("finance") } },
+                    new WorkflowStepDefinition { Id = stepId, Key = "pay", StepName = "Pay", NodeType = WorkflowNodeType.Task, JobId = job.Id, Order = 2 },
+                ],
+                Edges = [new WorkflowEdgeDefinition { SourceStepId = approvalId, TargetStepId = stepId, SourcePort = "approved", Order = 1 }]
+            }
+        };
+
+        var dbContext = GetDbContext();
+        dbContext.Workflows.Add(workflow);
+        await dbContext.SaveChangesAsync();
+
+        var runId = await SeedRunningRunAsync(workflow, (stepId, job, WorkflowStepStatus.Failed, JobOccurrenceStatus.Failed));
+        var answeredAt = DateTime.UtcNow.AddMinutes(-3);
+
+        dbContext = GetDbContext();
+        var originalRun = await dbContext.WorkflowRuns.AsNoTracking().FirstAsync(r => r.Id == runId);
+
+        dbContext.WorkflowStepRuns.Add(new WorkflowStepRun
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = originalRun.ProjectId,
+            RunId = runId,
+            StepId = approvalId,
+            StepKey = "ask",
+            NodeType = WorkflowNodeType.Approval,
+            Status = WorkflowStepStatus.Completed,
+            Port = "approved",
+            Input = """{"title":"Pay","approverRoles":["finance"]}""",
+            Output = """{"approved":true,"by":"jane"}""",
+            StartedAt = answeredAt.AddMinutes(-1),
+            EndedAt = answeredAt,
+            UpdatedAt = answeredAt,
+        });
+        await dbContext.SaveChangesAsync();
+        await dbContext.WorkflowRuns.Where(r => r.Id == runId).ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, WorkflowStatus.Failed));
+
+        var mediator = _serviceProvider.GetRequiredService<MediatR.IMediator>();
+        var rerun = await mediator.Send(new Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand { RunId = runId, FromStepId = stepId });
+
+        rerun.IsSuccess.Should().BeTrue();
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+
+        var engine = CreateWorkflowEngineService();
+        await engine.StartAsync(cts.Token);
+
+        var pay = await WaitForStepAsync(rerun.Data.Id, stepId, o => o.StepStatus == WorkflowStepStatus.Running, cts.Token);
+
+        await engine.StopAsync(CancellationToken.None);
+
+        pay.Should().NotBeNull("the approval keeps its answer, so the step after it runs at once");
+
+        var approval = await GetDbContext().WorkflowStepRuns.AsNoTracking().Where(s => s.RunId == rerun.Data.Id && s.StepId == approvalId).ToListAsync(CancellationToken.None);
+
+        approval.Should().ContainSingle();
+        approval[0].Status.Should().Be(WorkflowStepStatus.Completed);
+        approval[0].Port.Should().Be("approved");
+        approval[0].Output.Should().Be("""{"approved":true,"by":"jane"}""");
+        approval[0].EndedAt.Should().BeCloseTo(answeredAt, TimeSpan.FromMilliseconds(1));
+        approval[0].WakeAt.Should().BeNull();
+    }
+
+    [Fact]
     public async Task CompletedStepThatLostItsBinding_ShouldBeRelinkedAndRunShouldContinue()
     {
         await InitializeAsync();

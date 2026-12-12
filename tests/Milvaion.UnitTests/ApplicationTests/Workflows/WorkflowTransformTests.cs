@@ -141,6 +141,101 @@ public class WorkflowTransformTests
         rows.Should().BeEquivalentTo(new Dictionary<string, decimal> { ["TR"] = 25, ["FR"] = 30 });
     }
 
+    [Fact]
+    public void Aggregate_WithGroupBy_ShouldGroupItemsWithoutTheFieldUnderNull()
+    {
+        const string document = """
+            { "steps": { "load": { "result": { "items": [
+              { "country": "TR", "amount": 5 }, { "amount": 7 }, { "country": null, "amount": 1 }, { "country": "TR", "amount": 2 }
+            ] } } } }
+            """;
+
+        var result = Run("""
+            { "mode": "aggregate", "source": "steps.load.result.items", "groupBy": "country",
+              "aggregations": [ { "name": "total", "function": "sum", "field": "amount" }, { "name": "n", "function": "count" } ] }
+            """, document).AsArray();
+
+        result.Should().HaveCount(2);
+        result[0].ToJsonString().Should().Be("""{"country":"TR","total":7,"n":2}""");
+        result[1].ToJsonString().Should().Be("""{"country":null,"total":8,"n":2}""");
+    }
+
+    [Fact]
+    public void Aggregate_WithGroupBy_WhereOneItemLacksTheField_ShouldKeepIt()
+    {
+        const string document = """{ "items": [ { "amount": 3 } ] }""";
+
+        var result = Run("""
+            { "mode": "aggregate", "source": "items", "groupBy": "city",
+              "aggregations": [ { "name": "total", "function": "sum", "field": "amount" } ] }
+            """, document).AsArray();
+
+        result.Should().ContainSingle().Which.ToJsonString().Should().Be("""{"city":null,"total":3}""");
+    }
+
+    [Fact]
+    public void Aggregate_OverNothing_ShouldGiveEveryNameAValue()
+    {
+        var result = Run("""
+            { "mode": "aggregate", "source": "steps.load.result.items",
+              "aggregations": [
+                { "name": "n", "function": "count" }, { "name": "total", "function": "sum", "field": "amount" },
+                { "name": "avg", "function": "avg", "field": "amount" }, { "name": "min", "function": "min", "field": "amount" },
+                { "name": "max", "function": "max", "field": "amount" }, { "name": "first", "function": "first", "field": "amount" },
+                { "name": "last", "function": "last", "field": "amount" }, { "name": "list", "function": "list", "field": "amount" },
+                { "name": "distinct", "function": "distinct", "field": "amount" } ] }
+            """, """{ "steps": { "load": { "result": { "items": [] } } } }""");
+
+        result.ToJsonString().Should().Be("""{"n":0,"total":0,"avg":null,"min":null,"max":null,"first":null,"last":null,"list":[],"distinct":[]}""");
+    }
+
+    [Fact]
+    public void Aggregate_OverItemsWithoutTheField_ShouldSumToZero()
+    {
+        var result = Run("""
+            { "mode": "aggregate", "source": "items", "groupBy": "kind",
+              "aggregations": [ { "name": "total", "function": "sum", "field": "amount" }, { "name": "top", "function": "max", "field": "amount" } ] }
+            """, """{ "items": [ { "kind": "a" }, { "kind": "a", "amount": 4 }, { "kind": "b" } ] }""").AsArray();
+
+        result.Select(r => r.ToJsonString()).Should().Equal("""{"kind":"a","total":4,"top":4}""", """{"kind":"b","total":0,"top":null}""");
+    }
+
+    [Fact]
+    public void Aggregate_WithGroupBy_ThatHasTheNameOfAnAggregation_ShouldBeRefused()
+    {
+        var act = () => WorkflowTransform.Validate(Config("""
+            { "mode": "aggregate", "groupBy": "address.city", "aggregations": [ { "name": "city", "function": "count" } ] }
+            """));
+
+        act.Should().Throw<FormatException>().WithMessage("*'city' is used twice*");
+    }
+
+    [Fact]
+    public void Document_WithAnIntegerLargerThan64Bits_ShouldStillBeRead()
+    {
+        const string document = """{ "steps": { "big": { "result": { "value": 1000000000000000000000000000000, "name": "ü" } } }, "input": { "n": 2 } }""";
+
+        var result = Run("""{ "mode": "jsonata", "expression": "{ 'n': input.n * 2, 'big': steps.big.result.value > 1, 'name': steps.big.result.name }" }""", document);
+
+        result.ToJsonString().Should().Be("""{"n":4,"big":true,"name":"ü"}""".Replace("ü", "\\u00FC"));
+    }
+
+    [Fact]
+    public void Document_WithANegativeIntegerLargerThan64Bits_ShouldStillBeRead()
+    {
+        var result = Run("""{ "mode": "jsonata", "expression": "items[0] < 0" }""", """{ "items": [ -99999999999999999999999 ] }""");
+
+        result.GetValue<bool>().Should().BeTrue();
+    }
+
+    [Fact]
+    public void Document_ThatIsNotJson_ShouldStillBeRefused()
+    {
+        var act = () => WorkflowTransform.Run(Config("""{ "mode": "jsonata", "expression": "a" }"""), """{ "a": 1000000000000000000000000000000, """);
+
+        act.Should().Throw<FormatException>().WithMessage("*not valid JSON*");
+    }
+
     [Theory]
     [InlineData("""{ "mode": "filter", "source": "steps.load.result.items", "conditions": [] }""")]
     [InlineData("""{ "mode": "filter", "conditions": [ { "field": "a", "operator": "like" } ] }""")]

@@ -42,6 +42,12 @@ public static class WorkflowDefinitionRules
 
             Check(step, () => ValidateConfig(step, upstreamKeys, edgeList.Count(e => e.TargetTempId == step.TempId)));
 
+            Check(step, () =>
+            {
+                if (step.Disabled && !WorkflowRunPlanner.CanBeDisabled(step.NodeType))
+                    throw new FormatException($"Disabled: A {step.NodeType} chooses or joins paths and cannot be turned off.");
+            });
+
             if (step.NodeType is WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent)
                 Check(step, () => ValidateInput(step.Input, upstreamKeys));
 
@@ -52,7 +58,10 @@ public static class WorkflowDefinitionRules
             }
 
             foreach (var edge in edgeList.Where(e => e.SourceTempId == step.TempId))
+            {
                 Check(step, () => ValidatePort(step, edge.SourcePort));
+                Check(step, () => ValidateEdgeConfig(edge));
+            }
         }
 
         return errors;
@@ -223,8 +232,25 @@ public static class WorkflowDefinitionRules
             if (!WorkflowTemplates.Parse(template, "Config.seconds").IsSingleExpression)
                 throw new FormatException("Config.seconds: It must be a number or exactly one expression.");
         }
-        else if (seconds is not JsonValue number || number.GetValueKind() != JsonValueKind.Number || !decimal.TryParse(number.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || value < 0)
+        else if (seconds is not JsonValue number || number.GetValueKind() != JsonValueKind.Number || !double.TryParse(number.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || value < 0)
             throw new FormatException("Config.seconds: It must be a number that is not negative.");
+        else if (value > MaxWaitSeconds)
+            throw new FormatException($"Config.seconds: Wait at most {MaxWaitSeconds} seconds (a year).");
+    }
+
+    private static void ValidateEdgeConfig(CreateWorkflowEdgeDto edge)
+    {
+        if (string.IsNullOrWhiteSpace(edge.EdgeConfigJson))
+            return;
+
+        try
+        {
+            using var _ = JsonDocument.Parse(edge.EdgeConfigJson);
+        }
+        catch (JsonException)
+        {
+            throw new FormatException($"Edge '{edge.TempId}', EdgeConfigJson: It must be JSON.");
+        }
     }
 
     /// <summary>
@@ -292,10 +318,15 @@ public static class WorkflowDefinitionRules
             _ => throw new FormatException("Config.allowLinkDecision: It must be true or false."),
         };
 
+        var channels = ReadTexts(config["channels"], "Config.channels");
+
         if (roles.Count == 0 && !allowLink)
             throw new FormatException("Config.approverRoles: Name the roles that may answer, or allow answers through links.");
 
-        ReadTexts(config["channels"], "Config.channels");
+        // Links are only sent through channels: with no role and no channel nobody could ever answer.
+        if (roles.Count == 0 && channels.Count == 0)
+            throw new FormatException("Config.channels: Answers through links are sent on channels. Name a channel, or the roles that may answer.");
+
         ValidateTimeout(config);
     }
 

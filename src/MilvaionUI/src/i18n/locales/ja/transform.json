@@ -85,7 +85,8 @@
     "mapPath": "「{{name}}」: フィールド {{n}} にパスがありません。",
     "aggregateFunction": "「{{name}}」: 集計 {{n}} の関数が不明です。",
     "aggregateField": "「{{name}}」: 集計 {{n}}（{{fn}}）にはフィールドのパスが必要です。",
-    "groupBy": "「{{name}}」: グループ化がパスではありません。"
+    "groupBy": "「{{name}}」: グループ化がパスではありません。",
+    "groupByTaken": "「{{name}}」: {{field}} はグループ化の列名です。集計に別の名前を付けてください。"
   },
   "flowNode": {
     "incomplete": "未設定"

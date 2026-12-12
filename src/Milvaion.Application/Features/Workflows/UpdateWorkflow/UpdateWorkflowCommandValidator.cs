@@ -95,6 +95,9 @@ public sealed class UpdateWorkflowCommandValidator : AbstractValidator<UpdateWor
             {
                 step.RuleFor(s => s.StepName).NotEmpty().MaximumLength(200);
                 step.RuleFor(s => s.TempId).NotEmpty().WithMessage("Each step must have a TempId for edge referencing.");
+                step.RuleFor(s => s.DelaySeconds)
+                    .InclusiveBetween(0, WorkflowDefinitionRules.MaxWaitSeconds)
+                    .WithMessage($"DelaySeconds must be from 0 to {WorkflowDefinitionRules.MaxWaitSeconds}.");
             })
             .When(x => x.Steps.IsUpdated);
 

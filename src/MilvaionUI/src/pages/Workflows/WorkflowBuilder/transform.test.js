@@ -48,6 +48,10 @@ describe('transform', () => {
     [{ mode: 'aggregate', aggregations: [{ name: 't', function: 'sum' }] }, 'aggregateField'],
     [{ mode: 'aggregate', aggregations: [{ name: 't', function: 'median', field: 'a' }] }, 'aggregateFunction'],
     [{ mode: 'aggregate', groupBy: 'a..b', aggregations: [{ name: 'n' }] }, 'groupBy'],
+    [{ mode: 'aggregate', groupBy: 'city', aggregations: [{ name: 'city', function: 'first', field: 'city' }] }, 'groupByTaken'],
+    [{ mode: 'aggregate', groupBy: 'address.city', aggregations: [{ name: ' city ', function: 'count' }] }, 'groupByTaken'],
+    [{ mode: 'aggregate', groupBy: 'address.city', aggregations: [{ name: 'address', function: 'count' }] }, null],
+    [{ mode: 'aggregate', aggregations: [{ name: 'city', function: 'count' }] }, null],
     [{ mode: 'map', fields: Array.from({ length: 51 }, (_, i) => ({ name: `f${i}`, path: 'a' })) }, 'tooMany'],
   ])('checks %j', (config, expected) => expect(keyOf(config)).toBe(expected))
 

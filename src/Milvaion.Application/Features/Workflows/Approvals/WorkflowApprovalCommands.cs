@@ -185,7 +185,7 @@ public record RespondToWorkflowApprovalCommandHandler(IMilvaionRepositoryBase<Wo
         if (WorkflowApprovalCaller.UserIdOf(HttpContextAccessor) is not int userId || !await RoleChecker.HoldsAnyAsync(userId, asked.ApproverRoles, approval.ProjectId, cancellationToken))
             return Response<bool>.Error(false, "You do not hold an approver role of this approval.");
 
-        if (request.Approved == true && asked.Form != null && WorkflowInputSchema.Validate(asked.Form, request.Form ?? new JsonObject()) is { Count: > 0 } errors)
+        if (request.Approved == true && asked.Form != null && WorkflowInputSchema.Validate(asked.Form, request.Form ?? new JsonObject(), "form") is { Count: > 0 } errors)
             return Response<bool>.Error(false, $"The form is not valid. {string.Join(' ', errors)}");
 
         var answered = await Responder.TryRespondAsync(new ApprovalDecision

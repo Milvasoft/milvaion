@@ -109,6 +109,8 @@ public class WorkflowDefinitionRulesTests
     [InlineData(WorkflowNodeType.Delay, null, "Config: ")]
     [InlineData(WorkflowNodeType.Delay, "{\"seconds\":1,\"until\":\"2026-12-02\"}", "Config: ")]
     [InlineData(WorkflowNodeType.Delay, "{\"seconds\":-1}", "Config.seconds: ")]
+    [InlineData(WorkflowNodeType.Delay, "{\"seconds\":1e15}", "Config.seconds: ")]
+    [InlineData(WorkflowNodeType.Delay, "{\"seconds\":31622401}", "Config.seconds: ")]
     [InlineData(WorkflowNodeType.Delay, "{\"seconds\":\"5\"}", "Config.seconds: ")]
     [InlineData(WorkflowNodeType.Delay, "{\"until\":\"tomorrow\"}", "Config.until: ")]
     [InlineData(WorkflowNodeType.Delay, "{\"until\":5}", "Config.until: ")]
@@ -121,6 +123,8 @@ public class WorkflowDefinitionRulesTests
     [InlineData(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"e\",\"timeoutSeconds\":\"5\"}", "Config.timeoutSeconds: ")]
     [InlineData(WorkflowNodeType.Approval, null, "Config.title: ")]
     [InlineData(WorkflowNodeType.Approval, "{\"title\":\"t\"}", "Config.approverRoles: ")]
+    [InlineData(WorkflowNodeType.Approval, "{\"title\":\"t\",\"allowLinkDecision\":true}", "Config.channels: ")]
+    [InlineData(WorkflowNodeType.Approval, "{\"title\":\"t\",\"allowLinkDecision\":true,\"channels\":[]}", "Config.channels: ")]
     [InlineData(WorkflowNodeType.Approval, "{\"title\":\"t\",\"approverRoles\":\"finance\"}", "Config.approverRoles: ")]
     [InlineData(WorkflowNodeType.Approval, "{\"title\":\"t\",\"approverRoles\":[\"a\"],\"allowLinkDecision\":\"yes\"}", "Config.allowLinkDecision: ")]
     [InlineData(WorkflowNodeType.Approval, "{\"title\":\"t\",\"approverRoles\":[\"a\"],\"form\":{\"type\":\"thing\"}}", "Config.form: ")]
@@ -232,6 +236,37 @@ public class WorkflowDefinitionRulesTests
             Edges = new UpdateProperty<List<CreateWorkflowEdgeDto>> { Value = _edges, IsUpdated = true },
         }).Errors.Should().Contain(e => e.ErrorMessage.StartsWith("Step 'Gate', Config.expression: "));
     }
+
+    [Fact]
+    public void Delay_OfAYear_ShouldPass() => ValidateNode(WorkflowNodeType.Delay, "{\"seconds\":31622400}").Should().BeEmpty();
+
+    [Theory]
+    [InlineData(WorkflowNodeType.Condition)]
+    [InlineData(WorkflowNodeType.Switch)]
+    [InlineData(WorkflowNodeType.Merge)]
+    public void Disabled_OnANodeThatCannotBeTurnedOff_ShouldFail(WorkflowNodeType type)
+    {
+        var config = type switch
+        {
+            WorkflowNodeType.Condition => Config("{{ true }}"),
+            WorkflowNodeType.Switch => Json("{\"cases\":[{\"port\":\"a\",\"expression\":\"{{ true }}\"}]}"),
+            _ => null,
+        };
+
+        WorkflowDefinitionRules.Validate([new() { TempId = "n", StepName = "Node", NodeType = type, Config = config, Disabled = true }], [])
+            .Should().ContainSingle().Which.Should().StartWith("Step 'Node', Disabled: ");
+    }
+
+    [Fact]
+    public void Disabled_OnATask_ShouldPass()
+        => WorkflowDefinitionRules.Validate([new() { TempId = "n", StepName = "Node", NodeType = WorkflowNodeType.Task, JobId = Guid.CreateVersion7(), Disabled = true }], [])
+                                  .Should().BeEmpty();
+
+    [Fact]
+    public void EdgeConfig_ThatIsNotJson_ShouldFail()
+        => WorkflowDefinitionRules.Validate([new() { TempId = "a", StepName = "A", JobId = Guid.CreateVersion7() }, new() { TempId = "b", StepName = "B", JobId = Guid.CreateVersion7() }],
+                                            [new() { TempId = "e", SourceTempId = "a", TargetTempId = "b", EdgeConfigJson = "{oops" }])
+                                  .Should().ContainSingle().Which.Should().Be("Step 'A', Edge 'e', EdgeConfigJson: It must be JSON.");
 
     private static List<string> Validate(JsonObject gateConfig, JsonNode laterInput = null) => WorkflowDefinitionRules.Validate(Steps(gateConfig, laterInput), _edges);
 

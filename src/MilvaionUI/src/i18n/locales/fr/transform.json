@@ -85,7 +85,8 @@
     "mapPath": "« {{name}} » : le champ {{n}} n'a pas de chemin.",
     "aggregateFunction": "« {{name}} » : l'agrégation {{n}} a une fonction inconnue.",
     "aggregateField": "« {{name}} » : l'agrégation {{n}} ({{fn}}) demande un chemin de champ.",
-    "groupBy": "« {{name}} » : le regroupement n'est pas un chemin."
+    "groupBy": "« {{name}} » : le regroupement n'est pas un chemin.",
+    "groupByTaken": "« {{name}} » : {{field}} est le nom de la colonne de regroupement ; donnez un autre nom à l'agrégation."
   },
   "flowNode": {
     "incomplete": "Non configuré"

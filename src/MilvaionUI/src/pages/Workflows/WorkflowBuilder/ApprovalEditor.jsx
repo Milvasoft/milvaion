@@ -6,7 +6,7 @@ import roleService from '../../../services/roleService'
 import notificationChannelService from '../../../services/notificationChannelService'
 import { TemplateInput } from './ExpressionField'
 import InputSchemaEditor from './InputSchemaEditor'
-import { MAX_EVENT_WAIT_SECONDS } from './workflowDoc'
+import { MAX_EVENT_WAIT_SECONDS, approvalNobody } from './workflowDoc'
 import { addName, formFromText, formText, sameForm } from '../approvals'
 import { formatSpan } from '../workflowEvents'
 
@@ -116,7 +116,8 @@ export function ApprovalEditor({ step, onChange, context }) {
   const approverRoles = Array.isArray(config.approverRoles) ? config.approverRoles : []
   const channelNames = Array.isArray(config.channels) ? config.channels : []
   const timeout = config.timeoutSeconds
-  const nobody = approverRoles.length === 0 && !config.allowLinkDecision
+  // Links are only sent on channels: without a role or a channel nobody could ever answer.
+  const nobody = approvalNobody(config)
 
   return (
     <>

@@ -19356,13 +19356,19 @@
             Handles reruns.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
+        <member name="M:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun},Milvaion.Application.Interfaces.Workflows.IWorkflowPayloadStore)">
             <summary>
             Handles reruns.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandHandler.Handle(Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand,System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandHandler.ReadNodesAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            The step runs of the nodes of a run, with what is in the payload store read into them. A node whose payload cannot
+            be read is left out, so it runs again.
+            </summary>
         </member>
         <member name="T:Milvaion.Application.Features.Workflows.RescheduleWorkflowRun.RescheduleWorkflowRunCommand">
             <summary>
@@ -19864,14 +19870,30 @@
             Why a run cannot start now, or null when it can. The engine decides again when the run is due.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunFactory.GetKeptSteps(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Guid)">
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunFactory.GetKeptSteps(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Guid,System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun},Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition)">
             <summary>
             Steps of a rerun that keep what they did in the run it repeats.
             </summary>
             <param name="definition">Definition the rerun executes.</param>
             <param name="occurrences">Occurrences of the finished run by step.</param>
             <param name="fromStepId">Step to start again from.</param>
-            <returns>Completed and skipped steps that depend neither on that step nor on a step that has to run.</returns>
+            <param name="nodes">Step runs (iteration 0) of the finished run by step, for the nodes that run no job. A node
+            without one is run again.</param>
+            <param name="previous">Definition the finished run executed. A node whose configuration changed since is run again.
+            Null when it is <paramref name="definition"/>.</param>
+            <returns>Completed and skipped steps and nodes that depend neither on that step nor on one that has to run: one that
+            did not complete or skip in the finished run, or that changed. A skipped node is not copied, only kept from running
+            again; the engine works out again that it is skipped.</returns>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunFactory.CopyNode(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun})">
+            <summary>
+            Copies of what a kept node of a finished run recorded (the node and, for a ForEach or an Agent, its items or
+            turns), for the rerun, so that the engine finds it done and does not run it again: an approval is not asked
+            again, an event not waited for again, a sub-workflow not started again.
+            </summary>
+            <param name="run">The rerun.</param>
+            <param name="stepRuns">Step runs of the node in the finished run, with their outputs and inputs read from the
+            payload store.</param>
         </member>
         <member name="T:Milvaion.Application.Features.Workflows.WorkflowRunNodes">
             <summary>
@@ -33308,12 +33330,13 @@
             </summary>
             <returns>One message per problem, naming the place in the schema.</returns>
         </member>
-        <member name="M:Milvaion.Application.Workflows.WorkflowInputSchema.Validate(System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonNode)">
+        <member name="M:Milvaion.Application.Workflows.WorkflowInputSchema.Validate(System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonNode,System.String)">
             <summary>
             Checks the input of a run. The messages name fields, never values.
             </summary>
             <param name="schema">The workflow's input schema; null when it has none.</param>
             <param name="input">The input; null when the run has none, which counts as an empty object.</param>
+            <param name="root">Name the messages give the input itself, for example <c>form</c> for the form of an approval.</param>
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowJson">
             <summary>
@@ -34023,6 +34046,18 @@
             </summary>
             <returns>The result as JSON; <c>null</c> when the expression gave nothing.</returns>
             <exception cref="T:System.FormatException">The evaluation failed or went over a limit.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowTransform.ParseDocument(System.String)">
+            <summary>
+            The document as JSONata data. Its parser reads an integer without a fraction or exponent as a 64-bit integer and
+            fails on a larger one, which any step of the run may return (JavaScript writes 1e30 as 31 digits). Such numbers
+            are read as floating-point numbers, as JSONata itself treats every number.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowTransform.WidenIntegers(System.Text.Json.Nodes.JsonNode)">
+            <summary>
+            Replaces integers outside the 64-bit range with floating-point numbers; true when there were any.
+            </summary>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowTransform.Path(System.Text.Json.Nodes.JsonNode,System.String,System.Boolean)">
             <summary>

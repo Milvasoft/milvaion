@@ -30,6 +30,9 @@ public sealed class CreateWorkflowCommandValidator : AbstractValidator<CreateWor
         {
             step.RuleFor(s => s.StepName).NotEmpty().MaximumLength(200);
             step.RuleFor(s => s.TempId).NotEmpty().WithMessage("Each step must have a TempId for dependency referencing.");
+            step.RuleFor(s => s.DelaySeconds)
+                .InclusiveBetween(0, WorkflowDefinitionRules.MaxWaitSeconds)
+                .WithMessage($"DelaySeconds must be from 0 to {WorkflowDefinitionRules.MaxWaitSeconds}.");
             step.RuleFor(s => s.JobId)
                 .NotEmpty()
                 .When(s => s.NodeType == WorkflowNodeType.Task && !WorkflowInlineTasks.IsInline(s.Config))

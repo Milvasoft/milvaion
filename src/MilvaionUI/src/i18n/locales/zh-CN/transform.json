@@ -85,7 +85,8 @@
     "mapPath": "“{{name}}”：字段 {{n}} 没有路径。",
     "aggregateFunction": "“{{name}}”：聚合 {{n}} 的函数未知。",
     "aggregateField": "“{{name}}”：聚合 {{n}}（{{fn}}）需要字段路径。",
-    "groupBy": "“{{name}}”：分组依据不是路径。"
+    "groupBy": "“{{name}}”：分组依据不是路径。",
+    "groupByTaken": "“{{name}}”：{{field}} 是分组列的名称，请为聚合换一个名称。"
   },
   "flowNode": {
     "incomplete": "未设置"

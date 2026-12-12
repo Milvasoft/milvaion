@@ -77,6 +77,10 @@ export function transformProblem(config) {
 
   const names = new Set()
 
+  // Aggregate puts the group in a column named after the last segment of groupBy; the server
+  // rejects an aggregation with the same name.
+  const groupName = mode === 'aggregate' && isPath(config.groupBy) ? text(config.groupBy).split('.').at(-1) : null
+
   for (const [i, item] of list.entries()) {
     const n = i + 1
 
@@ -90,6 +94,7 @@ export function transformProblem(config) {
 
     if (!name) return problem('name', { n })
     if (names.has(name)) return problem('nameTaken', { field: name })
+    if (name === groupName) return problem('groupByTaken', { field: name })
 
     names.add(name)
 

@@ -135,9 +135,9 @@ public static class WorkflowTransform
 
         try
         {
-            data = string.IsNullOrWhiteSpace(document) ? JToken.Parse("{}") : JToken.Parse(document);
+            data = string.IsNullOrWhiteSpace(document) ? JToken.Parse("{}") : ParseDocument(document);
         }
-        catch (Exception ex) when (ex is JsonParseException or JsonataException)
+        catch (Exception ex) when (ex is JsonParseException or JsonataException or JsonException)
         {
             throw new FormatException($"The data the transform reads is not valid JSON: {ex.Message}");
         }
@@ -173,6 +173,84 @@ public static class WorkflowTransform
             throw new FormatException($"The result of the transform is larger than {limits.MaxOutputBytes / 1024} KB.");
 
         return text;
+    }
+
+    /// <summary>
+    /// The document as JSONata data. Its parser reads an integer without a fraction or exponent as a 64-bit integer and
+    /// fails on a larger one, which any step of the run may return (JavaScript writes 1e30 as 31 digits). Such numbers
+    /// are read as floating-point numbers, as JSONata itself treats every number.
+    /// </summary>
+    private static JToken ParseDocument(string document)
+    {
+        try
+        {
+            return JToken.Parse(document);
+        }
+        catch (Exception ex) when (ex is JsonParseException or JsonataException)
+        {
+            var node = JsonNode.Parse(document);
+
+            if (!WidenIntegers(node))
+                throw;
+
+            return JToken.Parse(node.ToJsonString(_relaxed));
+        }
+    }
+
+    private static readonly JsonSerializerOptions _relaxed = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// <summary>
+    /// Replaces integers outside the 64-bit range with floating-point numbers; true when there were any.
+    /// </summary>
+    private static bool WidenIntegers(JsonNode node)
+    {
+        var changed = false;
+
+        switch (node)
+        {
+            case JsonObject obj:
+                foreach (var (name, child) in obj.ToList())
+                {
+                    if (Widen(child) is { } wide)
+                    {
+                        obj[name] = wide;
+                        changed = true;
+                    }
+                    else
+                        changed |= WidenIntegers(child);
+                }
+
+                break;
+
+            case JsonArray array:
+                for (var i = 0; i < array.Count; i++)
+                {
+                    if (Widen(array[i]) is { } wide)
+                    {
+                        array[i] = wide;
+                        changed = true;
+                    }
+                    else
+                        changed |= WidenIntegers(array[i]);
+                }
+
+                break;
+        }
+
+        return changed;
+
+        static JsonNode Widen(JsonNode value)
+        {
+            if (value is not JsonValue number || number.GetValueKind() != JsonValueKind.Number)
+                return null;
+
+            var text = number.ToJsonString();
+
+            if (text.AsSpan().IndexOfAny('.', 'e', 'E') >= 0 || long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _))
+                return null;
+
+            return JsonValue.Create(double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture));
+        }
     }
 
     private static JsonataQuery Compile(string expression)
@@ -274,26 +352,36 @@ public static class WorkflowTransform
 
             var values = field == null ? items : $"{items}.{field}";
 
+            // Over no values: count and sum are 0, list and distinct empty, the others null, so every name is in the row.
             parts.Add($"{JsonSerializer.Serialize(name)}: " + function switch
             {
                 "count" => $"$count({values})",
-                "sum" => $"$sum({values})",
-                "avg" => $"$average({values})",
-                "min" => $"$min({values})",
-                "max" => $"$max({values})",
-                "first" => $"{items}[0].{field}",
-                "last" => $"{items}[-1].{field}",
+                "sum" => $"$sum([{values}])",
+                "avg" => OrNull($"$average([{values}])"),
+                "min" => OrNull($"$min([{values}])"),
+                "max" => OrNull($"$max([{values}])"),
+                "first" => OrNull($"($count({items}) > 0 ? {items}[0].{field})"),
+                "last" => OrNull($"($count({items}) > 0 ? {items}[-1].{field})"),
                 "list" => $"[{values}]",
-                "distinct" => $"$distinct([{values}])",
+                "distinct" => $"($count({values}) > 0 ? $distinct([{values}]) : [])",
                 _ => throw new FormatException($"{path}.function: Use one of {string.Join(", ", Functions)}."),
             });
         }
 
         var row = $"{{{string.Join(", ", parts)}}}";
 
-        return groupBy == null
-            ? $"($src := [{source}]; {row})"
-            : $"($src := [{source}]; [$distinct($src.{groupBy}).($k := $; $items := $src[{groupBy} = $k]; {row})])";
+        if (groupBy == null)
+            return $"($src := [{source}]; {row})";
+
+        // Items without the group field, or with null in it, make one group whose value is null; $distinct alone would
+        // leave them out.
+        return $"($src := [{source}]; " +
+               $"$keys := $filter($distinct($src.{groupBy}), function($v) {{ $v != null }}); " +
+               $"$groups := [$keys.($k := $; $items := $src[{groupBy} = $k]; {row})]; " +
+               $"$rest := $src[$not($exists({groupBy})) or {groupBy} = null]; " +
+               $"$count($rest) > 0 ? $append($groups, [($k := null; $items := $rest; {row})]) : $groups)";
+
+        static string OrNull(string expression) => $"($v := {expression}; $exists($v) ? $v : null)";
     }
 
     private static List<JsonObject> Items(JsonNode node, string path, bool required)

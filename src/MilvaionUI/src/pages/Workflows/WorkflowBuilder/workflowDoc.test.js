@@ -215,7 +215,7 @@ describe('save checks', () => {
       ok, condition('c'), switchStep('s', ['x']), step('m', { nodeType: NODE_TYPE.merge, jobId: '', config: null }), delay({ seconds: 5 }),
       wait({ eventName: 'order.paid', correlation: '{{ input.orderId }}', timeoutSeconds: 3600 }),
       approval({ message: 'Invoice', form: { type: 'object' }, channels: ['Finance'], timeoutSeconds: 60 }),
-      { ...approval({ approverRoles: [], allowLinkDecision: true }), tempId: 'q', key: 'q' },
+      { ...approval({ approverRoles: [], allowLinkDecision: true, channels: ['Finance'] }), tempId: 'q', key: 'q' },
     ]
 
     expect(errorOf(steps, [edge('a', 'c'), edge('c', 's', 'true'), edge('c', 'm', 'false'), edge('s', 'm', 'x'), edge('m', 'd'), edge('d', 'w')])).toBeNull()
@@ -263,6 +263,8 @@ describe('save checks', () => {
     ['timeout over a year', [wait({ eventName: 'e', timeoutSeconds: 366 * 24 * 3600 + 1 })], /timeout of 1/],
     ['approval without a title', [approval({ title: ' ' })], /needs a title/],
     ['approval nobody answers', [approval({ approverRoles: [] })], /approver roles, or answers through links/],
+    ['approval links without a channel', [approval({ approverRoles: [], allowLinkDecision: true })], /approver roles, or answers through links/],
+    ['approval links with no channels', [approval({ approverRoles: [], allowLinkDecision: true, channels: [] })], /approver roles, or answers through links/],
     ['approval with a blank role', [approval({ approverRoles: [' '] })], /roles that are names/],
     ['approval form not an object', [approval({ form: [] })], /JSON Schema object/],
     ['approval message not text', [approval({ message: 5 })], /message that is a text/],

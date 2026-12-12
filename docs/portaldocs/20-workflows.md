@@ -144,7 +144,7 @@ Each Task step has the following configuration:
 |---------|-------------|
 | **Step Name** | Label shown in the DAG builder and run history |
 | **Job** | Which scheduled job this step executes |
-| **Delay (seconds)** | Wait this many seconds after dependencies complete before dispatching |
+| **Delay (seconds)** | Wait this many seconds after dependencies complete before dispatching; 0 to a year |
 | **Key** | The name expressions use for this step |
 | **Input** | Job data of this step, merged over the job's own data (see [Step Keys and Input](#step-keys-and-input)) |
 
@@ -156,7 +156,7 @@ To leave a step out for a while without deleting it, select it and press **D**, 
 
 - A step that is off does not run. When the run reaches it, it is marked **Skipped** and the run goes on along its success path, as if it had succeeded without a result. Its error, timeout and rejected paths are not taken.
 - Expressions that read the step get no result, so later steps that use `{{ steps.<key>.result }}` should allow for that.
-- Conditions, switches and merges cannot be turned off: they decide which path the run takes.
+- Conditions, switches and merges cannot be turned off: they decide which path the run takes. A workflow that marks one as off is not saved.
 - The card is dashed and faded with an **Off** badge. Turning a step off or on is a change like any other: it is saved with the workflow and shows in its version history.
 
 ---
@@ -274,7 +274,7 @@ The engine reads only `expression`; `rules` is kept so the builder can show them
 
 - **Switch**: the cases are tried in order; expressions follow the rules of conditions. Port names have the form of step keys. The builder calls it **If / else**: its card shows the first case as `if`, the others as `else if`, each with its expression and its own output, and `default` as `else`. Each branch can lead to a different step.
 - **Merge**: `all` (the default) waits until every branch has ended and goes on if at least one was taken. `any` and `count` go on as soon as enough branches have arrived; the others keep running.
-- **Delay**: `seconds` is a number or an expression, `until` an ISO 8601 date or an expression. The wait counts from the end of the step before. A date that has passed does not wait.
+- **Delay**: `seconds` is a number or an expression, `until` an ISO 8601 date or an expression. A number of seconds is at most a year (31622400). The wait counts from the end of the step before. A date that has passed does not wait.
 - In the expressions of these nodes and of conditions, `now()` is the time the node became ready.
 
 ## WaitForEvent Nodes
@@ -312,7 +312,7 @@ On the run page a waiting node is shown as **Waiting**, with when its timeout en
 }
 ```
 
-- `title` is required; `title` and `message` may hold expressions, evaluated when the node starts to wait. `form` is an optional JSON Schema (the keywords of the run input) the approver fills in to approve. `approverRoles` names the roles that may answer, for the installation or in the project of the run; super admins are no exception. `allowLinkDecision` (default `false`) lets whoever holds a link answer without signing in; an approval needs roles or this. `channels` names notification channels of the project, or global ones. `timeoutSeconds`: 1 to a year.
+- `title` is required; `title` and `message` may hold expressions, evaluated when the node starts to wait. `form` is an optional JSON Schema (the keywords of the run input) the approver fills in to approve. `approverRoles` names the roles that may answer, for the installation or in the project of the run; super admins are no exception. `allowLinkDecision` (default `false`) lets whoever holds a link answer without signing in. Links are only sent on the approval's `channels`, so an approval needs roles, or this with at least one channel; otherwise nobody could answer and it is not saved. `channels` names notification channels of the project, or global ones. `timeoutSeconds`: 1 to a year.
 - When the node starts to wait, every channel gets the title, the message and a link (see [Approval Links](12-security.md#approval-links)). A link without a timeout works 30 days. A channel that fails is logged; the approval can still be answered in Milvaion. The link of an e-mail channel names its addresses; a channel whose address is a secret (a webhook URL, a bot token) is named by the channel name.
 - The run detail shows, on the step run of an Approval, `approval: { title, message, channels, sentTo: [{ channel, address, sentAt }] }` to anybody who may read the run: the evaluated text and the channels that took the message (`address` only for e-mail channels). Who may answer and the form are only in the approvals list.
 - In Milvaion: `PATCH /api/v1/workflows/approvals` `{ workflowId?, runId? }` lists the approvals of the project that the signed-in user holds an approver role of: `{ approvalId, runId, workflowId, workflowName, stepKey, title, message, form, approverRoles, startedAt, expiresAt }`. `POST /api/v1/workflows/approvals/respond` `{ approvalId, approved, comment, form }` answers; the form is checked against the schema when it approves.
@@ -470,7 +470,10 @@ The simple modes need no JSONata; the server turns them into an expression:
 
 `source`, `field`, `path` and `groupBy` are dotted paths (`steps.load.result.items`, `customer.id`); an empty `source` or `$` means the whole document. Values are compared as given, never evaluated.
 
+Aggregate puts the group in a column named after the last part of `groupBy` (`city` for `address.city`), so no aggregation may have that name. Items without the group field, or with `null` in it, make one more group whose value is `null`. Every aggregation is in every row, also over no values: `count` and `sum` are `0`, `list` and `distinct` `[]`, `avg`, `min`, `max`, `first` and `last` `null`.
+
 - The node takes `success` with its result, or `error` when the expression fails. It is evaluated once per run.
+- Numbers in the document are read as JSONata reads them; an integer too large for 64 bits (a step result such as `1e30` written out in digits) is read as a floating-point number.
 - Limits: the expression up to 16 KB, the document it reads up to 4 MB, the result up to 1 MB, 2 seconds and a nesting depth of 200.
 - The configuration and the expression are checked when the workflow is saved. **Test with sample input** in the builder runs it on the server against the data of the last run: `POST /api/v1/workflows/transforms/preview` `{ config, sample }` answers `{ expression, result, error, durationMs }`.
 
@@ -840,9 +843,11 @@ On the run page, **Run Again** reruns a finished run, and **Run again from here*
 | Field | Meaning |
 |-------|---------|
 | `runId` | The finished run. |
-| `fromStepId` | Step to start again from. Completed and skipped steps keep their result unless they depend on this step or on one that did not complete. Without it every step runs. |
+| `fromStepId` | Step to start again from. Completed and skipped steps keep their result unless they depend on this step or on one that did not complete (or skip). Without it every step runs. |
 | `useOriginalVersion` | `true` uses the workflow version of the run, `false` the published one. Default: `true` with `fromStepId`, otherwise `false`. |
 | `reason` | Trigger reason. |
+
+This holds for every kind of step, not only jobs. A kept Approval keeps its answer and is not asked again, a WaitForEvent keeps the event it received, a SubWorkflow or ForEach keeps its runs and results (a ForEach with every item), and a Transform, KV, file, Condition, Switch, Merge or Delay keeps what it gave and the path it took. A step skipped because one before it failed is kept only if that one is kept too; once the failed one runs again, the skipped one is worked out again. With `useOriginalVersion: false`, a node whose configuration changed since the run, and a step turned on or off since, runs again with what follows it.
 
 Kept steps are copied into the new run with their times, so a Delay after a kept step may already be over. Their `reusedFromOccurrenceId` is the occurrence that ran; the new run's `rerunOfRunId` is the run it repeats. The workflow must be active, the input must match the schema of the version that is used, and the overlap policy applies.
 

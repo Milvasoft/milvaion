@@ -574,4 +574,56 @@ public class WorkflowCommandValidatorTests
         // Assert
         result.IsValid.Should().BeTrue();
     }
+
+    [Theory]
+    [InlineData(-5)]
+    [InlineData(366 * 24 * 3600 + 1)]
+    public void CreateWorkflowCommandValidator_WithStepDelayOutOfRange_ShouldFail(int delaySeconds)
+    {
+        var step = Step("a");
+        step.DelaySeconds = delaySeconds;
+
+        new CreateWorkflowCommandValidator().Validate(new CreateWorkflowCommand { Name = "Workflow", Steps = [step], Edges = [] })
+            .Errors.Should().Contain(e => e.ErrorMessage.StartsWith("DelaySeconds must be from 0"));
+    }
+
+    [Fact]
+    public void UpdateWorkflowCommandValidator_WithNegativeStepDelay_ShouldFail()
+    {
+        var step = Step("a");
+        step.DelaySeconds = -5;
+
+        new UpdateWorkflowCommandValidator().Validate(new UpdateWorkflowCommand
+        {
+            WorkflowId = Guid.CreateVersion7(),
+            Steps = new UpdateProperty<List<CreateWorkflowStepDto>>([step]),
+            Edges = new UpdateProperty<List<CreateWorkflowEdgeDto>>([])
+        }).Errors.Should().Contain(e => e.ErrorMessage.StartsWith("DelaySeconds must be from 0"));
+    }
+
+    [Fact]
+    public void CreateWorkflowCommandValidator_WithEdgeConfigThatIsNotJson_ShouldFail()
+    {
+        var command = new CreateWorkflowCommand
+        {
+            Name = "Workflow",
+            Steps = [Step("a"), Step("b")],
+            Edges = [new() { TempId = "e", SourceTempId = "a", TargetTempId = "b", EdgeConfigJson = "not json" }]
+        };
+
+        new CreateWorkflowCommandValidator().Validate(command).Errors.Should().Contain(e => e.ErrorMessage.Contains("EdgeConfigJson: It must be JSON."));
+    }
+
+    [Fact]
+    public void CreateWorkflowCommandValidator_WithEdgeConfigThatIsJson_ShouldPass()
+    {
+        var command = new CreateWorkflowCommand
+        {
+            Name = "Workflow",
+            Steps = [Step("a"), Step("b")],
+            Edges = [new() { TempId = "e", SourceTempId = "a", TargetTempId = "b", EdgeConfigJson = "{\"color\":\"red\"}" }]
+        };
+
+        new CreateWorkflowCommandValidator().Validate(command).IsValid.Should().BeTrue();
+    }
 }

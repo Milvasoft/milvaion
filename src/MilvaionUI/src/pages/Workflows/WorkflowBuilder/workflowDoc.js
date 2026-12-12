@@ -25,6 +25,14 @@ export const takesInput = (step) => [NODE_TYPE.task, NODE_TYPE.subWorkflow, NODE
 export const canBeDisabled = (step) => ![NODE_TYPE.condition, NODE_TYPE.switch, NODE_TYPE.merge].includes(step?.nodeType)
 
 /** Steps that run another workflow. */
+/**
+ * Whether nobody could ever answer an approval: it names no approver role, and answers through links are not allowed
+ * or have no channel to be sent on (links go out per channel only). The server refuses to save it.
+ */
+export const approvalNobody = (config) =>
+  !(Array.isArray(config?.approverRoles) && config.approverRoles.length > 0)
+  && (config?.allowLinkDecision !== true || !(Array.isArray(config?.channels) && config.channels.length > 0))
+
 export const runsWorkflow = (step) => step?.nodeType === NODE_TYPE.subWorkflow || step?.nodeType === NODE_TYPE.forEach
 
 /** How many runs of items a ForEach starts at once, as the API allows. */
@@ -626,7 +634,7 @@ function configError(step, incoming) {
       if (config.form != null && (typeof config.form !== 'object' || Array.isArray(config.form))) return problem('approvalForm')
       if (!isNames(config.approverRoles)) return problem('approvalRoles')
       if (!isNames(config.channels)) return problem('approvalChannels')
-      if (!(config.approverRoles?.length > 0) && config.allowLinkDecision !== true) return problem('approvalNobody')
+      if (approvalNobody(config)) return problem('approvalNobody')
       if (config.timeoutSeconds != null && !isWhole(config.timeoutSeconds, 1, MAX_EVENT_WAIT_SECONDS)) return problem('timeout', { max: MAX_EVENT_WAIT_SECONDS })
 
       return null

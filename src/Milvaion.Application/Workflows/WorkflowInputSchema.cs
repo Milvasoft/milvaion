@@ -51,7 +51,8 @@ public static class WorkflowInputSchema
     /// </summary>
     /// <param name="schema">The workflow's input schema; null when it has none.</param>
     /// <param name="input">The input; null when the run has none, which counts as an empty object.</param>
-    public static List<string> Validate(JsonObject schema, JsonNode input)
+    /// <param name="root">Name the messages give the input itself, for example <c>form</c> for the form of an approval.</param>
+    public static List<string> Validate(JsonObject schema, JsonNode input, string root = "input")
     {
         var errors = new List<string>();
 
@@ -60,15 +61,15 @@ public static class WorkflowInputSchema
             var json = input?.ToJsonString() ?? string.Empty;
 
             if (Encoding.UTF8.GetByteCount(json) > MaxInputBytes)
-                errors.Add($"input: It is larger than {MaxInputBytes / 1024} KB.");
+                errors.Add($"{root}: It is larger than {MaxInputBytes / 1024} KB.");
             else if (json.Contains("\\u0000", StringComparison.Ordinal))
-                errors.Add("input: It contains a null character, which cannot be stored.");
+                errors.Add($"{root}: It contains a null character, which cannot be stored.");
             else if (schema != null)
-                Validate(schema, input ?? new JsonObject(), "input", errors);
+                Validate(schema, input ?? new JsonObject(), root, errors);
         }
         catch (InvalidOperationException)
         {
-            errors.Add("input: It contains text that is not valid Unicode.");
+            errors.Add($"{root}: It contains text that is not valid Unicode.");
         }
 
         return errors;

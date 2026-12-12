@@ -85,7 +85,8 @@
     "mapPath": "\"{{name}}\": field {{n}} has no path.",
     "aggregateFunction": "\"{{name}}\": aggregation {{n}} has an unknown function.",
     "aggregateField": "\"{{name}}\": aggregation {{n}} ({{fn}}) needs a field path.",
-    "groupBy": "\"{{name}}\": group by is not a path."
+    "groupBy": "\"{{name}}\": group by is not a path.",
+    "groupByTaken": "\"{{name}}\": {{field}} is the group by column; give the aggregation another name."
   },
   "flowNode": {
     "incomplete": "Not set up"

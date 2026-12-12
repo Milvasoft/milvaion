@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace Milvaion.Application.Features.Workflows;
 
 /// <summary>
@@ -81,18 +83,27 @@ public static class WorkflowRunFactory
     /// <param name="definition">Definition the rerun executes.</param>
     /// <param name="occurrences">Occurrences of the finished run by step.</param>
     /// <param name="fromStepId">Step to start again from.</param>
-    /// <returns>Completed and skipped steps that depend neither on that step nor on a step that has to run.</returns>
-    public static HashSet<Guid> GetKeptSteps(WorkflowDefinition definition, IReadOnlyDictionary<Guid, JobOccurrence> occurrences, Guid fromStepId)
+    /// <param name="nodes">Step runs (iteration 0) of the finished run by step, for the nodes that run no job. A node
+    /// without one is run again.</param>
+    /// <param name="previous">Definition the finished run executed. A node whose configuration changed since is run again.
+    /// Null when it is <paramref name="definition"/>.</param>
+    /// <returns>Completed and skipped steps and nodes that depend neither on that step nor on one that has to run: one that
+    /// did not complete or skip in the finished run, or that changed. A skipped node is not copied, only kept from running
+    /// again; the engine works out again that it is skipped.</returns>
+    public static HashSet<Guid> GetKeptSteps(WorkflowDefinition definition,
+                                             IReadOnlyDictionary<Guid, JobOccurrence> occurrences,
+                                             Guid fromStepId,
+                                             IReadOnlyDictionary<Guid, WorkflowStepRun> nodes = null,
+                                             WorkflowDefinition previous = null)
     {
-        var tasks = definition.Steps.Where(s => s.NodeType == WorkflowNodeType.Task).ToList();
+        var before = previous?.Steps?.ToDictionary(s => s.Id);
 
-        // A step with another job is another step.
-        var kept = tasks.Where(s => occurrences.TryGetValue(s.Id, out var o) && o.JobId == s.JobId && o.StepStatus is WorkflowStepStatus.Completed or WorkflowStepStatus.Skipped)
-                        .Select(s => s.Id)
-                        .ToHashSet();
+        var kept = definition.Steps.Where(IsDone).Select(s => s.Id).ToHashSet();
 
+        // Everything after a step that runs again runs again: a step skipped because one before it failed is not skipped
+        // any more once that one completes.
         var targets = definition.Edges.ToLookup(e => e.SourceStepId, e => e.TargetStepId);
-        var queue = new Queue<Guid>(tasks.Select(s => s.Id).Where(id => !kept.Contains(id)).Append(fromStepId));
+        var queue = new Queue<Guid>(definition.Steps.Select(s => s.Id).Where(id => !kept.Contains(id)).Append(fromStepId));
         var seen = new HashSet<Guid>();
 
         while (queue.TryDequeue(out var id))
@@ -107,5 +118,53 @@ public static class WorkflowRunFactory
         }
 
         return kept;
+
+        bool IsDone(WorkflowStepDefinition step)
+        {
+            // A step with another job is another step.
+            if (step.NodeType == WorkflowNodeType.Task)
+                return occurrences.TryGetValue(step.Id, out var o) && o.JobId == step.JobId && o.StepStatus is WorkflowStepStatus.Completed or WorkflowStepStatus.Skipped
+                       && (before == null || before.GetValueOrDefault(step.Id)?.Disabled == step.Disabled);
+
+            if (nodes == null || !nodes.TryGetValue(step.Id, out var node) || node.NodeType != step.NodeType || node.Status is not (WorkflowStepStatus.Completed or WorkflowStepStatus.Skipped))
+                return false;
+
+            // A node does what its configuration says, so a node whose configuration changed is another node.
+            return before == null || (before.TryGetValue(step.Id, out var old) && old.NodeType == step.NodeType && old.Disabled == step.Disabled
+                                      && JsonNode.DeepEquals(old.Config, step.Config) && JsonNode.DeepEquals(old.Input, step.Input));
+        }
     }
+
+    /// <summary>
+    /// Copies of what a kept node of a finished run recorded (the node and, for a ForEach or an Agent, its items or
+    /// turns), for the rerun, so that the engine finds it done and does not run it again: an approval is not asked
+    /// again, an event not waited for again, a sub-workflow not started again.
+    /// </summary>
+    /// <param name="run">The rerun.</param>
+    /// <param name="stepRuns">Step runs of the node in the finished run, with their outputs and inputs read from the
+    /// payload store.</param>
+    public static List<WorkflowStepRun> CopyNode(WorkflowRun run, IEnumerable<WorkflowStepRun> stepRuns)
+        => [.. stepRuns.Select(s => new WorkflowStepRun
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = run.ProjectId,
+            RunId = run.Id,
+            StepId = s.StepId,
+            StepKey = s.StepKey,
+            NodeType = s.NodeType,
+            Iteration = s.Iteration,
+            Attempt = s.Attempt,
+            Status = s.Status,
+            Port = s.Port,
+            Input = s.Input,
+            Output = s.Output,
+            Error = s.Error,
+            StartedAt = s.StartedAt,
+            EndedAt = s.EndedAt,
+            EventName = s.EventName,
+            Correlation = s.Correlation,
+            ChildRunId = s.ChildRunId,
+            CreationDate = run.CreatedAt,
+            UpdatedAt = run.CreatedAt,
+        })];
 }
