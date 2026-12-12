@@ -245,9 +245,23 @@ public class RunContainerJob(IOptions<ContainerWorkerOptions> options, DockerCli
         {
             var response = await client.Containers.GetArchiveFromContainerAsync(id, new ContainerPathStatParameters { Path = path }, false, cancellationToken);
 
-            await using var stream = response.Stream;
+            var stream = response.Stream;
 
-            return await ContainerRunPlanner.ReadSingleFileAsync(stream, maxBytes, cancellationToken);
+            try
+            {
+                return await ContainerRunPlanner.ReadSingleFileAsync(stream, maxBytes, cancellationToken);
+            }
+            finally
+            {
+                // Closing the chunked response can read past its end as well; the outputs are already read by then.
+                try
+                {
+                    await stream.DisposeAsync();
+                }
+                catch (IOException)
+                {
+                }
+            }
         }
         catch (DockerApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
         {
@@ -257,6 +271,11 @@ public class RunContainerJob(IOptions<ContainerWorkerOptions> options, DockerCli
         catch (InvalidDataException ex)
         {
             context.LogWarning($"The outputs file was not read: {ex.Message}");
+            return null;
+        }
+        catch (IOException ex)
+        {
+            context.LogWarning($"The outputs file could not be copied from the container: {ex.Message}");
             return null;
         }
     }
