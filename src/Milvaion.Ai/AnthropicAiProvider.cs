@@ -128,7 +128,7 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
 
     private AnthropicClient GetClient(AiCompletionRequest request) => BoundedClientCache.GetOrAdd(_clients, (request.ApiKey, request.Config.BaseUrl, request.Config.TimeoutSeconds, AiServiceCollectionExtensions.HttpClientFor(request.Config)), CreateClient);
 
-    private static MessageCreateParams BuildParameters(AiCompletionRequest request)
+    internal static MessageCreateParams BuildParameters(AiCompletionRequest request)
     {
         var system = request.JsonOutput
             ? string.IsNullOrWhiteSpace(request.SystemPrompt) ? AiPromptHelper.JsonInstruction : $"{request.SystemPrompt}\n\n{AiPromptHelper.JsonInstruction}"
@@ -139,13 +139,27 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
             Model = request.Model ?? FallbackModel,
             MaxTokens = request.MaxTokens,
             System = string.IsNullOrWhiteSpace(system) ? null : system,
-            Messages = [.. request.Conversation().Select(ToMessage)],
+            Messages = ToMessages(request.Conversation()),
             Tools = request.Tools.Count == 0 ? null : [.. request.Tools.Select(t => new ToolUnion(new Tool { Name = t.Name, Description = t.Description, InputSchema = InputSchema.FromRawUnchecked(ParseObject(t.InputSchema)) }))],
             OutputConfig = ParseEffort(request.Effort) is { } effort ? new OutputConfig { Effort = effort } : null,
         };
     }
 
-    private static MessageParam ToMessage(AiMessage message)
+    /// <summary>
+    /// The conversation as Anthropic takes it. Reasoning blocks are signed for the system prompt they were made under, and
+    /// callers rebuild that prompt each turn (with the date and the page the user is on), so a block of an earlier turn would
+    /// be refused as bound to another prompt. Only the turn in progress - everything after the user's last message, where a
+    /// tool loop needs its reasoning back - keeps them; earlier turns go without, which the API allows.
+    /// </summary>
+    private static List<MessageParam> ToMessages(IEnumerable<AiMessage> conversation)
+    {
+        var messages = conversation.ToList();
+        var lastUser = messages.FindLastIndex(m => m.Role == AiMessageRole.User);
+
+        return [.. messages.Select((message, index) => ToMessage(message, keepReasoning: index > lastUser))];
+    }
+
+    private static MessageParam ToMessage(AiMessage message, bool keepReasoning)
     {
         if (message.Role == AiMessageRole.User)
             return new UserMessageParam { Content = message.Text };
@@ -169,10 +183,10 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
                     case "text" when block["text"]?.GetValue<string>() is { Length: > 0 } text:
                         content.Add(new TextBlockParam { Text = text });
                         break;
-                    case "thinking":
+                    case "thinking" when keepReasoning:
                         content.Add(new ThinkingBlockParam { Thinking = block["thinking"]?.GetValue<string>() ?? string.Empty, Signature = block["signature"]?.GetValue<string>() ?? string.Empty });
                         break;
-                    case "redacted_thinking":
+                    case "redacted_thinking" when keepReasoning:
                         content.Add(new RedactedThinkingBlockParam { Data = block["data"]!.GetValue<string>() });
                         break;
                     case "tool_use":
@@ -189,6 +203,10 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
             foreach (var call in message.ToolCalls)
                 content.Add(new ToolUseBlockParam { ID = call.Id, Name = call.Name, Input = ParseObject(call.Arguments) });
         }
+
+        // A turn that held only reasoning would be empty without it, and the API refuses an empty message.
+        if (content.Count == 0)
+            content.Add(new TextBlockParam { Text = "…" });
 
         return new AssistantMessageParam { Content = content };
     }
