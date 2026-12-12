@@ -76,7 +76,7 @@ function RuleRow({ rule, groups, onChange, onRemove }) {
           {STATUSES.map(s => <option key={s} value={s}>{t(`cond.statuses.${s}`)}</option>)}
         </Select>
       ) : (
-        <input className="wfb-input wfb-cond-value" value={rule.value ?? ''} onChange={e => onChange({ ...rule, value: e.target.value })} placeholder={t('cond.valuePlaceholder')} aria-label={t('cond.value')} />
+        <input data-field-drop="off" className="wfb-input wfb-cond-value" value={rule.value ?? ''} onChange={e => onChange({ ...rule, value: e.target.value })} placeholder={t('cond.valuePlaceholder')} aria-label={t('cond.value')} />
       ))}
       {problem && <span className="wfb-cond-problem" role="alert">{t(`cond.problems.${problem}`)}</span>}
       <button type="button" className="wfb-cond-remove" onClick={onRemove} title={t('cond.remove')} aria-label={t('cond.remove')}>

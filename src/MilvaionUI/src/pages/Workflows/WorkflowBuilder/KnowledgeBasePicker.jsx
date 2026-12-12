@@ -38,7 +38,7 @@ function KnowledgeBasePicker({ value, onChange, id }) {
   const typing = another || (!!value && !found)
 
   if (bases.length === 0) {
-    return <input id={id} className="wfb-input" value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={t('picker.placeholder')} aria-label={t('picker.label')} />
+    return <input data-field-drop="off" id={id} className="wfb-input" value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={t('picker.placeholder')} aria-label={t('picker.label')} />
   }
 
   return (
@@ -62,7 +62,7 @@ function KnowledgeBasePicker({ value, onChange, id }) {
         {bases.map(base => <option key={base.id ?? base.name} value={base.name}>{base.name}</option>)}
         <option value={OTHER}>{t('picker.another')}</option>
       </Select>
-      {typing && <input className="wfb-input" value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={t('picker.placeholder')} aria-label={t('picker.label')} />}
+      {typing && <input data-field-drop="off" className="wfb-input" value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={t('picker.placeholder')} aria-label={t('picker.label')} />}
       {typing && value && !found && !value.includes('{{') && <span className="wfb-hint">{t('picker.notFound', { name: value })}</span>}
     </>
   )

@@ -71,6 +71,7 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
         {kind === 'field' && (
           <>
             <input
+              data-field-drop="off"
               className="wfb-input"
               value={field}
               onChange={e => setField(e.target.value)}
@@ -91,7 +92,7 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
             {statuses.map(status => <option key={status} value={status}>{status}</option>)}
           </Select>
         ) : (
-          <input className="wfb-input" value={value} onChange={e => setValue(e.target.value)} placeholder={t('rule.valuePlaceholder')} aria-label={t('common:fields.value')} />
+          <input data-field-drop="off" className="wfb-input" value={value} onChange={e => setValue(e.target.value)} placeholder={t('rule.valuePlaceholder')} aria-label={t('common:fields.value')} />
         )}
       </div>
 

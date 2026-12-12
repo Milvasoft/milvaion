@@ -53,6 +53,7 @@ function NameList({ id, label, names, options, placeholder, onChange, hint }) {
       )}
       <div className="wfb-name-add">
         <input
+          data-field-drop="off"
           id={id}
           className="wfb-input"
           list={listId}

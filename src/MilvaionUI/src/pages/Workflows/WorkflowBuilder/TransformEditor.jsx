@@ -36,9 +36,9 @@ function Rows({ items, onChange, blank, render, addLabel }) {
   )
 }
 
-/** A plain text input that writes on every change. */
-const TextInput = ({ value, onChange, placeholder, label }) => (
-  <input className="wfb-input" value={value ?? ''} placeholder={placeholder} aria-label={label} onChange={e => onChange(e.target.value)} />
+/** A plain text input that writes on every change; `drop` says how it takes a dragged field (see FieldDropZone). */
+const TextInput = ({ value, onChange, placeholder, label, drop = 'off' }) => (
+  <input data-field-drop={drop} className="wfb-input" value={value ?? ''} placeholder={placeholder} aria-label={label} onChange={e => onChange(e.target.value)} />
 )
 
 /** Parses a typed filter value: JSON when it parses (numbers, true, null), else the text itself. */
@@ -87,6 +87,7 @@ function TransformEditor({ step, onChange, context }) {
         <div className="wfb-field">
           <label><InfoTip text={t('editor.expressionHint')} />{t('editor.expression')}</label>
           <textarea
+            data-field-drop="path"
             className="wfb-input wfb-code-input"
             rows={8}
             spellCheck={false}
@@ -101,7 +102,7 @@ function TransformEditor({ step, onChange, context }) {
       {mode !== 'jsonata' && (
         <div className="wfb-field">
           <label><InfoTip text={t('editor.sourceHint')} />{t('editor.source')}</label>
-          <TextInput value={config.source} onChange={source => set({ source })} placeholder="steps.load.result.items" label={t('editor.source')} />
+          <TextInput value={config.source} onChange={source => set({ source })} placeholder="steps.load.result.items" label={t('editor.source')} drop="path" />
         </div>
       )}
 

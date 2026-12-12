@@ -14,6 +14,7 @@ function FieldRow({ field, taken, onChange }) {
   return (
     <div className="wfb-schema-row">
       <DraftInput
+        data-field-drop="off"
         value={name}
         aria-label={t('fields.name')}
         check={next => !next ? t('fields.nameNeeded') : taken.includes(next) ? t('fields.nameTaken') : null}
@@ -29,6 +30,7 @@ function FieldRow({ field, taken, onChange }) {
         {FIELD_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
       </Select>
       <input
+        data-field-drop="off"
         className="wfb-input"
         value={description}
         onChange={e => onChange(schema => setKeyword(schema, name, 'description', e.target.value), `schema:${name}:description`)}
@@ -116,6 +118,7 @@ function InputSchemaEditor({ text, onChange, title: titleProp, hint: hintProp, e
       ) : (
         <>
           <textarea
+            data-field-drop="off"
             className="wfb-textarea wfb-schema-json"
             rows={Math.min(12, Math.max(4, text.split('\n').length))}
             value={text}

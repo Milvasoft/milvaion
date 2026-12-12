@@ -7,7 +7,6 @@ import JobSelect from '../../../components/JobSelect'
 import JobDataPanel from '../../../components/JobDataForm'
 import jobService from '../../../services/jobService'
 import InputEditor from './InputEditor'
-import FieldDropZone from './FieldDropZone'
 import { asExistingJob, inlineConfig, inlineFromJob, inlineTaskOf, isInlineTask, withInlineTask } from './inlineTasks'
 import AppStepEditor from './AppStepEditor'
 import { connectorCallOf } from './connectorSteps'
@@ -113,7 +112,7 @@ function InlineTaskEditor({ step, jobs, workers = [], onChange, onJobResolved, c
             {unknownWorker && <span className="wfb-hint">{t('editor.offlineHint')}</span>}
           </div>
 
-          <FieldDropZone className="wfb-field">
+          <div className="wfb-field">
             <label><InfoTip text={t('editor.jobDataHint')} />{t('editor.jobData')}</label>
             <JobDataPanel
               schema={worker?.jobDataDefinitions?.[task.jobType]}
@@ -129,7 +128,7 @@ function InlineTaskEditor({ step, jobs, workers = [], onChange, onJobResolved, c
                 />
               )}
             />
-          </FieldDropZone>
+          </div>
         </>
       )}
 

@@ -1,12 +1,20 @@
 import PropTypes from 'prop-types'
-import { allowFieldDrop, insertReference, readFieldDrop } from './expressions'
+import { allowFieldDrop, fieldReference, insertReference, readFieldDrop } from './expressions'
 
 // Inputs that take text: a field dropped on a number, date or checkbox input could not be stored as an expression.
 const TEXT_TYPES = new Set(['text', 'search', 'url', 'email', 'tel', ''])
 
-/** The text box a field is dropped on, or null when it is not one that takes text. */
+/**
+ * How a box takes a dropped field, from its `data-field-drop`: `path` for a box that holds an expression itself (a
+ * JSONata expression, a source path), which gets `steps.<key>.result.<field>`; `off` for one that takes no
+ * expression (a name, a number, a key). Any other text box gets `{{ steps.<key>.result.<field> }}`.
+ */
+const FIELD_DROP = { attribute: 'data-field-drop', path: 'path', off: 'off' }
+
+/** The text box a field is dropped on, or null when it is not one that takes a field. */
 function textTarget(element) {
   if (!element || element.disabled || element.readOnly) return null
+  if (element.getAttribute?.(FIELD_DROP.attribute) === FIELD_DROP.off) return null
   if (element.tagName === 'TEXTAREA') return element
   if (element.tagName === 'INPUT' && TEXT_TYPES.has((element.getAttribute('type') ?? '').toLowerCase())) return element
 
@@ -28,9 +36,9 @@ function typeInto(element, value) {
 const MARK = 'wfb-drop-target'
 
 /**
- * Lets the fields of the Input column be dropped on any text box of a form inside it, such as the forms built from a
- * worker's schema. The field goes in where the caret is, as `{{ steps.<key>.result.<path> }}`, or into the expression
- * the caret is in.
+ * Lets the fields of the Input column be dropped on any text box inside it: the forms built from a worker's schema and
+ * the settings of every node. The field goes in where the caret is, otherwise at the end, as
+ * `{{ steps.<key>.result.<path> }}` or into the expression the caret is in. Boxes with a drop of their own keep it.
  */
 export default function FieldDropZone({ children, className }) {
   const unmark = (event) => event.currentTarget.querySelectorAll(`.${MARK}`).forEach(element => element.classList.remove(MARK))
@@ -69,7 +77,9 @@ export default function FieldDropZone({ children, className }) {
 
         const value = target.value ?? ''
         const position = target === document.activeElement ? target.selectionStart ?? value.length : value.length
-        const next = insertReference(value, position, field)
+        const next = target.getAttribute(FIELD_DROP.attribute) === FIELD_DROP.path
+          ? value.slice(0, position) + fieldReference(field) + value.slice(position)
+          : insertReference(value, position, field)
 
         typeInto(target, next)
 

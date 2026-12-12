@@ -56,7 +56,7 @@ function McpAddress({ url, servers, onChange }) {
   if (servers.length === 0) {
     return (
       <>
-        <input className="wfb-input" value={url ?? ''} onChange={e => onChange(e.target.value)} placeholder="https://mcp.example.com" aria-label={t('agent.mcpAddress')} />
+        <input data-field-drop="off" className="wfb-input" value={url ?? ''} onChange={e => onChange(e.target.value)} placeholder="https://mcp.example.com" aria-label={t('agent.mcpAddress')} />
         <span className="wfb-hint">
           {t('agent.mcpAddressHint', { setting: 'MilvaionConfig:Agents:AllowedMcpServers', example: '{{secret:crm}}' })}
         </span>
@@ -84,7 +84,7 @@ function McpAddress({ url, servers, onChange }) {
         {servers.map(s => <option key={s} value={s}>{s}</option>)}
         <option value={OTHER}>{t('agent.anotherAddress')}</option>
       </Select>
-      {typing && <input className="wfb-input" value={url ?? ''} onChange={e => onChange(e.target.value)} placeholder="https://mcp.example.com" aria-label={t('agent.mcpAddress')} />}
+      {typing && <input data-field-drop="off" className="wfb-input" value={url ?? ''} onChange={e => onChange(e.target.value)} placeholder="https://mcp.example.com" aria-label={t('agent.mcpAddress')} />}
       <span className="wfb-hint">
         {typing && !servers.includes(url ?? '')
           ? t('agent.notAllowed', { setting: 'MilvaionConfig:Agents:AllowedMcpServers' })
@@ -140,6 +140,7 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
         <>
           <McpAddress url={tool.url} servers={mcpServers} onChange={url => set('url', url)} />
           <input
+            data-field-drop="off"
             className="wfb-input"
             value={toolsText}
             onChange={e => {
@@ -171,7 +172,7 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
       <div className="wfb-agent-tool-row">
         <label>
           {t('common:fields.name')}
-          <input className="wfb-input" value={tool.name ?? ''} onChange={e => set('name', e.target.value)} maxLength={64} aria-label={t('agent.toolName')} />
+          <input data-field-drop="off" className="wfb-input" value={tool.name ?? ''} onChange={e => set('name', e.target.value)} maxLength={64} aria-label={t('agent.toolName')} />
         </label>
         <label className="wfb-check">
           <input type="checkbox" checked={waits} onChange={e => onDecision(names, e.target.checked)} disabled={names.length === 0} />
@@ -183,6 +184,7 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
           <label className="wfb-agent-tool-field">
             <span><InfoTip text={t('agent.knowledge.descriptionHint')} />{t('agent.toolDescription')}</span>
             <input
+              data-field-drop="off"
               className="wfb-input"
               value={tool.description ?? ''}
               onChange={e => set('description', e.target.value || null)}
@@ -208,6 +210,7 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
       )}
       {tool.kind !== 'Mcp' && tool.kind !== 'KnowledgeBase' && (
         <input
+          data-field-drop="off"
           className="wfb-input"
           value={tool.description ?? ''}
           onChange={e => set('description', e.target.value || null)}
@@ -330,6 +333,7 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
       <div className="wfb-field">
         <label htmlFor={`agent-instructions-${step.tempId}`}><InfoTip text={t('agent.instructionsHint')} />{t('agent.instructions')}</label>
         <textarea
+          data-field-drop="off"
           id={`agent-instructions-${step.tempId}`}
           className="wfb-input wfb-agent-instructions"
           rows={6}
@@ -399,6 +403,7 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
             <label>
               <span><InfoTip text={t('agent.memory.keyFieldHint')} />{t('agent.memory.keyField')}</span>
               <input
+                data-field-drop="off"
                 className="wfb-input"
                 value={memory.keyField ?? ''}
                 onChange={e => setMemory({ keyField: e.target.value })}

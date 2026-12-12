@@ -192,6 +192,7 @@ export function WaitForEventEditor({ step, onChange, context }) {
       <div className="wfb-field">
         <label htmlFor={`event-${step.tempId}`}><InfoTip text={<Trans t={t} i18nKey="event.nameHint" components={{ endpoint: <code>POST /api/v1/workflows/events</code> }} />} />{t('event.name')}</label>
         <input
+          data-field-drop="off"
           id={`event-${step.tempId}`}
           className="wfb-input"
           value={config.eventName ?? ''}

@@ -20,6 +20,7 @@ import { FILE_DATA_NODE_TYPE } from './fileDataNode'
 import { KV_NODE_TYPE } from './kvNode'
 import { KNOWLEDGE_NODE_TYPE, knowledgeOperationOf } from './knowledgeNode'
 import DraftInput from './DraftInput'
+import FieldDropZone from './FieldDropZone'
 import { SwitchEditor, MergeEditor, DelayEditor, WaitForEventEditor, PolicyEditor } from './nodeEditors'
 import ApprovalEditor from './ApprovalEditor'
 import SubWorkflowEditor from './SubWorkflowEditor'
@@ -207,7 +208,8 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         </button>
       </div>
 
-      <div className="wfb-config-body">
+      {/* Fields of the Input column can be dropped on any text box of the settings. */}
+      <FieldDropZone className="wfb-config-body">
         {/* Node Type */}
         <div className="wfb-field">
           <label>{t('panel.nodeType')}</label>
@@ -228,6 +230,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         <div className="wfb-field">
           <label>{t('panel.stepName')}</label>
           <input
+            data-field-drop="off"
             className="wfb-input"
             value={step.stepName}
             onChange={e => update('stepName', e.target.value)}
@@ -238,6 +241,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         <div className="wfb-field">
           <label><InfoTip text={t('panel.keyHint', { reference: `steps.${step.key}` })} />{t('panel.key')}</label>
           <DraftInput
+            data-field-drop="off"
             value={step.key}
             aria-label={t('panel.key')}
             check={key => !isValidKey(key)
@@ -370,7 +374,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
             <PolicyEditor policy={step.policy} onChange={policy => update('policy', policy)} />
           </>
         )}
-      </div>
+      </FieldDropZone>
       </div>
       </FieldsContext.Provider>
 
