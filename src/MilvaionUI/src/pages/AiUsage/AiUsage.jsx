@@ -139,6 +139,13 @@ function AiUsage() {
         <div className="ai-usage-total"><span>{t('usage.totals.outputTokens')}</span><b>{formatNumber(project.outputTokens)}</b></div>
       </div>
 
+      {project.unknownCostCalls > 0 && (
+        <p className="ai-usage-budgets-link">
+          <Icon name="info" size={18} />
+          <span><Trans t={t} i18nKey="usage.pricesLink" components={{ navlink: <Link to="/settings/ai-connections" /> }} /></span>
+        </p>
+      )}
+
       <p className="ai-usage-budgets-link">
         <Icon name="savings" size={18} />
         <span><Trans t={t} i18nKey="usage.budgetsLink" components={{ navlink: <Link to="/settings/ai-budgets" /> }} /></span>

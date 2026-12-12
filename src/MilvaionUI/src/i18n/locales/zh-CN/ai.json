@@ -220,6 +220,7 @@
       "outputTokens": "输出 token"
     },
     "budgetsLink": "支出上限在 <navlink>设置 → AI 预算</navlink> 中设置。",
+    "pricesLink": "费用根据每个连接上设置的每百万 token 价格计算；没有价格的连接的调用计为未知。请在 <navlink>设置 → AI 连接</navlink> 中设置。",
     "columns": {
       "calls": "调用",
       "inputTokens": "输入 token",

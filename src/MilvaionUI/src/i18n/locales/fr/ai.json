@@ -224,6 +224,7 @@
       "outputTokens": "Tokens de sortie"
     },
     "budgetsLink": "Les limites de dépenses se définissent dans <navlink>Paramètres → Budgets IA</navlink>.",
+    "pricesLink": "Les coûts viennent des prix par million de jetons saisis sur chaque connexion ; les appels d'une connexion sans prix sont comptés comme inconnus. Saisissez-les dans <navlink>Paramètres → Connexions IA</navlink>.",
     "columns": {
       "calls": "Appels",
       "inputTokens": "Tokens d'entrée",

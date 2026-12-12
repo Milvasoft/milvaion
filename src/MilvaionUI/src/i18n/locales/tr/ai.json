@@ -222,6 +222,7 @@
       "outputTokens": "Çıktı token'ları"
     },
     "budgetsLink": "Harcama sınırları <navlink>Ayarlar → AI bütçeleri</navlink> altında belirlenir.",
+    "pricesLink": "Maliyet, her bağlantıya girilen milyon token fiyatlarından hesaplanır; fiyatı girilmemiş bir bağlantının çağrıları bilinmiyor sayılır. Fiyatları <navlink>Ayarlar → AI bağlantıları</navlink> altında girin.",
     "columns": {
       "calls": "Çağrılar",
       "inputTokens": "Girdi token'ları",

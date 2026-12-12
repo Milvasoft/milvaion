@@ -220,6 +220,7 @@
       "outputTokens": "出力トークン"
     },
     "budgetsLink": "支出の上限は <navlink>設定 → AI 予算</navlink> で設定します。",
+    "pricesLink": "コストは各接続に設定した 100 万トークンあたりの価格から計算されます。価格のない接続の呼び出しは不明として数えられます。<navlink>設定 → AI 接続</navlink> で設定してください。",
     "columns": {
       "calls": "呼び出し",
       "inputTokens": "入力トークン",
