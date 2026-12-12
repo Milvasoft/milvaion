@@ -19,9 +19,9 @@
   position: fixed;
   top: 0;
   left: 0;
-  /* 440px on a desktop, the whole screen on a phone - a fixed 440 leaves a strip of
-     unusable page beside it on anything narrower, and the panel itself gets clipped. */
-  width: min(440px, 100%);
+  /* 880px on a wide screen so long messages fit, at most 90% of the window on a narrower one (the page stays
+     visible beside it), the whole screen on a phone. */
+  width: min(880px, 90vw);
   height: 100vh;
   height: 100dvh;
   background: var(--bg-primary);
