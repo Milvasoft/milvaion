@@ -1355,7 +1355,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         {
             var (run, occ, stepDef, job, jobData) = dispatches[i];
 
-            var jobForDispatch = CreateDispatchJob(job, occ, jobData, stepDef.Policy);
+            var jobForDispatch = CreateDispatchJob(job, occ, jobData, stepDef.Policy, run.Workflow?.MaxStepRetries ?? 0);
 
             bool published;
             var failureMessage = WorkflowStepRetry.PublishFailedError;
@@ -1416,7 +1416,12 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// <summary>
     /// The job as it is published for a step.
     /// </summary>
-    internal static ScheduledJob CreateDispatchJob(ScheduledJob job, JobOccurrence occurrence, string jobData, WorkflowStepPolicy policy = null) => new()
+    /// <param name="job">The job of the step.</param>
+    /// <param name="occurrence">The occurrence of the step.</param>
+    /// <param name="jobData">The data of this dispatch.</param>
+    /// <param name="policy">The step's policy, if it has one.</param>
+    /// <param name="maxStepRetries">The workflow's Max Step Retries.</param>
+    internal static ScheduledJob CreateDispatchJob(ScheduledJob job, JobOccurrence occurrence, string jobData, WorkflowStepPolicy policy = null, int maxStepRetries = 0) => new()
     {
         Id = job.Id,
         // Secret references in the job data are looked up in this project.
@@ -1427,8 +1432,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         RoutingPattern = job.RoutingPattern,
         ZombieTimeoutMinutes = job.ZombieTimeoutMinutes,
         ExecutionTimeoutSeconds = policy?.TimeoutSeconds ?? job.ExecutionTimeoutSeconds,
-        // With a policy the engine owns the retries.
-        MaxWorkerRetries = policy == null ? null : 0,
+        // With a policy, or with the workflow's Max Step Retries, the engine owns the retries: the worker's own would
+        // multiply with them. Otherwise the job's own retries apply.
+        MaxWorkerRetries = policy != null || maxStepRetries > 0 ? 0 : null,
         // The occurrence keeps its id in a retry, so this tells the dispatches apart.
         Attempt = occurrence.StepAttempt,
         Version = job.Version,
@@ -1656,6 +1662,11 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     var value = WorkflowTemplates.Evaluate(template, "Config.correlation", context, since);
 
                     correlation = value is JsonValue text && text.GetValueKind() == System.Text.Json.JsonValueKind.String ? text.GetValue<string>() : value?.ToJsonString();
+
+                    // A configured correlation that comes out empty would make the node take any event (null), or none at
+                    // all (an event's empty correlation is no correlation): it fails instead.
+                    if (string.IsNullOrWhiteSpace(correlation))
+                        throw new FormatException("Config.correlation: The correlation is empty.");
                 }
 
                 if (correlation?.Length > 200)
@@ -1663,8 +1674,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
                 keys[stepId] = new WaitKey(eventName, correlation, null);
             }
-            // InvalidOperationException: text in the data that is not valid Unicode.
-            catch (Exception ex) when (ex is FormatException or InvalidOperationException)
+            // FormatException and InvalidOperationException (text that is not valid Unicode) are expected; anything else an
+            // expression throws (an overflow, say) fails this node too, not the whole run.
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 keys[stepId] = new WaitKey(eventName, null, $"Step '{step.StepName}' failed: {ex.Message}");
             }
@@ -1677,7 +1689,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// Runs the KV and file data nodes that started in this pass and gives each its outcome, so it is recorded as done with the pass.
     /// Returns the runs that ran one: they are due again at once.
     /// </summary>
-    private static async Task<HashSet<Guid>> ExecuteKvNodesAsync(AsyncServiceScope scope, List<WorkflowRun> runs, Dictionary<Guid, RunPass> passes, DateTime now, CancellationToken cancellationToken)
+    private async Task<HashSet<Guid>> ExecuteKvNodesAsync(AsyncServiceScope scope, List<WorkflowRun> runs, Dictionary<Guid, RunPass> passes, DateTime now, CancellationToken cancellationToken)
     {
         var ran = new HashSet<Guid>();
 
@@ -1693,9 +1705,28 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 if (key.Error != null || key.Immediate != null || nodeType is not (WorkflowNodeType.KvStore or WorkflowNodeType.FileData))
                     continue;
 
-                var outcome = nodeType == WorkflowNodeType.FileData
-                    ? await Services.Files.WorkflowFileSupport.ExecuteAsync(scope.ServiceProvider, run.ProjectId, run.Id, key.Input, now, cancellationToken)
-                    : await Services.KeyValue.WorkflowKvSupport.ExecuteAsync(scope.ServiceProvider, run.ProjectId, key.Input, $"workflow:{run.Workflow?.Name ?? run.WorkflowId.ToString()}", now, cancellationToken);
+                WorkflowNodeOutcome outcome;
+
+                try
+                {
+                    outcome = nodeType == WorkflowNodeType.FileData
+                        ? await Services.Files.WorkflowFileSupport.ExecuteAsync(scope.ServiceProvider, run.ProjectId, run.Id, key.Input, now, cancellationToken)
+                        : await Services.KeyValue.WorkflowKvSupport.ExecuteAsync(scope.ServiceProvider, run.ProjectId, key.Input, $"workflow:{run.Workflow?.Name ?? run.WorkflowId.ToString()}", now, cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                // Whatever one node throws fails that node, which follows its error port: it must not fail the pass of
+                // every other run, again on every pass.
+                catch (Exception ex)
+                {
+                    var stepName = pass.Steps.GetValueOrDefault(stepId)?.StepName;
+
+                    _logger.Warning(ex, "Step {StepName} of workflow run {RunId} failed", stepName, run.Id);
+
+                    outcome = new WorkflowNodeOutcome(WorkflowStepStatus.Failed, At: now, Error: $"Step '{stepName}' failed: {ex.Message}");
+                }
 
                 pass.WaitKeys[stepId] = key with { Immediate = outcome };
                 ran.Add(run.Id);
@@ -1922,11 +1953,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         foreach (var run in runsToUpdate.Distinct().Where(r => r.ParentRunId != null && r.Status is not (WorkflowStatus.Pending or WorkflowStatus.Running)))
         {
-            var succeeded = run.Status is WorkflowStatus.Completed or WorkflowStatus.PartiallyCompleted;
             var output = GetRunResults(run, passes.GetValueOrDefault(run.Id)).ToJsonString();
-            var error = succeeded ? null : Truncate(run.Error ?? $"The run ended {run.Status}.");
-            var status = succeeded ? WorkflowStepStatus.Completed : WorkflowStepStatus.Failed;
-            var port = succeeded ? WorkflowRunPlanner.SuccessPort : WorkflowRunPlanner.ErrorPort;
+            var (status, port, error) = WorkflowChildRuns.GetParentOutcome(run.Status, run.Error);
             var iteration = run.ParentIteration ?? 0;
             string payloadRef = null;
 
@@ -2161,9 +2189,14 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             var final = node.IsFinal;
 
             // A finished run did not reach what is still pending.
-            var status = !final && run.Status is not (WorkflowStatus.Pending or WorkflowStatus.Running)
+            var cutShort = !final && run.Status is not (WorkflowStatus.Pending or WorkflowStatus.Running);
+            var status = cutShort
                 ? (run.Status == WorkflowStatus.Cancelled ? WorkflowStepStatus.Cancelled : WorkflowStepStatus.Skipped)
                 : node.Status;
+
+            // A node the run had started (a Delay or a wait) keeps when it started and ends with the run.
+            var startedAt = waiting || status == WorkflowStepStatus.Delayed ? node.At : final ? current?.StartedAt ?? node.At : cutShort ? current?.StartedAt : null;
+            var endedAt = final ? node.At : cutShort && startedAt != null ? run.EndTime ?? now : null;
 
             DateTime? wakeAt = null;
 
@@ -2181,8 +2214,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 Status = status,
                 Port = node.Port,
                 Error = Truncate(node.Error),
-                StartedAt = waiting || status == WorkflowStepStatus.Delayed ? node.At : final ? current?.StartedAt ?? node.At : null,
-                EndedAt = final ? node.At : null,
+                StartedAt = startedAt,
+                EndedAt = endedAt,
                 WakeAt = wakeAt,
                 EventName = key?.EventName ?? current?.EventName,
                 Correlation = key != null ? key.Correlation : current?.Correlation,

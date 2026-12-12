@@ -82,4 +82,18 @@ public class WorkflowStepRetryTests
         withoutPolicy.ExecutionTimeoutSeconds.Should().Be(300);
         JsonSerializer.Serialize(withoutPolicy).Should().NotContain("MaxWorkerRetries");
     }
+
+    [Fact]
+    public void Dispatch_WithMaxStepRetries_AndNoPolicy_ShouldTurnOffTheRetriesOfTheWorker()
+    {
+        var job = new ScheduledJob { Id = Guid.CreateVersion7(), ExecutionTimeoutSeconds = 300 };
+
+        // The engine's retries are the only ones: the worker's would multiply with them.
+        var engineRetries = WorkflowEngineService.CreateDispatchJob(job, new JobOccurrence(), "{}", maxStepRetries: 2);
+        engineRetries.MaxWorkerRetries.Should().Be(0);
+        engineRetries.ExecutionTimeoutSeconds.Should().Be(300);
+
+        WorkflowEngineService.CreateDispatchJob(job, new JobOccurrence(), "{}", maxStepRetries: 0).MaxWorkerRetries.Should().BeNull("the job keeps its own retries");
+        WorkflowEngineService.CreateDispatchJob(job, new JobOccurrence(), "{}", new WorkflowStepPolicy(), maxStepRetries: 2).MaxWorkerRetries.Should().Be(0);
+    }
 }

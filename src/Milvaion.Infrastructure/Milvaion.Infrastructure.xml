@@ -1189,10 +1189,15 @@
             </summary>
             <returns>Occurrences that could not be published.</returns>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CreateDispatchJob(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence,System.String,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepPolicy)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CreateDispatchJob(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence,System.String,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepPolicy,System.Int32)">
             <summary>
             The job as it is published for a step.
             </summary>
+            <param name="job">The job of the step.</param>
+            <param name="occurrence">The occurrence of the step.</param>
+            <param name="jobData">The data of this dispatch.</param>
+            <param name="policy">The step's policy, if it has one.</param>
+            <param name="maxStepRetries">The workflow's Max Step Retries.</param>
         </member>
         <member name="T:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass">
             <summary>

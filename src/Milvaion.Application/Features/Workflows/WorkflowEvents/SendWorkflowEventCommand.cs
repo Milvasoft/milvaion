@@ -65,8 +65,10 @@ public record SendWorkflowEventCommandHandler(IMilvaionRepositoryBase<WorkflowSt
     {
         var correlation = string.IsNullOrEmpty(request.Correlation) ? null : request.Correlation;
 
-        // The repository keeps to the project of the request.
-        var waiting = await StepRunRepository.GetAllAsync(s => s.EventName == request.EventName && s.Status == WorkflowStepStatus.Running && (s.Correlation == null || s.Correlation == correlation),
+        // The repository keeps to the project of the request. Only nodes of runs that are still active: a node of a run
+        // that ended waits for nothing.
+        var waiting = await StepRunRepository.GetAllAsync(s => s.EventName == request.EventName && s.Status == WorkflowStepStatus.Running && (s.Correlation == null || s.Correlation == correlation)
+                                                               && (s.Run.Status == WorkflowStatus.Pending || s.Run.Status == WorkflowStatus.Running),
                                                           projection: s => new WorkflowStepRun { Id = s.Id, RunId = s.RunId },
                                                           cancellationToken: cancellationToken);
 
@@ -85,7 +87,7 @@ public record SendWorkflowEventCommandHandler(IMilvaionRepositoryBase<WorkflowSt
         // waited for another could deadlock with it.
         foreach (var id in ids.Order())
         {
-            received += await StepRunRepository.ExecuteUpdateAsync(s => s.Id == id && s.Status == WorkflowStepStatus.Running,
+            received += await StepRunRepository.ExecuteUpdateAsync(s => s.Id == id && s.Status == WorkflowStepStatus.Running && (s.Run.Status == WorkflowStatus.Pending || s.Run.Status == WorkflowStatus.Running),
                                                                    new SetPropertyBuilder<WorkflowStepRun>().SetPropertyValue(s => s.Status, WorkflowStepStatus.Completed)
                                                                                                             .SetPropertyValue(s => s.Port, "received")
                                                                                                             .SetPropertyValue(s => s.Output, payload)

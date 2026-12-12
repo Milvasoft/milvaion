@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Interfaces.Workflows;
+using Milvaion.Application.Workflows;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
@@ -18,6 +19,7 @@ namespace Milvaion.Application.Features.Workflows.CancelWorkflow;
 [Transaction]
 public record CancelWorkflowCommandHandler(IMilvaionRepositoryBase<WorkflowRun> WorkflowRunRepository,
                                             IMilvaionRepositoryBase<JobOccurrence> OccurrenceRepository,
+                                            IMilvaionRepositoryBase<WorkflowStepRun> StepRunRepository,
                                             IJobCancellationService CancellationService,
                                             ISchedulerStore RedisScheduler,
                                             IWorkflowEngineSignal EngineSignal = null,
@@ -40,6 +42,9 @@ public record CancelWorkflowCommandHandler(IMilvaionRepositoryBase<WorkflowRun> 
             Error = q.Error,
             DurationMs = q.DurationMs,
             StartTime = q.StartTime,
+            ParentRunId = q.ParentRunId,
+            ParentStepId = q.ParentStepId,
+            ParentIteration = q.ParentIteration,
             StepOccurrences = q.StepOccurrences.Select(so => new JobOccurrence
             {
                 Id = so.Id,
@@ -61,6 +66,14 @@ public record CancelWorkflowCommandHandler(IMilvaionRepositoryBase<WorkflowRun> 
 
         var now = DateTime.UtcNow;
         long? durationMs = run.StartTime.HasValue ? (long)(now - run.StartTime.Value).TotalMilliseconds : null;
+
+        // A run that a step of another run started is that step's work: the parent run is looked at once this one has
+        // ended. Marked first, before this run is locked: runs are locked in the order of their ids, and a parent is older
+        // than the runs it starts.
+        if (run.ParentRunId is Guid parentRunId)
+            await _workflowRunRepository.ExecuteUpdateAsync(r => r.Id == parentRunId && (r.Status == WorkflowStatus.Pending || r.Status == WorkflowStatus.Running),
+                                                            new SetPropertyBuilder<WorkflowRun>().SetPropertyValue(r => r.NextEvaluationAt, (DateTime?)now),
+                                                            cancellationToken: cancellationToken);
 
         // Conditional writes only: the workflow engine and the status tracker change the same rows while this runs, and a
         // run or step that finished in the meantime must keep its outcome.
@@ -88,7 +101,35 @@ public record CancelWorkflowCommandHandler(IMilvaionRepositoryBase<WorkflowRun> 
                                                                         new SetPropertyBuilder<WorkflowRun>().SetPropertyValue(r => r.NextEvaluationAt, (DateTime?)now),
                                                                         cancellationToken: cancellationToken);
 
-        if (children > 0 && EngineSignal != null)
+        // Nodes of the run that wait (for an event, an approval, a child run, a delay) end with it, so nothing answers them
+        // any more. All iterations: the items of a ForEach too.
+        await StepRunRepository.ExecuteUpdateAsync(s => s.RunId == run.Id && (s.Status == WorkflowStepStatus.Running || s.Status == WorkflowStepStatus.Delayed),
+                                                   new SetPropertyBuilder<WorkflowStepRun>().SetPropertyValue(s => s.Status, WorkflowStepStatus.Cancelled)
+                                                                                            .SetPropertyValue(s => s.WakeAt, (DateTime?)null)
+                                                                                            .SetPropertyValue(s => s.EndedAt, (DateTime?)now)
+                                                                                            .SetPropertyValue(s => s.UpdatedAt, now),
+                                                   cancellationToken: cancellationToken);
+
+        // The SubWorkflow step, or the ForEach item, that started this run fails like it does when the run fails.
+        var parentWoken = false;
+
+        if (run.ParentRunId is Guid parentId)
+        {
+            var (status, port, error) = WorkflowChildRuns.GetParentOutcome(WorkflowStatus.Cancelled, request.Reason);
+            var parentStepId = run.ParentStepId;
+            var iteration = run.ParentIteration ?? 0;
+            var childRunId = run.Id;
+
+            parentWoken = await StepRunRepository.ExecuteUpdateAsync(s => s.RunId == parentId && s.StepId == parentStepId && s.Iteration == iteration && s.ChildRunId == childRunId && s.Status == WorkflowStepStatus.Running,
+                                                                     new SetPropertyBuilder<WorkflowStepRun>().SetPropertyValue(s => s.Status, status)
+                                                                                                              .SetPropertyValue(s => s.Port, port)
+                                                                                                              .SetPropertyValue(s => s.Error, error)
+                                                                                                              .SetPropertyValue(s => s.EndedAt, (DateTime?)now)
+                                                                                                              .SetPropertyValue(s => s.UpdatedAt, now),
+                                                                     cancellationToken: cancellationToken) > 0;
+        }
+
+        if ((children > 0 || parentWoken) && EngineSignal != null)
             await EngineSignal.WakeAsync(CancellationToken.None);
 
         var runningIds = run.StepOccurrences.Where(o => o.StepStatus == WorkflowStepStatus.Running).Select(o => o.Id).ToList();

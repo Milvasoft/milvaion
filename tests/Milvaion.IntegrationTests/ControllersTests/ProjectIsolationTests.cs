@@ -399,7 +399,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         // A step of each project waits for the same event.
         foreach (var data in new[] { _alpha, _beta })
-            db.WorkflowStepRuns.Add(new WorkflowStepRun { Id = Guid.CreateVersion7(), ProjectId = data.ProjectId, RunId = data.RunId, StepId = Guid.CreateVersion7(), StepKey = "wait", NodeType = WorkflowNodeType.WaitForEvent, Status = WorkflowStepStatus.Running, EventName = "order.paid", UpdatedAt = DateTime.UtcNow });
+            db.WorkflowStepRuns.Add(new WorkflowStepRun { Id = Guid.CreateVersion7(), ProjectId = data.ProjectId, RunId = await SeedRunningRunAsync(data), StepId = Guid.CreateVersion7(), StepKey = "wait", NodeType = WorkflowNodeType.WaitForEvent, Status = WorkflowStepStatus.Running, EventName = "order.paid", UpdatedAt = DateTime.UtcNow });
 
         await db.SaveChangesAsync();
 
@@ -1608,8 +1608,9 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
     [Fact]
     public async Task WorkflowEvent_ReachesWaitingSteps_OfItsOwnProjectOnly()
     {
+        var runId = await SeedRunningRunAsync(_alpha);
         var db = GetDbContext();
-        var waiting = new WorkflowStepRun { Id = Guid.CreateVersion7(), ProjectId = _alpha.ProjectId, RunId = _alpha.RunId, StepId = Guid.CreateVersion7(), StepKey = "wait", Status = WorkflowStepStatus.Running, EventName = "iso.event", UpdatedAt = DateTime.UtcNow };
+        var waiting = new WorkflowStepRun { Id = Guid.CreateVersion7(), ProjectId = _alpha.ProjectId, RunId = runId, StepId = Guid.CreateVersion7(), StepKey = "wait", Status = WorkflowStepStatus.Running, EventName = "iso.event", UpdatedAt = DateTime.UtcNow };
 
         db.WorkflowStepRuns.Add(waiting);
         await db.SaveChangesAsync();
@@ -1632,12 +1633,13 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
     [Fact]
     public async Task Approval_OfAnotherProject_CannotBeSeenOrAnswered()
     {
+        var runId = await SeedRunningRunAsync(_alpha);
         var db = GetDbContext();
         var approval = new WorkflowStepRun
         {
             Id = Guid.CreateVersion7(),
             ProjectId = _alpha.ProjectId,
-            RunId = _alpha.RunId,
+            RunId = runId,
             StepId = Guid.CreateVersion7(),
             StepKey = "approval",
             NodeType = WorkflowNodeType.Approval,
@@ -1661,6 +1663,20 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         (await (await alice.PatchAsJsonAsync($"{_baseUrl}/workflows/approvals", new { })).Content.ReadAsStringAsync()).Should().Contain(_alphaMarker, "alice holds an approver role in the Default project");
 
         (await GetDbContext().WorkflowStepRuns.SingleAsync(s => s.Id == approval.Id)).Status.Should().Be(WorkflowStepStatus.Running);
+    }
+
+    /// <summary>
+    /// A run of the project's workflow that is still running: only nodes of active runs take events and answers.
+    /// </summary>
+    private async Task<Guid> SeedRunningRunAsync(ProjectData data)
+    {
+        var db = GetDbContext();
+        var run = new WorkflowRun { Id = Guid.CreateVersion7(), ProjectId = data.ProjectId, WorkflowId = data.WorkflowId, CorrelationId = Guid.CreateVersion7(), Status = WorkflowStatus.Running, TriggerReason = "isolation", CreatedAt = DateTime.UtcNow };
+
+        db.WorkflowRuns.Add(run);
+        await db.SaveChangesAsync();
+
+        return run.Id;
     }
 
     private async Task<HttpClient> LoginRootAsync(string project)
@@ -2055,12 +2071,15 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         var trigger = new WorkflowTrigger { Id = Guid.CreateVersion7(), ProjectId = projectId, WorkflowId = workflow.Id, Name = $"{marker}-trigger", TokenHash = $"{marker}-{Guid.NewGuid():N}" };
 
-        // Waits for an answer from the roles of both callers, so each inbox has something to show.
+        // Waits for an answer from the roles of both callers, so each inbox has something to show. In a run that is still
+        // running: approvals of runs that ended are not listed.
+        var waitingRun = new WorkflowRun { Id = Guid.CreateVersion7(), ProjectId = projectId, WorkflowId = workflow.Id, CorrelationId = Guid.CreateVersion7(), Status = WorkflowStatus.Running, TriggerReason = $"{marker}-run", CreatedAt = now };
+
         var approval = new WorkflowStepRun
         {
             Id = Guid.CreateVersion7(),
             ProjectId = projectId,
-            RunId = run.Id,
+            RunId = waitingRun.Id,
             StepId = workflow.Definition.Steps[0].Id,
             StepKey = "approve",
             NodeType = WorkflowNodeType.Approval,
@@ -2072,7 +2091,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         var imported = new ImportedItem { Id = Guid.CreateVersion7(), ProjectId = projectId, Source = "crontab", Kind = "Job", OriginalId = $"{marker}-import", EntityId = job.Id, Name = $"{marker}-import", ContentHash = "0", Status = "Converted", ImportedAt = now };
 
-        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, aiConnection, aiBudget, aiUsage, aiEvalDataset, aiEvalRun, apiKey, activity, connector, connection, trigger, approval, imported);
+        db.AddRange(job, occurrence, log, failed, workflow, run, waitingRun, report, calendar, secret, aiConnection, aiBudget, aiUsage, aiEvalDataset, aiEvalRun, apiKey, activity, connector, connection, trigger, approval, imported);
 
         await db.SaveChangesAsync();
 

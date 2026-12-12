@@ -103,7 +103,7 @@ When creating or editing a workflow, the following settings are available:
 | **Active** | Whether the workflow can be triggered |
 | **Cron Expression** | 6-field cron for automatic scheduling (e.g. `0 0 9 * * *` = daily at 9:00 AM). Leave empty for manual-only. |
 | **Failure Strategy** | How the engine handles step failures (see below) |
-| **Max Step Retries** | Number of times the engine runs a failed step again before its failure counts, with either failure strategy |
+| **Max Step Retries** | Number of times the engine runs a failed step again before its failure counts, with either failure strategy. Above 0 the engine owns the retries of steps without a [policy](#step-policy): the worker makes none of its own, so the job's own retry setting does not multiply with it. At 0 a step without a policy keeps the retries of its job. |
 | **Max Retry-After** | Number of times a step may be rerun at the time its job asked for (see [Retry at a Specific Time](#retry-at-a-specific-time)). Default 10. Not counted against Max Step Retries. |
 | **Time Zone** | IANA time zone of the cron expression, for example `Europe/Istanbul`. Default UTC. |
 | **Schedule Input** | The [input](#run-input) of scheduled runs |
@@ -292,7 +292,7 @@ The engine reads only `expression`; `rules` is kept so the builder can show them
 
   It reaches the waiting nodes of the caller's project with that name, and with that correlation; a node without a correlation takes any event of the name. The answer is how many nodes took it. An event is taken once; an event for which nobody waits is dropped. The payload is at most 256 KB.
 - The node then takes `received`, and `steps.<key>.result` is the payload. Without an event it takes `timeout` when the time is up, with no result.
-- A correlation that cannot be evaluated fails the node. The run detail shows a waiting node as `Running` with `eventName`, `correlation` and `wakeAt`.
+- A correlation that cannot be evaluated fails the node, and so does one that evaluates to nothing (null, empty or only spaces): it would otherwise take any event, or none. The run detail shows a waiting node as `Running` with `eventName`, `correlation` and `wakeAt`.
 
 In the builder, **Wait for event** is under *Flow control*. Its panel has the event name, the correlation (with the field picker) and an optional timeout; its card shows the event and correlation and has the ports `received` and `timeout`. An edge without a port follows both.
 
@@ -336,7 +336,7 @@ The step's **Input** (with expressions, like a Task's) is the input of the run i
 
 - `workflowId` names a workflow of the same project; `version` is optional and defaults to the published version when the step starts. The node has no `timeoutSeconds`: the run it starts has the timeout of its own workflow.
 - When the node starts, the engine starts a run of that workflow with the input; the run follows the overlap policy of its workflow. The run records `parentRunId`, `parentStepId` and `depth`; the step run records `childRunId`. Runs can be nested 5 deep.
-- When that run completes (or partially completes), the node takes `success` and `steps.<key>.result` holds the results of its last steps (the steps no edge leaves), by key: `{ "<key>": <result>, … }`. When it fails, is cancelled or times out, the node fails with its error and takes `error`.
+- When that run completes (or partially completes), the node takes `success` and `steps.<key>.result` holds the results of its last steps (the steps no edge leaves), by key: `{ "<key>": <result>, … }`. When it fails, is cancelled or times out, the node fails with its error and takes `error`; that includes a run cancelled on its own, from its run page or the API, which fails the node with `The run ended Cancelled: <reason>`.
 - A run that cannot start fails the node at once: the workflow does not exist in this project, is not active, has no such version or no steps, a Task has no job, the input does not fit its schema, or the nesting is too deep.
 - When the run that started it ends (it is cancelled, fails or times out), the run started by the step is cancelled too.
 - An `error` edge handles the failure, as on a Task: the run does not fail because of it.
@@ -360,7 +360,7 @@ The step's **Input** is the input of the run of each item, and reads the item as
 - `items` is one expression that gives a list, evaluated when the node starts; at most 1000 items. `concurrency` (1–50, default 5) is how many runs of items may be active at once; the next item starts when one ends. `workflowId` and `version` are as on a SubWorkflow, and there is no `timeoutSeconds`.
 - Every item is a step run of the node with its number (from 1) as its iteration, and the run detail lists them under the step: `iterations: [{ iteration, status, childRunId, error, startedAt, endedAt }]`. The run of an item has `parentRunId` and `parentStepId`, and the item's number is stored with it; the item lists its `childRunId`.
 - When every item has ended, `steps.<key>.result` is the list of the results of their runs (as on a SubWorkflow: the results of their last steps, by key), in the order of the items, with `null` for an item whose run failed. All succeeded: the node takes `done`. One failed: the node fails with `n of m items failed. Item k: <error>`, takes `error`, and has the same result.
-- An item whose run cannot start (its input does not fit the workflow's schema, the workflow is not active, …) fails alone; the other items still run. A list without items gives `done` at once with `[]`.
+- An item whose run cannot start (its input does not fit the workflow's schema, the workflow is not active, …) fails alone; the other items still run. So does an item whose run is cancelled on its own. A list without items gives `done` at once with `[]`.
 - When the run of the node ends, the runs of its items that are still active are cancelled.
 
 
@@ -683,6 +683,8 @@ Failed with retry-after → Delayed (until the requested time) → Running
 | `PartiallyCompleted` | A step failed while at least one succeeded (Continue on Failure), a failure was handled by an `error` edge, or steps were skipped because a step they depend on failed |
 | `Failed` | A step failed with Stop on First Failure; or, with Continue on Failure, steps failed and none succeeded; or the remaining steps can never run |
 | `Cancelled` | Run was cancelled manually or due to a timeout, or the run whose step started it ended |
+
+When a run is cancelled, its waiting nodes (WaitForEvent, Approval, SubWorkflow, ForEach, Delay) end as `Cancelled` with it: events no longer reach them, and their approvals leave the approval list and can no longer be answered. A run started by a SubWorkflow or ForEach step that is cancelled on its own fails that step, or that item, like a failed run does.
 
 ### Zombie Detection
 

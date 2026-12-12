@@ -112,7 +112,9 @@ public class GetWorkflowApprovalsQueryHandler(IMilvaionRepositoryBase<WorkflowSt
     /// <inheritdoc/>
     public async Task<Response<List<WorkflowApprovalDto>>> Handle(GetWorkflowApprovalsQuery request, CancellationToken cancellationToken)
     {
+        // Only approvals of runs that are still active.
         var approvals = await stepRunRepository.GetAllAsync(s => s.NodeType == WorkflowNodeType.Approval && s.Status == WorkflowStepStatus.Running
+                                                                 && (s.Run.Status == WorkflowStatus.Pending || s.Run.Status == WorkflowStatus.Running)
                                                                  && (request.RunId == null || s.RunId == request.RunId)
                                                                  && (request.WorkflowId == null || s.Run.WorkflowId == request.WorkflowId),
                                                             projection: s => new WorkflowStepRun
@@ -172,12 +174,12 @@ public record RespondToWorkflowApprovalCommandHandler(IMilvaionRepositoryBase<Wo
     {
         // Read through the repository, which keeps to the project of the request.
         var approval = await StepRunRepository.GetFirstOrDefaultAsync(s => s.Id == request.ApprovalId && s.NodeType == WorkflowNodeType.Approval,
-                                                                      projection: s => new WorkflowStepRun { Id = s.Id, ProjectId = s.ProjectId, Status = s.Status, Input = s.Input },
+                                                                      projection: s => new WorkflowStepRun { Id = s.Id, ProjectId = s.ProjectId, Status = s.Status, Input = s.Input, Run = new WorkflowRun { Status = s.Run.Status } },
                                                                       cancellationToken: cancellationToken);
 
         var asked = WorkflowApprovals.Read(approval?.Input);
 
-        if (approval == null || asked == null || approval.Status != WorkflowStepStatus.Running)
+        if (approval == null || asked == null || approval.Status != WorkflowStepStatus.Running || approval.Run?.Status is not (WorkflowStatus.Pending or WorkflowStatus.Running))
             return Response<bool>.Error(false, "The approval does not wait for an answer.");
 
         if (WorkflowApprovalCaller.UserIdOf(HttpContextAccessor) is not int userId || !await RoleChecker.HoldsAnyAsync(userId, asked.ApproverRoles, approval.ProjectId, cancellationToken))

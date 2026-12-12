@@ -18596,7 +18596,7 @@
             Handles workflow cancellation.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.CancelWorkflow.CancelWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.Coordination.IJobCancellationService,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal,Milvaion.Application.Interfaces.Workflows.IFlowTriggerDispatcher)">
+        <member name="M:Milvaion.Application.Features.Workflows.CancelWorkflow.CancelWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun},Milvaion.Application.Interfaces.Coordination.IJobCancellationService,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal,Milvaion.Application.Interfaces.Workflows.IFlowTriggerDispatcher)">
             <summary>
             Handles workflow cancellation.
             </summary>
@@ -32876,6 +32876,24 @@
             <summary>
             The result of an answered approval.
             </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowChildRuns">
+            <summary>
+            Runs that a SubWorkflow step, or an item of a ForEach step, started: what their end means for that step.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowChildRuns.MaxErrorLength">
+            <summary>
+            Longest error a step run keeps.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowChildRuns.GetParentOutcome(Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStatus,System.String)">
+            <summary>
+            The outcome the step that started a run takes when the run ends with <paramref name="status"/>: Completed on the
+            <c>success</c> port when the run succeeded, otherwise Failed on the <c>error</c> port with the run's error.
+            </summary>
+            <param name="status">How the run ended.</param>
+            <param name="runError">The error of the run, or the reason it was cancelled.</param>
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowDefinitionRules">
             <summary>

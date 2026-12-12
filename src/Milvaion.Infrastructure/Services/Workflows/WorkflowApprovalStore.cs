@@ -23,7 +23,7 @@ public sealed class WorkflowApprovalStore(MilvaionDbContext dbContext, IProjectC
         // Links name the approval; its project comes with it.
         using var scope = projectContext.EnterSystemScope();
 
-        var approval = await dbContext.WorkflowStepRuns.AsNoTracking().FirstOrDefaultAsync(s => s.Id == approvalId && s.NodeType == WorkflowNodeType.Approval, cancellationToken);
+        var approval = await dbContext.WorkflowStepRuns.AsNoTracking().Include(s => s.Run).FirstOrDefaultAsync(s => s.Id == approvalId && s.NodeType == WorkflowNodeType.Approval, cancellationToken);
         var asked = WorkflowApprovals.Read(approval?.Input);
 
         if (approval == null || asked == null)
@@ -33,7 +33,9 @@ public sealed class WorkflowApprovalStore(MilvaionDbContext dbContext, IProjectC
         {
             Title = asked.Title,
             Message = asked.Message,
-            IsPending = approval.Status == WorkflowStepStatus.Running && (approval.WakeAt == null || approval.WakeAt > DateTime.UtcNow),
+            // An approval of a run that ended waits for nothing.
+            IsPending = approval.Status == WorkflowStepStatus.Running && (approval.WakeAt == null || approval.WakeAt > DateTime.UtcNow)
+                        && approval.Run?.Status is WorkflowStatus.Pending or WorkflowStatus.Running,
             ExpiresAt = approval.WakeAt,
             TokenUsed = await dbContext.WorkflowApprovalTokens.AnyAsync(t => t.TokenId == tokenId, cancellationToken),
             RequiresForm = asked.Form != null,
@@ -76,8 +78,9 @@ public sealed class WorkflowApprovalStore(MilvaionDbContext dbContext, IProjectC
 
             var port = decision.Approved ? WorkflowRunPlanner.ApprovedPort : WorkflowRunPlanner.RejectedPort;
 
-            // Only while it waits and has not timed out.
-            var changed = await dbContext.WorkflowStepRuns.Where(s => s.Id == decision.ApprovalId && s.NodeType == WorkflowNodeType.Approval && s.Status == WorkflowStepStatus.Running && (s.WakeAt == null || s.WakeAt > now))
+            // Only while it waits, has not timed out and its run is still active.
+            var changed = await dbContext.WorkflowStepRuns.Where(s => s.Id == decision.ApprovalId && s.NodeType == WorkflowNodeType.Approval && s.Status == WorkflowStepStatus.Running && (s.WakeAt == null || s.WakeAt > now)
+                                                                      && (s.Run.Status == WorkflowStatus.Pending || s.Run.Status == WorkflowStatus.Running))
                                                           .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, WorkflowStepStatus.Completed)
                                                                                     .SetProperty(r => r.Port, port)
                                                                                     .SetProperty(r => r.Output, output)
