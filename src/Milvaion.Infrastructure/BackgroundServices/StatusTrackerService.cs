@@ -674,8 +674,11 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
             if (!string.IsNullOrEmpty(message.Result))
                 occurrence.Result = message.Result;
 
-            // Smart exception handling: Clear old exception if job completed successfully
-            if (!string.IsNullOrEmpty(message.Exception))
+            // Smart exception handling: Clear old exception if job completed successfully. The worker's report of a
+            // cancel that the server already recorded keeps the server's reason (who cancelled it, and why).
+            var keepsCancelReason = previousStatus == JobOccurrenceStatus.Cancelled && newStatus == JobOccurrenceStatus.Cancelled && !string.IsNullOrEmpty(occurrence.Exception);
+
+            if (!string.IsNullOrEmpty(message.Exception) && !keepsCancelReason)
             {
                 occurrence.Exception = message.Exception;
             }

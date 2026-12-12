@@ -142,7 +142,8 @@ public record CancelWorkflowCommandHandler(IMilvaionRepositoryBase<WorkflowRun> 
         {
             var setter = new SetPropertyBuilder<JobOccurrence>().SetPropertyValue(o => o.StepStatus, (WorkflowStepStatus?)WorkflowStepStatus.Cancelled)
                                                                 .SetPropertyValue(o => o.Status, JobOccurrenceStatus.Cancelled)
-                                                                .SetPropertyValue(o => o.EndTime, (DateTime?)now);
+                                                                .SetPropertyValue(o => o.EndTime, (DateTime?)now)
+                                                                .SetPropertyValue(o => o.Exception, $"Step cancelled with the workflow run: {request.Reason}");
 
             cancelledSteps = await _occurrenceRepository.ExecuteUpdateAsync(o => runningIds.Contains(o.Id)
                                                                                  && o.StepStatus == WorkflowStepStatus.Running

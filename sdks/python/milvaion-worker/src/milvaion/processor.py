@@ -393,7 +393,7 @@ class Processor:
             run.log("Warning", "Job execution was cancelled", {"Reason": outcome.abort_message})
             await run.flush_logs()
             await run.status(Status.CANCELLED, start=timing.start, end=timing.end, duration_ms=timing.duration_ms,
-                             result="Job cancelled by user or system")
+                             exception="Job cancelled by user or system")
 
         await self._settle(delivery.ack())
 

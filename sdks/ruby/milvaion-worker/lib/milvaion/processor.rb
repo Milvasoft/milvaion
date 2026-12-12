@@ -458,7 +458,7 @@ module Milvaion
         run.log("Warning", "Job execution was cancelled", { "Reason" => outcome.abort_message })
         run.flush_logs
         run.status(Status::CANCELLED, start: timing[:start], end_time: timing[:end], duration_ms: timing[:duration_ms],
-                                      result: "Job cancelled by user or system")
+                                      exception: "Job cancelled by user or system")
       end
 
       settle { delivery.ack.call }

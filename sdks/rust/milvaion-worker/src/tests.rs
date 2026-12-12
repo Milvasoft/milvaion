@@ -558,7 +558,7 @@ async fn cancels_running_job() {
     assert_eq!(settled.get(), vec!["ack"]);
     let status = h.publisher.final_status().unwrap();
     assert_eq!(status["status"], 4);
-    assert_eq!(status["result"], "Job cancelled by user or system");
+    assert_eq!(status["exception"], "Job cancelled by user or system");
     let log = h.publisher.logs().into_iter().find(|l| l["log"]["message"] == "Job execution was cancelled").unwrap();
     assert_eq!(log["log"]["data"]["Reason"], "job was cancelled: Cancelled by user");
 }

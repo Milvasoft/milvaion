@@ -220,7 +220,8 @@ public class JobExecutor(ILoggerFactory loggerFactory)
                 StartTime = startTime,
                 EndTime = endTime,
                 DurationMs = stopwatch.ElapsedMilliseconds,
-                Result = "Job cancelled by user or system",
+                // Why it stopped is an error, not a result: workflow steps read Result as the step's output.
+                Exception = "Job cancelled by user or system",
                 Logs = context.GetLogs()
             };
         }

@@ -255,7 +255,7 @@ Message: quota exhausted")
 
     expect(d.settled).to eq(["ack"])
     expect(h.pub.statuses).to eq([s::RUNNING, s::CANCELLED])
-    expect(h.pub.last_status["result"]).to eq("Job cancelled by user or system")
+    expect(h.pub.last_status["exception"]).to eq("Job cancelled by user or system")
     expect(h.pub.logs).to include(a_hash_including("message" => "Job execution was cancelled", "data" => { "Reason" => "Job was cancelled: Cancelled by user" }))
   end
 

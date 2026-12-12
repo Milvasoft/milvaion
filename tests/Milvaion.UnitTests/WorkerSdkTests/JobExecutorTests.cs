@@ -285,7 +285,8 @@ public class JobExecutorTests
         // Assert
         result.Should().NotBeNull();
         result.Status.Should().Be(JobOccurrenceStatus.Cancelled);
-        result.Result.Should().Contain("cancelled");
+        result.Exception.Should().Contain("cancelled");
+        result.Result.Should().BeNull("why the job stopped is an error, not the output of a workflow step");
     }
 
     [Fact]

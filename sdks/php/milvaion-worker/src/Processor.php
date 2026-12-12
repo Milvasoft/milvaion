@@ -496,7 +496,7 @@ final class Processor
         } else {
             $run->log('Warning', 'Job execution was cancelled', ['Reason' => $message]);
             $run->flushLogs();
-            $run->status(JobStatus::Cancelled, start: $start, end: $end, result: 'Job cancelled by user or system');
+            $run->status(JobStatus::Cancelled, start: $start, end: $end, exception: 'Job cancelled by user or system');
         }
 
         $this->settle(fn () => ($delivery->ack)());

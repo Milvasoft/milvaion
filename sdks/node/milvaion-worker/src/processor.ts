@@ -440,7 +440,7 @@ export class JobProcessor {
     } else {
       run.log('Warning', 'Job execution was cancelled', { Reason: outcome.message });
       await run.flushLogs();
-      await run.status(JobOccurrenceStatus.Cancelled, { startTime, endTime, durationMs, result: 'Job cancelled by user or system' });
+      await run.status(JobOccurrenceStatus.Cancelled, { startTime, endTime, durationMs, exception: 'Job cancelled by user or system' });
     }
 
     await settle(() => delivery.ack(), this.logger);

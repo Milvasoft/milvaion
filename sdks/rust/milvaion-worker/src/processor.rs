@@ -440,7 +440,7 @@ impl Processor {
                     "UserCode",
                 );
                 run.flush_logs().await;
-                timing.result = Some("Job cancelled by user or system".to_string());
+                timing.exception = Some("Job cancelled by user or system".to_string());
                 run.status(Status::Cancelled, timing, true).await;
             }
         }

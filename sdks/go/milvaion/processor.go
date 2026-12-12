@@ -433,7 +433,7 @@ func (p *processor) finishAborted(d delivery, run *jobRun, cause error, timing s
 	default:
 		run.log(LevelWarning, "Job execution was cancelled", map[string]any{"Reason": cause.Error()}, "UserCode")
 		run.flushLogs()
-		timing.result = "Job cancelled by user or system"
+		timing.exception = "Job cancelled by user or system"
 		run.status(StatusCancelled, timing, true)
 	}
 

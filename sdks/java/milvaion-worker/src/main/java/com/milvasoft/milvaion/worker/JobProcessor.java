@@ -271,7 +271,7 @@ final class JobProcessor implements AutoCloseable {
             case CANCELLED -> {
                 run.log("Warning", "Job execution was cancelled", Map.of("Reason", outcome.abortMessage == null ? "" : outcome.abortMessage), "UserCode");
                 run.flushLogs();
-                run.status(JobStatus.CANCELLED, timing, "Job cancelled by user or system", null, true);
+                run.status(JobStatus.CANCELLED, timing, null, "Job cancelled by user or system", true);
             }
         }
 

@@ -1473,6 +1473,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             occ.StepStatus = WorkflowStepStatus.Cancelled;
             occ.Status = JobOccurrenceStatus.Cancelled;
             occ.EndTime = now;
+            occ.Exception = $"Step cancelled with the workflow run: {reason}";
         }
 
         foreach (var occ in pendingToSkip)
@@ -1510,6 +1511,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             occ.StepStatus = WorkflowStepStatus.Cancelled;
             occ.Status = JobOccurrenceStatus.Cancelled;
             occ.EndTime = now;
+            occ.Exception = $"Step cancelled because the workflow run failed: {reason}";
         }
 
         foreach (var occ in pendingToSkip)
