@@ -41,5 +41,12 @@
     "badgeTitle": "このジョブはワークフローのインラインステップを実行し、ワークフローと一緒に変わります。",
     "editInWorkflow": "ワークフローで編集",
     "editInWorkflowTitle": "ワークフローでステップを変更するか、そこで独立したジョブに昇格してください。"
+  },
+  "sqlCatalog": {
+    "label": "データベース",
+    "description": "SQL ワーカーで PostgreSQL、SQL Server、MySQL に SQL クエリを実行します（行の追加・更新・削除・読み取り）。接続はワーカーの設定にあります。"
+  },
+  "sql": {
+    "noConnection": "ワーカーの接続を選択"
   }
 }

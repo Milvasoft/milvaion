@@ -34,23 +34,17 @@ public class SqlExecutionJob(ISqlConnectionFactory connectionFactory) : IAsyncJo
         // 1. Deserialize job data
         var jobData = context.GetData<SqlJobData>() ?? throw new PermanentJobException("SqlJobData is required but was null");
 
-        // 2. Validate connection exists
-        if (!_connectionFactory.ConnectionExists(jobData.ConnectionName))
-        {
-            var available = string.Join(", ", _connectionFactory.GetAvailableConnectionNames());
-
-            throw new PermanentJobException($"Connection '{jobData.ConnectionName}' not found. Available: {available}");
-        }
-
-        var connectionConfig = _connectionFactory.GetConnectionConfig(jobData.ConnectionName);
+        // 2. The configured connection it names, or its own connection string
+        var connectionConfig = _connectionFactory.Resolve(jobData);
 
         SqlStatementGuard.EnsureAllowed(jobData, connectionConfig);
 
-        context.LogInformation($"Executing SQL on '{jobData.ConnectionName}' ({_connectionFactory.GetProviderType(jobData.ConnectionName)})");
+        // The connection string itself is never logged: it holds the password.
+        context.LogInformation($"Executing SQL on {SqlJobData.LabelOf(jobData)} ({connectionConfig.Provider})");
         context.LogInformation($"Query type: {jobData.QueryType}, Command type: {jobData.CommandType}");
 
         // 3. Create connection
-        using var connection = _connectionFactory.CreateConnection(jobData.ConnectionName);
+        using var connection = _connectionFactory.CreateConnection(connectionConfig);
 
         try
         {
@@ -63,7 +57,7 @@ public class SqlExecutionJob(ISqlConnectionFactory connectionFactory) : IAsyncJo
             // 4. Setup command parameters
             var commandType = jobData.CommandType == SqlCommandType.StoredProcedure ? CommandType.StoredProcedure : CommandType.Text;
 
-            var timeout = jobData.TimeoutSeconds > 0 ? jobData.TimeoutSeconds : _connectionFactory.GetDefaultTimeout(jobData.ConnectionName);
+            var timeout = jobData.TimeoutSeconds > 0 ? jobData.TimeoutSeconds : connectionConfig.DefaultTimeoutSeconds;
 
             var parameters = new DynamicParameters();
 

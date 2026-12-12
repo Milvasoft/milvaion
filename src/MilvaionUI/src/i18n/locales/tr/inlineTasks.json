@@ -41,5 +41,12 @@
     "badgeTitle": "Bu iş bir workflow'un satır içi adımını yürütür ve workflow ile birlikte değişir.",
     "editInWorkflow": "Workflow'da düzenle",
     "editInWorkflowTitle": "Adımı workflow'unda değiştirin ya da orada bağımsız bir işe dönüştürün."
+  },
+  "sqlCatalog": {
+    "label": "Veritabanı",
+    "description": "SQL worker üzerinden PostgreSQL, SQL Server veya MySQL'de bir SQL sorgusu çalıştırır: satır ekler, günceller, siler veya okur. Bağlantılar worker'ın ayarlarındadır."
+  },
+  "sql": {
+    "noConnection": "Worker'ın bağlantısını seçin"
   }
 }

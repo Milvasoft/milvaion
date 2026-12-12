@@ -54,6 +54,12 @@ export const nodeCatalog = [
     inline: true,
     preset: { jobType: 'WebScrapeJob', input: { Url: 'https://example.com', Render: 'Auto', Fields: { title: 'h1' }, IncludeMetadata: true } },
   }),
+  // A ready inline Task: the SQL worker's SqlExecutionJob. The worker owns the connections; the step names one.
+  ownNode('inlineTasks', 'sqlQuery', 0, 'actions', 'step', 'database', 'sql database db postgres postgresql mssql sql server mysql query insert update delete select write table row', 'Database', {
+    inline: true,
+    catalogKey: 'sqlCatalog',
+    preset: { jobType: 'SqlExecutionJob', input: { ConnectionName: '', Query: 'INSERT INTO orders (id, total) VALUES (@Id, @Total)', Parameters: { Id: '{{ input.id }}', Total: '{{ input.total }}' }, QueryType: 'NonQuery', UseTransaction: false } },
+  }),
   node('subWorkflow', 8, 'actions', 'subworkflow', 'account_tree', 'child nested call workflow reuse run another', 'Sub-workflow'),
   node('forEach', 7, 'actions', 'foreach', 'repeat', 'loop each list items map batch iterate parallel workflow', 'For each'),
   node('agent', 9, 'actions', 'agent', 'smart_toy', 'ai llm model assistant tools gpt claude agentic mcp', 'Agent'),

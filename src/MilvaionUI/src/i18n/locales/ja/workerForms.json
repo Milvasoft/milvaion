@@ -72,7 +72,20 @@
       "Serializable": "最も厳格：他のトランザクションが同時に動いていないかのように実行します。",
       "Snapshot": "トランザクション開始時点の一貫したスナップショットを読み取ります（SQL Server では有効化が必要）。"
     },
-    "readOnlyNote": "ワーカーが読み取り専用とした接続は、ここでの設定にかかわらず、常にロールバックされる読み取り専用トランザクションで実行されます。"
+    "readOnlyNote": "ワーカーが読み取り専用とした接続は、ここでの設定にかかわらず、常にロールバックされる読み取り専用トランザクションで実行されます。",
+    "source": "接続元",
+    "sourceHint": "ワーカーの設定にある接続、またはプロジェクトのシークレットに保存した接続文字列。シークレットの値はジョブ実行時にのみワーカーへ送られます。",
+    "sourceWorker": "ワーカーの接続",
+    "sourceSecret": "シークレット",
+    "secret": "接続文字列のシークレット",
+    "secretHint": "値が接続文字列全体のプロジェクトシークレット（例: Host=db;Database=shop;Username=app;Password=…）",
+    "pickSecret": "シークレットを選択",
+    "provider": "データベース",
+    "providers": {
+      "PostgreSql": "PostgreSQL",
+      "SqlServer": "SQL Server",
+      "MySql": "MySQL"
+    }
   },
   "cmd": {
     "mode": "実行するもの",

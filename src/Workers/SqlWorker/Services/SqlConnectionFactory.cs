@@ -1,5 +1,6 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Options;
+using SqlWorker.Jobs;
 using MySqlConnector;
 using Npgsql;
 using SqlWorker.Options;
@@ -44,6 +45,18 @@ public interface ISqlConnectionFactory
     /// Gets the configuration of a connection.
     /// </summary>
     SqlConnectionConfig GetConnectionConfig(string connectionName);
+
+    /// <summary>
+    /// The connection a job uses: the configured one it names, or its own connection string with the guardrails of
+    /// <see cref="SqlWorkerOptions.ConnectionStringDefaults"/>.
+    /// </summary>
+    /// <exception cref="PermanentJobException">If the job names no usable connection.</exception>
+    SqlConnectionConfig Resolve(SqlJobData jobData);
+
+    /// <summary>
+    /// Creates a (closed) connection for a resolved configuration.
+    /// </summary>
+    DbConnection CreateConnection(SqlConnectionConfig config);
 }
 
 /// <summary>
@@ -63,6 +76,13 @@ public class SqlConnectionFactory(IOptions<SqlWorkerOptions> options) : ISqlConn
                 nameof(connectionName));
         }
 
+        return CreateConnection(config);
+    }
+
+    public SqlConnectionConfig Resolve(SqlJobData jobData) => SqlConnectionResolver.Resolve(_options, jobData);
+
+    public DbConnection CreateConnection(SqlConnectionConfig config)
+    {
         // Read-only connections ask the server for read-only sessions (see SqlStatementGuard.BuildConnectionString)
         var connectionString = SqlStatementGuard.BuildConnectionString(config);
 

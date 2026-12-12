@@ -73,7 +73,20 @@
       "Serializable": "Strictest: runs as if no other transaction ran at the same time.",
       "Snapshot": "Reads a consistent snapshot from the start of the transaction (SQL Server needs it enabled)."
     },
-    "readOnlyNote": "A connection the worker marks read-only always runs in a read-only transaction that is rolled back, whatever is set here."
+    "readOnlyNote": "A connection the worker marks read-only always runs in a read-only transaction that is rolled back, whatever is set here.",
+    "source": "Connection from",
+    "sourceHint": "A connection set up in the worker's settings, or a connection string kept in a project secret. The secret's value goes to the worker only when the job runs.",
+    "sourceWorker": "Worker connection",
+    "sourceSecret": "Secret",
+    "secret": "Connection string secret",
+    "secretHint": "A project secret whose value is the full connection string, e.g. Host=db;Database=shop;Username=app;Password=…",
+    "pickSecret": "Pick a secret",
+    "provider": "Database",
+    "providers": {
+      "PostgreSql": "PostgreSQL",
+      "SqlServer": "SQL Server",
+      "MySql": "MySQL"
+    }
   },
   "cmd": {
     "mode": "What to run",

@@ -13,6 +13,7 @@ import { useWorkflow } from '../workflowLookup'
 import { subWorkflowLabel } from '../subWorkflows'
 import { inlineTaskOf } from './inlineTasks'
 import { connectorCallOf } from './connectorSteps'
+import { SQL_JOB_TYPE, sqlStepOf } from './inlineTasks'
 import { knownAppTypes } from './useAppTypes'
 import { transformProblem, transformSummary } from './transform'
 import { kvProblem, kvSummary } from './kvNode'
@@ -118,6 +119,13 @@ function bodyOf(t, step, jobName, incomingCount, subWorkflowName) {
         const action = knownAppTypes().flatMap(type => type.app?.actions ?? []).find(a => a.name === call.action)
 
         return call.action ? { text: action?.title || actionLabel(call.action), strong: true } : { problem: t('apps.pickAction') }
+      }
+
+      // A database step names the worker's connection and what the query does.
+      if (inline?.jobType === SQL_JOB_TYPE) {
+        const sql = sqlStepOf(step)
+
+        return sql.connection ? { code: `${sql.connection} · ${sql.verb}` } : { problem: t('inlineTasks:sql.noConnection') }
       }
 
       if (inline) return inline.jobType ? { text: `${inline.jobType} · ${inline.workerId}`, strong: true } : { problem: t('inlineTasks:flowNode.noJobType') }

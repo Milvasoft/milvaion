@@ -72,7 +72,20 @@
       "Serializable": "最严格：如同没有其他事务同时运行一样执行。",
       "Snapshot": "读取事务开始时的一致快照（SQL Server 需先启用）。"
     },
-    "readOnlyNote": "被 Worker 标记为只读的连接，无论这里如何设置，始终在一个最终回滚的只读事务中执行。"
+    "readOnlyNote": "被 Worker 标记为只读的连接，无论这里如何设置，始终在一个最终回滚的只读事务中执行。",
+    "source": "连接来源",
+    "sourceHint": "Worker 设置中的连接，或保存在项目密钥中的连接字符串。密钥的值仅在作业运行时发送给 Worker。",
+    "sourceWorker": "Worker 连接",
+    "sourceSecret": "密钥",
+    "secret": "连接字符串密钥",
+    "secretHint": "值为完整连接字符串的项目密钥，例如 Host=db;Database=shop;Username=app;Password=…",
+    "pickSecret": "选择密钥",
+    "provider": "数据库",
+    "providers": {
+      "PostgreSql": "PostgreSQL",
+      "SqlServer": "SQL Server",
+      "MySql": "MySQL"
+    }
   },
   "cmd": {
     "mode": "运行内容",

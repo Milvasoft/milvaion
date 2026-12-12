@@ -111,3 +111,33 @@ export function inlineTaskProblem(step) {
 
 /** The job type whose schemas describe a step: the inline one, else that of its job. */
 export const jobTypeOfStep = (step, jobs) => inlineTaskOf(step)?.jobType || jobs?.find(j => j.id === step?.jobId)?.jobType || null
+
+/** The SQL worker's job: a query on one of the connections in the worker's own settings. */
+export const SQL_JOB_TYPE = 'SqlExecutionJob'
+
+/** What a database step's card shows: its connection, and the query's first word (INSERT, SELECT, …). */
+export function sqlStepOf(step) {
+  let data = null
+
+  try {
+    data = JSON.parse(step?.inputText || '{}')
+  } catch {
+    data = null
+  }
+
+  // The worker reads keys in any case; the form writes the ones it adds in camelCase.
+  const read = (name) => {
+    const key = Object.keys(data && typeof data === 'object' ? data : {}).find(k => k.toLowerCase() === name.toLowerCase())
+    const value = key ? data[key] : undefined
+
+    return typeof value === 'string' ? value : ''
+  }
+  const query = read('Query').trim()
+  const connectionString = read('ConnectionString')
+
+  return {
+    // A worker connection by its alias, or the secret that holds the connection string.
+    connection: read('ConnectionName') || (connectionString ? (connectionString.match(/^\{\{\s*secret:([^}]+?)\s*\}\}$/)?.[1] ?? 'connection string') : ''),
+    verb: (query.match(/^\w+/)?.[0] ?? '').toUpperCase() || read('QueryType'),
+  }
+}

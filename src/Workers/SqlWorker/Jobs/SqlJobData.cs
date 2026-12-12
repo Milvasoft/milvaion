@@ -1,6 +1,7 @@
 using Milvasoft.Milvaion.Sdk.Worker.Attributes;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using SqlWorker.Options;
 using System.Text.Json.Serialization;
 
 namespace SqlWorker.Jobs;
@@ -18,12 +19,30 @@ public class SqlJobData
 
     /// <summary>
     /// Connection alias from worker configuration.
-    /// Must match a key in SqlExecutorConfig.Connections section.
+    /// Must match a key in SqlExecutorConfig.Connections section. Leave empty to use <see cref="ConnectionString"/>.
     /// </summary>
-    [Required]
-    [Description("Database connection alias (configured in worker's appsettings.json)")]
+    [Description("Database connection alias (configured in worker's appsettings.json). Leave empty to use ConnectionString")]
     [DynamicEnum(ConnectionsConfigKey)]
     public string ConnectionName { get; set; }
+
+    /// <summary>
+    /// A connection string for this job instead of a configured connection, written as a project secret reference such as
+    /// <c>{{secret:orders-db}}</c>: the API puts the value in when it dispatches the job. Needs <see cref="Provider"/>, and the
+    /// worker's <c>SqlExecutorConfig:AllowConnectionStrings</c> (on by default).
+    /// </summary>
+    [Description("Connection string from a project secret, e.g. {{secret:orders-db}}. Used when ConnectionName is empty; needs Provider")]
+    public string ConnectionString { get; set; }
+
+    /// <summary>
+    /// The database of <see cref="ConnectionString"/>.
+    /// </summary>
+    [Description("Database of the connection string: PostgreSql, SqlServer or MySql")]
+    public SqlProviderType? Provider { get; set; }
+
+    /// <summary>
+    /// How messages name the connection: its alias, or "the connection string".
+    /// </summary>
+    public static string LabelOf(SqlJobData jobData) => string.IsNullOrWhiteSpace(jobData?.ConnectionName) ? "the connection string" : $"connection '{jobData.ConnectionName}'";
 
     /// <summary>
     /// SQL query or stored procedure name to execute.

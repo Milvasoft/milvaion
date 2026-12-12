@@ -1,7 +1,10 @@
-import { useId, useMemo } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../Icon'
+import InfoTip from '../../InfoTip'
+import SecretPicker from '../../SecretPicker'
+import secretService from '../../../services/secretService'
 import { normalizeEditorHint } from '../../../utils/editorHints'
 import { getAt, schemaAt, setAt } from '../jobDataModel'
 import { ChoiceSelect, CodeField, Field, FieldGrid, KeyValueEditor, NumberInput, Section, Segmented, Switch, TextInput } from '../fields'
@@ -13,7 +16,10 @@ const QUERY_TYPES = ['NonQuery', 'Scalar', 'Reader']
 const ISOLATION_LEVELS = ['ReadUncommitted', 'ReadCommitted', 'RepeatableRead', 'Serializable', 'Snapshot']
 const QUERY_ICONS = { NonQuery: 'edit_note', Scalar: 'looks_one', Reader: 'table_rows' }
 
-const DRAWN = ['connectionName', 'query', 'parameters', 'commandType', 'queryType', 'timeoutSeconds', 'useTransaction', 'isolationLevel', 'maxRows']
+const PROVIDERS = ['PostgreSql', 'SqlServer', 'MySql']
+const SECRET_REFERENCE = /^\{\{\s*secret:([^}]+?)\s*\}\}$/
+
+const DRAWN = ['connectionName', 'connectionString', 'provider', 'query', 'parameters', 'commandType', 'queryType', 'timeoutSeconds', 'useTransaction', 'isolationLevel', 'maxRows']
 
 /**
  * Job data form of the SQL worker: connection, what kind of command it is and what it returns, the SQL itself, parameters
@@ -21,9 +27,35 @@ const DRAWN = ['connectionName', 'query', 'parameters', 'commandType', 'queryTyp
  */
 function SqlQueryForm({ schema, data, onChange, disabled = false }) {
   const { t } = useTranslation('workerForms')
-  const ids = { connection: useId(), query: useId(), timeout: useId(), maxRows: useId(), isolation: useId() }
+  const ids = { connection: useId(), secret: useId(), query: useId(), timeout: useId(), maxRows: useId(), isolation: useId() }
 
   const set = (name, value) => onChange(setAt(data, name, value))
+
+  // Where the connection comes from: one of the worker's own, or a connection string kept in a project secret.
+  const connectionString = getAt(data, 'connectionString')
+  const [source, setSource] = useState(() => (connectionString && !getAt(data, 'connectionName') ? 'secret' : 'worker'))
+  const [secretNames, setSecretNames] = useState([])
+
+  useEffect(() => {
+    if (source !== 'secret') return undefined
+    let alive = true
+
+    secretService.getAll()
+      .then(r => { if (alive) setSecretNames((r?.data?.data || r?.data || []).map(s => s.name)) })
+      .catch(() => { if (alive) setSecretNames(null) })
+
+    return () => { alive = false }
+  }, [source])
+
+  const pickSource = (next) => {
+    setSource(next)
+    // The other way's fields go, so the worker never sees both.
+    onChange(next === 'secret'
+      ? setAt(data, 'connectionName', undefined)
+      : setAt(setAt(data, 'connectionString', undefined), 'provider', undefined))
+  }
+
+  const secretName = typeof connectionString === 'string' ? (connectionString.match(SECRET_REFERENCE)?.[1] ?? connectionString) : ''
   const optionsOf = (name, fallback) => {
     const list = enumOf(schema, name)
     return list.length > 0 ? list : fallback
@@ -32,6 +64,7 @@ function SqlQueryForm({ schema, data, onChange, disabled = false }) {
   const commandTypes = optionsOf('commandType', COMMAND_TYPES)
   const queryTypes = optionsOf('queryType', QUERY_TYPES)
   const isolationLevels = optionsOf('isolationLevel', ISOLATION_LEVELS)
+  const providers = optionsOf('provider', PROVIDERS)
 
   const commandType = matchOption(getAt(data, 'commandType'), commandTypes, schemaAt(schema, 'commandType')?.default ?? 'Text')
   const queryType = matchOption(getAt(data, 'queryType'), queryTypes, schemaAt(schema, 'queryType')?.default ?? 'NonQuery')
@@ -56,7 +89,44 @@ function SqlQueryForm({ schema, data, onChange, disabled = false }) {
 
   return (
     <div className="sqlf">
+      <Field label={<><InfoTip text={t('sql.sourceHint')} />{t('sql.source')}</>}>
+        <Segmented
+          value={source}
+          onChange={pickSource}
+          options={[{ value: 'worker', label: t('sql.sourceWorker'), icon: 'dns' }, { value: 'secret', label: t('sql.sourceSecret'), icon: 'key' }]}
+          disabled={disabled}
+          ariaLabel={t('sql.source')}
+        />
+      </Field>
+
+      {source === 'secret' && (
+        <div className="sqlf-top">
+          <Field label={<><InfoTip text={t('sql.secretHint')} />{t('sql.secret')}</>} required htmlFor={ids.secret}>
+            <SecretPicker
+              id={ids.secret}
+              value={secretName}
+              onChange={(name) => set('connectionString', name ? `{{secret:${name}}}` : undefined)}
+              names={secretNames}
+              onNamesChange={setSecretNames}
+              emptyLabel={t('sql.pickSecret')}
+              suggestedName="database-connection"
+              placeholder="orders-db"
+            />
+          </Field>
+          <Field label={t('sql.provider')} required>
+            <Segmented
+              value={matchOption(getAt(data, 'provider'), providers, '')}
+              onChange={(v) => set('provider', v)}
+              options={providers.map(v => ({ value: v, label: label('providers', v) }))}
+              disabled={disabled}
+              ariaLabel={t('sql.provider')}
+            />
+          </Field>
+        </div>
+      )}
+
       <div className="sqlf-top">
+        {source === 'worker' && (
         <Field label={t('sql.connection')} required htmlFor={ids.connection} hint={connections.length === 0 ? t('sql.connectionFreeHint') : undefined}>
           <EnumOrText
             id={ids.connection}
@@ -68,6 +138,7 @@ function SqlQueryForm({ schema, data, onChange, disabled = false }) {
             ariaLabel={t('sql.connection')}
           />
         </Field>
+        )}
         <Field label={t('sql.commandType')}>
           <Segmented
             value={commandType}

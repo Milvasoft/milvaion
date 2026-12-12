@@ -41,5 +41,12 @@
     "badgeTitle": "此作业执行工作流的一个内联步骤，并随工作流变化。",
     "editInWorkflow": "在工作流中编辑",
     "editInWorkflowTitle": "在其工作流中修改该步骤，或在那里将其提升为独立作业。"
+  },
+  "sqlCatalog": {
+    "label": "数据库",
+    "description": "通过 SQL Worker 在 PostgreSQL、SQL Server 或 MySQL 上执行 SQL 查询：插入、更新、删除或读取行。连接配置在 Worker 的设置中。"
+  },
+  "sql": {
+    "noConnection": "选择 Worker 的连接"
   }
 }

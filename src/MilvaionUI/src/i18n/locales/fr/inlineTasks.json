@@ -41,5 +41,12 @@
     "badgeTitle": "Ce job exécute une étape intégrée d'un workflow et change avec le workflow.",
     "editInWorkflow": "Modifier dans le workflow",
     "editInWorkflowTitle": "Modifiez l'étape dans son workflow, ou promouvez-la en job autonome."
+  },
+  "sqlCatalog": {
+    "label": "Base de données",
+    "description": "Exécute une requête SQL sur PostgreSQL, SQL Server ou MySQL via le worker SQL : insère, met à jour, supprime ou lit des lignes. Les connexions sont dans les paramètres du worker."
+  },
+  "sql": {
+    "noConnection": "Choisissez la connexion du worker"
   }
 }

@@ -74,7 +74,20 @@
       "Serializable": "Le plus strict : s'exécute comme si aucune autre transaction ne tournait en même temps.",
       "Snapshot": "Lit un instantané cohérent pris au début de la transaction (doit être activé sur SQL Server)."
     },
-    "readOnlyNote": "Une connexion que le worker marque en lecture seule s'exécute toujours dans une transaction en lecture seule annulée à la fin, quel que soit ce réglage."
+    "readOnlyNote": "Une connexion que le worker marque en lecture seule s'exécute toujours dans une transaction en lecture seule annulée à la fin, quel que soit ce réglage.",
+    "source": "Connexion depuis",
+    "sourceHint": "Une connexion définie dans les paramètres du worker, ou une chaîne de connexion gardée dans un secret du projet. La valeur du secret n'est envoyée au worker qu'à l'exécution.",
+    "sourceWorker": "Connexion du worker",
+    "sourceSecret": "Secret",
+    "secret": "Secret de la chaîne de connexion",
+    "secretHint": "Un secret du projet dont la valeur est la chaîne de connexion complète, p. ex. Host=db;Database=shop;Username=app;Password=…",
+    "pickSecret": "Choisir un secret",
+    "provider": "Base de données",
+    "providers": {
+      "PostgreSql": "PostgreSQL",
+      "SqlServer": "SQL Server",
+      "MySql": "MySQL"
+    }
   },
   "cmd": {
     "mode": "Quoi exécuter",

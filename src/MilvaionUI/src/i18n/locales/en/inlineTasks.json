@@ -41,5 +41,12 @@
     "badgeTitle": "This job carries out an inline step of a workflow and changes with the workflow.",
     "editInWorkflow": "Edit in workflow",
     "editInWorkflowTitle": "Change the step in its workflow, or promote it to a job of its own there."
+  },
+  "sqlCatalog": {
+    "label": "Database",
+    "description": "Runs a SQL query on PostgreSQL, SQL Server or MySQL through the SQL worker: insert, update, delete or read rows. The connections live in the worker's settings."
+  },
+  "sql": {
+    "noConnection": "Pick the worker's connection"
   }
 }

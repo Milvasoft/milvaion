@@ -73,7 +73,20 @@
       "Serializable": "En katısı: aynı anda başka transaction çalışmıyormuş gibi çalışır.",
       "Snapshot": "Transaction başındaki tutarlı bir anlık görüntüyü okur (SQL Server'da açık olması gerekir)."
     },
-    "readOnlyNote": "Worker'ın salt okunur işaretlediği bir bağlantı, burada ne ayarlanırsa ayarlansın, her zaman geri alınan salt okunur bir transaction içinde çalışır."
+    "readOnlyNote": "Worker'ın salt okunur işaretlediği bir bağlantı, burada ne ayarlanırsa ayarlansın, her zaman geri alınan salt okunur bir transaction içinde çalışır.",
+    "source": "Bağlantı kaynağı",
+    "sourceHint": "Worker ayarlarında tanımlı bir bağlantı ya da proje secret'ında duran bir bağlantı metni. Secret'ın değeri worker'a yalnızca iş çalışırken gider.",
+    "sourceWorker": "Worker bağlantısı",
+    "sourceSecret": "Secret",
+    "secret": "Bağlantı metni secret'ı",
+    "secretHint": "Değeri bağlantı metninin tamamı olan bir proje secret'ı, örn. Host=db;Database=shop;Username=app;Password=…",
+    "pickSecret": "Secret seçin",
+    "provider": "Veritabanı",
+    "providers": {
+      "PostgreSql": "PostgreSQL",
+      "SqlServer": "SQL Server",
+      "MySql": "MySQL"
+    }
   },
   "cmd": {
     "mode": "Ne çalışacak",

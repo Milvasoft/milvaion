@@ -24,6 +24,8 @@ namespace SqlWorker.Services;
 /// </remarks>
 public static partial class SqlStatementGuard
 {
+    private static string Capitalize(string text) => string.IsNullOrEmpty(text) ? text : char.ToUpperInvariant(text[0]) + text[1..];
+
     private static readonly string[] _readOnlyStatements = ["SELECT", "WITH", "VALUES", "SHOW"];
 
     /// <summary>
@@ -32,21 +34,21 @@ public static partial class SqlStatementGuard
     public static void EnsureAllowed(SqlJobData jobData, SqlConnectionConfig config)
     {
         if (jobData.CommandType == SqlCommandType.StoredProcedure && !config.AllowStoredProcedures)
-            throw new PermanentJobException($"Stored procedures are not allowed on connection '{jobData.ConnectionName}'.");
+            throw new PermanentJobException($"Stored procedures are not allowed on {SqlJobData.LabelOf(jobData)}.");
 
         if (!config.ReadOnly)
             return;
 
         if (jobData.CommandType == SqlCommandType.StoredProcedure)
-            throw new PermanentJobException($"Connection '{jobData.ConnectionName}' is read-only, and what a stored procedure does cannot be checked.");
+            throw new PermanentJobException($"{Capitalize(SqlJobData.LabelOf(jobData))} is read-only, and what a stored procedure does cannot be checked.");
 
         if (jobData.QueryType == SqlQueryType.NonQuery)
-            throw new PermanentJobException($"Connection '{jobData.ConnectionName}' is read-only, so QueryType NonQuery is not allowed.");
+            throw new PermanentJobException($"{Capitalize(SqlJobData.LabelOf(jobData))} is read-only, so QueryType NonQuery is not allowed.");
 
         var violation = FindReadOnlyViolation(jobData.Query, config.Provider);
 
         if (violation != null)
-            throw new PermanentJobException($"Connection '{jobData.ConnectionName}' is read-only: {violation}");
+            throw new PermanentJobException($"{Capitalize(SqlJobData.LabelOf(jobData))} is read-only: {violation}");
     }
 
     /// <summary>

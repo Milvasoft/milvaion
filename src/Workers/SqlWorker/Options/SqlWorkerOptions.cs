@@ -17,6 +17,18 @@ public class SqlWorkerOptions
     public Dictionary<string, SqlConnectionConfig> Connections { get; set; } = [];
 
     /// <summary>
+    /// Whether a job may bring its own connection string (from a project secret) instead of naming a configured connection.
+    /// Default: true. Turn it off to limit the worker to <see cref="Connections"/>.
+    /// </summary>
+    public bool AllowConnectionStrings { get; set; } = true;
+
+    /// <summary>
+    /// The guardrails of jobs that bring their own connection string. The connection string and provider of this entry are
+    /// not used. Default: a connection that can write, with stored procedures, 30 s timeout and no row limit.
+    /// </summary>
+    public SqlConnectionConfig ConnectionStringDefaults { get; set; } = new();
+
+    /// <summary>
     /// Gets the list of available connection names (aliases).
     /// </summary>
     public IReadOnlyList<string> GetConnectionNames() => [.. Connections.Keys];

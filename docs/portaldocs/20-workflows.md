@@ -546,6 +546,17 @@ A Knowledge node (`nodeType` 50, **Knowledge base** in the builder's AI section)
 
 ---
 
+## Database Steps
+
+**Database** in the add-step panel (under *Data*) adds an inline Task that runs `SqlExecutionJob` of the [SQL worker](15-sql-worker.md) on PostgreSQL, SQL Server or MySQL: insert, update or delete rows, read a value or a table. The step starts with an `INSERT` whose values come from the step's input as parameters; write values as `@name` parameters, never into the SQL text.
+
+*Connection from* picks where the database is:
+
+- **Worker connection.** One of the connections in the worker's settings, by name. Use it for read-only connections and row limits per connection.
+- **Secret.** A project secret whose value is the whole connection string, with the database type. The **+** next to the list adds the secret right there. The step keeps only the reference, `{{secret:orders-db}}`; the value goes to the worker when the step runs.
+
+The card shows the connection and the statement, for example `orders-db · INSERT`. The step's output is the worker's result: `affectedRows`, `value` or `data` with `rowCount`.
+
 ## Web Scraping
 
 **Web scrape** in the add-step panel (under *Core*) adds an inline Task that runs `WebScrapeJob` of the [HTTP worker](14-http-worker.md). It reads a web page into JSON: values by CSS selector, lists of repeating elements such as product cards, next pages and the page's metadata.

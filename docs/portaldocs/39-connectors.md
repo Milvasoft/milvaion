@@ -227,7 +227,7 @@ Two connectors write to a database from a workflow step:
 - **Supabase.** The connection's base URL is the project URL (`https://<ref>.supabase.co`) and its secret is a secret key (`sb_secret_…`) or the legacy `service_role` key. These keys pass row level security, so give the connection only to the projects that need it. `updateRows` and `deleteRows` need a `filter` in PostgREST form inside parentheses, for example `(id.eq.5)` or `(status.eq.open,created_at.lt.2026-01-01)`, so a step cannot change every row by mistake. `upsertRows` updates rows that share the key in `onConflict` (the primary key when it is empty). `callFunction` runs a Postgres function through `/rpc`.
 - **Cloud Firestore.** Set the project id; the database id defaults to `(default)`. Sign in with a Google account that can write to the project, or use a refresh token with the `datastore` scope. Fields go in Firestore's typed form, for example `{"name": {"stringValue": "Ada"}, "age": {"integerValue": "36"}}`. `setDocument` creates the document or replaces all of its fields. The actions work on top-level collections.
 
-PostgreSQL, SQL Server and MySQL are reached through the [SQL Worker](15-sql-worker.md): its connections live in the worker's settings, and a Task step runs the query.
+PostgreSQL, SQL Server and MySQL have their own step: **Database** in the add-step panel runs a query through the [SQL Worker](15-sql-worker.md), on a connection from the worker's settings or on a connection string kept in a project secret (see [Workflows](20-workflows.md#database-steps)).
 
 ## Google Sheets
 

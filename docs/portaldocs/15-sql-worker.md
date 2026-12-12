@@ -31,7 +31,12 @@ The SQL Worker is a powerful, multi-database worker that can execute SQL queries
 
 ### Security Model
 
-For security, database connection strings are **never** included in job data. Instead:
+A job reaches a database in one of two ways:
+
+- **A worker connection (recommended).** The connection string lives in the worker's settings and the job names it by alias. Only these connections can be read-only, limited in rows or kept from stored procedures one by one.
+- **A connection string from a project secret.** The job carries a secret reference such as `{{secret:orders-db}}` in `connectionString`, with `provider`. The API puts the secret's value in when it dispatches the job, so the value never sits in the job's definition, and the worker never writes it to a log. Every such job gets the guardrails of `ConnectionStringDefaults`. Turn `AllowConnectionStrings` off to limit a worker to its own connections.
+
+With a worker connection, the connection string is never in job data:
 
 1. **Worker Configuration**: Connection strings are configured in the worker's `appsettings.json`
 2. **Job Data**: Jobs reference connections by alias name only
@@ -148,7 +153,9 @@ When creating a job with the SQL Worker, provide the query configuration through
 
 | Property | Type | Required | Default | Description |
 |----------|------|----------|---------|-------------|
-| `connectionName` | string | ✅ | - | Connection alias from worker configuration |
+| `connectionName` | string | ✅* | - | Connection alias from worker configuration |
+| `connectionString` | string | ✅* | - | A project secret reference holding the connection string, e.g. `{{secret:orders-db}}`; used when `connectionName` is empty |
+| `provider` | enum | with `connectionString` | - | Database of the connection string: `PostgreSql`, `SqlServer` or `MySql` |
 | `query` | string | ✅ | - | SQL query or stored procedure name |
 | `parameters` | object | - | - | Query parameters as key-value pairs |
 | `commandType` | enum | - | `Text` | Command type: `Text` or `StoredProcedure` |
@@ -157,6 +164,33 @@ When creating a job with the SQL Worker, provide the query configuration through
 | `useTransaction` | boolean | - | `false` | Wrap execution in a transaction |
 | `isolationLevel` | enum | - | `ReadCommitted` | Transaction isolation level |
 | `maxRows` | number | - | `0` | Maximum rows to return (0 = unlimited) |
+
+\* One of `connectionName` and `connectionString`. When both are set, `connectionName` wins.
+
+#### Connection Strings from Secrets
+
+```json
+{
+  "SqlExecutorConfig": {
+    "AllowConnectionStrings": true,
+    "ConnectionStringDefaults": {
+      "DefaultTimeoutSeconds": 30,
+      "ReadOnly": false,
+      "AllowStoredProcedures": true,
+      "MaxRowsHardLimit": 0,
+      "MaxResultBytes": 0
+    },
+    "Connections": { }
+  }
+}
+```
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `AllowConnectionStrings` | `true` | Whether jobs may bring their own connection string. Off: only `Connections` |
+| `ConnectionStringDefaults` | a writable connection | The guardrails of those jobs, with the same fields as a connection; its own `ConnectionString` and `Provider` are not used |
+
+The worker connects wherever the connection string points, so the worker's network decides what it can reach: keep it in a network that sees only the databases it should. A reference whose secret does not exist in the job's project arrives unresolved; the job then fails permanently without connecting.
 
 #### Query Types
 
