@@ -14,7 +14,7 @@ public class ExpressionTemplateTests
         {
           "input": {
             "name": "Ada", "empty": "", "nothing": null, "count": 3, "price": 1.50, "ok": true, "text": " a,b,c ",
-            "first name": "Ada Byron", "tags": ["x", "y", "x"], "numbers": [3, 1, 2], "big": 1e400, "broken": "\ud800",
+            "first name": "Ada Byron", "tags": ["x", "y", "x"], "numbers": [3, 1, 2], "big": 1e400, "huge": 1e40, "tiny": -1e40, "broken": "\ud800",
             "items": [ {"id": 1, "price": 10, "tags": ["a"]}, {"id": 2, "price": 25.5, "tags": ["b", "c"]}, {"id": 3} ],
             "nested": { "Deep": { "Value": 7 } }, "secretText": "{{secret:stolen}}", "date": "2026-01-31T23:00:00+03:00"
           },
@@ -150,6 +150,15 @@ public class ExpressionTemplateTests
     [InlineData("input.nested == fromJson('{\"Deep\":{\"Value\":7.0}}')", "true")]
     [InlineData("input.nested != fromJson('{\"Deep\":{\"Value\":8}}')", "true")]
     [InlineData("input.big == input.big", "true")]
+    [InlineData("input.huge > 5", "true")]
+    [InlineData("input.huge < 5", "false")]
+    [InlineData("5 < input.huge", "true")]
+    [InlineData("input.tiny < input.count", "true")]
+    [InlineData("input.huge >= input.tiny", "true")]
+    [InlineData("input.big > input.huge", "true")]
+    [InlineData("input.huge == 5", "false")]
+    [InlineData("input.huge == input.huge", "true")]
+    [InlineData("input.huge != input.tiny", "true")]
     [InlineData("'a' < 'b' && 2 >= 2 && 3 > 2 && 1 <= 1", "true")]
     [InlineData("input.missing > 1 || input.missing <= 1", "false")]
     [InlineData("true || false && false", "true")]
@@ -163,6 +172,22 @@ public class ExpressionTemplateTests
     [InlineData("input.count > 5 ? 'a' : input.count > 2 ? 'b' : 'c'", "\"b\"")]
     [InlineData("'it\\'s' + \" \\\"q\\\" \\u00e7\\n\"", "\"it's \\\"q\\\" ç\\n\"")]
     public void Operator(string expression, string expected) => ShouldBe($"{{{{ {expression} }}}}", expected);
+
+    // The forms the condition rule builder writes (conditionRules.js).
+    [Theory]
+    [InlineData("contains(toString(input.count ?? ''), '3')", "true")]
+    [InlineData("!contains(toString(input.price ?? ''), '9')", "true")]
+    [InlineData("startsWith(toString(input.ok ?? ''), 'tr')", "true")]
+    [InlineData("endsWith(toString(input.missing ?? ''), '1')", "false")]
+    [InlineData("(toString(input.count) == '' || toString(input.count) == '[]' || toString(input.count) == '{}')", "false")]
+    [InlineData("(toString(input.nothing) == '' || toString(input.nothing) == '[]' || toString(input.nothing) == '{}')", "true")]
+    [InlineData("(toString(input.empty) == '' || toString(input.empty) == '[]' || toString(input.empty) == '{}')", "true")]
+    [InlineData("(toString(input.tags) == '' || toString(input.tags) == '[]' || toString(input.tags) == '{}')", "false")]
+    [InlineData("(toString(fromJson('[]')) == '' || toString(fromJson('[]')) == '[]' || toString(fromJson('[]')) == '{}')", "true")]
+    [InlineData("(toString(fromJson('{}')) == '' || toString(fromJson('{}')) == '[]' || toString(fromJson('{}')) == '{}')", "true")]
+    [InlineData("input.count != null", "true")]
+    [InlineData("input.name > 'Ab'", "true")]
+    public void RuleBuilderForm(string expression, string expected) => ShouldBe($"{{{{ {expression} }}}}", expected);
 
     [Theory]
     [InlineData("1 / 0")]

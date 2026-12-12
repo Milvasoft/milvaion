@@ -101,6 +101,30 @@ public class WorkflowRunPlannerTests
         plan.SkippedByFailure.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("{{ steps.task_2.status == 'Skipped' }}", "true")]
+    [InlineData("{{ steps.task_2.status == 'Pending' }}", "false")]
+    public void Condition_AfterADisabledTask_ShouldReadItAsSkipped(string expression, string port)
+    {
+        var first = Task(WorkflowStepStatus.Completed);
+        var off = Pending((first, null));
+        _steps[off].Disabled = true;
+        var gate = Condition(expression, off);
+
+        // In the pass that skips it, before the engine records the step as Skipped.
+        Plan().Nodes[gate].Port.Should().Be(port);
+    }
+
+    [Fact]
+    public void Condition_ShouldStillReadAPendingTaskAsPending()
+    {
+        var first = Task(WorkflowStepStatus.Completed);
+        Pending((first, null));
+        var gate = Condition("{{ steps.task_2.status == 'Pending' }}", first);
+
+        Plan().Nodes[gate].Port.Should().Be("true");
+    }
+
     [Fact]
     public void DisabledTask_OnABranchNotTaken_ShouldNotOpenItsPath()
     {
@@ -392,6 +416,33 @@ public class WorkflowRunPlannerTests
         Node(WorkflowNodeType.Delay, config, Task(WorkflowStepStatus.Completed, "{\"at\":\"2026-12-03\"}"));
 
         Plan().WaitingUntil.Should().Be(DateTimeOffset.Parse(due).UtcDateTime);
+    }
+
+    [Fact]
+    public void Delay_UntilADateInThePast_ShouldNotMoveTheRunBackInTime()
+    {
+        _now = _start.AddSeconds(30);
+        var past = Node(WorkflowNodeType.Delay, "{\"until\":\"2020-01-01T00:00:00Z\"}", Task(WorkflowStepStatus.Completed));
+        var wait = Node(WorkflowNodeType.Delay, "{\"seconds\":60}", past);
+        var gate = Condition("{{ now() > '2026-01-01T00:00:00Z' }}", past);
+
+        var plan = Plan();
+
+        plan.Nodes[past].Status.Should().Be(WorkflowStepStatus.Completed);
+        plan.Nodes[past].At.Should().Be(_start);
+        plan.Nodes[wait].Status.Should().Be(WorkflowStepStatus.Delayed);
+        plan.WaitingUntil.Should().Be(_start.AddSeconds(60));
+        plan.Nodes[gate].Port.Should().Be("true");
+    }
+
+    [Fact]
+    public void Delay_UntilADateInThePast_ShouldLetNowAfterItBeTheTimeItWasReached()
+    {
+        _now = _start.AddSeconds(30);
+        var past = Node(WorkflowNodeType.Delay, "{\"until\":\"2020-01-01T00:00:00Z\"}");
+        Node(WorkflowNodeType.Delay, "{\"until\":\"{{ addSeconds(now(), 60) }}\"}", past);
+
+        Plan().WaitingUntil.Should().Be(_start.AddSeconds(60));
     }
 
     [Theory]

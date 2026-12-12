@@ -305,14 +305,20 @@ export function renameStepInJson(text, from, to) {
 
 /* ── Comparisons ─────────────────────────────────────────────────────────── */
 
-/** A value as it is written in an expression: numbers, true, false and null plainly, the rest quoted. */
+/** A value as quoted text in an expression, whatever it looks like. */
+export const textLiteral = (value) => `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
+
+/**
+ * A value as it is written in an expression: numbers, true, false and null plainly, the rest quoted. A number with a
+ * leading zero is a code (01234) and stays text.
+ */
 export function literalText(value) {
   const text = value.trim()
 
   if (text === 'true' || text === 'false' || text === 'null') return text
-  if (/^-?\d+(\.\d+)?$/.test(text)) return text
+  if (/^-?(0|[1-9]\d*)(\.\d+)?$/.test(text)) return text
 
-  return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
+  return textLiteral(value)
 }
 
 /** One comparison of a step's status or of a field of its result. */

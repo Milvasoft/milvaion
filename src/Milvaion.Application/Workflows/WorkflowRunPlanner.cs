@@ -144,7 +144,9 @@ public sealed class WorkflowRunPlanner
         _outgoing = edges.ToLookup(e => e.SourceStepId);
         _startedAt = startedAt;
         _now = now;
-        _context = CreateContext(runId, startedAt, steps, tasks, Resolve, input);
+        // A Task step is read as planned only once it is resolved (as a step before the reader it already is): resolving
+        // a later one here would fix it as Pending before the reader completes.
+        _context = CreateContext(runId, startedAt, steps, tasks, id => steps.TryGetValue(id, out var step) && step.NodeType == WorkflowNodeType.Task ? _outcomes.GetValueOrDefault(id) : Resolve(id), input);
     }
 
     /// <summary>
@@ -210,9 +212,15 @@ public sealed class WorkflowRunPlanner
             if (!stepsByKey.TryGetValue(key, out var step))
                 return null;
 
-            return tasks.TryGetValue(step.Id, out var task)
-                ? new WorkflowStepData(task.Status, task.Result, WorkflowStepError.GetMessage(task.Error))
-                : node(step.Id) is { } outcome ? new WorkflowStepData(outcome.Status, outcome.Result, outcome.Error) : new WorkflowStepData(null);
+            // A Task step that has not run yet but will not run (turned off, or on a branch that was not taken) reads as
+            // what the plan made of it, not as Pending.
+            if (tasks.TryGetValue(step.Id, out var task) && task.Status is not (null or WorkflowStepStatus.Pending))
+                return new WorkflowStepData(task.Status, task.Result, WorkflowStepError.GetMessage(task.Error));
+
+            if (node(step.Id) is { } outcome && (task == null || outcome.IsFinal))
+                return new WorkflowStepData(outcome.Status, outcome.Result, outcome.Error);
+
+            return task != null ? new WorkflowStepData(task.Status, task.Result, WorkflowStepError.GetMessage(task.Error)) : new WorkflowStepData(null);
         }, input);
     }
 
@@ -375,8 +383,9 @@ public sealed class WorkflowRunPlanner
                 case WorkflowNodeType.Delay:
                     var due = EvaluateDelay(step, at);
 
+                    // A date in the past does not move the run back in time: the node completes when it was reached.
                     if (due <= _now)
-                        return Completed(OutPort, due);
+                        return Completed(OutPort, due > at ? due : at);
 
                     if (_plan.WaitingUntil == null || due < _plan.WaitingUntil)
                         _plan.WaitingUntil = due;

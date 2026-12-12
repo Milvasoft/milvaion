@@ -434,11 +434,22 @@ internal sealed class ExpressionEvaluator(JsonElement context, DateTimeOffset no
             return true;
         }
 
-        if (left is JsonElement { ValueKind: JsonValueKind.Number } leftNumber && right is JsonElement { ValueKind: JsonValueKind.Number } rightNumber)
-            return leftNumber.GetRawText() == rightNumber.GetRawText();
+        // A number too large or too small for decimal stays a JSON number: compared with another number as a double.
+        if (IsLargeNumberPair(left, right))
+            return AsDouble(left) == AsDouble(right);
 
         return left is not JsonElement && right is not JsonElement && Equals(left, right);
     }
+
+    private static bool IsNumber(object value) => value is decimal or JsonElement { ValueKind: JsonValueKind.Number };
+
+    private static bool IsLargeNumberPair(object left, object right)
+        => IsNumber(left) && IsNumber(right) && (left is JsonElement || right is JsonElement);
+
+    // Past the range of double too it is infinity, which still compares the right way.
+    private static double AsDouble(object number) => number is decimal value
+        ? (double)value
+        : double.Parse(((JsonElement)number).GetRawText(), NumberStyles.Float, CultureInfo.InvariantCulture);
 
     private int Compare(object left, object right, int position)
     {
@@ -450,6 +461,9 @@ internal sealed class ExpressionEvaluator(JsonElement context, DateTimeOffset no
 
         if (left is decimal x && right is decimal y)
             return x.CompareTo(y);
+
+        if (IsLargeNumberPair(left, right))
+            return AsDouble(left).CompareTo(AsDouble(right));
 
         throw new ExpressionException($"Cannot compare {TypeName(left)} with {TypeName(right)}.", position);
     }
