@@ -771,7 +771,9 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  width: 100%;
+  /* Lined up with the project switcher below: the header pads 1.5rem, the switcher sits 0.5rem from the edges. */
+  width: calc(100% + 2rem);
+  margin-inline: -1rem;
   min-height: 36px;
   padding: 0 0.625rem;
   border: 1px solid var(--border-color);
@@ -796,7 +798,9 @@
 }
 
 .sidebar-search-btn.is-collapsed {
-  width: 36px;
+  margin-inline: 0;
+  /* As wide as the collapsed project switcher below it. */
+  width: 41px;
   justify-content: center;
   padding: 0;
 }
