@@ -69,7 +69,12 @@ public sealed class ConnectorWorkerTests : IDisposable
         { "discord", "sendMessage", """{"content":"Deploy done","username":"Milvaion"}""", "POST /hook", null, """{"content":"Deploy done","username":"Milvaion"}""" },
         { "notion", "createPage", """{"parent":{"database_id":"db1"},"properties":{"Name":{"title":[{"text":{"content":"Hi"}}]}}}""", "POST /v1/pages", "Bearer token-value", """{"parent":{"database_id":"db1"},"properties":{"Name":{"title":[{"text":{"content":"Hi"}}]}}}""" },
         { "stripe", "listCharges", """{"customer":"cus_1","limit":3,"createdAfter":1700000000}""", "GET /v1/charges?customer=cus_1&limit=3&created%5Bgt%5D=1700000000", "Bearer token-value", "" },
-        { "stripe", "createCustomer", """{"email":"a@b.com","name":"Ada"}""", "POST /v1/customers", "Bearer token-value", "email=a%40b.com&name=Ada" }
+        { "stripe", "createCustomer", """{"email":"a@b.com","name":"Ada"}""", "POST /v1/customers", "Bearer token-value", "email=a%40b.com&name=Ada" },
+        { "crewhall", "createCard", """{"boardId":"b1","columnId":"c1","title":"Fix","labels":["ops"]}""", "POST /api/v1/boards/b1/cards", "Bearer token-value", """{"columnId":"c1","title":"Fix","labels":["ops"]}""" },
+        { "crewhall", "addTableRow", """{"tableId":"t1","values":{"f1":"Ada","f2":3}}""", "POST /api/v1/tables/t1/rows", "Bearer token-value", """{"values":{"f1":"Ada","f2":3}}""" },
+        { "crewhall", "listTableRows", """{"tableId":"t1","limit":50}""", "GET /api/v1/tables/t1/rows?limit=50", "Bearer token-value", "" },
+        { "crewhall", "createEvent", """{"calendarId":"k1","title":"Demo","start":"2026-01-31T09:00:00+03:00","end":"2026-01-31T10:00:00+03:00","attendeeEmails":["c@d.com"]}""", "POST /api/v1/calendar/events", "Bearer token-value", """{"calendarId":"k1","title":"Demo","start":"2026-01-31T09:00:00+03:00","end":"2026-01-31T10:00:00+03:00","attendees":{"emails":["c@d.com"]}}""" },
+        { "crewhall", "createContact", """{"displayName":"Ada","emails":[{"type":"work","value":"a@b.com"}]}""", "POST /api/v1/contacts", "Bearer token-value", """{"displayName":"Ada","emails":[{"type":"work","value":"a@b.com"}]}""" }
     };
 
     [Fact]
@@ -78,6 +83,17 @@ public sealed class ConnectorWorkerTests : IDisposable
         await RunAsync("notion", "createPage", """{"parent":{"page_id":"p1"},"properties":{}}""");
 
         _requests[^1].Headers.GetValueOrDefault("Notion-Version").Should().Be("2022-06-28");
+    }
+
+    [Fact]
+    public async Task Crewhall_ShouldSendAClientMessageId()
+    {
+        await RunAsync("crewhall", "sendMessage", """{"conversationId":"c1","text":"Deploy done"}""");
+
+        _requests[^1].Path.Should().Be("/api/v1/chat/conversations/c1/messages");
+        var body = JsonNode.Parse(_requests[^1].Body)!.AsObject();
+        body["text"]!.GetValue<string>().Should().Be("Deploy done");
+        Guid.TryParse(body["clientMsgId"]!.GetValue<string>(), out _).Should().BeTrue();
     }
 
     [Fact]

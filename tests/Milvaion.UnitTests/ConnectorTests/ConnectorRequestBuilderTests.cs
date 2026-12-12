@@ -201,10 +201,26 @@ public class ConnectorRequestBuilderTests
     }
 
     [Fact]
+    public void NewUuid_ShouldBeAFreshIdForEachRequest()
+    {
+        var connector = Connector(body: JsonNode.Parse("""{"clientMsgId":"${new.uuid}","text":"${input.a}"}"""));
+
+        var first = Build(connector, """{"id":"1","a":"hi"}""")["body"]!["content"]!["clientMsgId"]!.GetValue<string>();
+        var second = Build(connector, """{"id":"1","a":"hi"}""")["body"]!["content"]!["clientMsgId"]!.GetValue<string>();
+
+        Guid.TryParse(first, out _).Should().BeTrue();
+        second.Should().NotBe(first);
+    }
+
+    [Fact]
+    public void NewValue_ThatIsNotKnown_ShouldBeRefused()
+        => Building(Connector(body: JsonNode.Parse("""{"x":"${new.thing}"}""")), """{"id":"1"}""").Should().Throw<ConnectorException>().WithMessage("*new.uuid*");
+
+    [Fact]
     public void BuiltIns_ShouldBeConsistent()
     {
         BuiltInConnectors.All.Select(c => c.Key).Should().BeEquivalentTo("slack", "teams", "telegram", "google-chat", "google-sheets", "github", "jira", "webhook",
-                                                                         "gmail", "google-calendar", "whatsapp", "instagram", "discord", "notion", "stripe");
+                                                                         "gmail", "google-calendar", "whatsapp", "instagram", "discord", "notion", "stripe", "crewhall");
 
         foreach (var connector in BuiltInConnectors.All)
         {

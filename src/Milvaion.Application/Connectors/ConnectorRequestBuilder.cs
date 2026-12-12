@@ -68,7 +68,7 @@ public sealed partial class ConnectorRequestBuilder
         _accessToken = accessToken;
     }
 
-    [GeneratedRegex(@"\$\{(?<root>input|setting|secret)\.(?<name>[A-Za-z0-9_-]{1,100})\}", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\$\{(?<root>input|setting|secret|new)\.(?<name>[A-Za-z0-9_-]{1,100})\}", RegexOptions.CultureInvariant)]
     private static partial Regex PlaceholderPattern();
 
     [GeneratedRegex(@"^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}\z", RegexOptions.CultureInvariant)]
@@ -366,7 +366,7 @@ public sealed partial class ConnectorRequestBuilder
     {
         "secret" => Secret(match.Groups["name"].Value),
         "setting" => Setting(match.Groups["name"].Value) ?? string.Empty,
-        _ => throw new ConnectorException("Input cannot be part of the authentication.")
+        _ => throw new ConnectorException("Input and generated values cannot be part of the authentication.")
     });
 
     /// <summary>
@@ -413,6 +413,7 @@ public sealed partial class ConnectorRequestBuilder
         {
             "input" => _input.TryGetPropertyValue(name, out var value) ? value?.DeepClone() : null,
             "setting" => Setting(name) is { } setting ? JsonValue.Create(setting) : null,
+            "new" => JsonValue.Create(NewValue(name)),
             _ => throw SecretNotAllowed()
         };
     }
@@ -425,9 +426,20 @@ public sealed partial class ConnectorRequestBuilder
         {
             "input" => _input.TryGetPropertyValue(name, out var value) ? ToText(value) : string.Empty,
             "setting" => Setting(name) ?? string.Empty,
+            "new" => NewValue(name),
             _ => throw SecretNotAllowed()
         };
     }
+
+    /// <summary>
+    /// A value made when the request is built: <c>${new.uuid}</c> is a new id, for APIs that want a client-made id
+    /// to drop duplicate deliveries. The request is built once, so its retries send the same id.
+    /// </summary>
+    private static string NewValue(string name) => name switch
+    {
+        "uuid" => Guid.NewGuid().ToString(),
+        _ => throw new ConnectorException($"'new.{name}' is not a value that can be made; use new.uuid.")
+    };
 
     private static ConnectorException SecretNotAllowed() => new("A secret can only be part of the path or the authentication.");
 

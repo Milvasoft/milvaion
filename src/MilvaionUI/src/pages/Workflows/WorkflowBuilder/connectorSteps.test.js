@@ -135,7 +135,7 @@ describe('app steps', () => {
   })
 
   it('has a logo for every built-in app', () => {
-    for (const key of ['gmail', 'google-calendar', 'whatsapp', 'instagram', 'discord', 'notion', 'stripe', 'slack', 'teams', 'telegram', 'google-chat', 'google-sheets', 'github', 'jira', 'webhook'])
+    for (const key of ['gmail', 'google-calendar', 'whatsapp', 'instagram', 'discord', 'notion', 'stripe', 'crewhall', 'slack', 'teams', 'telegram', 'google-chat', 'google-sheets', 'github', 'jira', 'webhook'])
       expect(hasServiceLogo(key), key).toBe(true)
   })
 })

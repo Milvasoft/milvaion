@@ -1,0 +1,565 @@
+{
+  "key": "crewhall",
+  "name": "Crewhall",
+  "version": 1,
+  "description": "Send chat messages, add board cards, calendar events, table rows and contacts in Crewhall, and start runs on new table rows.",
+  "icon": "groups",
+  "baseUrl": "",
+  "settings": [],
+  "auth": [
+    {
+      "key": "token",
+      "label": "Personal access token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Personal access token",
+          "required": true,
+          "description": "An mhp_ token from the MCP and API page of your Crewhall settings, with the scopes of the actions you use (chat:send, boards:write, calendar:write, tables:write, contacts:write, hub:read). Set the connection's base URL to your Crewhall address, for example https://crewhall.example.com."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        409,
+        429,
+        502,
+        503
+      ],
+      "messagePath": "$.message"
+    },
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "sendMessage",
+      "title": "Send message",
+      "description": "Posts a message to a chat (a channel, group or direct chat) as the token's owner.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "conversationId",
+          "text"
+        ],
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the chat. Open the chat in Crewhall: it is the last part of its address."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "The message. Markdown and @mentions work as in the app."
+          },
+          "replyToId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Message to answer in a thread."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/chat/conversations/${input.conversationId}/messages",
+        "body": {
+          "clientMsgId": "${new.uuid}",
+          "text": "${input.text}",
+          "replyToId": "${input.replyToId}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          502,
+          503
+        ]
+      }
+    },
+    {
+      "name": "createCard",
+      "title": "Create board card",
+      "description": "Adds a card to a column of a board.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "boardId",
+          "columnId",
+          "title"
+        ],
+        "properties": {
+          "boardId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the board."
+          },
+          "columnId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the column the card goes to."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 100000,
+            "description": "Text of the card (Markdown)."
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20
+          },
+          "assigneeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 20,
+            "description": "User ids of the assignees."
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Due date, ISO 8601 with an offset."
+          },
+          "top": {
+            "type": "boolean",
+            "description": "Put the card at the top of the column instead of the bottom."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/boards/${input.boardId}/cards",
+        "body": {
+          "columnId": "${input.columnId}",
+          "title": "${input.title}",
+          "description": "${input.description}",
+          "labels": "${input.labels}",
+          "assigneeIds": "${input.assigneeIds}",
+          "dueAt": "${input.dueAt}",
+          "top": "${input.top}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          502,
+          503
+        ]
+      }
+    },
+    {
+      "name": "createEvent",
+      "title": "Create calendar event",
+      "description": "Adds an event to a calendar and invites the attendees.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "calendarId",
+          "title",
+          "start",
+          "end"
+        ],
+        "properties": {
+          "calendarId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the calendar."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "start": {
+            "type": "string",
+            "description": "Start: an ISO 8601 instant such as 2026-12-20T10:00:00+03:00, or 2026-12-20 for an all-day event."
+          },
+          "end": {
+            "type": "string",
+            "description": "End, in the same form as start. For an all-day event the day after the last day (a one-day event ends the next day)."
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "IANA time zone the event is shown in, for example Europe/Istanbul."
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "attendeeEmails": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "email"
+            },
+            "maxItems": 200,
+            "description": "People to invite by e-mail."
+          },
+          "onlineMeeting": {
+            "type": "boolean",
+            "description": "Add a Crewhall meeting link."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/calendar/events",
+        "body": {
+          "calendarId": "${input.calendarId}",
+          "title": "${input.title}",
+          "start": "${input.start}",
+          "end": "${input.end}",
+          "timeZone": "${input.timeZone}",
+          "allDay": "${input.allDay}",
+          "description": "${input.description}",
+          "location": "${input.location}",
+          "attendees": {
+            "emails": "${input.attendeeEmails}"
+          },
+          "onlineMeeting": "${input.onlineMeeting}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          502,
+          503
+        ]
+      }
+    },
+    {
+      "name": "addTableRow",
+      "title": "Add table row",
+      "description": "Adds a row to a table.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "tableId",
+          "values"
+        ],
+        "properties": {
+          "tableId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the table."
+          },
+          "values": {
+            "type": "object",
+            "description": "Cell values by field id, for example {\"fld_name\": \"Ada\", \"fld_amount\": 42}."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/tables/${input.tableId}/rows",
+        "body": {
+          "values": "${input.values}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          502,
+          503
+        ]
+      }
+    },
+    {
+      "name": "listTableRows",
+      "title": "List table rows",
+      "description": "Reads rows of a table, in the order of the table or of a view.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "tableId"
+        ],
+        "properties": {
+          "tableId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the table."
+          },
+          "viewId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A view whose filter and sort apply."
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Words searched in every visible field."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "At most this many rows. Default 200."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "nextCursor of the previous page."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "type": "integer"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/tables/${input.tableId}/rows",
+        "query": {
+          "viewId": "${input.viewId}",
+          "q": "${input.q}",
+          "limit": "${input.limit}",
+          "cursor": "${input.cursor}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          502,
+          503
+        ]
+      }
+    },
+    {
+      "name": "createContact",
+      "title": "Create contact",
+      "description": "Adds a person to the contacts of the organization.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "displayName"
+        ],
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "lastName": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "supplier",
+              "partner",
+              "other"
+            ]
+          },
+          "jobTitle": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "emails": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "value"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "work",
+                    "home",
+                    "other"
+                  ]
+                },
+                "value": {
+                  "type": "string",
+                  "format": "email"
+                }
+              }
+            }
+          },
+          "phones": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "value"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "work",
+                    "mobile",
+                    "home",
+                    "fax",
+                    "other"
+                  ]
+                },
+                "value": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/contacts",
+        "body": {
+          "displayName": "${input.displayName}",
+          "firstName": "${input.firstName}",
+          "lastName": "${input.lastName}",
+          "kind": "${input.kind}",
+          "jobTitle": "${input.jobTitle}",
+          "emails": "${input.emails}",
+          "phones": "${input.phones}",
+          "notes": "${input.notes}",
+          "tags": "${input.tags}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          502,
+          503
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newTableRows",
+      "label": "New table row",
+      "description": "Each new row of a table, for example a form answer saved to a table. Rows are read in the table's order, up to 500; for a larger table pick a view sorted newest first.",
+      "action": "listTableRows",
+      "input": {
+        "limit": 500
+      },
+      "itemsPath": "items",
+      "idPath": "id"
+    }
+  ]
+}
