@@ -154,7 +154,7 @@ A plain scheduled job follows steps 4 to 7.
 | **Cron with time zones and exclusion calendars** | ✅ | Time zones, no calendars | Time zones | ✅ |
 | **Workflows as HTTP endpoints, forms, chat** | ✅ | ✅ | ❌ | ❌ |
 | **AI agents and knowledge bases** | ✅ | ✅ | ❌ | ❌ |
-| **MCP server for AI assistants** | ✅ | ❌ | ❌ | ❌ |
+| **MCP server for AI assistants** | ✅ | ✅ | ❌ | ❌ |
 | **Monitors Hangfire and Quartz.NET** | ✅ | ❌ | N/A | N/A |
 | **License** | Apache 2.0 | Sustainable Use | LGPL / commercial | Apache 2.0 |
 
