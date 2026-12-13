@@ -53,30 +53,32 @@ Open **http://localhost:5000** and sign in as `rootuser` (see [Quick Start](#qui
 
 ## What is Milvaion?
 
-Milvaion is a **distributed job scheduling system** that separates the *scheduler* (API that decides when jobs run) from the *workers* (processes that execute jobs), connected via Redis and a message broker: RabbitMQ by default, or Apache Kafka if you already run it.
+Milvaion is a **self-hosted workflow platform with a distributed job engine underneath**. You build a workflow on a canvas, start it from a schedule, a webhook, a form, a chat, an HTTP endpoint or a new item in another app, and every step runs on a worker you host. The same engine runs plain scheduled jobs, so one installation covers both the automations your team clicks together and the background jobs your services depend on.
+
+What teams build with it:
+
+- **Automations between apps** - a new Stripe payment or Jira issue starts a run that writes to Google Sheets and posts to Slack, Teams or WhatsApp
+- **APIs without a service** - serve a workflow as an HTTP endpoint of your project, with a generated OpenAPI document
+- **AI agents and chat assistants** - an Agent step that uses your jobs, workflows and MCP tools, with a knowledge base and a conversation memory, behind a chat page or a widget on your site
+- **Data pipelines** - read a file or a database, transform the rows, load them somewhere else, on a schedule
+- **Background jobs** - cron jobs with retries, timeouts and dead-lettering, written in any of eight languages
 
 ```
-┌─────────────────┐        ┌─────────────────┐       ┌─────────────────┐
-│  Milvaion API   │        │    RabbitMQ     │       │    Workers      │
-│  (Scheduler)    │───────>│  (Job Queue)    │──────>│  (Executors)    │
-│                 │        │                 │       │                 │
-│ • REST API      │        │ • Job messages  │       │ • IJob classes  │
-│ • Dashboard     │        │ • Status queues │       │ • Retry logic   │
-│ • Cron parsing  │<───────│ • Log streams   │<──────│ • DI support    │
-│ • Workflow DAG  │        │                 │       │                 │
-└─────────────────┘        └─────────────────┘       └─────────────────┘
+┌─────────────────────┐        ┌─────────────────┐       ┌─────────────────┐
+│    Milvaion API     │        │ RabbitMQ/Kafka  │       │    Workers      │
+│                     │───────>│                 │──────>│  (your hosts)   │
+│ • Workflow engine   │        │ • Job messages  │       │                 │
+│ • Triggers & cron   │        │ • Status queues │       │ • Built-in jobs │
+│ • Dashboard & API   │<───────│ • Log streams   │<──────│ • Your own jobs │
+│ • Apps, AI, files   │        │                 │       │ • Any language  │
+└─────────────────────┘        └─────────────────┘       └─────────────────┘
 ```
 
 ### Why Milvaion?
 
-Most job schedulers run jobs **inside the same process** as the scheduling logic. This works fine until:
+Most automation tools run every step inside their own process, and most job schedulers run jobs inside the process that schedules them. That works until a long step blocks the others, a crashing step takes the whole thing down, a step needs a GPU or a host inside your network, or you need to scale execution separately from the dashboard.
 
-- A long-running job blocks other jobs from executing
-- A crashing job takes down the entire scheduler
-- You need different hardware for different job types (e.g., GPU for ML jobs)
-- You want to scale job execution independently from the API
-
-Milvaion solves these problems by **completely separating scheduling from execution**.
+Milvaion keeps **deciding what runs** (the API and its workflow engine) apart from **running it** (workers). Workers connect over RabbitMQ, Kafka, HTTP or gRPC, run wherever your data is, and scale on their own. Every step keeps its own input, output, logs and retries, so a failed step can be rerun without starting the workflow again.
 
 ### Workers in any language
 
@@ -150,60 +152,74 @@ Plenty of teams stop at step 2. That's a perfectly good outcome.
 
 ![Job executions in the Milvaion dashboard](./docs/src/executions.png)
 
-### Reliability
-- **At-least-once delivery** via RabbitMQ publisher confirms and manual ACK, or Kafka offsets committed only after a job's outcome is reported
-- **RabbitMQ or Kafka** as the message broker, chosen per deployment ([Using Kafka](./docs/portaldocs/34-using-kafka.md))
-- **Automatic retries** with exponential backoff
-- **Dead Letter Queue** for failed jobs after max retries
-- **Zombie detection** recovers stuck jobs
-- **Auto disable** always failing jobs (configurable threshold)
+### Workflows
+- **Visual builder** - drag steps onto a canvas, connect them, test a step on its own and publish a version
+- **Control flow** - Condition, Switch, Merge, Delay, ForEach and SubWorkflow steps; wait for an event or for people to approve
+- **Steps that need no worker** - transform data with JSONata, read and write CSV, Excel and JSON files, a key/value store and knowledge bases, inside the engine
+- **Expressions** - `{{ steps.fetch.result.items[0].price }}` in any step's input, with a preview against the last run's data
+- **Per-step retry policies** - attempts, fixed or exponential backoff and a timeout per step; an `error` port handles a failure on its own path
+- **Versions and test runs** - draft and publish, compare versions, run a test without starting flow triggers
 
-### Scheduling
-- **Per-job time zones** - Cron expressions run at local wall clock time in any IANA zone, with predictable daylight saving behaviour
-- **Missed-run policy** - Run once (the default), skip, or catch up on every run missed while the scheduler was down
-- **Job priority** - Higher priority jobs are dispatched first when several are due at once
-- **Exclusion calendars** - Skip holidays, maintenance days or weekends; skipped runs are recorded as skipped, not failed
+### Triggers
+- **Schedules** - cron with time zones, or one run at a given time that can be moved or cancelled
+- **Webhooks and app events** - a POST to a hook URL, a service webhook, or a new item found by polling an app
+- **Forms and chat** - a public form page, a chat page or a chat widget on your own site starts a run ([Forms and Chat](./docs/portaldocs/49-forms-and-chat.md))
+- **HTTP endpoints** - serve a workflow at `/api/v1/endpoints/{project}/{path}` with its own method, path parameters and OpenAPI document ([Workflow Endpoints](./docs/portaldocs/50-workflow-endpoints.md))
+- **Mail, queues and files** - a mail in an IMAP folder, a message on a broker, a file on SFTP or S3
+- **Other runs** - start when a job or another workflow ends in a chosen state
+
+### Apps
+Gmail, Google Calendar, Google Sheets, Google Chat, WhatsApp, Instagram, Discord, Slack, Teams, Telegram, Notion, Stripe, GitHub, Jira, Supabase, Cloud Firestore, Crewhall or any HTTP API, as workflow steps and triggers. Sign in with Google or Meta once and every workflow of the project can use the connection. A failed execution can open a Jira issue on its own. See [Connectors](./docs/portaldocs/39-connectors.md).
+
+### AI
+- **Agent steps** - a model (Claude, OpenAI or Gemini) that calls your jobs, workflows and MCP tools until it answers, with a conversation memory
+- **Knowledge bases** - add documents and search them by meaning from workflows and agents; vectors are stored in Milvaion's own PostgreSQL
+- **AI worker and evaluations** - send prompts as a job, and compare prompts and models on your own cases before you use them
+- **Assistant in the dashboard** - ask about jobs, runs and logs; it acts with your permissions and changes nothing without your confirmation
+
+### Jobs and scheduling
+- **Simple `IJob` interfaces** - implement one method, with full DI, auto-discovery and cancellation
+- **Per-job time zones** - cron expressions run at local wall clock time in any IANA zone, with predictable daylight saving behaviour
+- **Missed-run policy** - run once (the default), skip, or catch up on every run missed while the API was down
+- **Job priority** and **exclusion calendars** - skip holidays or maintenance days; skipped runs are recorded as skipped, not failed
 
 See [Scheduling Options](docs/portaldocs/31-scheduling.md), [Time Zones](docs/portaldocs/32-time-zones.md) and [Exclusion Calendars](docs/portaldocs/33-exclusion-calendars.md).
 
-### Scalability
-- **Horizontal worker scaling** - add more workers for more throughput
-- **Job-type routing** - route specific jobs to specialized workers
-- **Independent scaling** - scale API and workers separately
+### Reliability
+- **At-least-once delivery** via RabbitMQ publisher confirms and manual ACK, or Kafka offsets committed only after a job's outcome is reported
+- **Automatic retries** with exponential backoff, a **dead letter queue** after the last retry, and **zombie detection** for stuck jobs
+- **Auto disable** for jobs that keep failing (configurable threshold)
+- **RabbitMQ, Kafka, HTTP or gRPC** between the API and workers ([Worker Transports](./docs/portaldocs/46-worker-transports.md))
+
+### Scale and teams
+- **Horizontal worker scaling** and **job-type routing** to specialised workers
+- **Projects** - several teams share one installation, each with its own jobs, workflows, secrets, connections and API keys
+- **Files** - steps pass files to each other on local disk, S3-compatible storage or Azure Blob
+- **Import** jobs and workflows from n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET and Temporal ([Importing](./docs/portaldocs/44-importing.md))
 
 ### Observability
-- **Real-time dashboard** with SignalR updates
-- **Execution logs** - User-friendly logs stored in occurrences + technical logs to Seq
+- **Real-time dashboard** with SignalR updates, live logs per execution and per step
 - **Worker health monitoring** via heartbeats
+- **Alerts** on failure and timeout over several channels
 - **OpenTelemetry support** for metrics and tracing
-
-### Developer Experience
-- **Simple `IJob` interfaces** - implement one method
-- **Full DI support** - inject services into jobs
-- **Auto-discovery** - jobs registered automatically
-- **Cancellation support** - graceful shutdown
-- **Project templates** - get started quickly with `dotnet new`
-
-### Workflow Engine
-- **DAG-based orchestration** - Chain jobs into directed acyclic graphs
-- **Conditional branching** - Route execution through `true`/`false` ports based on step results or statuses
-- **Merge nodes** - Wait for all parallel branches before continuing
-- **Data mappings** - Pass output fields from upstream steps into downstream job data
-- **Failure strategies** - Stop on first failure or continue on failure
-- **Cron, manual & one-time triggers** - Schedule workflows with cron, trigger on demand, or run once at a given time (reschedulable)
-- **Retry at a specific time** - A step can ask to be rerun at a given time (e.g. when a quota resets) instead of retrying with backoff
-- **Visual builder** - Drag-and-drop DAG editor in the dashboard
-
-### Built-in Workers
-- **HTTP Worker** - Call REST APIs on schedule
-- **SQL Worker** - Execute database queries
-- **Email Worker** - Send emails via SMTP
-- **Command Worker** - Run allow-listed scripts and programs (any language) and stream their output
-- **Maintenance Worker** - Milvaion self data warehouse cleanup and archival
 
 ### Built-in workers
 
-Five workers run out of the box with no code to write: **HTTP** (call REST endpoints on a schedule), **SQL** (run queries), **Email** (send over SMTP), **Command** (run allow-listed scripts and programs in any language) and **Maintenance** (Milvaion's own data cleanup and archival).
+Workers that run out of the box with no code to write:
+
+| Worker | Runs |
+|--------|------|
+| **HTTP** | REST calls, app actions and web scraping |
+| **SQL** and **NoSQL** | Queries on relational databases, MongoDB, Redis and search engines |
+| **Email** | Mail over SMTP |
+| **Messaging** | Messages to RabbitMQ, Kafka, SQS, Azure Service Bus and Pub/Sub |
+| **Command**, **Script** and **SSH** | Allow-listed programs, scripts and remote commands, with their output streamed |
+| **Container** | Containers and Kubernetes jobs, such as a headless browser for one run ([Browser Workflows](./docs/portaldocs/52-browser-workflows.md)) |
+| **Storage** and **File Transfer** | Files in buckets; SFTP transfers, archives and PGP |
+| **Cloud Jobs** | AWS Lambda, ECS, Glue and Athena, Azure, Google Cloud Run and Databricks jobs |
+| **AI** | Prompts to Claude, OpenAI or Gemini |
+| **Reporter** | Reports from execution data |
+| **Maintenance** | Milvaion's own data cleanup and archival |
 
 ### Secret References
 Keep credentials out of job data. Write `{{secret:smtp-password}}` in a job's JSON data, a workflow step or a manual trigger, and Milvaion resolves it just before publishing the job to RabbitMQ. The database, API responses, the dashboard and the MCP tools only ever see the reference; the dashboard shows it with a lock icon. Values come from environment variables, configuration, **HashiCorp Vault** (KV v2) or **Azure Key Vault**, or your own `ISecretProvider`. A missing secret fails the occurrence with a clear message and nothing is published.
@@ -239,7 +255,7 @@ Both providers are **off by default** and enabled under `MilvaionConfig:Authenti
 📖 **[SSO setup guide →](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/security)**
 
 ### MCP Server
-Point Claude Code, Cursor or GitHub Copilot at Milvaion and ask about your jobs in plain language:
+Point Claude Code, Cursor or GitHub Copilot at Milvaion and ask about your jobs and workflows in plain language:
 
 ```json
 {
@@ -255,7 +271,7 @@ Point Claude Code, Cursor or GitHub Copilot at Milvaion and ask about your jobs 
 
 > *"Which jobs failed last night and why?"*
 
-More than forty tools — reading, triggering, pausing, editing and deleting — each gated by the same permissions used everywhere else. A read-only api key gives an assistant full visibility and no ability to change anything. Milvaion is the data source here; it never calls a language model and stores no model provider keys.
+More than forty tools — reading, triggering, pausing, editing and deleting — each gated by the same permissions used everywhere else. A read-only api key gives an assistant full visibility and no ability to change anything. The MCP server itself is only a data source: it never calls a language model.
 
 📖 **[MCP Server Guide →](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/mcp-server)**
 
@@ -331,7 +347,11 @@ Open **http://localhost:5000** in your browser.
 - Default username: `rootuser`
 - Get password: `admin` (which is defined in docker-compose.yml) or if not defined auto generated password : `docker logs milvaion-api 2>&1 | grep -i "password"`
 
-### 3. Create Your First Job
+### 3. Build Your First Workflow
+
+Open **Workflows → New workflow**, drag an **HTTP request** step onto the canvas, point it at any URL and press **Run**. The run opens with each step's status, input, output and logs. Add a **Condition** after it, connect two more steps to its `true` and `false` ports, and add a cron or webhook trigger when you want it to start on its own.
+
+To schedule a plain job instead, call the API:
 
 ```bash
 curl -X POST http://localhost:5000/api/v1/jobs/job \
@@ -486,17 +506,19 @@ public class MyCustomJob : IAsyncJob
 
 ## Workflows
 
-Milvaion's workflow engine lets you chain multiple jobs into a **directed acyclic graph (DAG)** where the engine coordinates execution order, data passing, conditional branching, and failure handling automatically.
+A workflow is a **directed acyclic graph** of steps. The engine works out the order, passes data between steps, follows branches and handles failures; each step that does work runs as a job on a worker.
 
-### Key Concepts
+### Steps
 
-| Concept | Description |
-|---------|-------------|
-| **Task Node** | Dispatches a scheduled job — the primary building block |
-| **Condition Node** | Evaluates an expression and routes to a `true` or `false` branch |
-| **Merge Node** | Waits for all incoming branches to complete before continuing |
-| **Edge** | Directed connection between steps defining execution order |
-| **Data Mapping** | Passes an output field from one step as input to another |
+| Step | What it does |
+|------|--------------|
+| **Task** | Runs a job on a worker: a built-in one, an app action or your own code |
+| **Condition** / **Switch** | Routes the run through `true`/`false`, or through the first matching case |
+| **Merge** | Waits for all, any, or a number of incoming branches |
+| **Delay** / **WaitForEvent** / **Approval** | Waits for a time, an event sent to the API, or people to approve, without holding a worker |
+| **SubWorkflow** / **ForEach** | Runs another workflow, once or for every item of a list |
+| **Agent** | An AI model that uses jobs, workflows and MCP tools until it answers |
+| **Transform** / **File** / **KV** / **Knowledge** | Reshapes data, reads or writes files, uses the key/value store or a knowledge base, inside the engine |
 
 ### Example: Conditional Pipeline
 
@@ -511,48 +533,34 @@ Milvaion's workflow engine lets you chain multiple jobs into a **directed acycli
                   └───────────┘
 ```
 
-### Condition Expressions
+### Expressions
 
-Conditions support status checks, JSON field comparisons, and logical operators:
+Every step has a key, and later steps read earlier results through it. A step's input is JSON whose texts may hold expressions:
 
-```
-# All parents completed
-@status == 'Completed'
-
-# JSON field check
-$.price > 100
-
-# Combined with AND/OR
-@status == 'Completed' && $.price > 50
-
-# Target a specific parent step
-019d...83f7:@status == 'Completed'
+```json
+{
+  "amount": "{{ steps.extract_prices.result.price }}",
+  "title": "Invoice for {{ steps.extract_prices.result.item.name }}",
+  "smtpPassword": "{{secret:smtp-password}}"
+}
 ```
 
-### Data Mappings
+The condition in the example above is one expression. In the builder you can also put it together from rules (field, comparison, value) and preview it against the last run:
 
-Pass results between steps using source path → target key mappings:
-
+```json
+{ "expression": "{{ steps.extract_prices.result.price > 50 && steps.extract_prices.status == 'Completed' }}" }
 ```
-Step 1 (ExtractPrices) → result: { "price": 99, "item": { "name": "Widget" } }
 
-Mapping on Step 2:
-  step1Id:price      → amount
-  step1Id:item.name  → title
-
-Step 2 receives: { "amount": 99, "title": "Widget" }
-```
+Expressions support paths and filters (`items[?(item.price > 10)]`), arithmetic, `??` and `? :`, and functions for text, lists, dates and JSON.
 
 ### Failure Handling
 
 | Strategy | Behavior |
 |----------|----------|
-| **Stop on First Failure** | Workflow stops immediately; pending steps are skipped |
-| **Continue on Failure** | Independent branches keep running; only dependent steps are skipped |
+| **Stop on First Failure** | The run stops; running steps are cancelled and pending steps are skipped |
+| **Continue on Failure** | Independent branches keep running; only steps that depend on the failed one are skipped |
 
-Each workflow can also configure **Max Step Retries** and a **Timeout** (auto-cancel if exceeded).
-
-A run can be triggered **once at a given time** (`executeAt`), then moved or cancelled before it starts. A step whose job throws a **retry-after** error (for example "the API quota resets at 11:00") waits until that time and is rerun, without using up its retries. See [Workflows](docs/portaldocs/20-workflows.md#retry-at-a-specific-time).
+A Task step can have its own **retry policy** (attempts, fixed or exponential backoff, a timeout per attempt), and an edge from its `error` port handles its failure on a separate path. A step whose job throws a **retry-after** error (for example "the API quota resets at 11:00") waits until that time and is rerun without using up its retries.
 
 📖 **[Full Workflows Guide →](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/workflows)**
 
@@ -564,7 +572,7 @@ A run can be triggered **once at a given time** (`executeAt`), then moved or can
 
 | Document | Description |
 |----------|-------------|
-| [Introduction](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/introduction) | What is Milvaion, when to use it |
+| [Introduction](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/introduction) | What Milvaion is and when to use it |
 | [Hangfire & Quartz.NET Integration](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/external-schedulers) | Keep your existing scheduler, add Milvaion monitoring |
 | [Api Keys](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/api-keys) | Credentials for CI pipelines, scripts and MCP clients |
 | [MCP Server](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/mcp-server) | Connect Claude Code, Cursor or Copilot to Milvaion |
@@ -579,7 +587,17 @@ A run can be triggered **once at a given time** (`executeAt`), then moved or can
 | [Reliability](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/reliability) | Retry, DLQ, zombie detection |
 | [Scaling](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/scaling) | Horizontal scaling strategies |
 | [Monitoring](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/monitoring) | Health checks, metrics, logging |
-| [Workflows](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/workflows) | DAG-based job pipelines with conditional branching and data passing |
+| [Workflows](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/workflows) | Steps, triggers, expressions, retries and versions |
+| [Connectors](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/connectors) | Apps as workflow steps and triggers |
+| [Forms and Chat](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/forms-and-chat) | Start workflows from a public form, a chat page or a widget |
+| [Workflow Endpoints](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/workflow-endpoints) | Serve a workflow as an HTTP endpoint |
+| [Knowledge Bases](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/knowledge-bases) | Documents that workflows and agents search by meaning |
+| [AI Worker](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/ai-worker) | Prompts to Claude, OpenAI or Gemini as jobs and steps |
+| [AI Assistant](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/ai-assistant) | Ask about jobs, runs and logs in the dashboard |
+| [Files](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/files) | Files between steps on disk, S3 or Azure Blob |
+| [Projects](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/projects) | Several teams on one installation |
+| [Importing](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/importing) | Move from n8n, Kestra, crontab, Hangfire, Quartz.NET and Temporal |
+| [Worker Gateway](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/worker-gateway) | Connect workers over HTTP without a broker |
 | [Using Kafka](./docs/portaldocs/34-using-kafka.md) | Run Milvaion on Apache Kafka instead of RabbitMQ |
 
 ### Developer Documentation (GitHub Docs)
@@ -707,7 +725,8 @@ gem install milvaion-worker
 
 | Image | Description | Docker Hub |
 |-------|-------------|------------|
-| `milvasoft/milvaion-api` | Main API with scheduler and dashboard | [![Docker](https://img.shields.io/docker/v/milvasoft/milvaion-api?label=docker)](https://hub.docker.com/r/milvasoft/milvaion-api) |
+| `milvasoft/milvaion-api` | API with the workflow engine, scheduler and dashboard | [![Docker](https://img.shields.io/docker/v/milvasoft/milvaion-api?label=docker)](https://hub.docker.com/r/milvasoft/milvaion-api) |
+| `milvasoft/milvaion-<name>worker` | Built-in workers (http, sql, email, ai, …), one image each | [Docker Hub](https://hub.docker.com/u/milvasoft) |
 
 ### Quick Start with Docker
 
