@@ -7,7 +7,9 @@
 </p>
 
 <p align="center">
-A distributed job scheduling system built on .NET 11
+<b>Self-hosted workflows and background jobs that run on your own workers.</b>
+<br>
+Open source (Apache 2.0) · any language · Docker in one command
 <br>
 <sub>Already on <b>Hangfire</b> or <b>Quartz.NET</b>? Keep it — <a href="#already-running-hangfire-or-quartznet">add Milvaion monitoring in two lines</a>.</sub>
 </p>
@@ -32,6 +34,22 @@ A distributed job scheduling system built on .NET 11
 </div>
 
 <br>
+
+<p align="center">
+  <img src="./docs/src/workflow-builder.png" alt="A five-step workflow in the Milvaion builder: read a CSV file, wait, insert the rows into a database, join them and send a Google Chat message, with each step's status shown live" width="900" />
+</p>
+
+Drag steps onto a canvas, connect them and run. Every step runs on a worker you host, keeps its own input, output and logs, and can be retried on its own. Think of it as a self-hosted alternative to n8n for teams that also need a real job scheduler underneath: cron, retries, dead-lettering, timeouts and workers in .NET, Node.js, Go, Python, Java, PHP, Rust or Ruby.
+
+### Try it in a minute
+
+```bash
+git clone https://github.com/Milvasoft/milvaion.git && cd milvaion
+cp .env.example .env
+docker compose up -d
+```
+
+Open **http://localhost:5000** and sign in as `rootuser` (see [Quick Start](#quick-start) for the password). A sample worker starts with the stack, so you can schedule a job or build a workflow right away.
 
 ## What is Milvaion?
 
