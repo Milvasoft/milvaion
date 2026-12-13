@@ -11,7 +11,7 @@ Gem::Specification.new do |spec|
                      "over RabbitMQ (or Apache Kafka with the rdkafka gem) and Redis, or over HTTP through " \
                      "the API's worker gateway in PostgreSQL-only mode."
   spec.homepage = "https://github.com/Milvasoft/milvaion"
-  spec.license = "LicenseRef-FSL-1.1-ALv2"
+  spec.license = "Apache-2.0"
   spec.required_ruby_version = ">= 3.1"
 
   spec.metadata = {

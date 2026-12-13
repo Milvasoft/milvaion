@@ -54,16 +54,15 @@ Ask your security team to read [Security](12-security.md) in full; it has a pre-
 
 ### License
 
-Milvaion 2.0 and later are licensed under the **Functional Source License 1.1 with the Apache 2.0 future license** (FSL-1.1-ALv2). In plain words:
+Milvaion is licensed under the **Apache License 2.0**. In plain words:
 
-- **Internal use is allowed.** Your organisation may install, run, change and redistribute Milvaion for its own purposes, including production use, at no cost. Every feature is included; there is no paid edition.
-- **What is not allowed** is a *competing use*: selling Milvaion, or offering it to others as a commercial product or hosted service that substitutes for it or offers substantially the same functionality.
-- **Each version becomes Apache-2.0 two years after its release.** The version you install today is guaranteed to be Apache-2.0 licensed two years from its release date, with no further conditions.
-- **The source is always available.** Every release is published as source on GitHub. You can build, patch and run it yourselves without Milvasoft. Together with the two-year Apache conversion, this gives you what a software escrow agreement usually provides: if the vendor disappears, you still have the code and the right to keep using and changing it.
+- **Any use is allowed.** Your organisation may install, run, change, redistribute and sell Milvaion, including production use and hosted offerings, at no cost. Every feature is included; there is no paid edition.
+- **The source is always available.** Every release is published as source on GitHub. You can build, patch and run it yourselves without Milvasoft, which gives you what a software escrow agreement usually provides.
+- Releases 2.0.0 to 2.8.0 were published under FSL-1.1-ALv2; Milvasoft makes them available under the Apache License 2.0 as well.
 - Versions before 2.0 keep their earlier license (Apache-2.0 for the repository, MIT for the NuGet packages).
 - Code generated from the project templates is yours.
 
-The full text is in [`LICENSE`](https://github.com/Milvasoft/milvaion/blob/master/LICENSE); the summary in [Upgrading to 2.0](40-upgrading-to-v2.md#license-fsl-11-alv2) is the same. Your legal team should read the license text itself; this page is not legal advice.
+The full text is in [`LICENSE`](https://github.com/Milvasoft/milvaion/blob/master/LICENSE); the summary in [Upgrading to 2.0](40-upgrading-to-v2.md#license-apache-20) is the same. Your legal team should read the license text itself; this page is not legal advice.
 
 ### Data Residency
 

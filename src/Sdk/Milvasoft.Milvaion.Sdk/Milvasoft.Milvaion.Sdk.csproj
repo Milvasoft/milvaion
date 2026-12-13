@@ -45,7 +45,7 @@
 		<Description>Core SDK for Milvaion Scheduler - Domain models and shared types.</Description>
 		<Copyright>Milvasoft Yazılım Bilişim Araştırma Geliştirme Danışmanlık Sanayi ve Ticaret Ltd.Şti.</Copyright>
 		<PackageTags>schedule,recurring,distributed,domain</PackageTags>
-		<PackageLicenseFile>LICENSE</PackageLicenseFile>
+		<PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
 		<RepositoryUrl>https://github.com/Milvasoft/milvaion-api</RepositoryUrl>
 		<RepositoryType>git</RepositoryType>
 		<PackageProjectUrl>https://github.com/Milvasoft/milvaion-api</PackageProjectUrl>

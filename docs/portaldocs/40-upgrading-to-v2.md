@@ -2,7 +2,7 @@
 id: upgrading-to-v2
 title: "Upgrading to 2.0"
 sidebar_label: "Upgrading to 2.0"
-description: What changes for an existing 1.6.x installation, the upgrade order, the license change and how to roll back.
+description: What changes for an existing 1.6.x installation, the upgrade order, the license and how to roll back.
 ---
 
 # Upgrading from 1.6.x to 2.0
@@ -14,17 +14,16 @@ This page is for an installation that runs 1.6.x today. It lists what 2.0 change
 1. **Back up the database.** The API migrates it when it starts, and there is no automatic way back (see [Rolling Back](#rolling-back)). A `pg_dump` of the application database is enough; Redis and the message broker hold nothing that has to survive.
 2. **Check your workflow conditions and data mappings.** 2.0 rewrites them as expressions. Several cases that passed silently in 1.6 now fail the step: see [Workflows](#workflows).
 3. **Let running work finish.** Runs and occurrences started before the upgrade continue afterwards, but an upgrade during a quiet period is easier to check.
-4. **Read the license change** below if you sell Milvaion, offer it as a service, or ship the SDKs inside a product.
+4. **Read the license note** below: 2.x is Apache-2.0.
 
-## License: FSL-1.1-ALv2
+## License: Apache-2.0
 
-2.0 and every later release, including the worker SDKs in every language and the `Milvasoft.Templates.Milvaion` project templates, is licensed under the **Functional Source License 1.1 with the Apache 2.0 future license** (FSL-1.1-ALv2).
+Milvaion is licensed under the **Apache License 2.0**, worker SDKs in every language and the `Milvasoft.Templates.Milvaion` project templates included.
 
-- Anyone may install and use Milvaion, for any purpose of their own, and change it. Every feature is free.
-- You may not sell Milvaion or offer it to others as a hosted or managed service that competes with it.
-- Each release becomes Apache-2.0 two years after it is published.
+- Anyone may install, use, change, redistribute and sell Milvaion, including as a hosted service. Every feature is free.
+- Releases 2.0.0 to 2.8.0 were published under FSL-1.1-ALv2. Milvasoft makes them available under the Apache License 2.0 as well, so the FSL restrictions no longer apply to any 2.x release.
 - Versions published before 2.0 keep the license they were published under: the repository was Apache-2.0 and the NuGet packages declared MIT.
-- Code generated from the project templates is yours. The READMEs inside generated projects are unchanged.
+- Code generated from the project templates is yours.
 
 The full text is in [`LICENSE`](https://github.com/Milvasoft/milvaion/blob/master/LICENSE).
 
@@ -71,12 +70,12 @@ helm upgrade milvaion oci://ghcr.io/milvasoft/charts/milvaion -n milvaion --reus
 # when the API is ready, restore your replica count or autoscaling
 ```
 
-The chart's new values (`transport: postgres`, `coordination`, `workerGateway.*`) default to the 1.6 behaviour, so `--reuse-values` keeps your setup as it is. The chart's license annotation is now FSL-1.1-ALv2. See [Kubernetes (Helm)](28-kubernetes-helm.md).
+The chart's new values (`transport: postgres`, `coordination`, `workerGateway.*`) default to the 1.6 behaviour, so `--reuse-values` keeps your setup as it is. The chart's license annotation is Apache-2.0. See [Kubernetes (Helm)](28-kubernetes-helm.md).
 
 ### SDKs
 
 - **.NET**: update every `Milvasoft.Milvaion.Sdk*` package to the 2.0 release together. `Worker:Transport:Type` gains `Http` (see [Worker Gateway](37-worker-gateway.md)); `RabbitMQ` stays the default.
-- **Other languages**: the 2.0 releases change the license. The HTTP transport arrives in the .NET SDK first.
+- **Other languages**: the 2.0 releases briefly changed the license to FSL-1.1-ALv2; it is Apache-2.0 again. The HTTP transport arrives in the .NET SDK first.
 - **Custom code built against the API's assemblies** (not the SDK): `Milvaion.Application.Interfaces.Redis` is now `Milvaion.Application.Interfaces.Coordination`, and `IRedisLockService`, `IRedisSchedulerService`, `IRedisStatsService`, `IRedisWorkerService` and `IRedisCancellationService` became `ILockService`, `ISchedulerStore`, `IStatsStore`, `IWorkerStore` and `ICancellationBus`. An `ILdapAuthenticator` implementation receives the LDAP options as its first argument.
 
 ## Configuration

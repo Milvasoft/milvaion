@@ -14,7 +14,7 @@
     <PackageTags>dotnet-new;templates;milvaion;worker;scheduler</PackageTags>
     <PackageProjectUrl>https://github.com/Milvasoft/milvaion</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Milvasoft/milvaion</RepositoryUrl>
-    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <IncludeContentInPack>true</IncludeContentInPack>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <ContentTargetFolders>content</ContentTargetFolders>

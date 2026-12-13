@@ -42,7 +42,7 @@
 		<PackageTags>schedule,recurring,worker,distributed,hangfire</PackageTags>
 		<PackageIcon>logo.png</PackageIcon>
 		<PackageReadmeFile>packagereadme.md</PackageReadmeFile>
-		<PackageLicenseFile>LICENSE</PackageLicenseFile>
+		<PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
 	</PropertyGroup>
 
 	<ItemGroup>
