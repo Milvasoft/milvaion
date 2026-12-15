@@ -26,18 +26,18 @@
 		  <PrivateAssets>all</PrivateAssets>
 		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
-		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
-		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0">
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
+		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.0">
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.1">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
 		<PackageReference Include="Milvasoft.Components.OpenApi" Version="12.0.0" />
-		<PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+		<PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
 		<!-- Optional gRPC worker gateway (WorkerGateway:Grpc:Enabled). -->
 		<PackageReference Include="Grpc.AspNetCore.Server" Version="2.85.0" />
 		<PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" Version="10.2.1" />
@@ -45,14 +45,14 @@
 		<PackageReference Include="Scalar.AspNetCore" Version="2.21.0" />
 		<PackageReference Include="Npgsql.OpenTelemetry" Version="11.0.0" />
 		<PackageReference Include="OpenTelemetry.Instrumentation.EntityFrameworkCore" Version="1.14.0-beta.2" />
-		<PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
-		<PackageReference Include="OpenTelemetry.Exporter.Prometheus.AspNetCore" Version="1.21.0-beta.1" />
-		<PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+		<PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+		<PackageReference Include="OpenTelemetry.Exporter.Prometheus.AspNetCore" Version="1.22.0-beta.1" />
+		<PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
 		<PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
 		<PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
 		<PackageReference Include="OpenTelemetry.Instrumentation.Process" Version="1.14.0-beta.2" />
 		<PackageReference Include="Serilog.Sinks.Seq" Version="9.2.0" />
-		<PackageReference Include="Serilog.Sinks.OpenTelemetry" Version="4.3.0" />
+		<PackageReference Include="Serilog.Sinks.OpenTelemetry" Version="4.3.1" />
 		<PackageReference Include="Serilog.Sinks.PeriodicBatching" Version="5.0.0" />
 	</ItemGroup>
 

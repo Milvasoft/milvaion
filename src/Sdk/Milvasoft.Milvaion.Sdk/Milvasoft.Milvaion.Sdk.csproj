@@ -22,7 +22,7 @@
 		<PackageReference Include="Milvasoft.Core.MultiLanguage" Version="12.0.0" />
 		<PackageReference Include="Milvasoft.DataAccess.EfCore" Version="12.0.0" />
 		<!-- gRPC worker gateway contract (Protos/worker_gateway.proto), shared by the API (server) and the worker SDK (client). -->
-		<PackageReference Include="Google.Protobuf" Version="3.36.2" />
+		<PackageReference Include="Google.Protobuf" Version="3.37.0" />
 		<PackageReference Include="Grpc.Core.Api" Version="2.85.0" />
 		<PackageReference Include="Grpc.Tools" Version="2.86.0">
 			<PrivateAssets>all</PrivateAssets>

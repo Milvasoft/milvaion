@@ -14,7 +14,7 @@
   <ItemGroup>
     <PackageReference Include="Dapper" Version="2.1.100" />
     <PackageReference Include="FluentAssertions" Version="[7.2.2]" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="Npgsql" Version="11.0.0" />
     <PackageReference Include="RabbitMQ.Client" Version="7.3.0" />
     <PackageReference Include="Testcontainers.PostgreSql" Version="4.17.0" />

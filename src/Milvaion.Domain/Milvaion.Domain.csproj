@@ -26,10 +26,12 @@
 		  <PrivateAssets>all</PrivateAssets>
 		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
-		<PackageReference Include="Microsoft.AspNetCore.DataProtection" Version="11.0.0" />
+		<PackageReference Include="Microsoft.AspNetCore.DataProtection" Version="11.0.1" />
 		<PackageReference Include="Milvasoft.Core.MultiLanguage" Version="12.0.0" />
 		<PackageReference Include="Milvasoft.DataAccess.EfCore.Bulk" Version="12.0.0" />
 		<PackageReference Include="Milvasoft.Identity" Version="12.0.0" />
+		<!-- Milvasoft.Identity / IdentityModel 8.x pull Microsoft.Bcl.Cryptography 10.0.2 (GHSA-jhxf-6qff-p2jg); pinned to the patched version. -->
+		<PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 	</ItemGroup>
 
 

@@ -14,8 +14,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Anthropic" Version="13.15.0" />
-		<PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
+		<PackageReference Include="Anthropic" Version="13.21.0" />
+		<PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" />
 		<PackageReference Include="OpenAI" Version="2.15.0" />
 	</ItemGroup>
 

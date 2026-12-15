@@ -12,13 +12,13 @@
 
   <ItemGroup>
     <PackageReference Include="FluentFTP" Version="55.1.0" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
     <PackageReference Include="PgpCore" Version="8.1.2" />
     <PackageReference Include="SMBLibrary" Version="1.5.8.1" />
     <PackageReference Include="SSH.NET" Version="2026.0.1" />
 	  <PackageReference Include="Serilog.Extensions.Hosting" Version="10.0.0" />
 	  <PackageReference Include="Serilog.Settings.Configuration" Version="10.0.1" />
-	  <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
+	  <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
 	  <PackageReference Include="Serilog.Sinks.Seq" Version="9.2.0" />
 	  <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
   </ItemGroup>
