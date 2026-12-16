@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -31,6 +32,10 @@ type Job struct {
 	Scheduled ScheduledJob
 
 	sink func(occurrenceLog)
+
+	// runtime replays and records the durable calls of the run (Step, Sleep, WaitForEvent).
+	runtime     *durableRuntime
+	durableOnce sync.Once
 }
 
 // ID of the scheduled job.

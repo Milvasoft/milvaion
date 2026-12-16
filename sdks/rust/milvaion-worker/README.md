@@ -128,6 +128,36 @@ The worker does not retry it and does not send it to the dead letter queue. The 
 
 When a job is stopped, the occurrence settles right away and the handler's task is dropped at its next `.await`. Work that never awaits, such as a blocking loop or `spawn_blocking`, keeps running; check `ctx.is_cancelled()` in it.
 
+### Durable execution
+
+A job can sleep for hours or wait for an event without holding a worker. Wrap work that must run only once in `ctx.step`, and wait with `ctx.sleep` or `ctx.wait_for_event`:
+
+```rust
+use std::time::Duration;
+
+worker.handle("OrderJob", |ctx: JobContext| async move {
+    // Runs once per occurrence; later runs get the recorded result.
+    let charged: u64 = ctx.step("charge", || async { Ok(charge_card().await?) }).await?;
+
+    ctx.sleep(Duration::from_secs(3600)).await?; // suspends the occurrence; `?` returns the suspension
+
+    let approval = ctx.wait_for_event("order.approved", Duration::from_secs(86400), Some("order-1")).await?;
+
+    if !approval.received() {
+        return Ok(json!("not approved in time"));
+    }
+
+    Ok(json!({ "charged": charged }))
+})?;
+```
+
+- A sleep of 10 seconds or less waits in the worker. A longer sleep, and every event wait, returns a `JobError` whose `is_suspended()` is true. Return it with `?`: the occurrence is reported `Suspended`, the message is acked (no retry, no dead letter queue) and the slot is free. The API sends the job again when the time is up or the event arrives (`POST /api/v1/workflows/events`).
+- On that run the handler starts from the beginning. Each durable call finds its recorded result by its position, so finished steps return their result without running again. `ctx.resume()` is the number of the run, 0 for the first.
+- The code between durable calls must take the same path on every run. Read the clock, random numbers and outside data inside a step, and do not reorder or rename steps while occurrences are suspended. A call that does not match the recorded one, or a recorded result that is not a `T`, fails the occurrence permanently.
+- Await each durable call before the next; parallel calls are refused. A step result (any `Serialize + DeserializeOwned` type) is at most 262144 characters as JSON, and an occurrence makes at most 1000 durable calls.
+- `approval.payload_as::<T>()` decodes an event's payload.
+- Every instance of a worker that runs durable jobs must use an SDK version with durable execution.
+
 ### Job options
 
 | Field | Default | Description |

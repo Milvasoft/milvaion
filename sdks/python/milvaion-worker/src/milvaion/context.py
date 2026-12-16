@@ -3,10 +3,14 @@ from __future__ import annotations
 import json
 import threading
 from collections.abc import Callable
-from datetime import datetime, timezone
-from typing import Any
+from datetime import datetime, timedelta, timezone
+from typing import TYPE_CHECKING, Any
 
 from .errors import AbortReason, JobAborted, PermanentJobError, _type_name, format_error
+
+
+if TYPE_CHECKING:
+    from .durable import DurableEvent, DurableRuntime
 
 
 def utc_now() -> str:
@@ -56,6 +60,7 @@ class JobContext:
         instance_id: str,
         abort: _Abort,
         sink: Callable[[dict[str, Any]], None],
+        durable: DurableRuntime | None = None,
     ) -> None:
         self.occurrence_id = occurrence_id
         """Id of this execution. Stable across retries and redeliveries, so it works as an idempotency key."""
@@ -67,6 +72,7 @@ class JobContext:
         """The scheduled job as the API sent it."""
         self._abort = abort
         self._sink = sink
+        self._durable = durable
         self._data: Any = None
         self._parsed = False
 
@@ -114,6 +120,35 @@ class JobContext:
         """Raises JobAborted if the job has been aborted."""
         if self._abort.reason is not None:
             raise JobAborted(self._abort.reason, self._abort.message)
+
+    @property
+    def resume(self) -> int:
+        """0 on the first run of the occurrence, then 1, 2, ... each time a suspended occurrence is resumed."""
+        return self._durable.resume if self._durable is not None else 0
+
+    async def step(self, name: str, fn: Callable[[], Any]) -> Any:
+        """Durable step: runs ``fn`` (a function or coroutine function) once and records its result as JSON.
+
+        When the occurrence is resumed, the handler runs again from the start and the step returns the recorded result
+        without running ``fn``. The result is returned as it reads back from JSON on every run, the first included."""
+        return await self._durable_calls().step(name, fn)
+
+    async def sleep(self, seconds: float | timedelta) -> None:
+        """Durable sleep. Up to 10 seconds it waits in the worker; a longer sleep suspends the occurrence and frees the
+        worker until the time is reached. Do not catch the ``JobSuspended`` it raises."""
+        await self._durable_calls().sleep(seconds)
+
+    async def wait_for_event(self, name: str, timeout: float | timedelta, correlation: str | None = None) -> DurableEvent:
+        """Suspends the occurrence until the event ``name`` arrives (``POST /workflows/events``) or ``timeout`` (seconds)
+        passes. Only an event with ``correlation`` counts, when it is given. Returns whether the event arrived and its
+        payload. Do not catch the ``JobSuspended`` it raises."""
+        return await self._durable_calls().wait_for_event(name, timeout, correlation)
+
+    def _durable_calls(self) -> DurableRuntime:
+        if self._durable is None:
+            raise RuntimeError("Durable calls are supported only when an async job runs in a Milvaion worker.")
+
+        return self._durable
 
     def log(self, message: str, data: dict[str, Any] | None = None) -> None:
         """Writes an Information entry to the occurrence log."""

@@ -1,6 +1,7 @@
 """Python worker SDK for the Milvaion job scheduler."""
 
 from .context import JobContext
+from .durable import DurableEvent, JobSuspended, NonDeterministicReplayError
 from .errors import AbortReason, JobAborted, PermanentJobError, RetryAfterError
 from .gateway import GatewayError, HttpOptions
 from .kafka import KafkaOptions
@@ -10,11 +11,14 @@ from .worker import Worker
 
 __all__ = [
     "AbortReason",
+    "DurableEvent",
     "GatewayError",
     "HttpOptions",
     "JobAborted",
     "JobContext",
     "JobOptions",
+    "JobSuspended",
+    "NonDeterministicReplayError",
     "KafkaOptions",
     "PermanentJobError",
     "RetryAfterError",

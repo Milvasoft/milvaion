@@ -33,3 +33,5 @@ class Status(IntEnum):
     TIMED_OUT = 5
     UNKNOWN = 6
     SKIPPED = 7
+    SUSPENDED = 8
+    """Not final: a durable job waits for a time or an event and is sent again."""

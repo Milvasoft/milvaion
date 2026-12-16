@@ -3,6 +3,17 @@ export type { JobContext } from './context.ts';
 export type { JobHandler } from './processor.ts';
 export { PermanentJobError, RetryAfterError, JobAbortedError, type AbortKind } from './errors.ts';
 export {
+  JobSuspendedError,
+  NonDeterministicReplayError,
+  DurableCheckpointKind,
+  DurableProtocolVersion,
+  type DurableCheckpoint,
+  type DurableEvent,
+  type DurableJobState,
+  type DurableReport,
+  type WaitForEventOptions,
+} from './durable.ts';
+export {
   workerOptionsFromEnv,
   createConsoleLogger,
   type WorkerOptions,

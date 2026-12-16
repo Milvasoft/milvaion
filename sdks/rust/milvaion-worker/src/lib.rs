@@ -31,6 +31,7 @@
 mod broker;
 mod cancellation;
 mod context;
+mod durable;
 mod error;
 #[cfg(feature = "http")]
 mod gateway;
@@ -47,6 +48,7 @@ mod worker;
 mod tests;
 
 pub use context::JobContext;
+pub use durable::{DurableEvent, DURABLE_PROTOCOL_VERSION};
 pub use error::{AbortReason, JobError, Permanent, WorkerError};
 pub use options::{
     generate_routing_pattern, queue_name_for_pattern, HttpOptions, JobOptions, KafkaOptions, KafkaSaslMechanism,

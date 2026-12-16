@@ -11,7 +11,9 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -50,6 +52,8 @@ final class JobProcessor implements AutoCloseable {
     private int running;
     Runnable onCountChanged = () -> { };
     Sleeper sleeper = (duration, latch) -> latch.await(duration.toMillis(), TimeUnit.MILLISECONDS);
+    /** Waits out a short durable sleep; null for Thread.sleep. For tests. */
+    DurableRuntime.Sleeper durableSleeper;
 
     JobProcessor(WorkerOptions options, Map<String, ResolvedJob> jobs, Publisher publisher, LogBuffer logs, CancellationRegistry cancellations) {
         this(options, jobs, JobTransport.rabbitMq(publisher), logs, cancellations);
@@ -179,6 +183,8 @@ final class JobProcessor implements AutoCloseable {
             run.flushLogs();
         } else if (outcome.abort != null) {
             finishAborted(delivery, run, outcome, timing, timeout);
+        } else if (outcome.suspended != null) {
+            finishSuspended(delivery, run, outcome.suspended, timing);
         } else if (outcome.error != null) {
             finishFailed(delivery, consumer, registered, run, outcome.error, timing);
         } else {
@@ -188,10 +194,23 @@ final class JobProcessor implements AutoCloseable {
         }
     }
 
-    private record Outcome(String result, Throwable error, JobAbortedException.Reason abort, String abortMessage) {
+    /** {@code suspended}: the durable calls of a run that suspended; null otherwise. */
+    private record Outcome(String result, Throwable error, JobAbortedException.Reason abort, String abortMessage, DurableRuntime suspended) {
+        Outcome(String result, Throwable error, JobAbortedException.Reason abort, String abortMessage) {
+            this(result, error, abort, abortMessage, null);
+        }
     }
 
     private Outcome runHandler(ResolvedJob registered, Run run, Abort abort, Duration timeout) {
+        DurableRuntime durable;
+
+        try {
+            // Durable calls replay what earlier runs of a resumed occurrence recorded. Finished ones go to the API right away.
+            durable = new DurableRuntime(run.durableState, run::reportCheckpoint, Instant::now, durableSleeper);
+        } catch (PermanentJobException newerProtocol) {
+            return new Outcome(null, newerProtocol, null, null);
+        }
+
         CompletableFuture<Outcome> race = new CompletableFuture<>();
 
         abort.onAbort(() -> race.complete(new Outcome(null, null, abort.reason(), abort.message())));
@@ -208,7 +227,7 @@ final class JobProcessor implements AutoCloseable {
                 : null;
 
         JobContext context = new JobContext(run.occurrenceId, run.job, run.retryCount, options.instanceId(), abort,
-                log -> logs.add(run.occurrenceId, options.instanceId(), log));
+                log -> logs.add(run.occurrenceId, options.instanceId(), log), durable);
 
         // The wait ends when the handler returns or when the job is aborted (timeout, cancellation, shutdown),
         // whichever comes first. A handler that ignores the abort and the interrupt keeps running in the
@@ -219,9 +238,14 @@ final class JobProcessor implements AutoCloseable {
 
             try {
                 Object value = registered.handler().handle(context);
-                finished = new Outcome(serializeResult(value, run.jobName()), null, null, null);
+
+                // A handler that caught the suspension and returned is still suspended: its wait is not over.
+                finished = durable.suspension() != null
+                        ? new Outcome(null, null, null, null, durable)
+                        : new Outcome(serializeResult(value, run.jobName()), null, null, null);
             } catch (Throwable error) {
-                finished = error instanceof JobAbortedException aborted
+                if (durable.suspension() != null && isSuspension(error)) finished = new Outcome(null, null, null, null, durable);
+                else finished = error instanceof JobAbortedException aborted
                         ? new Outcome(null, null, aborted.reason(), aborted.getMessage())
                         : new Outcome(null, error, null, null);
             }
@@ -276,6 +300,62 @@ final class JobProcessor implements AutoCloseable {
         }
 
         settle(() -> delivery.settler().ack());
+    }
+
+    /**
+     * The run ends here and frees its slot; the occurrence waits for its timer or event without it. The Suspended status
+     * carries what the run recorded and the job body, which the API sends again to resume it. No retry, no DLQ.
+     */
+    private void finishSuspended(Delivery delivery, Run run, DurableRuntime durable, Timing timing) {
+        DurableRuntime.Suspension suspension = durable.suspension();
+        List<DurableCheckpoint> recorded = durable.recorded();
+        String until = Json.time(suspension.until());
+
+        if (suspension.waitSeq() != null) {
+            String event = recorded.stream().filter(c -> c.seq == suspension.waitSeq()).map(c -> c.name).findFirst().orElse(null);
+            run.log("Information", "Suspended: waiting for event '" + event + "' until " + until + ". The worker is free in the meantime.", null, "UserCode");
+        } else {
+            run.log("Information", "Suspended: sleeping until " + until + ". The worker is free in the meantime.", null, "UserCode");
+        }
+
+        ObjectNode report = durableReport(recorded);
+        report.put("suspendUntil", until);
+        if (suspension.waitSeq() != null) report.put("waitSeq", suspension.waitSeq());
+        report.set("job", durableJobBody(delivery.body()));
+
+        run.flushLogs();
+        run.status(JobStatus.SUSPENDED, timing, null, null, true, null, report);
+        settle(() -> delivery.settler().ack());
+    }
+
+    private static boolean isSuspension(Throwable error) {
+        for (Throwable current = error; current != null; current = current.getCause() == current ? null : current.getCause()) {
+            if (current instanceof JobSuspendedException) return true;
+        }
+
+        return false;
+    }
+
+    /** The {@code durable} property of a status update: the protocol version and the given checkpoints. */
+    static ObjectNode durableReport(List<DurableCheckpoint> checkpoints) {
+        ObjectNode report = Json.object();
+        report.put("version", DurableCheckpoint.VERSION);
+        var array = report.putArray("checkpoints");
+        checkpoints.forEach(c -> array.add(c.toJson()));
+        return report;
+    }
+
+    /** The job message as received, without its durable state: the API puts the current one in when it resumes the occurrence. */
+    static JsonNode durableJobBody(byte[] body) {
+        JsonNode job = Json.parse(body);
+
+        if (!(job instanceof ObjectNode object)) return null;
+
+        for (Iterator<String> names = object.fieldNames(); names.hasNext(); ) {
+            if (names.next().equalsIgnoreCase("durable")) names.remove();
+        }
+
+        return object;
     }
 
     private void finishFailed(Delivery delivery, ResolvedJob consumer, ResolvedJob registered, Run run, Throwable error, Timing timing) {
@@ -503,11 +583,22 @@ final class JobProcessor implements AutoCloseable {
         final JsonNode job;
         final String occurrenceId;
         final int retryCount;
+        /** What earlier runs of a resumed durable occurrence recorded; null for a first run. */
+        final DurableCheckpoint.State durableState;
 
         Run(JsonNode job, String occurrenceId, int retryCount) {
             this.job = job;
             this.occurrenceId = occurrenceId;
             this.retryCount = retryCount;
+            this.durableState = DurableCheckpoint.state(job);
+        }
+
+        /** Which run of a durable occurrence this is: 0 for the first. Every status update carries it. */
+        int resume() { return durableState == null ? 0 : durableState.resume(); }
+
+        /** Reports a finished durable call at once with a Running status, so a crash afterwards does not repeat it. */
+        void reportCheckpoint(DurableCheckpoint checkpoint) {
+            status(JobStatus.RUNNING, null, null, null, true, null, durableReport(List.of(checkpoint)));
         }
 
         String jobId() { return job.path("id").asText(); }
@@ -543,6 +634,10 @@ final class JobProcessor implements AutoCloseable {
         }
 
         void status(JobStatus status, Timing timing, String result, String exception, boolean retry, String retryAfter) {
+            status(status, timing, result, exception, retry, retryAfter, null);
+        }
+
+        void status(JobStatus status, Timing timing, String result, String exception, boolean retry, String retryAfter, ObjectNode durable) {
             ObjectNode message = Json.object();
             message.put("occurrenceId", occurrenceId);
             message.put("jobId", jobId());
@@ -558,6 +653,9 @@ final class JobProcessor implements AutoCloseable {
             message.put("result", result);
             message.put("exception", exception);
             if (retryAfter != null) message.put("retryAfter", retryAfter);
+            // Which run of the occurrence this is; the API ignores late updates of an earlier run by it.
+            message.put("resume", resume());
+            if (durable != null) message.set("durable", durable);
             message.put("messageTimestamp", Json.now());
 
             byte[] body = Json.bytes(message);

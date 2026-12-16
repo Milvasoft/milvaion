@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Protocol
 
 from .context import JobContext, _Abort, utc_now
+from .durable import PROTOCOL_VERSION, DurableRuntime, JobSuspended, durable_job_body, parse_durable_state
 from .errors import AbortReason, JobAborted, PermanentJobError, RetryAfterError, _type_name, format_error
 from .log_buffer import LogBuffer
 from .options import ResolvedJob, WorkerOptions
@@ -115,6 +116,8 @@ class _Outcome:
     error: BaseException | None = None
     abort: AbortReason | None = None
     abort_message: str = ""
+    suspended: dict[str, Any] | None = None
+    """The ``durable`` report of a run that suspended."""
 
 
 @dataclass
@@ -200,7 +203,7 @@ class Processor:
             await self._reject(delivery, "the job has no occurrence id")
             return
 
-        run = _JobRun(self, job, occurrence_id, parse_retry_count(delivery.headers))
+        run = _JobRun(self, job, occurrence_id, parse_retry_count(delivery.headers), _resume_of(job))
 
         if delivery.redelivered:
             self.logger.warning("Job %s (occurrence %s) was redelivered; the previous attempt may have crashed.", job["id"], occurrence_id)
@@ -238,7 +241,9 @@ class Processor:
         outcome = await self._run_handler(registered, run, abort, timeout)
         timing.end = datetime.now(timezone.utc)
 
-        if outcome.abort is not None:
+        if outcome.suspended is not None:
+            await self._finish_suspended(delivery, run, outcome.suspended, timing)
+        elif outcome.abort is not None:
             await self._finish_aborted(delivery, run, outcome, timing, timeout)
         elif outcome.error is not None:
             await self._finish_failed(delivery, consumer, registered, run, outcome.error, timing)
@@ -255,6 +260,15 @@ class Processor:
         timer = loop.call_later(timeout, abort.trigger, AbortReason.TIMED_OUT,
                                 f"Job execution exceeded timeout limit of {_seconds(timeout)} seconds") if timeout and timeout > 0 else None
 
+        async def publish_checkpoint(checkpoint: dict[str, Any]) -> None:
+            # A finished call is reported at once, so a crash afterwards does not repeat it.
+            await run.status(Status.RUNNING, durable={"version": PROTOCOL_VERSION, "checkpoints": [checkpoint]})
+
+        try:
+            durable = DurableRuntime(parse_durable_state(run.job), publish=publish_checkpoint, sleep=self.sleep)
+        except PermanentJobError as error:
+            return _Outcome(error=error)
+
         heartbeat = loop.create_task(self._job_heartbeats(run)) if self.options.job_heartbeat_interval > 0 else None
 
         context = JobContext(
@@ -264,6 +278,7 @@ class Processor:
             instance_id=self.options.instance_id or "",
             abort=abort,
             sink=lambda log: self.logs.add(run.occurrence_id, self.options.instance_id or "", log),
+            durable=durable,
         )
 
         handler = registered.handler
@@ -302,6 +317,10 @@ class Processor:
 
             if task in done and abort.reason is None:
                 error = task.exception()
+
+                # A job that caught the suspension and returned is still suspended: its wait is not over.
+                if durable.suspension is not None and (error is None or isinstance(error, JobSuspended)):
+                    return _Outcome(suspended=durable.build_report())
 
                 if error is None:
                     return _Outcome(result=serialize_result(task.result(), run.job["jobNameInWorker"]))
@@ -369,6 +388,18 @@ class Processor:
         while True:
             await asyncio.sleep(self.options.job_heartbeat_interval)
             await run.status(Status.RUNNING, retry=False)
+
+    async def _finish_suspended(self, delivery: Delivery, run: _JobRun, report: dict[str, Any], timing: _Timing) -> None:
+        """Not finished: the API sends the body again, with the checkpoints, when the time is reached or the event arrives.
+        No retry and no dead letter."""
+        report = {**report, "job": durable_job_body(delivery.body)}
+        waits = " or until the event it waits for arrives" if "waitSeq" in report else ""
+
+        run.log("Information", f"⏸️ Job suspended until {report['suspendUntil']}{waits}.",
+                {"SuspendUntil": report["suspendUntil"], "WaitSeq": report.get("waitSeq"), "Resume": run.resume}, "Durable")
+        await run.flush_logs()
+        await run.status(Status.SUSPENDED, start=timing.start, end=timing.end, duration_ms=timing.duration_ms, durable=report)
+        await self._settle(delivery.ack())
 
     async def _finish_aborted(self, delivery: Delivery, run: _JobRun, outcome: _Outcome, timing: _Timing, timeout: float) -> None:
         if outcome.abort is AbortReason.SHUTDOWN:
@@ -512,7 +543,7 @@ class Processor:
         if job is None or occurrence_id is None or stop.is_set():
             return
 
-        run = _JobRun(self, job, occurrence_id, parse_retry_count(headers))
+        run = _JobRun(self, job, occurrence_id, parse_retry_count(headers), _resume_of(job))
         await run.status(Status.RUNNING, retry=False)
         await self._heartbeat_while_waiting(run, due, stop)
 
@@ -599,11 +630,13 @@ class Processor:
 class _JobRun:
     """State and reporting helpers of one execution."""
 
-    def __init__(self, processor: Processor, job: dict[str, Any], occurrence_id: str, retry_count: int) -> None:
+    def __init__(self, processor: Processor, job: dict[str, Any], occurrence_id: str, retry_count: int, resume: int = 0) -> None:
         self.p = processor
         self.job = job
         self.occurrence_id = occurrence_id
         self.retry_count = retry_count
+        self.resume = resume
+        """Which run of a durable occurrence this is: 0 for the first. Every status update carries it."""
 
     def log(self, level: str, message: str, data: dict[str, Any] | None = None, category: str = "UserCode") -> None:
         self.p.logs.add(self.occurrence_id, self.p.options.instance_id or "", {
@@ -629,7 +662,7 @@ class _JobRun:
 
     async def status(self, status: Status, *, start: datetime | None = None, end: datetime | None = None, duration_ms: int | None = None,
                      result: str | None = None, exception: str | None = None, retry_after: str | None = None,
-                     retry: bool = True) -> None:
+                     durable: dict[str, Any] | None = None, retry: bool = True) -> None:
         """Publishes a status update. Final statuses are retried, because losing one leaves the
         occurrence running until the zombie detector gives up on it."""
         message: dict[str, Any] = {
@@ -643,11 +676,15 @@ class _JobRun:
             "durationMs": duration_ms,
             "result": result,
             "exception": exception,
+            "resume": self.resume,
             "messageTimestamp": utc_now(),
         }
 
         if retry_after is not None:
             message["retryAfter"] = retry_after
+
+        if durable is not None:
+            message["durable"] = durable
 
         body = json.dumps(message).encode()
 
@@ -675,6 +712,12 @@ def parse_job(body: bytes) -> dict[str, Any] | None:
         return None
 
     return job
+
+
+def _resume_of(job: dict[str, Any]) -> int:
+    state = parse_durable_state(job)
+
+    return state["resume"] if state is not None else 0
 
 
 def header_string(value: Any) -> str | None:

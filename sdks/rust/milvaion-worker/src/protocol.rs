@@ -31,6 +31,8 @@ pub enum Status {
     TimedOut = 5,
     Unknown = 6,
     Skipped = 7,
+    /// Durable code waits for a timer or an event. Not a final status.
+    Suspended = 8,
 }
 
 impl Serialize for Status {
@@ -49,6 +51,7 @@ impl<'de> Deserialize<'de> for Status {
             4 => Status::Cancelled,
             5 => Status::TimedOut,
             7 => Status::Skipped,
+            8 => Status::Suspended,
             _ => Status::Unknown,
         })
     }
@@ -148,6 +151,13 @@ pub(crate) struct StatusUpdateMessage {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retry_after: Option<String>,
     pub message_timestamp: String,
+    /// The run of a durable occurrence the update belongs to: 0 for the first. The API also tells
+    /// from it that this worker supports durable execution.
+    #[serde(default)]
+    pub resume: u32,
+    /// Finished checkpoints, and with a Suspended status the suspension.
+    #[serde(skip_serializing_if = "Option::is_none", skip_deserializing)]
+    pub durable: Option<crate::durable::DurableReport>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

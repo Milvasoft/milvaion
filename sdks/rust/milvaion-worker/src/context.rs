@@ -1,12 +1,16 @@
 //! What a job handler receives.
 
+use crate::durable::{DurableEvent, DurableRuntime};
 use crate::error::{AbortReason, JobError};
 use crate::log_buffer::LogBuffer;
 use crate::protocol::{now, LogLevel, OccurrenceLog, ScheduledJob};
 use serde::de::DeserializeOwned;
+use serde::Serialize;
 use serde_json::{Map, Value};
+use std::future::Future;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
 /// Stops one running job and remembers why.
@@ -58,6 +62,7 @@ struct Inner {
     job: ScheduledJob,
     control: Arc<RunControl>,
     logs: Arc<LogBuffer>,
+    durable: Arc<DurableRuntime>,
 }
 
 impl JobContext {
@@ -68,8 +73,9 @@ impl JobContext {
         job: ScheduledJob,
         control: Arc<RunControl>,
         logs: Arc<LogBuffer>,
+        durable: Arc<DurableRuntime>,
     ) -> Self {
-        Self { inner: Arc::new(Inner { occurrence_id, retry_count, instance_id, job, control, logs }) }
+        Self { inner: Arc::new(Inner { occurrence_id, retry_count, instance_id, job, control, logs, durable }) }
     }
 
     /// Id of this execution. It stays the same across retries and redeliveries, so it works as an
@@ -137,6 +143,58 @@ impl JobContext {
     /// Why the job was stopped, once it has been.
     pub fn abort_reason(&self) -> Option<AbortReason> {
         self.inner.control.reason()
+    }
+
+    /// How often the occurrence was resumed before this run: 0 for the first run.
+    pub fn resume(&self) -> u32 {
+        self.inner.durable.resume()
+    }
+
+    /// Runs `f` once per occurrence and records its result. When the occurrence is resumed, the
+    /// job code runs again from the start, and `step` returns the recorded result without running
+    /// `f`. A recorded result that cannot be read as `T` fails the occurrence permanently.
+    ///
+    /// Durable calls (`step`, `sleep`, `wait_for_event`) are matched by their order: the code
+    /// between them must take the same path on every run, and each must be awaited before the
+    /// next. Read the clock, random numbers and outside data inside a step. A result is at most
+    /// 262144 characters as JSON. An error from `f` is returned as-is and nothing is recorded, so
+    /// a retry runs `f` again.
+    ///
+    /// ```no_run
+    /// # async fn job(ctx: milvaion_worker::JobContext) -> Result<(), milvaion_worker::JobError> {
+    /// let charged: u64 = ctx.step("charge", || async { Ok(42) }).await?;
+    /// ctx.sleep(std::time::Duration::from_secs(3600)).await?; // suspends; `?` returns the suspension
+    /// let approval = ctx.wait_for_event("order.approved", std::time::Duration::from_secs(86400), Some("order-1")).await?;
+    /// # Ok(()) }
+    /// ```
+    pub async fn step<T, F, Fut>(&self, name: &str, f: F) -> Result<T, JobError>
+    where
+        T: Serialize + DeserializeOwned,
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = Result<T, JobError>>,
+    {
+        self.inner.durable.step(name, f).await
+    }
+
+    /// Waits for `duration`. A sleep of 10 seconds or less waits in the worker; a longer one
+    /// returns a [suspension](JobError::is_suspended): return it (`?`), and the occurrence is sent
+    /// again when the time is up, without holding the worker in the meantime.
+    pub async fn sleep(&self, duration: Duration) -> Result<(), JobError> {
+        self.inner.durable.sleep(duration).await
+    }
+
+    /// Suspends the occurrence until an event named `name` arrives (`POST
+    /// /api/v1/workflows/events`) or `timeout` passes. With a `correlation`, only events with that
+    /// correlation count. The first call returns a [suspension](JobError::is_suspended): return it
+    /// (`?`). When the occurrence is resumed, the call returns the event, or one whose
+    /// [`received`](DurableEvent::received) is false when the wait timed out.
+    pub async fn wait_for_event(
+        &self,
+        name: &str,
+        timeout: Duration,
+        correlation: Option<&str>,
+    ) -> Result<DurableEvent, JobError> {
+        self.inner.durable.wait_for_event(name, timeout, correlation).await
     }
 
     /// Writes an Information entry to the occurrence log.

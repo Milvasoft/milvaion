@@ -101,6 +101,36 @@ worker.job("UploadVideoJob", ctx -> {
 
 The worker does not retry the job and does not send it to the dead letter queue. It reports the occurrence as `Failed` with the requested time, and `getRetryAt()` returns it. Milvaion honors it for workflow steps: it runs the step again at that time. The workflow's `MaxRetryAfter` setting caps how many times (default 10), and these retries don't count against `MaxStepRetries`. In a standalone job the occurrence ends as `Failed` with no retry. Only the exception the handler throws counts; one wrapped as the cause of another exception is an ordinary failure.
 
+### Durable execution
+
+A job can sleep for hours or wait for an event without holding a worker slot. It does this with three durable calls on the context:
+
+```java
+worker.job("OrderJob", ctx -> {
+    int chargeId = ctx.step("charge", Integer.class, () -> payments.charge(ctx.data(Order.class)));
+
+    ctx.sleep(Duration.ofHours(1));
+
+    DurableEvent approval = ctx.waitForEvent("order.approved", Duration.ofDays(1), "order-" + chargeId);
+    if (!approval.received()) return "not approved in time";
+
+    ctx.step("ship", () -> shipping.ship(approval.payload(Approval.class)));
+    return "shipped";
+});
+```
+
+- `ctx.step(name, Class<T>, Callable<T>)` runs the function once and records its result as JSON. A `TypeReference<T>` variant handles generic results, and `ctx.step(name, DurableAction)` handles steps that return nothing. A result can be at most 262144 characters as JSON.
+- `ctx.sleep(Duration)` waits in the worker for 10 seconds or less. A longer sleep suspends the occurrence.
+- `ctx.waitForEvent(name, timeout[, correlation])` suspends the occurrence until an event with that name arrives (`POST /workflows/events`) or the timeout passes. The returned `DurableEvent` tells which happened (`received()`) and carries the event's payload (`payload()`, `payload(Class<T>)`).
+
+To suspend, the call throws `JobSuspendedException`, and the worker reports the occurrence as `Suspended` and frees its slot. Let the exception propagate. If the handler catches it, the run still ends as `Suspended`, and every later durable call of that run throws again. When the occurrence resumes, the handler runs again from the start. Each finished call then returns its recorded result instead of running again: a step's function does not run a second time. `ctx.resume()` returns how many times the occurrence has been resumed (0 on the first run).
+
+Replay rules:
+
+- Make durable calls in the same order on every run, and one at a time: a call made while another is still running is refused. Code between calls must take the same path each time, so read the clock, random numbers and outside data inside a step. If a resumed run makes a different call at a position than the one recorded there, the occurrence fails permanently with `NonDeterministicReplayException`, a `PermanentJobException`. The same happens when a recorded step result cannot be read as the requested type.
+- An occurrence can make at most 1000 durable calls.
+- Every instance that runs a durable job must use an SDK version that supports durable execution.
+
 ### Job options
 
 | Option | Default | Description |

@@ -9,7 +9,9 @@ public enum JobStatus {
     CANCELLED(4),
     TIMED_OUT(5),
     UNKNOWN(6),
-    SKIPPED(7);
+    SKIPPED(7),
+    /** Waiting for a durable sleep or event; not final. The occurrence runs again when it resumes. */
+    SUSPENDED(8);
 
     private final int code;
 

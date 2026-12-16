@@ -503,6 +503,7 @@ func (t *kafkaTransport) holdLocked(ps *partitionState, kr kafkaRecord, due time
 	}
 
 	run := &jobRun{p: t.w.proc, job: scheduled, occurrenceID: occurrenceID, retryCount: parseRetryCount(kr.headers)}
+	run.durable, _ = t.w.proc.newDurable(run, kr.rec.Value)
 
 	go func() {
 		select {

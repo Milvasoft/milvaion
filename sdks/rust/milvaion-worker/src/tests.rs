@@ -1689,3 +1689,462 @@ mod kafka_wire {
         assert_eq!(t.commit_position(), Some(21));
     }
 }
+
+// ---- durable execution ----
+
+mod durable {
+    use super::*;
+    use crate::durable::{durable_job_body, parse_durable_state, DurableEvent, DurableRuntime};
+
+    /// Mirrors the .NET OrderJob test: a step, a long sleep, an event wait and another step.
+    #[derive(Default)]
+    struct Order {
+        charge_runs: AtomicUsize,
+        ship_runs: AtomicUsize,
+        charged: Mutex<Option<u64>>,
+        approval: Mutex<Option<DurableEvent>>,
+    }
+
+    fn order_handler(order: Arc<Order>) -> TestHandler {
+        handler(move |ctx: JobContext| {
+            let order = order.clone();
+
+            async move {
+                let charged: u64 = ctx
+                    .step("charge", || async {
+                        order.charge_runs.fetch_add(1, Ordering::SeqCst);
+                        Ok(42)
+                    })
+                    .await?;
+                *order.charged.lock().unwrap() = Some(charged);
+
+                ctx.sleep(Duration::from_secs(3600)).await?;
+
+                let approval =
+                    ctx.wait_for_event("order.approved", Duration::from_secs(86400), Some("order-1")).await?;
+                *order.approval.lock().unwrap() = Some(approval);
+
+                ctx.step("ship", || async {
+                    order.ship_runs.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                })
+                .await?;
+
+                Ok(Value::Null)
+            }
+        })
+    }
+
+    fn durable_delivery(durable: Option<Value>, settled: &Settled) -> Delivery {
+        let mut d = delivery("OrderJob", Some("{}"), None, settled);
+
+        if let Some(durable) = durable {
+            let mut body: Value = serde_json::from_slice(&d.body).unwrap();
+            body["Durable"] = durable;
+            d.body = serde_json::to_vec(&body).unwrap();
+        }
+
+        d
+    }
+
+    async fn run_order(order: &Arc<Order>, durable: Option<Value>) -> (Harness, Settled) {
+        let h = harness("OrderJob", JobOptions::default(), order_handler(order.clone()));
+        let settled = Settled::default();
+        h.run(durable_delivery(durable, &settled)).await;
+        (h, settled)
+    }
+
+    fn status_codes(h: &Harness) -> Vec<u64> {
+        h.publisher.statuses().iter().map(|s| s["status"].as_u64().unwrap()).collect()
+    }
+
+    fn assert_resume(h: &Harness, resume: u64) {
+        for status in h.publisher.statuses() {
+            assert_eq!(status["resume"], resume, "status {} must carry resume", status["status"]);
+        }
+    }
+
+    fn past(seconds: i64) -> String {
+        time_string(chrono::Utc::now() - chrono::Duration::seconds(seconds))
+    }
+
+    #[tokio::test]
+    async fn first_run_runs_the_step_once_and_suspends_at_a_long_sleep() {
+        let order = Arc::new(Order::default());
+        let (h, settled) = run_order(&order, None).await;
+
+        assert_eq!(settled.get(), vec!["ack"]);
+        assert_eq!(status_codes(&h), vec![1, 1, 8]);
+        assert_resume(&h, 0);
+        assert_eq!(order.charge_runs.load(Ordering::SeqCst), 1);
+        assert_eq!(*order.charged.lock().unwrap(), Some(42));
+
+        let statuses = h.publisher.statuses();
+
+        // The finished step is reported right away with a Running status.
+        let reported = &statuses[1]["durable"]["checkpoints"];
+        assert_eq!(reported.as_array().unwrap().len(), 1);
+        assert_eq!(reported[0]["name"], "charge");
+        assert_eq!(reported[0]["result"], "42");
+        assert_eq!(reported[0]["done"], true);
+        assert_eq!(reported[0]["kind"], 0);
+
+        let durable = &statuses[2]["durable"];
+        let all = durable["checkpoints"].as_array().unwrap();
+        assert_eq!(all.len(), 2);
+        assert_eq!(all[1]["kind"], 1);
+        assert_eq!(all[1]["name"], "sleep");
+        assert_eq!(all[1]["done"], false);
+        assert_eq!(durable["version"], 1);
+        assert_eq!(durable["suspendUntil"], all[1]["until"]);
+        assert!(durable.get("waitSeq").is_none());
+        assert_eq!(durable["job"]["jobNameInWorker"], "OrderJob");
+        assert_eq!(durable["job"]["id"], "0193a1b2-0000-7000-8000-000000000001");
+
+        assert!(h.publisher.dead_letters().is_empty(), "a suspended job is not dead-lettered");
+        assert!(h.publisher.to(&h.consumer.job.queue).is_empty(), "a suspended job is not retried");
+    }
+
+    #[tokio::test]
+    async fn resume_replays_finished_steps_and_suspends_at_the_event_wait() {
+        let order = Arc::new(Order::default());
+        let (h, settled) = run_order(
+            &order,
+            Some(json!({
+                "Version": 1,
+                "Resume": 1,
+                "Checkpoints": [
+                    {"Seq": 0, "Kind": 0, "Name": "charge", "Result": "42", "Done": true},
+                    {"seq": 1, "kind": 1, "name": "sleep", "until": past(60), "done": false}
+                ]
+            })),
+        )
+        .await;
+
+        assert_eq!(settled.get(), vec!["ack"]);
+        assert_resume(&h, 1);
+        assert_eq!(order.charge_runs.load(Ordering::SeqCst), 0, "a replayed step must not run");
+        assert_eq!(*order.charged.lock().unwrap(), Some(42));
+
+        // The sleep that is due is closed and reported, then the wait suspends.
+        assert_eq!(status_codes(&h), vec![1, 1, 8]);
+
+        let last = h.publisher.statuses().pop().unwrap();
+        let durable = &last["durable"];
+        assert_eq!(durable["waitSeq"], 2);
+
+        let wait = durable["checkpoints"].as_array().unwrap().last().unwrap().clone();
+        assert_eq!(wait["kind"], 2);
+        assert_eq!(wait["name"], "order.approved");
+        assert_eq!(wait["correlation"], "order-1");
+        assert_eq!(wait["done"], false);
+
+        let job = durable["job"].as_object().unwrap();
+        assert!(!job.keys().any(|k| k.eq_ignore_ascii_case("durable")), "the job sent back has no durable: {job:?}");
+    }
+
+    #[tokio::test]
+    async fn an_event_resumes_with_its_payload_and_finishes_the_job() {
+        let order = Arc::new(Order::default());
+        let (h, _) = run_order(
+            &order,
+            Some(json!({
+                "version": 1,
+                "resume": 2,
+                "checkpoints": [
+                    {"seq": 0, "kind": 0, "name": "charge", "result": "42", "done": true},
+                    {"seq": 1, "kind": 1, "name": "sleep", "until": past(3600), "done": true},
+                    {"seq": 2, "kind": 2, "name": "order.approved", "correlation": "order-1", "result": "{\"by\":\"ayse\"}", "done": true}
+                ]
+            })),
+        )
+        .await;
+
+        assert_resume(&h, 2);
+        assert_eq!(h.publisher.final_status().unwrap()["status"], 2);
+
+        let approval = order.approval.lock().unwrap().clone().unwrap();
+        assert!(approval.received());
+        assert_eq!(approval.payload_as::<Value>().unwrap()["by"], "ayse");
+        assert_eq!(order.ship_runs.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn a_timed_out_wait_resumes_without_the_event() {
+        let order = Arc::new(Order::default());
+        let (h, _) = run_order(
+            &order,
+            Some(json!({
+                "version": 1,
+                "resume": 2,
+                "checkpoints": [
+                    {"seq": 0, "kind": 0, "name": "charge", "result": "42", "done": true},
+                    {"seq": 1, "kind": 1, "name": "sleep", "done": true},
+                    {"seq": 2, "kind": 2, "name": "order.approved", "correlation": "order-1", "done": true, "timedOut": true}
+                ]
+            })),
+        )
+        .await;
+
+        assert_eq!(h.publisher.final_status().unwrap()["status"], 2);
+
+        let approval = order.approval.lock().unwrap().clone().unwrap();
+        assert!(!approval.received());
+        assert_eq!(approval.payload(), None);
+    }
+
+    #[tokio::test]
+    async fn a_deadline_the_api_has_not_closed_times_out_in_the_worker() {
+        let order = Arc::new(Order::default());
+        let (h, _) = run_order(
+            &order,
+            Some(json!({
+                "version": 1,
+                "resume": 2,
+                "checkpoints": [
+                    {"seq": 0, "kind": 0, "name": "charge", "result": "42", "done": true},
+                    {"seq": 1, "kind": 1, "name": "sleep", "done": true},
+                    {"seq": 2, "kind": 2, "name": "order.approved", "correlation": "order-1", "until": past(1)}
+                ]
+            })),
+        )
+        .await;
+
+        assert_eq!(status_codes(&h), vec![1, 1, 1, 2]);
+        assert!(!order.approval.lock().unwrap().clone().unwrap().received());
+
+        let timed_out = &h.publisher.statuses()[1]["durable"]["checkpoints"][0];
+        assert_eq!(timed_out["seq"], 2);
+        assert_eq!(timed_out["done"], true);
+        assert_eq!(timed_out["timedOut"], true);
+    }
+
+    #[tokio::test]
+    async fn a_crash_after_a_step_does_not_run_the_step_again() {
+        // The worker died after it reported the charge step; the occurrence is sent again with that checkpoint.
+        let order = Arc::new(Order::default());
+        let (h, _) = run_order(
+            &order,
+            Some(json!({"version": 1, "resume": 1, "checkpoints": [{"seq": 0, "kind": 0, "name": "charge", "result": "7", "done": true}]})),
+        )
+        .await;
+
+        assert_eq!(order.charge_runs.load(Ordering::SeqCst), 0);
+        assert_eq!(*order.charged.lock().unwrap(), Some(7));
+        assert_eq!(h.publisher.final_status().unwrap()["status"], 8);
+    }
+
+    #[tokio::test]
+    async fn changed_code_fails_permanently_with_a_clear_error() {
+        let order = Arc::new(Order::default());
+        let (h, settled) = run_order(
+            &order,
+            Some(json!({"version": 1, "resume": 1, "checkpoints": [{"seq": 0, "kind": 0, "name": "reserve", "result": "1", "done": true}]})),
+        )
+        .await;
+
+        assert_eq!(settled.get(), vec!["ack"]);
+        let last = h.publisher.final_status().unwrap();
+        let exception = last["exception"].as_str().unwrap();
+        assert_eq!(last["status"], 3);
+        assert!(exception.starts_with("[PERMANENT FAILURE] "), "{exception}");
+        assert!(
+            exception.contains("Durable replay does not match at position 0: the code called step 'charge', but the occurrence recorded step 'reserve' there."),
+            "{exception}"
+        );
+        assert_eq!(h.publisher.dead_letters().len(), 1);
+        assert_eq!(order.charge_runs.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn a_recorded_result_of_another_type_fails_permanently() {
+        let order = Arc::new(Order::default());
+        let (h, _) = run_order(
+            &order,
+            Some(json!({"version": 1, "resume": 1, "checkpoints": [{"seq": 0, "kind": 0, "name": "charge", "result": "\"x\"", "done": true}]})),
+        )
+        .await;
+
+        let exception = h.publisher.final_status().unwrap()["exception"].as_str().unwrap().to_string();
+        assert!(
+            exception.starts_with("[PERMANENT FAILURE] ") && exception.contains("cannot be read as u64"),
+            "{exception}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_newer_protocol_fails_permanently() {
+        let ran = Arc::new(AtomicUsize::new(0));
+        let counter = ran.clone();
+        let h = harness(
+            "OrderJob",
+            JobOptions::default(),
+            handler(move |_ctx: JobContext| {
+                counter.fetch_add(1, Ordering::SeqCst);
+                async { Ok(Value::Null) }
+            }),
+        );
+        let settled = Settled::default();
+        h.run(durable_delivery(Some(json!({"version": 2, "resume": 1})), &settled)).await;
+
+        let exception = h.publisher.final_status().unwrap()["exception"].as_str().unwrap().to_string();
+        assert!(
+            exception.starts_with("[PERMANENT FAILURE] ") && exception.contains("Upgrade the worker SDK."),
+            "{exception}"
+        );
+        assert_eq!(ran.load(Ordering::SeqCst), 0);
+        assert_eq!(h.publisher.dead_letters().len(), 1);
+        assert_resume(&h, 1);
+    }
+
+    #[tokio::test]
+    async fn an_ignored_suspension_still_suspends() {
+        let after = Arc::new(AtomicUsize::new(0));
+        let counter = after.clone();
+        let h = harness(
+            "OrderJob",
+            JobOptions::default(),
+            handler(move |ctx: JobContext| {
+                let counter = counter.clone();
+
+                async move {
+                    let _ = ctx.sleep(Duration::from_secs(3600)).await; // ignored
+
+                    let second = ctx
+                        .step("after", || async {
+                            counter.fetch_add(1, Ordering::SeqCst);
+                            Ok(1)
+                        })
+                        .await;
+                    assert!(second.unwrap_err().is_suspended());
+
+                    Ok(json!("done"))
+                }
+            }),
+        );
+        let settled = Settled::default();
+        h.run(durable_delivery(None, &settled)).await;
+
+        assert_eq!(settled.get(), vec!["ack"]);
+        assert_eq!(h.publisher.final_status().unwrap()["status"], 8);
+        assert_eq!(after.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn a_short_sleep_waits_in_the_worker() {
+        let h = harness(
+            "OrderJob",
+            JobOptions::default(),
+            handler(|ctx: JobContext| async move {
+                ctx.sleep(Duration::from_millis(20)).await?;
+                Ok(Value::Null)
+            }),
+        );
+        let settled = Settled::default();
+        let started = std::time::Instant::now();
+        h.run(durable_delivery(None, &settled)).await;
+
+        assert!(started.elapsed() >= Duration::from_millis(20));
+        assert_eq!(status_codes(&h), vec![1, 1, 2]);
+        let checkpoint = &h.publisher.statuses()[1]["durable"]["checkpoints"][0];
+        assert_eq!(checkpoint["kind"], 1);
+        assert_eq!(checkpoint["done"], true);
+    }
+
+    #[tokio::test]
+    async fn parallel_durable_calls_are_refused() {
+        let runtime = DurableRuntime::new(None, None);
+        let (entered_tx, entered_rx) = tokio::sync::oneshot::channel::<()>();
+        let (gate_tx, gate_rx) = tokio::sync::oneshot::channel::<()>();
+
+        let first = runtime.step("a", || async move {
+            entered_tx.send(()).unwrap();
+            gate_rx.await.unwrap();
+            Ok(1)
+        });
+
+        let second = async {
+            entered_rx.await.unwrap();
+            let result = runtime.step("b", || async { Ok(2) }).await;
+            gate_tx.send(()).unwrap();
+            result
+        };
+
+        let (first, second) = tokio::join!(first, second);
+
+        assert_eq!(first.unwrap(), 1);
+        assert!(second.unwrap_err().message().contains("must not run in parallel"));
+    }
+
+    #[tokio::test]
+    async fn at_most_1000_durable_calls() {
+        let runtime = DurableRuntime::new(None, None);
+
+        for i in 0..1000 {
+            runtime.step("s", || async move { Ok(i) }).await.unwrap();
+        }
+
+        let error = runtime.step("s", || async { Ok(0) }).await.unwrap_err();
+        assert!(error.is_permanent() && error.message().contains("at most 1000 durable calls"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn a_step_result_is_at_most_262144_characters() {
+        let runtime = DurableRuntime::new(None, None);
+        let error = runtime.step("big", || async { Ok("x".repeat(262144)) }).await.unwrap_err();
+
+        assert!(error.is_permanent() && error.message().contains("262144"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn a_duplicate_delivery_of_the_same_resume_replays_the_same_way() {
+        let order = Arc::new(Order::default());
+        let (first, _) = run_order(&order, None).await;
+        let report = first.publisher.final_status().unwrap()["durable"].clone();
+        let state = json!({"version": 1, "resume": 1, "checkpoints": report["checkpoints"]});
+
+        // The sleep is still running, so both deliveries suspend at it again.
+        let (a, _) = run_order(&order, Some(state.clone())).await;
+        let (b, _) = run_order(&order, Some(state)).await;
+
+        assert_eq!(order.charge_runs.load(Ordering::SeqCst), 1);
+        let until_a = a.publisher.final_status().unwrap()["durable"]["suspendUntil"].clone();
+        let until_b = b.publisher.final_status().unwrap()["durable"]["suspendUntil"].clone();
+        assert!(until_a.is_string());
+        assert_eq!(until_a, until_b);
+        assert_eq!(until_a, report["suspendUntil"]);
+    }
+
+    #[test]
+    fn the_job_body_sent_back_leaves_out_the_old_durable_state() {
+        let body = br#"{"id":"0193b7a4-0000-7000-8000-000000000001","jobNameInWorker":"OrderJob","Durable":{"resume":1,"checkpoints":[]},"jobData":"{}"}"#;
+
+        let job = durable_job_body(body).unwrap();
+
+        assert_eq!(job["jobNameInWorker"], "OrderJob");
+        assert_eq!(job["jobData"], "{}");
+        assert!(job.get("Durable").is_none());
+    }
+
+    #[test]
+    fn the_durable_state_is_read_case_insensitively_and_accepts_times_without_a_zone() {
+        let state = parse_durable_state(
+            br#"{"id":"x","DURABLE":{"Version":1,"Resume":3,"Checkpoints":[{"Seq":0,"Kind":"Sleep","Name":"sleep","Until":"2026-12-17T09:00:00","Done":false}]}}"#,
+        )
+        .unwrap()
+        .unwrap();
+
+        assert_eq!(state.resume, 3);
+        assert_eq!(state.checkpoints.len(), 1);
+        assert_eq!(state.checkpoints[0].until.map(time_string).as_deref(), Some("2026-12-17T09:00:00.000Z"));
+        assert!(parse_durable_state(br#"{"id":"x"}"#).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_suspension_is_not_a_permanent_failure() {
+        let error = JobError::suspended(chrono::Utc::now(), "waiting");
+
+        assert!(error.is_suspended());
+        assert!(!error.is_permanent());
+    }
+}

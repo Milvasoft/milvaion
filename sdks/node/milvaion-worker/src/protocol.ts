@@ -1,3 +1,5 @@
+import type { DurableReport } from './durable.ts';
+
 /**
  * Wire-level names and message shapes shared with the Milvaion API.
  * See docs/githubdocs/WORKER-PROTOCOL.md for the full protocol.
@@ -32,6 +34,8 @@ export const JobOccurrenceStatus = {
   TimedOut: 5,
   Unknown: 6,
   Skipped: 7,
+  /** Not final: a durable job waits for a time or an event and is sent again. */
+  Suspended: 8,
 } as const;
 
 export type JobOccurrenceStatus = (typeof JobOccurrenceStatus)[keyof typeof JobOccurrenceStatus];
@@ -95,6 +99,10 @@ export interface JobStatusUpdateMessage {
   exception?: string | null;
   /** ISO-8601 UTC time the job asked to be run again at. Sent only with a RetryAfterError failure. */
   retryAfter?: string | null;
+  /** Which run of a durable occurrence the update belongs to: 0 for the first. Sent on every update. */
+  resume?: number;
+  /** Checkpoints of durable calls; with a Suspended status, also when and how to resume. */
+  durable?: DurableReport;
   messageTimestamp: string;
 }
 

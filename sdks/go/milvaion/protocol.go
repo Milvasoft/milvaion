@@ -31,6 +31,8 @@ const (
 	StatusTimedOut
 	StatusUnknown
 	StatusSkipped
+	// StatusSuspended: durable code waits for a timer or an event. Not a final status.
+	StatusSuspended
 )
 
 // LogLevel is the level of an occurrence log entry as the dashboard shows it.
@@ -98,6 +100,11 @@ type statusUpdateMessage struct {
 	MessageTimestamp string  `json:"messageTimestamp"`
 	// RetryAfter is set when the job asked to run again at a specific time (RetryAfterError).
 	RetryAfter *string `json:"retryAfter,omitempty"`
+	// Resume is the run of a durable occurrence the update belongs to: 0 for the first. The API
+	// also tells from it that this worker supports durable execution.
+	Resume int `json:"resume"`
+	// Durable carries finished checkpoints, and with a Suspended status the suspension.
+	Durable *durableReport `json:"durable,omitempty"`
 }
 
 type heartbeatMessage struct {

@@ -65,6 +65,8 @@ The handler receives a `JobContext`:
 | `ctx.is_aborted`, `ctx.abort_reason`, `ctx.raise_if_aborted()` | Whether the job was cancelled, timed out, interrupted by shutdown or lost its gateway lease. |
 | `ctx.log` / `debug` / `warn` / `error(message, error=None, data=None)` | Write to the occurrence log in the dashboard. |
 | `ctx.job` | The scheduled job as the API sent it. |
+| `ctx.step` / `sleep` / `wait_for_event` | Durable calls (`async` handlers only). See [Durable execution](#durable-execution). |
+| `ctx.resume` | `0` on the first run of an occurrence, then `1`, `2` and so on each time a suspended occurrence is resumed. |
 
 How the handler ends decides the outcome:
 
@@ -77,6 +79,7 @@ How the handler ends decides the outcome:
 | runs past its timeout | `TimedOut` |
 | is cancelled from the dashboard | `Cancelled` |
 | is still running when the worker stops | The job goes back to the queue and runs again. |
+| sleeps for longer than 10 s or waits for an event | `Suspended` until the time is reached or the event arrives. See [Durable execution](#durable-execution). |
 
 When a job is aborted, an `async` handler is cancelled, so it gets `asyncio.CancelledError` at its next `await`. A plain function cannot be stopped from outside. The occurrence still settles right away, but the thread keeps running until the function returns, so check `ctx.raise_if_aborted()` in long loops. The same goes for an `async` handler that swallows `CancelledError`: the worker stops waiting for it, logs a warning, and whatever it returns or raises later is only logged. A handler that blocks the event loop without awaiting cannot be interrupted at all until it yields.
 
@@ -107,6 +110,43 @@ The worker does not retry the job and does not send it to the dead letter queue.
 - In a standalone job, the occurrence ends as `Failed` and is not retried.
 
 Only the raised error counts: a `RetryAfterError` wrapped in another exception (`raise ... from`) is an ordinary failure.
+
+### Durable execution
+
+An `async` handler can sleep for hours or wait for an event without holding the worker. Wrap work that must not run twice in `ctx.step`:
+
+```python
+from datetime import timedelta
+
+
+@worker.job("OrderJob")
+async def order(ctx: JobContext) -> dict:
+    order_id = ctx.data["orderId"]
+    charge_id = await ctx.step("charge", lambda: payments.charge(order_id))  # a function or an async function
+
+    await ctx.sleep(timedelta(hours=1))  # the occurrence is suspended and the worker is free
+
+    approval = await ctx.wait_for_event("order.approved", timedelta(days=1), correlation=order_id)
+
+    if not approval.received:
+        return {"status": "not approved", "chargeId": charge_id}
+
+    await ctx.step("ship", lambda: shipping.ship(order_id, approval.data["approvedBy"]))
+    return {"status": "shipped"}
+```
+
+- `ctx.step(name, fn)` runs `fn` once and records its result as JSON (at most 262144 characters). It returns the result as it reads back from JSON, on the first run as well as on later ones.
+- `ctx.sleep(seconds)` (a number or a `timedelta`) waits in the worker for up to 10 seconds. A longer sleep suspends the occurrence until the time is reached.
+- `ctx.wait_for_event(name, timeout, correlation=None)` suspends the occurrence until the event arrives (`POST /workflows/events`) or the timeout (seconds or a `timedelta`) passes. Only an event with the given correlation counts. It returns a `DurableEvent` with `received`, `payload` (the JSON text) and `data` (the parsed value).
+
+When the occurrence resumes, the handler runs again from the start, and each durable call returns what it recorded before. So:
+
+- The code between durable calls must take the same path on every run: read the clock, random numbers and outside data inside a step. Renaming, reordering or removing durable calls of occurrences that are still suspended fails them permanently (`NonDeterministicReplayError`).
+- A suspending call raises `JobSuspended`. Do not catch it; if the code does, every later durable call raises it again and the run still ends as `Suspended`.
+- Await each durable call before the next one. Calls made in parallel (`asyncio.gather`) are refused.
+- An occurrence makes at most 1000 durable calls.
+
+Every instance of a worker that runs durable jobs must use an SDK version that supports durable execution.
 
 ### Job options
 

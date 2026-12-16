@@ -14,6 +14,7 @@ pub struct JobError {
     type_name: String,
     permanent: bool,
     retry_at: Option<chrono::DateTime<chrono::Utc>>,
+    suspended_until: Option<chrono::DateTime<chrono::Utc>>,
     source: Option<Box<dyn std::error::Error + Send + Sync + 'static>>,
     stack_trace: Option<String>,
 }
@@ -26,6 +27,7 @@ impl JobError {
             type_name: "milvaion_worker::JobError".to_string(),
             permanent: false,
             retry_at: None,
+            suspended_until: None,
             source: None,
             stack_trace: None,
         }
@@ -52,6 +54,7 @@ impl JobError {
             type_name: std::any::type_name::<E>().to_string(),
             permanent: false,
             retry_at: None,
+            suspended_until: None,
             source: Some(Box::new(error)),
             stack_trace: None,
         }
@@ -85,6 +88,19 @@ impl JobError {
         self.retry_at
     }
 
+    /// Whether this is the suspension of a durable occurrence: a durable call (`sleep`,
+    /// `wait_for_event`) has to wait. Return it from the handler (`?` does): the worker reports
+    /// the occurrence Suspended and frees its slot, and the API sends the job again when the wait
+    /// is over. It is neither retried nor dead-lettered.
+    pub fn is_suspended(&self) -> bool {
+        self.suspended_until.is_some()
+    }
+
+    /// When a suspended occurrence is sent again at the latest (UTC).
+    pub fn suspended_until(&self) -> Option<chrono::DateTime<chrono::Utc>> {
+        self.suspended_until
+    }
+
     /// The error message.
     pub fn message(&self) -> &str {
         &self.message
@@ -103,6 +119,13 @@ impl JobError {
     pub(crate) fn with_message_suffix(mut self, suffix: &str) -> Self {
         self.message.push_str(suffix);
         self
+    }
+
+    pub(crate) fn suspended(until: chrono::DateTime<chrono::Utc>, reason: impl fmt::Display) -> Self {
+        let mut error = Self::new(reason);
+        error.type_name = "milvaion_worker::JobSuspended".to_string();
+        error.suspended_until = Some(until);
+        error
     }
 
     pub(crate) fn panic(message: String) -> Self {
@@ -152,6 +175,7 @@ impl fmt::Debug for JobError {
             .field("type_name", &self.type_name)
             .field("permanent", &self.permanent)
             .field("retry_at", &self.retry_at)
+            .field("suspended_until", &self.suspended_until)
             .finish()
     }
 }

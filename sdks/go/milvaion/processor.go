@@ -243,6 +243,7 @@ func (p *processor) process(d delivery, consumer *resolvedJob) {
 	}
 
 	run := &jobRun{p: p, job: scheduled, occurrenceID: occurrenceID, retryCount: parseRetryCount(d.headers)}
+	run.durable, run.durableErr = p.newDurable(run, d.body)
 
 	if d.redelivered {
 		p.opts.logger.Warn("job was redelivered; the previous attempt may have crashed", "job", scheduled.ID, "occurrence", occurrenceID)
@@ -262,9 +263,27 @@ func (p *processor) process(d delivery, consumer *resolvedJob) {
 }
 
 type outcome struct {
-	result string
-	err    error
-	abort  error // ErrJobCancelled, ErrJobTimedOut or ErrWorkerStopping, possibly wrapped
+	result    string
+	err       error
+	abort     error // ErrJobCancelled, ErrJobTimedOut or ErrWorkerStopping, possibly wrapped
+	suspended bool  // durable code suspended the occurrence
+}
+
+// newDurable creates the durable runtime of a run from the job body. Finished checkpoints are
+// reported at once with a Running status, so a crash afterwards does not repeat them.
+func (p *processor) newDurable(run *jobRun, body []byte) (*durableRuntime, error) {
+	state, err := parseDurableState(body)
+	runtime := newDurableRuntime(state)
+	runtime.sleep = func(ctx context.Context, d time.Duration) error { return p.sleep(ctx, d) }
+	runtime.publish = func(cp durableCheckpoint) {
+		run.status(StatusRunning, statusFields{durable: &durableReport{Version: DurableProtocolVersion, Checkpoints: []durableCheckpoint{cp}}}, true)
+	}
+
+	if err != nil {
+		return runtime, Permanent(err)
+	}
+
+	return runtime, runtime.versionError()
 }
 
 func (p *processor) execute(d delivery, consumer *resolvedJob, run *jobRun, jobCtx context.Context, cancel context.CancelCauseFunc) {
@@ -286,6 +305,13 @@ func (p *processor) execute(d delivery, consumer *resolvedJob, run *jobRun, jobC
 		return
 	}
 
+	if run.durableErr != nil {
+		end := time.Now()
+		p.finishFailed(d, consumer, registered, run, run.durableErr, statusFields{start: &start, end: &end, duration: end.Sub(start)})
+
+		return
+	}
+
 	timeout := registered.executionTimeout
 
 	if s := run.job.ExecutionTimeoutSeconds; s != nil {
@@ -297,6 +323,8 @@ func (p *processor) execute(d delivery, consumer *resolvedJob, run *jobRun, jobC
 	timing := statusFields{start: &start, end: &end, duration: end.Sub(start)}
 
 	switch {
+	case result.suspended:
+		p.finishSuspended(d, run, timing)
 	case result.abort != nil:
 		p.finishAborted(d, run, result.abort, timing, timeout)
 	case result.err != nil:
@@ -340,6 +368,7 @@ func (p *processor) runHandler(registered *resolvedJob, run *jobRun, jobCtx cont
 		InstanceID:   p.opts.instanceID,
 		Scheduled:    run.job,
 		sink:         func(l occurrenceLog) { p.logs.add(run.occurrenceID, p.opts.instanceID, l) },
+		runtime:      run.durable,
 	}
 
 	done := make(chan outcome, 1)
@@ -365,6 +394,11 @@ func (p *processor) runHandler(registered *resolvedJob, run *jobRun, jobCtx cont
 
 	select {
 	case result := <-done:
+		// A handler that caught the suspension and returned is still suspended: its wait is not over.
+		if run.durable != nil && run.durable.suspended() != nil && (result.err == nil || errors.Is(result.err, ErrSuspended)) {
+			return outcome{suspended: true}
+		}
+
 		if cause := context.Cause(jobCtx); result.err != nil && isAbort(cause) {
 			return outcome{abort: cause}
 		}
@@ -437,6 +471,28 @@ func (p *processor) finishAborted(d delivery, run *jobRun, cause error, timing s
 		run.status(StatusCancelled, timing, true)
 	}
 
+	p.settle(d.ack())
+}
+
+// finishSuspended reports a run that suspended in durable code: the occurrence waits for its timer
+// or event without holding the worker. The message is acked, not retried and not dead-lettered; the
+// API sends the job body again, with the checkpoints, when the wait is over.
+func (p *processor) finishSuspended(d delivery, run *jobRun, timing statusFields) {
+	report := run.durable.report()
+
+	if report.WaitSeq != nil {
+		run.log(LevelInformation, fmt.Sprintf("Suspended: waiting for event '%s' until %s. The worker is free in the meantime.",
+			run.durable.waitName(), report.SuspendUntil.Format(time.RFC3339Nano)), nil, "Durable")
+	} else {
+		run.log(LevelInformation, fmt.Sprintf("Suspended: sleeping until %s. The worker is free in the meantime.",
+			report.SuspendUntil.Format(time.RFC3339Nano)), nil, "Durable")
+	}
+
+	run.flushLogs()
+
+	report.Job = durableJobBody(d.body)
+	timing.durable = report
+	run.status(StatusSuspended, timing, true)
 	p.settle(d.ack())
 }
 
@@ -681,6 +737,7 @@ type statusFields struct {
 	result     string
 	exception  string
 	retryAfter *time.Time
+	durable    *durableReport
 }
 
 // jobRun holds the state and reporting helpers of one execution.
@@ -689,6 +746,9 @@ type jobRun struct {
 	job          ScheduledJob
 	occurrenceID string
 	retryCount   int
+	// durable holds the durable calls of the run; durableErr is set when its state cannot be used.
+	durable    *durableRuntime
+	durableErr error
 }
 
 func (r *jobRun) log(level LogLevel, message string, data map[string]any, category string) {
@@ -748,6 +808,12 @@ func (r *jobRun) status(status Status, f statusFields, retry bool) {
 	if f.retryAfter != nil {
 		message.RetryAfter = timeString(*f.retryAfter)
 	}
+
+	if r.durable != nil {
+		message.Resume = r.durable.resume
+	}
+
+	message.Durable = f.durable
 
 	body, _ := json.Marshal(message)
 	delays := []time.Duration{500 * time.Millisecond, 2 * time.Second, 5 * time.Second}

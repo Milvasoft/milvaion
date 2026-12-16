@@ -127,6 +127,43 @@ The worker does not retry the job and does not send it to the dead letter queue.
 - In a workflow step, Milvaion runs the step again at that time. The workflow's `MaxRetryAfter` setting caps how many times (default 10), and these reruns do not count against `MaxStepRetries`.
 - In a standalone job, the occurrence ends as `Failed` and is not retried.
 
+### Durable execution
+
+A job can sleep for hours or wait for an event without holding a worker. Wrap work that must run only once in `Step`, and wait with `Sleep` or `WaitForEvent`:
+
+```go
+err = worker.Handle("OrderJob", func(ctx context.Context, job *milvaion.Job) (any, error) {
+	charged, err := milvaion.Step(ctx, job, "charge", func(ctx context.Context) (int, error) {
+		return chargeCard(ctx) // runs once per occurrence; later runs get the recorded 42
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if err := job.Sleep(ctx, time.Hour); err != nil {
+		return nil, err // suspends the occurrence: return the error
+	}
+
+	approval, err := job.WaitForEvent(ctx, "order.approved", 24*time.Hour, "order-1")
+	if err != nil {
+		return nil, err
+	}
+
+	if !approval.Received {
+		return "not approved in time", nil
+	}
+
+	return charged, nil
+})
+```
+
+- A sleep of 10 seconds or less waits in the worker. A longer sleep, and every event wait, returns an error that wraps `milvaion.ErrSuspended`. Return it: the occurrence is reported `Suspended`, the message is acked (no retry, no dead letter queue) and the slot is free. The API sends the job again when the time is up or the event arrives (`POST /api/v1/workflows/events`).
+- On that run the handler starts from the beginning. Each durable call finds its recorded result by its position, so finished steps return their result without running again. `job.Resume()` is the number of the run, 0 for the first.
+- The code between durable calls must take the same path on every run. Read the clock, random numbers and outside data inside a step, and do not reorder or rename steps while occurrences are suspended. A call that does not match the recorded one fails the occurrence permanently, naming both calls.
+- Do not make durable calls in parallel. A step result is at most 262144 characters as JSON, and an occurrence makes at most 1000 durable calls.
+- `job.Step` returns the result as `json.RawMessage`; the generic `milvaion.Step` returns it typed. `approval.Bind(&v)` decodes an event's payload.
+- Every instance of a worker that runs durable jobs must use an SDK version with durable execution.
+
 ### Job options
 
 | Field | Default | Description |

@@ -2,6 +2,7 @@
 
 use crate::broker::{BoxFuture, DeadLetter, Delivery, HeaderValue, PublishOptions, Publisher, RetryRequest};
 use crate::context::{JobContext, RunControl};
+use crate::durable::{durable_job_body, parse_durable_state, DurableReport, DurableRuntime, PublishCheckpoint};
 use crate::error::{AbortReason, JobError};
 use crate::log_buffer::LogBuffer;
 use crate::options::{ResolvedJob, ResolvedOptions};
@@ -106,6 +107,8 @@ enum Outcome {
     Completed(String),
     Failed(JobError),
     Aborted(AbortReason),
+    /// Durable code suspended the occurrence.
+    Suspended,
 }
 
 #[derive(Default)]
@@ -116,6 +119,7 @@ struct StatusFields {
     result: Option<String>,
     exception: Option<String>,
     retry_after: Option<chrono::DateTime<chrono::Utc>>,
+    durable: Option<DurableReport>,
 }
 
 impl Processor {
@@ -203,7 +207,7 @@ impl Processor {
             return;
         };
 
-        let run = JobRun { p: self.clone(), retry_count: parse_retry_count(&d.headers), occurrence_id, job };
+        let run = self.new_run(job, occurrence_id, parse_retry_count(&d.headers), &d.body);
 
         if d.redelivered {
             tracing::warn!(job = %run.job.id, occurrence = %run.occurrence_id, "job was redelivered; the previous attempt may have crashed");
@@ -251,6 +255,17 @@ impl Processor {
             return;
         };
 
+        if let Some(problem) = &run.durable_problem {
+            let timing = StatusFields {
+                start: Some(start),
+                end: Some(chrono::Utc::now()),
+                duration: Some(started.elapsed()),
+                ..Default::default()
+            };
+            self.finish_failed(d, queue, &registered, run, JobError::permanent(problem), timing).await;
+            return;
+        }
+
         let timeout = message_timeout(run.job.execution_timeout_seconds, registered.job.execution_timeout);
 
         let outcome = self.run_handler(&registered, run, control, timeout).await;
@@ -268,6 +283,7 @@ impl Processor {
                 tracing::warn!(job = %run.job.id, occurrence = %run.occurrence_id, "stopped a job whose lease was taken over by another instance; it is not reported or settled from here");
                 run.flush_logs().await;
             }
+            Outcome::Suspended => self.finish_suspended(d, run, timing).await,
             Outcome::Aborted(reason) => self.finish_aborted(d, run, reason, timing, timeout).await,
             Outcome::Failed(error) => self.finish_failed(d, queue, &registered, run, error, timing).await,
             Outcome::Completed(result) => {
@@ -307,6 +323,8 @@ impl Processor {
             });
         }
 
+        let durable = run.durable.clone().unwrap_or_else(|| Arc::new(DurableRuntime::new(None, None)));
+
         let ctx = JobContext::new(
             run.occurrence_id.clone(),
             run.retry_count,
@@ -314,6 +332,7 @@ impl Processor {
             run.job.clone(),
             control.clone(),
             self.logs.clone(),
+            durable.clone(),
         );
 
         let mut task = tokio::spawn((registered.handler)(ctx));
@@ -336,6 +355,10 @@ impl Processor {
                 finished = true;
 
                 match joined {
+                    // A handler that caught the suspension and returned is still suspended: its wait is not over.
+                    Ok(result) if durable.is_suspended() && result.as_ref().err().is_none_or(JobError::is_suspended) => {
+                        Outcome::Suspended
+                    }
                     Ok(Ok(value)) => Outcome::Completed(serialize_result(value, &run.job.job_name_in_worker)),
                     // A handler that fails because it was stopped reports the stop, not the error.
                     Ok(Err(error)) => match control.reason() {
@@ -400,6 +423,31 @@ impl Processor {
         }
 
         outcome
+    }
+
+    /// Reports a run that suspended in durable code: the occurrence waits for its timer or event
+    /// without holding the worker. The message is acked, not retried and not dead-lettered; the API
+    /// sends the job body again, with the checkpoints, when the wait is over.
+    async fn finish_suspended(&self, d: &Delivery, run: &JobRun, mut timing: StatusFields) {
+        let Some((mut report, waits_for)) = run.durable.as_ref().and_then(|durable| durable.report()) else {
+            return;
+        };
+
+        let until = report.suspend_until.map(time_string).unwrap_or_default();
+        let message = match waits_for {
+            Some(event) => {
+                format!("Suspended: waiting for event '{event}' until {until}. The worker is free in the meantime.")
+            }
+            None => format!("Suspended: sleeping until {until}. The worker is free in the meantime."),
+        };
+
+        run.log(LogLevel::Information, &message, None, "Durable");
+        run.flush_logs().await;
+
+        report.job = durable_job_body(&d.body);
+        timing.durable = Some(report);
+        run.status(Status::Suspended, timing, true).await;
+        settle(d.settler.ack().await);
     }
 
     async fn finish_aborted(
@@ -680,6 +728,48 @@ impl Processor {
 }
 
 impl Processor {
+    /// The run of a delivery, with the durable runtime that replays its checkpoints. Finished
+    /// checkpoints are reported at once with a Running status, so a crash afterwards does not
+    /// repeat them.
+    fn new_run(self: &Arc<Self>, job: ScheduledJob, occurrence_id: String, retry_count: u32, body: &[u8]) -> JobRun {
+        let (state, mut problem) = match parse_durable_state(body) {
+            Ok(state) => (state, None),
+            Err(error) => (None, Some(format!("The durable state of the job cannot be read: {error}"))),
+        };
+
+        let mut run = JobRun {
+            p: self.clone(),
+            job,
+            occurrence_id,
+            retry_count,
+            resume: state.as_ref().map_or(0, |state| state.resume),
+            durable: None,
+            durable_problem: None,
+        };
+
+        // Holds no runtime itself, so the runtime and its reporter do not keep each other alive.
+        let reporter = run.clone();
+        let publish: PublishCheckpoint = Arc::new(move |checkpoint| {
+            let reporter = reporter.clone();
+
+            Box::pin(async move {
+                let fields =
+                    StatusFields { durable: Some(DurableReport::checkpoint(checkpoint)), ..Default::default() };
+                reporter.status(Status::Running, fields, true).await;
+            })
+        });
+
+        let runtime = DurableRuntime::new(state, Some(publish));
+
+        if problem.is_none() {
+            problem = runtime.version_error().map(|error| error.message().to_string());
+        }
+
+        run.durable = Some(Arc::new(runtime));
+        run.durable_problem = problem;
+        run
+    }
+
     /// Keeps the occurrence of a job record that is not due yet alive: reports it Running and
     /// sends its job heartbeats until `due` or until `stop` is cancelled. Kafka holds a retry
     /// record in memory until its time comes.
@@ -698,7 +788,16 @@ impl Processor {
             return;
         }
 
-        let run = JobRun { p: self.clone(), job, occurrence_id, retry_count: parse_retry_count(headers) };
+        let resume = parse_durable_state(body).ok().flatten().map_or(0, |state| state.resume);
+        let run = JobRun {
+            p: self.clone(),
+            job,
+            occurrence_id,
+            retry_count: parse_retry_count(headers),
+            resume,
+            durable: None,
+            durable_problem: None,
+        };
 
         tokio::spawn(async move {
             if stop.is_cancelled() {
@@ -753,6 +852,12 @@ struct JobRun {
     job: ScheduledJob,
     occurrence_id: String,
     retry_count: u32,
+    /// The run of a durable occurrence: 0 for the first. Every status update carries it.
+    resume: u32,
+    /// Replays and records the durable calls of the run.
+    durable: Option<Arc<DurableRuntime>>,
+    /// Set when the durable state of the job cannot be used: the run fails permanently.
+    durable_problem: Option<String>,
 }
 
 impl JobRun {
@@ -817,6 +922,8 @@ impl JobRun {
             exception: f.exception,
             retry_after: f.retry_after.map(time_string),
             message_timestamp: now(),
+            resume: self.resume,
+            durable: f.durable,
         };
 
         let body = serde_json::to_vec(&message).expect("a status update always serializes");

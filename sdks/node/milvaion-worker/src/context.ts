@@ -1,3 +1,4 @@
+import type { DurableEvent, DurableRuntime, WaitForEventOptions } from './durable.ts';
 import { JobAbortedError, PermanentJobError } from './errors.ts';
 import type { LogLevel, OccurrenceLog, ScheduledJobMessage } from './protocol.ts';
 
@@ -30,6 +31,30 @@ export interface JobContext<TData = unknown> {
   debug(message: string, data?: Record<string, unknown>): void;
   warn(message: string, data?: Record<string, unknown>): void;
   error(message: string, error?: unknown, data?: Record<string, unknown>): void;
+
+  /**
+   * 0 on the first run of the occurrence, then 1, 2, ... each time a suspended occurrence is resumed.
+   */
+  readonly resume: number;
+
+  /**
+   * Durable step: runs `fn` once and records its result (as JSON). When the occurrence is resumed, the code runs again
+   * from the start and the step returns the recorded result without running `fn`. The result is returned as it reads
+   * back from JSON on every run, the first included.
+   */
+  step<T>(name: string, fn: () => T | Promise<T>): Promise<T>;
+
+  /**
+   * Durable sleep. Up to 10 seconds it waits in the worker; a longer sleep suspends the occurrence and frees the worker
+   * until the time is reached. Do not catch the `JobSuspendedError` it throws.
+   */
+  sleep(ms: number): Promise<void>;
+
+  /**
+   * Suspends the occurrence until the event `name` arrives (`POST /workflows/events`) or `timeoutMs` passes. Returns
+   * whether it arrived and its payload. Do not catch the `JobSuspendedError` it throws.
+   */
+  waitForEvent<TPayload = unknown>(name: string, options: WaitForEventOptions): Promise<DurableEvent<TPayload>>;
 }
 
 export type LogSink = (log: OccurrenceLog) => void;
@@ -41,6 +66,8 @@ export function createJobContext<TData>(args: {
   instanceId: string;
   signal: AbortSignal;
   sink: LogSink;
+  /** The durable calls of this run. Without it the durable methods are not supported. */
+  durable?: DurableRuntime;
 }): JobContext<TData> {
   const { job, signal, sink } = args;
   let parsed = false;
@@ -56,8 +83,19 @@ export function createJobContext<TData>(args: {
       exceptionType: exceptionType ?? null,
     });
 
+  const durable = () => {
+    if (!args.durable)
+      throw new Error('Durable calls are supported only when the job runs in a Milvaion worker.');
+
+    return args.durable;
+  };
+
   return {
     occurrenceId: args.occurrenceId,
+    resume: args.durable?.resume ?? 0,
+    step: async (name, fn) => durable().step(name, fn),
+    sleep: async ms => durable().sleep(ms),
+    waitForEvent: async (name, options) => durable().waitForEvent(name, options),
     jobId: job.id,
     jobName: job.jobNameInWorker,
     job,

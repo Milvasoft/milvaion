@@ -1,5 +1,6 @@
 import type { CancellationRegistry } from './cancellation.ts';
 import { createJobContext, type JobContext } from './context.ts';
+import { DurableProtocolVersion, DurableRuntime, durableJobBody, JobSuspendedError, parseDurableState, type DurableReport } from './durable.ts';
 import { formatError, JobAbortedError, PermanentJobError, RetryAfterError, type AbortKind } from './errors.ts';
 import type { LogBuffer } from './log-buffer.ts';
 import type { Logger, ResolvedJobOptions, ResolvedWorkerOptions } from './options.ts';
@@ -147,7 +148,8 @@ export interface ProcessorDeps {
 type Outcome =
   | { kind: 'completed'; result: string }
   | { kind: 'failed'; error: unknown; permanent: boolean }
-  | { kind: 'aborted'; reason: AbortKind; message: string };
+  | { kind: 'aborted'; reason: AbortKind; message: string }
+  | { kind: 'suspended'; report: DurableReport };
 
 const GuidPattern = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
 
@@ -246,7 +248,7 @@ export class JobProcessor {
       return;
     }
 
-    const run = new JobRun(this.deps, this.output, job, occurrenceId, parseRetryCount(delivery.headers));
+    const run = new JobRun(this.deps, this.output, job, occurrenceId, parseRetryCount(delivery.headers), parseDurableState(job)?.resume ?? 0);
 
     if (delivery.redelivered) {
       this.logger.warn(`Job ${job.id} (occurrence ${occurrenceId}) was redelivered; the previous attempt may have crashed.`);
@@ -298,6 +300,18 @@ export class JobProcessor {
         await settle(() => delivery.ack(), this.logger);
         return;
 
+      case 'suspended': {
+        // Not finished: the API sends the body again, with the checkpoints, when the time is reached or the event arrives.
+        const report: DurableReport = { ...outcome.report, job: durableJobBody(delivery.body) };
+
+        run.log('Information', `⏸️ Job suspended until ${report.suspendUntil}${report.waitSeq !== undefined ? ' or until the event it waits for arrives' : ''}.`,
+          { SuspendUntil: report.suspendUntil ?? null, WaitSeq: report.waitSeq ?? null, Resume: run.resume }, 'Durable');
+        await run.flushLogs();
+        await run.status(JobOccurrenceStatus.Suspended, { startTime, endTime, durationMs, durable: report });
+        await settle(() => delivery.ack(), this.logger);
+        return;
+      }
+
       case 'aborted':
         return this.finishAborted(delivery, run, outcome, { startTime, endTime, durationMs, timeoutSeconds });
 
@@ -334,8 +348,16 @@ export class JobProcessor {
     aborted.catch(() => undefined);
 
     let body: Promise<unknown> | undefined;
+    let durable: DurableRuntime | undefined;
 
     try {
+      durable = new DurableRuntime(parseDurableState(run.job), {
+        // A finished call is reported at once, so a crash afterwards does not repeat it.
+        publish: checkpoint => run.status(JobOccurrenceStatus.Running, { durable: { version: DurableProtocolVersion, checkpoints: [checkpoint] } }),
+        sleep: this.sleep,
+        signal,
+      });
+
       const ctx = createJobContext({
         occurrenceId: run.occurrenceId,
         job: run.job,
@@ -343,11 +365,16 @@ export class JobProcessor {
         instanceId: options.instanceId,
         signal,
         sink: log => run.addLog(log),
+        durable,
       });
 
       body = Promise.resolve().then(() => registered.handler(ctx));
 
       const value = await Promise.race([body, aborted]);
+
+      // A job that caught the suspension and returned is still suspended: its wait is not over.
+      if (durable.suspension)
+        return { kind: 'suspended', report: durable.buildReport()! };
 
       return { kind: 'completed', result: serializeResult(value, run.job.jobNameInWorker) };
     } catch (error) {
@@ -361,6 +388,9 @@ export class JobProcessor {
           ? { kind: 'aborted', reason: reason.kind, message: reason.message }
           : { kind: 'aborted', reason: 'cancelled', message: 'Job execution was cancelled' };
       }
+
+      if (error instanceof JobSuspendedError && durable?.suspension)
+        return { kind: 'suspended', report: durable.buildReport()! };
 
       return { kind: 'failed', error, permanent: error instanceof PermanentJobError };
     } finally {
@@ -605,15 +635,18 @@ class JobRun {
   readonly job: ScheduledJobMessage;
   readonly occurrenceId: string;
   readonly retryCount: number;
+  /** Which run of a durable occurrence this is: 0 for the first. Every status update carries it. */
+  readonly resume: number;
   private readonly deps: ProcessorDeps;
   private readonly output: JobOutput;
 
-  constructor(deps: ProcessorDeps, output: JobOutput, job: ScheduledJobMessage, occurrenceId: string, retryCount: number) {
+  constructor(deps: ProcessorDeps, output: JobOutput, job: ScheduledJobMessage, occurrenceId: string, retryCount: number, resume: number) {
     this.deps = deps;
     this.output = output;
     this.job = job;
     this.occurrenceId = occurrenceId;
     this.retryCount = retryCount;
+    this.resume = resume;
   }
 
   addLog(log: OccurrenceLog): void {
@@ -650,7 +683,7 @@ class JobRun {
    * the occurrence running until the zombie detector gives up on it.
    */
   async status(status: JobOccurrenceStatus,
-    fields: { startTime?: Date; endTime?: Date; durationMs?: number; result?: string; exception?: string; retryAfter?: string },
+    fields: { startTime?: Date; endTime?: Date; durationMs?: number; result?: string; exception?: string; retryAfter?: string; durable?: DurableReport },
     retry = true): Promise<void> {
     const { options } = this.deps;
     const message: JobStatusUpdateMessage = {
@@ -665,6 +698,8 @@ class JobRun {
       result: fields.result ?? null,
       exception: fields.exception ?? null,
       ...(fields.retryAfter ? { retryAfter: fields.retryAfter } : {}),
+      resume: this.resume,
+      ...(fields.durable ? { durable: fields.durable } : {}),
       messageTimestamp: new Date().toISOString(),
     };
 

@@ -12,6 +12,7 @@ import {
 } from 'kafkajs';
 import type { Logger, ResolvedKafkaOptions, ResolvedWorkerOptions } from '../options.ts';
 import { parseJob, type DeadLetterRequest, type Delivery, type JobOutput, type RetryRequest } from '../processor.ts';
+import { parseDurableState } from '../durable.ts';
 import {
   JobOccurrenceStatus,
   type JobStatusUpdateMessage,
@@ -338,7 +339,9 @@ export class KafkaTransport implements WorkerTransport {
     const heartbeatMs = this.options.jobHeartbeatIntervalSeconds * 1000;
 
     if (occurrenceId && job && heartbeatMs > 0) {
-      state.holdHeartbeat = setInterval(() => void this.publishRunning(occurrenceId, job.id), heartbeatMs);
+      const resume = parseDurableState(job)?.resume ?? 0;
+
+      state.holdHeartbeat = setInterval(() => void this.publishRunning(occurrenceId, job.id, resume), heartbeatMs);
       state.holdHeartbeat.unref();
     }
 
@@ -422,7 +425,7 @@ export class KafkaTransport implements WorkerTransport {
     return this.send(this.topics.status, [{ key: message.occurrenceId, value: JSON.stringify(message) }]);
   }
 
-  private publishRunning(occurrenceId: string, jobId: string): Promise<void> {
+  private publishRunning(occurrenceId: string, jobId: string, resume: number): Promise<void> {
     const now = new Date().toISOString();
 
     return this.publishStatus({
@@ -436,6 +439,7 @@ export class KafkaTransport implements WorkerTransport {
       durationMs: null,
       result: null,
       exception: null,
+      resume,
       messageTimestamp: now,
     }).catch(error => this.logger.debug(`Job heartbeat for occurrence ${occurrenceId} failed.`, error));
   }
