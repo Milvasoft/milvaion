@@ -41,7 +41,7 @@ public static class WorkflowDefinitionBuilder
                 StepName = step.StepName,
                 Order = step.Order,
                 Config = step.NodeType == WorkflowNodeType.Agent ? WorkflowAgents.WithToolKindNames(step.Config) : step.Config,
-                Input = isTask || step.NodeType is WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent ? step.Input : null,
+                Input = isTask || step.NodeType is WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent or WorkflowNodeType.TryCatch ? step.Input : null,
                 Policy = isTask ? step.Policy : null,
                 DelaySeconds = step.DelaySeconds,
                 Disabled = step.Disabled,

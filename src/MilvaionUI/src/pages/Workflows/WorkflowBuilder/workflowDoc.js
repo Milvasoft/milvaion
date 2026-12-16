@@ -16,10 +16,37 @@ import { KV_NODE_TYPE, defaultKvConfig, kvProblem } from './kvNode'
 import { FILE_DATA_NODE_TYPE, defaultFileDataConfig, fileDataProblem } from './fileDataNode'
 import { KNOWLEDGE_NODE_TYPE, defaultKnowledgeConfig, knowledgeProblem } from './knowledgeNode'
 
-export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5, approval: 6, forEach: 7, subWorkflow: 8, agent: 9, transform: TRANSFORM_NODE_TYPE, kvStore: KV_NODE_TYPE, fileData: FILE_DATA_NODE_TYPE, knowledge: KNOWLEDGE_NODE_TYPE }
+export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5, approval: 6, forEach: 7, subWorkflow: 8, agent: 9, transform: TRANSFORM_NODE_TYPE, kvStore: KV_NODE_TYPE, fileData: FILE_DATA_NODE_TYPE, knowledge: KNOWLEDGE_NODE_TYPE, tryCatch: 60 }
 
-/** Steps whose input is sent on: a Task's to its job, a SubWorkflow's to the run it starts, a ForEach's to the run of each item. */
-export const takesInput = (step) => [NODE_TYPE.task, NODE_TYPE.subWorkflow, NODE_TYPE.forEach, NODE_TYPE.agent].includes(step?.nodeType)
+/**
+ * Steps whose input is sent on: a Task's to its job, a SubWorkflow's to the run it starts, a ForEach's to the run of each
+ * item, a TryCatch's to the run of the steps inside it.
+ */
+export const takesInput = (step) => [NODE_TYPE.task, NODE_TYPE.subWorkflow, NODE_TYPE.forEach, NODE_TYPE.agent, NODE_TYPE.tryCatch].includes(step?.nodeType)
+
+/**
+ * Steps that hold steps of their own (a body), drawn as a box around them: a TryCatch always, a ForEach when it runs the
+ * steps inside it for every item instead of another workflow. In the document the body is `config.body: {}` and the steps
+ * inside it are ordinary steps with `parentId`; saving folds them back into `config.body`.
+ */
+export const holdsSteps = (step) => step?.nodeType === NODE_TYPE.tryCatch || (step?.nodeType === NODE_TYPE.forEach && step?.config?.body != null)
+
+/** Ids of the steps inside a step, at any depth. */
+export function descendantsOf(steps, parentId) {
+  const found = []
+  const queue = [parentId]
+
+  for (let i = 0; i < queue.length; i++) {
+    for (const step of steps) {
+      if (step.parentId !== queue[i]) continue
+
+      found.push(step.tempId)
+      queue.push(step.tempId)
+    }
+  }
+
+  return found
+}
 
 /** Steps that can be turned off for a while. Conditions, switches and merges choose or join paths, so they stay on. */
 export const canBeDisabled = (step) => ![NODE_TYPE.condition, NODE_TYPE.switch, NODE_TYPE.merge].includes(step?.nodeType)
@@ -33,7 +60,7 @@ export const approvalNobody = (config) =>
   !(Array.isArray(config?.approverRoles) && config.approverRoles.length > 0)
   && (config?.allowLinkDecision !== true || !(Array.isArray(config?.channels) && config.channels.length > 0))
 
-export const runsWorkflow = (step) => step?.nodeType === NODE_TYPE.subWorkflow || step?.nodeType === NODE_TYPE.forEach
+export const runsWorkflow = (step) => step?.nodeType === NODE_TYPE.subWorkflow || (step?.nodeType === NODE_TYPE.forEach && step?.config?.body == null)
 
 /** How many runs of items a ForEach starts at once, as the API allows. */
 export const MAX_CONCURRENCY = 50
@@ -157,48 +184,89 @@ export function defaultConfig(nodeType) {
     case NODE_TYPE.kvStore: return defaultKvConfig()
     case NODE_TYPE.fileData: return defaultFileDataConfig()
     case NODE_TYPE.knowledge: return defaultKnowledgeConfig()
+    case NODE_TYPE.tryCatch: return { body: {} }
     default: return null
   }
 }
 
-/** Steps of an API workflow in the shape the editor works on. */
+/** Where the first step inside a box is drawn, from the box's corner: under the box's own card. */
+export const BODY_ORIGIN = { x: 24, y: 150 }
+
+const bodyOf = (s) => (s.nodeType === NODE_TYPE.tryCatch || s.nodeType === NODE_TYPE.forEach) && s.config?.body && typeof s.config.body === 'object' && !Array.isArray(s.config.body)
+  ? s.config.body
+  : null
+
+/**
+ * Steps of an API workflow in the shape the editor works on. The steps a ForEach or TryCatch holds come out as steps
+ * of their own, with `parentId` and a position inside their box.
+ */
 export function stepsFromApi(workflow) {
-  const steps = workflow.steps ?? []
-
-  // A workflow created over the API or MCP has no saved positions.
-  const needsLayout = steps.some(s => s.positionX == null || s.positionY == null)
-  const layout = needsLayout ? autoLayout(steps.map(s => ({ ...s, height: cardHeight(s) })), workflow.edges) : null
-
-  return steps.map(s => ({
-    tempId: s.id.toString(),
-    key: s.key ?? '',
-    nodeType: s.nodeType ?? NODE_TYPE.task,
-    jobId: s.jobId || '',
-    stepName: s.stepName || '',
-    order: s.order ?? 0,
-    config: s.config ?? null,
-    // Kept as text so that what is being typed does not have to be valid at every moment.
-    inputText: s.input == null ? '' : JSON.stringify(s.input, null, 2),
-    policy: s.policy ?? null,
-    delaySeconds: s.delaySeconds || 0,
-    disabled: !!s.disabled,
-    positionX: s.positionX ?? layout?.get(s.id)?.x ?? 0,
-    positionY: s.positionY ?? layout?.get(s.id)?.y ?? 0,
-  }))
+  return graphFromApi(workflow).steps
 }
 
-/** Edges of an API workflow. Edges have no id on the server, so one is made from their place. */
+/** Edges of an API workflow, those between the steps inside a box too. Edges have no id on the server, so one is made from their place. */
 export function edgesFromApi(workflow) {
-  return (workflow.edges ?? []).map((e, index) => ({
-    id: `e-${e.sourceStepId}-${e.targetStepId}-${index}`,
-    source: e.sourceStepId.toString(),
-    target: e.targetStepId.toString(),
-    sourceHandle: e.sourcePort || null,
-    targetHandle: e.targetPort || null,
-    label: e.label || '',
-    order: e.order ?? 0,
-    edgeConfigJson: e.edgeConfigJson || null,
-  }))
+  return graphFromApi(workflow).edges
+}
+
+const edgeFromApi = (e, index, prefix = '') => ({
+  id: `e-${e.sourceStepId}-${e.targetStepId}-${prefix}${index}`,
+  source: e.sourceStepId.toString(),
+  target: e.targetStepId.toString(),
+  sourceHandle: e.sourcePort || null,
+  targetHandle: e.targetPort || null,
+  label: e.label || '',
+  order: e.order ?? 0,
+  edgeConfigJson: e.edgeConfigJson || null,
+})
+
+function graphFromApi(workflow) {
+  const steps = []
+  const edges = []
+
+  const add = (list, listEdges, parentId) => {
+    // A workflow created over the API or MCP has no saved positions.
+    const needsLayout = list.some(s => s.positionX == null || s.positionY == null)
+    const layout = needsLayout ? autoLayout(list.map(s => ({ ...s, height: cardHeight(s) })), listEdges) : null
+    const origin = parentId ? BODY_ORIGIN : { x: 0, y: 0 }
+
+    for (const s of list) {
+      const body = bodyOf(s)
+      const id = s.id.toString()
+
+      steps.push({
+        tempId: id,
+        key: s.key ?? '',
+        nodeType: s.nodeType ?? NODE_TYPE.task,
+        jobId: s.jobId || '',
+        stepName: s.stepName || '',
+        order: s.order ?? 0,
+        // The body's steps live on the canvas; the configuration only says that there is one.
+        config: body ? { ...s.config, body: {} } : s.config ?? null,
+        // Kept as text so that what is being typed does not have to be valid at every moment.
+        inputText: s.input == null ? '' : JSON.stringify(s.input, null, 2),
+        policy: s.policy ?? null,
+        delaySeconds: s.delaySeconds || 0,
+        disabled: !!s.disabled,
+        positionX: s.positionX ?? (layout ? origin.x + (layout.get(s.id)?.x ?? 0) : 0),
+        positionY: s.positionY ?? (layout ? origin.y + (layout.get(s.id)?.y ?? 0) : 0),
+        ...(parentId ? { parentId } : {}),
+      })
+
+      if (body) {
+        const inner = Array.isArray(body.steps) ? body.steps.filter(b => b && b.id) : []
+        const innerEdges = Array.isArray(body.edges) ? body.edges.filter(e => e?.sourceStepId && e?.targetStepId) : []
+
+        add(inner, innerEdges, id)
+        edges.push(...innerEdges.map((e, index) => edgeFromApi(e, index, `${id}-`)))
+      }
+    }
+  }
+
+  add(workflow.steps ?? [], workflow.edges ?? [], null)
+  edges.unshift(...(workflow.edges ?? []).map((e, index) => edgeFromApi(e, index)))
+
+  return { steps, edges }
 }
 
 export function formFromApi(workflow) {
@@ -260,11 +328,12 @@ export function parseInput(text) {
  */
 export function docFromApi(workflow) {
   const source = workflow.draft ? { ...workflow, ...workflow.draft } : workflow
+  const { steps, edges } = graphFromApi(source)
 
   return {
     form: formFromApi(workflow),
-    steps: stepsFromApi(source),
-    edges: edgesFromApi(source),
+    steps,
+    edges,
     // Kept as text, like the input of a step.
     schemaText: source.inputSchema == null ? '' : JSON.stringify(source.inputSchema, null, 2),
     notes: notesFromApi(source.notes),
@@ -291,26 +360,12 @@ export function toPayload({ form, steps, edges, schemaText, notes }) {
     deadlineSeconds: wholeOrNull(form.deadlineSeconds),
     scheduleInput: parseScheduleInput(form.scheduleInputText).value ?? null,
     exposeAsTool: form.exposeAsTool === true,
-    steps: steps.map(s => {
-      const isTask = s.nodeType === NODE_TYPE.task
-
-      return {
-        tempId: s.tempId,
-        key: s.key,
-        nodeType: s.nodeType,
-        jobId: isTask ? s.jobId || null : null,
-        stepName: s.stepName,
-        order: s.order,
-        config: s.config ?? null,
-        input: takesInput(s) ? parseInput(s.inputText).value ?? null : null,
-        policy: isTask ? s.policy ?? null : null,
-        delaySeconds: Number(s.delaySeconds) || 0,
-        disabled: canBeDisabled(s) && !!s.disabled,
-        positionX: s.positionX,
-        positionY: s.positionY,
-      }
-    }),
-    edges: edges.map(e => ({
+    steps: steps.filter(s => !s.parentId).map(s => ({
+      tempId: s.tempId,
+      ...stepPayload(s, steps, edges),
+    })),
+    // The edges inside a box go with its body.
+    edges: edges.filter(e => isTopLevel(steps, e.source) && isTopLevel(steps, e.target)).map(e => ({
       tempId: e.id,
       sourceTempId: e.source,
       targetTempId: e.target,
@@ -322,6 +377,45 @@ export function toPayload({ form, steps, edges, schemaText, notes }) {
     })),
     inputSchema: parseSchema(schemaText).value ?? null,
     notes: notesToApi(notes),
+  }
+}
+
+const isTopLevel = (steps, id) => !steps.find(s => s.tempId === id)?.parentId
+
+/** A step as the API takes it, with the steps of its body folded into `config.body`. */
+function stepPayload(s, steps, edges) {
+  const isTask = s.nodeType === NODE_TYPE.task
+
+  return {
+    key: s.key,
+    nodeType: s.nodeType,
+    jobId: isTask ? s.jobId || null : null,
+    stepName: s.stepName,
+    order: s.order,
+    config: holdsSteps(s) ? { ...s.config, body: bodyPayload(s.tempId, steps, edges) } : s.config ?? null,
+    input: takesInput(s) ? parseInput(s.inputText).value ?? null : null,
+    policy: isTask ? s.policy ?? null : null,
+    delaySeconds: Number(s.delaySeconds) || 0,
+    disabled: canBeDisabled(s) && !!s.disabled,
+    positionX: s.positionX,
+    positionY: s.positionY,
+  }
+}
+
+/** The body of a box as it is stored: its steps (with their ids) and the edges between them. */
+export function bodyPayload(parentId, steps, edges) {
+  const inner = steps.filter(s => s.parentId === parentId)
+  const ids = new Set(inner.map(s => s.tempId))
+
+  return {
+    steps: inner.map(s => ({ id: s.tempId, ...stepPayload(s, steps, edges) })),
+    edges: edges.filter(e => ids.has(e.source) && ids.has(e.target)).map(e => ({
+      sourceStepId: e.source,
+      targetStepId: e.target,
+      sourcePort: e.sourceHandle || null,
+      ...(e.label ? { label: e.label } : {}),
+      ...(e.edgeConfigJson ? { edgeConfigJson: e.edgeConfigJson } : {}),
+    })),
   }
 }
 
@@ -420,8 +514,15 @@ function reaches(edges, from, to) {
  * @param {{source: string, target: string, sourceHandle: string|null}} connection
  * @param {string|null} ignoreEdgeId The edge being moved, which must not count against itself.
  */
-export function connectionProblem(edges, connection, ignoreEdgeId = null) {
+export function connectionProblem(edges, connection, ignoreEdgeId = null, steps = null) {
   if (connection.source === connection.target) return t('builder:problems.selfConnection')
+
+  // A body runs as a run of its own: its steps connect to each other only, and the box connects outside it.
+  if (steps) {
+    const parentOf = (id) => steps.find(s => s.tempId === id)?.parentId ?? null
+
+    if (parentOf(connection.source) !== parentOf(connection.target)) return t('builder:problems.crossesBox')
+  }
 
   const others = edges.filter(e => e.id !== ignoreEdgeId)
   const port = connection.sourceHandle || null
@@ -452,7 +553,12 @@ export function remapStepIds(doc, ids) {
   return {
     ...doc,
     // A saved step keeps its key when it is renamed; expressions elsewhere may name it.
-    steps: doc.steps.map(s => ids.has(s.tempId) ? { ...s, tempId: map(s.tempId), keyAuto: undefined } : s),
+    // The steps inside a box that got its id follow it.
+    steps: doc.steps.map(s => {
+      const moved = s.parentId && ids.has(s.parentId) ? { ...s, parentId: map(s.parentId) } : s
+
+      return ids.has(s.tempId) ? { ...moved, tempId: map(s.tempId), keyAuto: undefined } : moved
+    }),
     edges: doc.edges.map(e => ({ ...e, source: map(e.source), target: map(e.target) })),
   }
 }
@@ -497,7 +603,18 @@ export function withStep(doc, updated) {
     }
   }
 
-  const next = { ...doc, edges, steps: doc.steps.map(s => s.tempId === step.tempId ? step : s) }
+  let next = { ...doc, edges, steps: doc.steps.map(s => s.tempId === step.tempId ? step : s) }
+
+  // A box that no longer holds steps (another type, or a ForEach that now runs a workflow) loses the steps inside it.
+  if (holdsSteps(current) && !holdsSteps(step)) {
+    const inner = new Set(descendantsOf(next.steps, step.tempId))
+
+    next = {
+      ...next,
+      steps: next.steps.filter(s => !inner.has(s.tempId)),
+      edges: next.edges.filter(e => !inner.has(e.source) && !inner.has(e.target)),
+    }
+  }
 
   return step.keyAuto && current.stepName !== step.stepName
     ? withKey(next, step.tempId, makeKey(step.stepName, otherKeys(next.steps, step.tempId)))
@@ -506,7 +623,8 @@ export function withStep(doc, updated) {
 
 /** The document without the given steps, notes and edges, and without edges left hanging. */
 export function without(doc, nodeIds, edgeIds) {
-  const steps = new Set(nodeIds)
+  // A box goes with the steps inside it.
+  const steps = new Set([...nodeIds, ...nodeIds.flatMap(id => descendantsOf(doc.steps, id))])
   const edges = new Set(edgeIds)
   const keptSteps = doc.steps.filter(s => !steps.has(s.tempId))
   const keptEdges = doc.edges.filter(e => !edges.has(e.id) && !steps.has(e.source) && !steps.has(e.target))
@@ -528,8 +646,8 @@ export const MAX_EVENT_WAIT_SECONDS = 366 * 24 * 3600
 
 const isWhole = (value, min, max) => Number.isInteger(value) && value >= min && value <= max
 
-/** What is wrong with the settings of a step, as a sentence that names it, or null. */
-function configError(step, incoming) {
+/** What is wrong with the settings of a step, as a sentence that names it, or null. `incomingSteps` counts the steps inside a box. */
+function configError(step, incoming, incomingSteps = () => 1) {
   const config = step.config ?? {}
   const name = step.stepName
   const problem = (key, values) => t(`builder:problems.${key}`, { name, ...values })
@@ -583,8 +701,19 @@ function configError(step, incoming) {
       return null
     }
 
+    case NODE_TYPE.tryCatch:
+      return incomingSteps(step) === 0 ? problem('emptyBox') : config.body == null ? problem('emptyBox') : null
+
     case NODE_TYPE.subWorkflow:
     case NODE_TYPE.forEach: {
+      if (step.nodeType === NODE_TYPE.forEach && config.body != null) {
+        if (incomingSteps(step) === 0) return problem('emptyBox')
+        if (!isSingleExpression(config.items)) return problem('items', { example: '{{ steps.load.result.orders }}' })
+        if (config.concurrency != null && !isWhole(config.concurrency, 1, MAX_CONCURRENCY)) return problem('concurrency', { max: MAX_CONCURRENCY })
+
+        return null
+      }
+
       const id = typeof config.workflowId === 'string' ? config.workflowId : ''
 
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) || /^[0-]+$/.test(id)) return problem('workflow')
@@ -698,6 +827,12 @@ export function findSaveErrors({ form, steps, edges, schemaText }, { draft = fal
     if (takesInput(step) && parseInput(step.inputText).error)
       return t('builder:problems.stepInput', { name, error: parseInput(step.inputText).error })
 
+    // The server makes the jobs of inline steps only around the boxes, not inside them, and refuses them even in a draft.
+    if (step.parentId && step.nodeType === NODE_TYPE.task && isInlineTask(step)) return t('builder:problems.inlineInBox', { name })
+
+    // A box without steps cannot be saved, not even as a draft: there would be nothing to run.
+    if (holdsSteps(step) && !steps.some(s => s.parentId === step.tempId)) return t('builder:problems.emptyBox', { name })
+
     // A draft may be unfinished; publishing checks the rest.
     if (draft) return null
 
@@ -717,7 +852,7 @@ export function findSaveErrors({ form, steps, edges, schemaText }, { draft = fal
       if (policy) return policy
     }
 
-    const config = configError(step, edges.filter(e => e.target === step.tempId).length)
+    const config = configError(step, edges.filter(e => e.target === step.tempId).length, box => steps.filter(s => s.parentId === box.tempId).length)
 
     if (config) return config
 

@@ -23,7 +23,7 @@ export const SECTIONS = [
   { key: 'ai', icon: 'smart_toy', ids: ['agent', 'knowledge'] },
   { key: 'apps', icon: 'apps', apps: true },
   { key: 'data', icon: 'data_object', ids: ['sqlQuery', 'transform', 'fileRead', 'fileWrite', 'kvStore'] },
-  { key: 'flow', icon: 'alt_route', ids: ['condition', 'switch', 'merge', 'forEach', 'subWorkflow', 'delay'] },
+  { key: 'flow', icon: 'alt_route', ids: ['condition', 'switch', 'merge', 'forEach', 'forEachSteps', 'tryCatch', 'subWorkflow', 'delay'] },
   { key: 'core', icon: 'work', ids: ['task', 'inlineTask', 'webScrape'] },
   { key: 'human', icon: 'how_to_reg', ids: ['approval', 'waitForEvent'] },
 ]

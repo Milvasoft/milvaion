@@ -62,6 +62,14 @@ export const nodeCatalog = [
   }),
   node('subWorkflow', 8, 'actions', 'subworkflow', 'account_tree', 'child nested call workflow reuse run another', 'Sub-workflow'),
   node('forEach', 7, 'actions', 'foreach', 'repeat', 'loop each list items map batch iterate parallel workflow', 'For each'),
+  // A ForEach that runs the steps inside its box for every item, instead of another workflow.
+  ownNode('builder', 'forEachSteps', 7, 'actions', 'foreach', 'repeat_on', 'loop each list items map batch iterate parallel steps inside body box group inline', 'For each', {
+    variant: true,
+    catalogKey: 'catalog.nodes.forEachSteps',
+    config: () => ({ items: '', concurrency: 5, body: {} }),
+  }),
+  // Runs the steps inside its box; when one fails, its error port (the catch branch) is taken.
+  node('tryCatch', 60, 'flowControl', 'trycatch', 'shield', 'try catch error handle handling fallback recover exception group box failure', 'Try catch'),
   node('agent', 9, 'actions', 'agent', 'smart_toy', 'ai llm model assistant tools gpt claude agentic mcp', 'Agent'),
   ownNode('knowledge', 'knowledge', KNOWLEDGE_NODE_TYPE, 'actions', 'knowledge', 'menu_book', 'knowledge base rag vector embedding search semantic document retrieve context ai memory', 'Knowledge base'),
   node('condition', 1, 'flowControl', 'condition', 'alt_route', 'if else branch rule true false', 'Condition'),

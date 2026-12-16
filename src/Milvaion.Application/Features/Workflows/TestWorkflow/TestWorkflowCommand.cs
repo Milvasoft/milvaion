@@ -35,6 +35,14 @@ public record TestWorkflowCommand : ICommand<TriggerWorkflowResponse>
     [LogMasked]
     public JsonNode Input { get; set; }
 
+    /// <summary>
+    /// Pinned outputs, by step key: a step with one does not run in the test; it completes at once with the pinned data
+    /// as its result, through its usual port. Pins only ever apply to test runs. Conditions and switches choose a path
+    /// and cannot be pinned.
+    /// </summary>
+    [LogMasked]
+    public Dictionary<string, JsonNode> PinnedOutputs { get; set; }
+
     /// <inheritdoc/>
     public override string ToString() => $"{nameof(TestWorkflowCommand)} {{ WorkflowId = {WorkflowId}, StepKey = {StepKey} }}";
 }
@@ -84,7 +92,7 @@ public record TestWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Workf
 
         var definition = step != null ? UpTo(draft, step.Id) : draft;
 
-        var jobIds = definition.Steps.Where(s => s.JobId.HasValue).Select(s => s.JobId.Value).Distinct().ToList();
+        var jobIds = WorkflowInlineBody.Flatten(definition.Steps).Where(s => s.JobId.HasValue).Select(s => s.JobId.Value).Distinct().ToList();
         var existingJobs = (await JobRepository.GetAllAsync(j => jobIds.Contains(j.Id), projection: j => new ScheduledJob { Id = j.Id }, cancellationToken: cancellationToken)).Select(j => j.Id);
 
         var errors = WorkflowVersioning.Validate(definition, existingJobs);
@@ -107,6 +115,11 @@ public record TestWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Workf
         if (step != null)
             await KeepResultsAsync(run, definition, step.Id, cancellationToken);
 
+        var pinError = ApplyPins(run, definition, request.PinnedOutputs, step?.Id, now);
+
+        if (pinError != null)
+            return Error(pinError);
+
         await RunRepository.AddAsync(run, cancellationToken: cancellationToken);
 
         if (EngineSignal != null)
@@ -114,6 +127,82 @@ public record TestWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Workf
 
         return Response<TriggerWorkflowResponse>.Success(new TriggerWorkflowResponse { Id = run.Id }, "The test run started.");
     }
+
+    /// <summary>Largest pinned output of a step, as JSON text.</summary>
+    public const int MaxPinnedOutputLength = 256 * 1024;
+
+    /// <summary>
+    /// Completes the pinned steps of a test run with their pinned output before it starts. The step being tested alone
+    /// runs even when it is pinned: testing it is the point. Pins of steps the test does not hold are ignored.
+    /// </summary>
+    /// <returns>Why the pins cannot be used, or null.</returns>
+    internal static string ApplyPins(WorkflowRun run, WorkflowDefinition definition, Dictionary<string, JsonNode> pins, Guid? testedStepId, DateTime now)
+    {
+        foreach (var (key, output) in pins ?? [])
+        {
+            if (definition.Steps.Find(s => s.Key == key) is not { } pinned || pinned.Id == testedStepId)
+                continue;
+
+            var port = PinnedPort(pinned.NodeType);
+
+            if (port == null)
+                return $"Step '{pinned.StepName}' chooses a path and cannot be pinned.";
+
+            var text = output?.ToJsonString() ?? "null";
+
+            if (text.Length > MaxPinnedOutputLength)
+                return $"The pinned output of step '{pinned.StepName}' is longer than {MaxPinnedOutputLength / 1024} KB.";
+
+            if (pinned.NodeType == WorkflowNodeType.Task)
+            {
+                if (run.StepOccurrences.Find(o => o.WorkflowStepId == pinned.Id) is not { } occurrence)
+                    continue;
+
+                occurrence.Status = JobOccurrenceStatus.Completed;
+                occurrence.StepStatus = WorkflowStepStatus.Completed;
+                occurrence.StartTime = now;
+                occurrence.EndTime = now;
+                occurrence.DurationMs = 0;
+                occurrence.Result = text;
+                occurrence.Exception = null;
+                occurrence.ReusedFromOccurrenceId = null;
+
+                continue;
+            }
+
+            run.StepRuns.Add(new WorkflowStepRun
+            {
+                Id = Guid.CreateVersion7(),
+                ProjectId = run.ProjectId,
+                RunId = run.Id,
+                StepId = pinned.Id,
+                StepKey = pinned.Key,
+                NodeType = pinned.NodeType,
+                Iteration = 0,
+                Status = WorkflowStepStatus.Completed,
+                Port = port,
+                Output = text,
+                StartedAt = now,
+                EndedAt = now,
+                UpdatedAt = now,
+            });
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The port a pinned step of the type takes: its usual outcome. Null for the types that cannot be pinned.
+    /// </summary>
+    public static string PinnedPort(WorkflowNodeType nodeType) => nodeType switch
+    {
+        WorkflowNodeType.Condition or WorkflowNodeType.Switch => null,
+        WorkflowNodeType.Merge or WorkflowNodeType.Delay => WorkflowRunPlanner.OutPort,
+        WorkflowNodeType.WaitForEvent => WorkflowRunPlanner.ReceivedPort,
+        WorkflowNodeType.Approval => WorkflowRunPlanner.ApprovedPort,
+        WorkflowNodeType.ForEach => WorkflowRunPlanner.DonePort,
+        _ => WorkflowRunPlanner.SuccessPort,
+    };
 
     /// <summary>
     /// The step and every step it depends on, with the edges between them: what a test of the step needs to run.

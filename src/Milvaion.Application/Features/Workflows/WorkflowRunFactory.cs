@@ -72,7 +72,8 @@ public static class WorkflowRunFactory
         if (workflow.OverlapPolicy != WorkflowOverlapPolicy.Skip)
             return null;
 
-        var active = await repository.GetCountAsync(r => r.WorkflowId == workflow.Id && (r.Status == WorkflowStatus.Running || (r.Status == WorkflowStatus.Pending && (r.ScheduledAt == null || r.ScheduledAt <= now))), cancellationToken: cancellationToken);
+        // The runs of the steps a ForEach or TryCatch holds are part of the run that started them.
+        var active = await repository.GetCountAsync(r => r.WorkflowId == workflow.Id && !(r.ParentRunId != null && r.TestDefinition != null) && (r.Status == WorkflowStatus.Running || (r.Status == WorkflowStatus.Pending && (r.ScheduledAt == null || r.ScheduledAt <= now))), cancellationToken: cancellationToken);
 
         return active >= Application.Workflows.WorkflowOverlap.GetLimit(workflow) ? $"The workflow already has {active} active run(s), and its overlap policy is Skip." : null;
     }

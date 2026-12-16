@@ -25,6 +25,8 @@ import { SwitchEditor, MergeEditor, DelayEditor, WaitForEventEditor, PolicyEdito
 import ApprovalEditor from './ApprovalEditor'
 import SubWorkflowEditor from './SubWorkflowEditor'
 import AgentEditor from './AgentEditor'
+import InputEditor from './InputEditor'
+import PinnedOutput from './PinnedOutput'
 import { parseResult } from './useSampleRun'
 import { NODE_TYPE, isValidKey, runsWorkflow, upstreamSteps } from './workflowDoc'
 import StepConnections from './StepConnections'
@@ -65,7 +67,7 @@ function SchemaSection({ label, icon, fields, color }) {
  * The panel of a selected step: what reaches it, its parameters, and what it returns. Fields
  * are dragged from the input column into the parameters.
  */
-function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, onChange, onClose, onJobResolved = null, onSelectEdge, onDeleteEdge, workflowId, sample, onRenameKey, inputSchemaFields = [], workers = [], onTest = null, testing = false }) {
+function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, onChange, onClose, onJobResolved = null, onSelectEdge, onDeleteEdge, workflowId, sample, onRenameKey, inputSchemaFields = [], workers = [], onTest = null, testing = false, pinned = undefined, onPin = null }) {
   const { t } = useTranslation('builder')
   const upstream = useMemo(() => step ? upstreamSteps(allSteps, edges, step.tempId) : [], [allSteps, edges, step])
 
@@ -151,7 +153,10 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
   const jobSchema = selectedJob || stepJobType ? (schemasMap[stepJobType] || { dataFields: [], resultFields: [] }) : null
 
   const isTask = step.nodeType === NODE_TYPE.task
-
+  // The box a step is in, if any: its steps read the box's input as `input`, and each other.
+  const box = step.parentId ? allSteps.find(s => s.tempId === step.parentId) ?? null : null
+  const lastOutput = sample.results.get(step.tempId)?.outputData
+  const lastValue = lastOutput == null ? undefined : parseResult(lastOutput).value
 
   return (
     <div
@@ -251,6 +256,13 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
           />
         </div>
 
+        {box && (
+          <div className="wfb-box-note" role="note">
+            <Icon name={box.nodeType === NODE_TYPE.tryCatch ? 'shield' : 'repeat'} size={15} />
+            <span>{t(box.nodeType === NODE_TYPE.tryCatch ? 'box.insideTry' : 'box.insideEach', { name: box.stepName || box.key, input: '{{ input }}' })}</span>
+          </div>
+        )}
+
         <StepConnections
           step={step}
           steps={allSteps}
@@ -339,7 +351,21 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
           <WaitForEventEditor step={step} onChange={config => update('config', config)} context={previewContext} />
         )}
 
-        {runsWorkflow(step) && (
+        {step.nodeType === NODE_TYPE.tryCatch && (
+          <>
+            <span className="wfb-hint">{t('box.tryHelp')}</span>
+            <InputEditor
+              text={step.inputText}
+              onChange={text => update('inputText', text)}
+              context={previewContext}
+              emptyNote={t('box.tryInputEmpty')}
+              title={t('box.tryInput')}
+              hint={t('box.tryInputHint', { input: '{{ input }}' })}
+            />
+          </>
+        )}
+
+        {(runsWorkflow(step) || step.nodeType === NODE_TYPE.forEach) && (
           <SubWorkflowEditor
             step={step}
             workflowId={workflowId}
@@ -389,6 +415,8 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         sample={sample}
         workflowId={workflowId}
       >
+        {onPin && workflowId && <PinnedOutput step={step} pinned={pinned} lastOutput={lastValue} onPin={onPin} />}
+
         {/* Steps that run in the engine (a file read, a KV read) have results too: whatever the last run kept is shown. */}
         {step.nodeType === KNOWLEDGE_NODE_TYPE && (
           <span className="wfb-data-note">{t(`knowledge:node.outputs.${knowledgeOperationOf(step.config)}`)}</span>
@@ -413,6 +441,8 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
             ? <span className="wfb-data-note">{t('panel.outputs.agent')}</span>
             : step.nodeType === NODE_TYPE.forEach
             ? <span className="wfb-data-note">{t('panel.outputs.forEach')}</span>
+            : step.nodeType === NODE_TYPE.tryCatch
+            ? <span className="wfb-data-note">{t('panel.outputs.tryCatch')}</span>
             : step.nodeType === NODE_TYPE.approval
             ? <span className="wfb-data-note">{t('panel.outputs.approval')}</span>
             : <span className="wfb-data-note">{t('panel.outputs.none')}</span>}

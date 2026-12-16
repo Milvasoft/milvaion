@@ -38,14 +38,15 @@ Every step in a workflow is one of these node types:
 | **WaitForEvent** | Waits for an event sent to the API, or until its timeout. Does not run a job. |
 | **Approval** | Waits for people to approve or reject, or until its timeout. Does not run a job. |
 | **SubWorkflow** | Runs another workflow of the project and waits for that run. Does not run a job itself. |
-| **ForEach** | Runs another workflow of the project once for every item of a list, some at a time, and waits for all of them. |
+| **ForEach** | Runs the steps inside its box, or another workflow of the project, once for every item of a list, some at a time, and waits for all of them. |
+| **TryCatch** | Runs the steps inside its box as one block; when one of them fails it goes on through its `error` port (the catch branch) instead of failing the run. Does not run a job itself. |
 | **Agent** | An AI agent: a model that uses jobs, workflows and tools of MCP servers until it answers. |
 | **Transform** | Reshapes the results of earlier steps with a JSONata expression, or a Filter, Map or Aggregate, inside the engine. Does not run a job. |
 | **File** | Reads a CSV, Excel or JSON file into rows, or writes rows to a new file, inside the engine. Does not run a job. The palette offers it as **Read file** and **Write file**. |
 | **KvStore** | Reads, sets, calculates with or deletes a value of the project's key/value store, inside the engine. Does not run a job. |
 | **Knowledge** | Adds a document to a knowledge base, searches one, or deletes documents. Does not run a job. |
 
-> **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes*: they control flow without dispatching any job. **WaitForEvent**, **Approval**, **SubWorkflow**, **ForEach** and **Agent** wait: they stay `Running` until what they wait for happens, without holding a worker. **Knowledge** nodes are run by a service of the API beside the engine, since they call an embedding model.
+> **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes*: they control flow without dispatching any job. **WaitForEvent**, **Approval**, **SubWorkflow**, **ForEach**, **TryCatch** and **Agent** wait: they stay `Running` until what they wait for happens, without holding a worker. **Knowledge** nodes are run by a service of the API beside the engine, since they call an embedding model.
 >
 > A step that runs an action of an app (Gmail, WhatsApp, Notion, …) is a Task on the HTTP worker; see [Apps in the Workflow Builder](39-connectors.md#apps-in-the-workflow-builder). Web scraping is a Task too; see [Web Scraping](#web-scraping).
 
@@ -367,6 +368,34 @@ The step's **Input** is the input of the run of each item, and reads the item as
 In the builder, **For each** is under *Actions*. Its panel picks the workflow and version like a Sub-workflow, and has **Items** (one expression; against the last run it says how many items it gives and shows the first), **At a time** (the concurrency) and the input of each run. In that input the field picker offers `item` (with the fields of the first item of the last run), `index`, the run input and the steps before; the previews read the first item as `item` and 0 as `index`. The card shows the workflow, the version and how many at a time.
 
 On the run page the card shows how many items ended and failed (`4/10 · 1 failed`). Selecting the step shows a progress bar and every item with its status, a link to its run, how long it took and its error; the page checks the run every few seconds while items run. In the step list the row says how many items ended.
+
+---
+
+## Steps Inside a Box (ForEach and TryCatch)
+
+A ForEach can run steps drawn inside it instead of another workflow, and a TryCatch always does. On the canvas such a node is a **box**: its card in the top left corner and its steps under it. The steps inside are stored with the node, in `config.body`:
+
+```json
+{
+  "items": "{{ steps.load.result.orders }}",
+  "concurrency": 5,
+  "body": {
+    "steps": [
+      { "id": "0193a0b0-0000-7000-8000-000000000011", "key": "fetch", "stepName": "Fetch order", "nodeType": 0, "jobId": "…", "input": { "id": "{{ input.id }}" } },
+      { "id": "0193a0b0-0000-7000-8000-000000000012", "key": "save", "stepName": "Save order", "nodeType": 0, "jobId": "…" }
+    ],
+    "edges": [ { "sourceStepId": "0193a0b0-0000-7000-8000-000000000011", "targetStepId": "0193a0b0-0000-7000-8000-000000000012" } ]
+  }
+}
+```
+
+- A ForEach holds either `body` or `workflowId`, not both. Its `items`, `concurrency` and Input work as with a workflow; the steps inside read the input of each item as `{{ input }}`.
+- A TryCatch has only `body`, and optionally an Input: what the steps inside read as `{{ input }}`. Without one they read the input of the run. Its ports are `success` and `error`.
+- The steps inside a box read `input` and each other, not the steps outside it; connections stay inside the box, and the box itself connects to the steps around it. A body has 1 to 100 steps, every one with its own `id` and a key unique in the workflow, and no loop. Every node type can be inside a box, a box too; inline and app steps cannot yet (give them a job).
+- The engine runs a body as a run of its own: a child run of the same workflow, with `parentRunId` and `parentStepId`, once for a TryCatch and once per item for a ForEach. Its result is that of a SubWorkflow: the results of its last steps, by key. These runs do not count against the workflow's overlap limit; the run list shows them with the workflow's other runs.
+- When a step inside a TryCatch fails, the body's run fails and the TryCatch takes `error`; `steps.<key>.error` names the failure. Without an edge on `error` the run fails as with any failed step.
+
+In the builder, **Try / catch** and **For each (steps inside)** are in the *Flow* section of the add-step panel; a For each's panel switches between **Steps inside** and **Another workflow**. Drag a step onto a box to put it in, and out of the box to take it out; the box grows around its steps and lights up while a step is held over it. Connections that would cross the border are removed, and a notice says how many. **Add a step here** in the right-click menu over a box, and **+** on a step inside it, add the new step to the box. Right-click a step, or several selected steps, for **Wrap in try / catch** (`Ctrl+G`) and **Move out of the box**. Deleting a box deletes the steps inside it.
 
 ---
 
@@ -890,7 +919,7 @@ Click **Add step** in the toolbar (or press `Ctrl+K`) to open the add-step panel
 | **AI** | Agent (see [Agent Nodes](#agent-nodes)), Knowledge base (see [Knowledge Nodes](#knowledge-nodes)) |
 | **Action in an app** | Every connector of the catalog, such as Gmail, WhatsApp, Google Calendar or Notion (see [Apps in the Workflow Builder](39-connectors.md#apps-in-the-workflow-builder)) |
 | **Data** | Transform, Read file, Write file, KV store |
-| **Flow** | Condition, Switch, Merge, For each, Sub-workflow, Delay |
+| **Flow** | Condition, Switch, Merge, For each, For each (steps inside), Try / catch, Sub-workflow, Delay |
 | **Core** | Task (an existing job), Inline task, Web scrape |
 | **Human review** | Approval, Wait for event |
 
@@ -906,7 +935,9 @@ A connection that would make a loop is refused while you draw it, and saving a w
 
 Click an edge to change where it starts or ends, its port, or its **label**.
 
-**Auto Layout** in the toolbar arranges the steps from left to right in the order they run. Undo brings the old arrangement back.
+**Auto Layout** in the toolbar arranges the steps from left to right in the order they run, the steps inside each box within it. Undo brings the old arrangement back.
+
+**Select several steps** by holding `Shift` and dragging a frame around them, by `Ctrl`+clicking them, or with `Ctrl+A`. Drag one of them to move them all. Copy (`Ctrl+C`), cut (`Ctrl+X`), paste (`Ctrl+V`), duplicate (`Ctrl+D`), turn off (`D`) and delete (`Delete`) work on all of them; the connections between copied steps are pasted with them, and a box is copied with the steps inside it. **Paste** in the canvas's right-click menu pastes where you clicked, into a box when you clicked in one. The copy stays while the editor is open, so it can be pasted into another workflow.
 
 **Add a note here** in the canvas's right-click menu puts a note on the canvas. Double-click it, or press `Enter` while it is selected, to write; drag it to move it and drag its corner to resize it. Notes lie behind the steps, are stored with the workflow, also show on its page, and do not affect runs.
 
@@ -941,12 +972,24 @@ Until then the toolbar shows **Unsaved changes**, and leaving the page asks firs
 | `Ctrl+Shift+Z` or `Ctrl+Y` | Redo |
 | `Ctrl+K` | Open the add-step panel |
 | `Ctrl+Shift+K` | Open the command palette (in the builder `Ctrl+K` adds a step; see [Keyboard Shortcuts](./keyboard-shortcuts)) |
-| `Ctrl+C` / `Ctrl+V` | Copy and paste the selected step |
-| `Ctrl+D` | Duplicate the selected step |
+| `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Copy, cut and paste the selected steps, with the connections between them |
+| `Ctrl+D` | Duplicate the selected steps |
+| `Ctrl+A` | Select every step and note |
+| `Ctrl+G` | Wrap the selected steps in a try / catch box |
+| `Shift` + drag | Select the steps in a frame |
 | `Enter` | Write in the selected note |
 | `Delete` or `Backspace` | Delete the selected steps, notes and edges |
 
 On macOS use `Cmd` instead of `Ctrl`.
+
+### YAML View
+
+**YAML** at the top left of the canvas shows the workflow as YAML in the `milvaion/v1` format of the [CLI](29-jobs-as-code.md); **Canvas** goes back. Both edit the same workflow, with one undo history:
+
+- An edit on the canvas writes the YAML anew. What you type goes onto the canvas half a second after it reads as a workflow; until then the canvas keeps its last state, the lines with a problem are marked in the editor and listed under it, with their line numbers.
+- Steps are matched by `key`, so a step keeps its id and its run history while you edit it. Jobs are named by their display name (`job: Load orders`), as in a file exported by `milvaion export`; a name the editor does not know yet is looked up.
+- Besides the CLI's fields, a step has `type` with every node type (`TryCatch`, `Transform`, `KvStore`, `FileData`, `Knowledge` too), `disabled: true`, and, for a box, `body` with its own `steps` and `edges`. Notes and **Expose as a tool** are not in the YAML and stay as they are.
+- **Copy** puts the YAML on the clipboard, for a file in a repository and `milvaion apply`.
 
 ### 7. Test
 
@@ -963,7 +1006,14 @@ A test run runs the draft of a workflow from the editor, before it is published.
 - The run carries a copy of the draft, so editing on does not change it. Published runs, schedules and triggers are not affected, and a test run starts no flow triggers.
 - A banner follows the test until it ends and links to the run (**Open the run**). Its results become the sample data of the step panels, so a tested step's output and fields can be picked in the steps after it.
 - A test run is a run of the workflow like others: it is in the run history, with the reason `Test run` or `Test of step <name>`, and `isTest: true` in the run list and detail.
-- The API: `POST /api/v1/workflows/workflow/test` `{ workflowId, stepKey, input }` (Trigger permission) answers the run id. Without `stepKey` the whole draft runs; a workflow without a draft runs its published definition.
+- The API: `POST /api/v1/workflows/workflow/test` `{ workflowId, stepKey, input, pinnedOutputs }` (Trigger permission) answers the run id. Without `stepKey` the whole draft runs; a workflow without a draft runs its published definition.
+
+### Pinned Outputs
+
+A step's output can be pinned for test runs: a test does not run the step and the steps after it read the pinned output as its result. This saves calling a slow or costly job, or an outside service, again and again while the rest is built.
+
+- In a step's panel, **Pinned output** in the Output column pins the output of the last run (**Pin last output**) or JSON you type; **Unpin** removes it. A pinned step shows **Pinned** on its card. Pins are kept in this browser, per workflow and step key, and are not part of the workflow: published runs never use them.
+- A test sends the pins of the steps that are still there as `pinnedOutputs: { "<stepKey>": <JSON> }`, at most 256 KB each. A pinned Task is recorded as completed with that result; another node as completed through its usual port (`success`, `done`, `out`, `received`, `approved`). A Condition or a Switch cannot be pinned, nor the steps inside a box. The step a **Test step** tests always runs.
 
 ---
 
@@ -1004,7 +1054,8 @@ The published version is the workflow's `version`. The draft is in the `draft` f
 | **Delay (seconds) of a step** | Only Task steps have it. Use a Delay node in front of other nodes. |
 | **Result size** | Step results are stored in PostgreSQL as JSON. Node outputs and inputs over 256 KB go to the [payload store](#large-outputs); results of Task steps stay in their occurrence. Very large results (> a few MB) may impact performance. |
 | **Nesting** | Runs started by SubWorkflow, ForEach and Agent steps can be nested 5 deep. A ForEach takes at most 1000 items. |
-| **Test runs** | A test of one step reuses earlier results of Task steps only; other nodes before it run again. |
+| **Test runs** | A test of one step reuses earlier results of Task steps only; other nodes before it run again, unless their output is pinned. |
+| **Boxes** | The steps inside a ForEach or TryCatch box run jobs (no inline or app steps yet) and read only `input` and each other. The CLI does not know the new node types and `body` yet: a workflow with boxes is edited in the builder or its YAML view. |
 | **App triggers** | A connector trigger starts at most 50 runs per check; connections whose token the worker fetches (client credentials, refresh token) cannot be polled. |
 
 ---

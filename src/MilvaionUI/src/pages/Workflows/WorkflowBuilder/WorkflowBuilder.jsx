@@ -28,7 +28,7 @@ import WorkflowDiffView from '../WorkflowDiffView'
 import { isEmptyDiff } from '../workflowDiff'
 import { parseSchemaFields } from '../schemaFields'
 import { parseSchema } from './inputSchema'
-import FlowNode from './FlowNode'
+import FlowNode, { BoxFlowNode } from './FlowNode'
 import NoteNode from './NoteNode'
 import InputSchemaEditor from './InputSchemaEditor'
 import { NOTE_HEIGHT, NOTE_WIDTH, miniMapColor, newNoteId, noteNodes, withNote } from './notes'
@@ -50,7 +50,10 @@ import useHistory from './useHistory'
 import useSampleRun from './useSampleRun'
 import { keepNodeState } from './flowNodes'
 import useMeasuredHandles from './useMeasuredHandles'
-import { autoLayout, NODE_WIDTH, NODE_HEIGHT, H_GAP, V_GAP } from './autoLayout'
+import { NODE_WIDTH, NODE_HEIGHT, H_GAP, V_GAP } from './autoLayout'
+import { BOX_PADDING, absolutePosition, arrangeSteps, boxAt, boxSize, copySteps, moveToBox, newBodyId, parentsFirst, pasteSteps, wrapInTryCatch } from './bodies'
+import { pinsForTest, readPins, renamePin, withPin, writePins } from './pins'
+import YamlView from './YamlView'
 import {
   docFromApi,
   toPayload,
@@ -71,6 +74,8 @@ import {
   withStep,
   without,
   canBeDisabled,
+  holdsSteps,
+  BODY_ORIGIN,
   NODE_TYPE,
 } from './workflowDoc'
 import { Skeleton } from '../../../components/Skeleton'
@@ -78,7 +83,7 @@ import './WorkflowBuilder.css'
 import Select from '../../../components/Select'
 import InfoTip from '../../../components/InfoTip'
 
-const nodeTypes = { flow: FlowNode, note: NoteNode }
+const nodeTypes = { flow: FlowNode, box: BoxFlowNode, note: NoteNode }
 const edgeTypes = { custom: CustomEdge }
 
 // Values of FailureStrategy, with the key of their label under settings.failureStrategies.
@@ -129,7 +134,7 @@ const TEST_OUTCOME = { 2: 'completed', 3: 'failed', 4: 'cancelled', 5: 'partial'
 const typedStepFields = new Set(['stepName', 'delaySeconds', 'inputText', 'config', 'policy'])
 
 // Text boxes with their own content, where Ctrl+Z belongs to the box and not to the workflow.
-const ownUndo = '.wfb-palette, .wfb-tag-input, .wfb-draft, .wfb-rule, .mv-jobselect-menu, .mv-select-panel'
+const ownUndo = '.wfb-palette, .wfb-tag-input, .wfb-draft, .wfb-rule, .mv-jobselect-menu, .mv-select-panel, .wfb-yaml'
 
 let _tempIdSeq = 1
 const newTempId = () => `step-${_tempIdSeq++}`
@@ -159,6 +164,9 @@ const newEdge = (edges, { source, target, sourceHandle, targetHandle }) => ({
 })
 
 const docKey = (doc) => JSON.stringify(doc)
+
+// What was copied, kept while the editor is open, so it can be pasted in another workflow too.
+let _clipboard = null
 
 /** Adds or removes the ids named by React Flow's selection changes. */
 function applySelection(current, changes) {
@@ -214,7 +222,12 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   const canvasRef = useRef(null)
   const [tagInput, setTagInput] = useState('')
   const [notice, setNotice] = useState(null)
-  const [copiedStep, setCopiedStep] = useState(null)
+  const [clipboard, setClipboardState] = useState(() => _clipboard)
+  const setClipboard = (clip) => { _clipboard = clip; setClipboardState(clip) }
+  // The canvas, or the workflow as YAML.
+  const [view, setView] = useState('canvas')
+  // A box a dragged step would go into, drawn as a drop target.
+  const [dropBox, setDropBox] = useState(null)
   // Open right-click menu: where it is and what it is about.
   const [menu, setMenu] = useState(null)
   const reconnectingRef = useRef(null)
@@ -244,6 +257,16 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   }, [notice])
 
   const jobsMap = useMemo(() => Object.fromEntries(jobs.map(j => [j.id, j])), [jobs])
+
+  // Outputs pinned for test runs, kept in this browser per workflow.
+  const [pins, setPinsState] = useState(() => readPins(id))
+  useEffect(() => { setPinsState(readPins(id)) }, [id])
+  const setPin = useCallback((stepKey, value) => setPinsState(current => {
+    const next = withPin(current, stepKey, value)
+
+    writePins(id, next)
+    return next
+  }), [id])
 
   // jobNameInWorker → { resultFields, dataFields } — worker schema'larından oluşturulur
   const schemasMap = useMemo(() => {
@@ -291,7 +314,20 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     commit(d => withStep(d, updated), typed ? `step:${updated.tempId}:${changed[0]}` : null)
   }
 
-  const renameKey = (tempId, key) => commit(d => {
+  const renameKey = (tempId, key) => {
+    const before = steps.find(s => s.tempId === tempId)?.key
+
+    if (before && id) setPinsState(current => {
+      const next = renamePin(current, before, key)
+
+      writePins(id, next)
+      return next
+    })
+
+    renameKeyInDoc(tempId, key)
+  }
+
+  const renameKeyInDoc = (tempId, key) => commit(d => {
     const renamed = withKey(d, tempId, key)
 
     return { ...renamed, steps: renamed.steps.map(s => s.tempId === tempId ? { ...s, keyAuto: undefined } : s) }
@@ -300,7 +336,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   const updateEdge = (updated) => {
     const current = edges.find(e => e.id === updated.id)
     const moved = current && (current.source !== updated.source || current.target !== updated.target || current.sourceHandle !== updated.sourceHandle)
-    const problem = moved ? connectionProblem(edges, updated, updated.id) : null
+    const problem = moved ? connectionProblem(edges, updated, updated.id, steps) : null
 
     if (problem) { setNotice(problem); return }
 
@@ -371,16 +407,21 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   const addStep = (type, dropAt = null) => {
     const from = dropAt ? null : palette?.from
     const source = from ? steps.find(s => s.tempId === from.stepId) : null
-    const tempId = newTempId()
+    // After a step inside a box, or dropped on a box: the new step goes into that box.
+    const point = dropAt ?? (!source ? palette?.at : null)
+    const boxId = source ? source.parentId ?? null : point ? boxAt(steps, point, [], heightOf) : null
+    const tempId = boxId ? newBodyId() : newTempId()
+    const origin = boxId ? absolutePosition(steps, boxId) : { x: 0, y: 0 }
+    const siblings = steps.filter(s => (s.parentId ?? null) === boxId)
 
     let wanted
 
     if (dropAt) {
-      wanted = { x: dropAt.x - NODE_WIDTH / 2, y: dropAt.y - NODE_HEIGHT / 2 }
+      wanted = { x: dropAt.x - NODE_WIDTH / 2 - origin.x, y: dropAt.y - NODE_HEIGHT / 2 - origin.y }
     } else if (source) {
-      wanted = { x: source.positionX + NODE_WIDTH + H_GAP, y: source.positionY }
+      wanted = { x: source.positionX + (holdsSteps(source) ? boxSize(steps, source.tempId, heightOf).width : NODE_WIDTH) + H_GAP, y: source.positionY }
     } else if (palette?.at) {
-      wanted = { x: palette.at.x - NODE_WIDTH / 2, y: palette.at.y - NODE_HEIGHT / 2 }
+      wanted = { x: palette.at.x - NODE_WIDTH / 2 - origin.x, y: palette.at.y - NODE_HEIGHT / 2 - origin.y }
     } else {
       const rect = canvasRef.current.getBoundingClientRect()
       const center = screenToFlowPosition({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
@@ -405,7 +446,8 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       ...(type.app ? appStep(type.app) : {}),
       policy: null,
       delaySeconds: 0,
-      ...freePosition(steps, wanted),
+      ...freePosition(siblings, boxId ? { x: Math.max(BOX_PADDING, wanted.x), y: Math.max(BODY_ORIGIN.y, wanted.y) } : wanted),
+      ...(boxId ? { parentId: boxId } : {}),
     }
 
     commit(d => ({
@@ -504,9 +546,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
   // Steps left to right in the order they run, as a single undo step.
   const arrange = () => {
-    const positions = autoLayout(
-      steps.map(s => ({ id: s.tempId, order: s.order, height: nodes.find(n => n.id === s.tempId)?.measured?.height ?? cardHeight(s) })),
-      edges.map(e => ({ sourceStepId: e.source, targetStepId: e.target })))
+    const positions = arrangeSteps(steps, edges, heightOf)
 
     commit(d => {
       const isMoved = (s) => {
@@ -537,12 +577,12 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   }, [steps])
 
   const connect = useCallback((connection) => {
-    const problem = connectionProblem(edges, connection)
+    const problem = connectionProblem(edges, connection, null, steps)
 
     if (problem) { setNotice(problem); return }
 
     commit(d => ({ ...d, edges: [...d.edges, newEdge(d.edges, connection)] }))
-  }, [edges, commit])
+  }, [edges, steps, commit])
 
   const onConnect = useCallback((connection) => {
     if (connection.source && connection.target) connect(toStored(connection))
@@ -551,8 +591,8 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   // Connecting from the step panel instead of by dragging.
 
   const isValidConnection = useCallback(
-    (connection) => connectionProblem(edges, toStored(connection), reconnectingRef.current) === null,
-    [edges, toStored])
+    (connection) => connectionProblem(edges, toStored(connection), reconnectingRef.current, steps) === null,
+    [edges, steps, toStored])
 
   // A connection dropped on a handle that refused it: say why.
   const onConnectEnd = useCallback((_event, state) => {
@@ -562,8 +602,8 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     const [from, to] = forwards ? [state.fromNode, state.toNode] : [state.toNode, state.fromNode]
     const sourceHandle = forwards ? state.fromHandle?.id : state.toHandle?.id
 
-    setNotice(connectionProblem(edges, toStored({ source: from.id, target: to.id, sourceHandle }), reconnectingRef.current))
-  }, [edges, toStored])
+    setNotice(connectionProblem(edges, toStored({ source: from.id, target: to.id, sourceHandle }), reconnectingRef.current, steps))
+  }, [edges, steps, toStored])
 
   const onReconnectStart = useCallback((_event, edge) => { reconnectingRef.current = edge.id }, [])
 
@@ -600,6 +640,15 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   }, [edges])
 
   const [nodes, setNodes] = useState([])
+  const nodesRef = useRef(nodes)
+  nodesRef.current = nodes
+
+  // How tall a card is: as measured on the canvas, or as its ports make it.
+  const heightOf = useCallback((stepId) => {
+    const measured = nodesRef.current.find(n => n.id === stepId && n.type === 'flow')?.measured?.height
+
+    return measured ?? cardHeight(steps.find(s => s.tempId === stepId))
+  }, [steps])
 
   // The workspace shows the run it is following on the canvas: each step with how far it got.
   const runByStep = useMemo(() => runOverlay
@@ -621,13 +670,27 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       },
     }))
 
-    setNodes(prev => keepNodeState([...noteList, ...steps.map(step => ({
+    const innerCounts = new Map()
+
+    for (const step of steps)
+      if (step.parentId) innerCounts.set(step.parentId, (innerCounts.get(step.parentId) ?? 0) + 1)
+
+    // A box comes before the steps inside it, which are drawn relative to it.
+    setNodes(prev => keepNodeState([...noteList, ...parentsFirst(steps).map(step => {
+      const isBox = holdsSteps(step)
+      const box = isBox ? boxSize(steps, step.tempId, heightOf) : null
+
+      return {
       id: step.tempId,
-      type: 'flow',
+      type: isBox ? 'box' : 'flow',
       position: { x: step.positionX, y: step.positionY },
+      ...(step.parentId ? { parentId: step.parentId } : {}),
+      ...(isBox ? { style: { width: box.width, height: box.height } } : {}),
       selected: selected.has(step.tempId),
       data: {
         step,
+        ...(isBox ? { box, innerCount: innerCounts.get(step.tempId) ?? 0, dropTarget: dropBox === step.tempId } : {}),
+        pinned: id ? step.key in pins && !step.parentId : false,
         jobsMap,
         onDelete: handleDeleteStep,
         onAddNext: handleAddNext,
@@ -638,8 +701,9 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
         run: runByStep?.get(step.tempId) ?? null,
         inRun: !!runByStep,
       },
-    }))], prev))
-  }, [runByStep, steps, notes, editingNote, jobsMap, handleDeleteStep, handleAddNext, handleNodeAction, handleNoteEditEnd, handleNoteText, handleNoteResize, outputsByStep, incomingCounts, selection.nodes])
+      }
+    })], prev))
+  }, [runByStep, steps, notes, editingNote, jobsMap, handleDeleteStep, handleAddNext, handleNodeAction, handleNoteEditEnd, handleNoteText, handleNoteResize, outputsByStep, incomingCounts, selection.nodes, heightOf, dropBox, pins, id])
 
   useMeasuredHandles(nodes)
 
@@ -702,8 +766,54 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
         return to ? withNote(result, note.id, { x: to.positionX, y: to.positionY }) : result
       }, withSteps)
-    }, `move:${[...moved.keys()].join()}`)
+    }, `move:${[...moved.keys()].sort().join()}`)
   }, [commit])
+
+  // Dragged steps go into the box they are dropped on, or out of the one they were in.
+  const dropTargetOf = useCallback((event, dragged) => {
+    const ids = dragged.map(n => n.id).filter(nodeId => steps.some(s => s.tempId === nodeId))
+    // A step whose box moves with it stays in it.
+    const roots = ids.filter(nodeId => !ids.includes(steps.find(s => s.tempId === nodeId)?.parentId))
+
+    if (roots.length === 0) return null
+
+    const target = boxAt(steps, screenToFlowPosition({ x: event.clientX, y: event.clientY }), roots, heightOf)
+    const changes = roots.some(nodeId => (steps.find(s => s.tempId === nodeId)?.parentId ?? null) !== target)
+
+    return changes ? { ids, roots, target } : null
+  }, [steps, heightOf, screenToFlowPosition])
+
+  const onNodeDrag = useCallback((event, _node, dragged) => {
+    const drop = dropTargetOf(event, dragged)
+    const next = drop?.target ?? null
+
+    setDropBox(current => current === next ? current : next)
+  }, [dropTargetOf])
+
+  const onNodeDragStop = useCallback((event, _node, dragged) => {
+    setDropBox(null)
+
+    const drop = dropTargetOf(event, dragged)
+
+    if (!drop) return
+
+    let dropped = 0
+    let renamed = new Map()
+
+    commit(d => {
+      const result = moveToBox(d, drop.roots, drop.target, newTempId)
+
+      dropped = result.dropped
+      renamed = result.ids
+      return result.doc
+    }, `move:${drop.ids.sort().join()}`)
+
+    // The commit runs at once; what it renamed is known after it.
+    setTimeout(() => {
+      if (renamed.size > 0) setSelection(prev => ({ ...prev, nodes: prev.nodes.map(nodeId => renamed.get(nodeId) ?? nodeId) }))
+      if (dropped > 0) setNotice(t('box.droppedConnections', { count: dropped }))
+    }, 0)
+  }, [dropTargetOf, commit, t])
 
   const onEdgesChange = useCallback((changes) => {
     if (changes.some(c => c.type === 'select'))
@@ -859,7 +969,8 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     const savedSteps = byOrder(saved.steps ?? [])
     const ids = new Map()
 
-    byOrder(sent.steps).forEach((step, index) => {
+    // The server lists the steps at the top; those inside a box keep the ids they were sent with.
+    byOrder(sent.steps.filter(s => !s.parentId)).forEach((step, index) => {
       if (isTempId(step.tempId) && savedSteps[index]) ids.set(step.tempId, savedSteps[index].id.toString())
     })
 
@@ -946,7 +1057,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     setTest({ stepKey, runId: null, status: 'starting' })
 
     try {
-      const response = await workflowService.test({ workflowId, stepKey, input })
+      const response = await workflowService.test({ workflowId, stepKey, input, pinnedOutputs: pinsForTest(pins, steps, stepKey) })
       const runId = response?.data?.id
 
       if (!runId) throw new Error(response?.message)
@@ -1099,24 +1210,56 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   }
 
   // ── Copies ──────────────────────────────────────────────────────────────────
-  // A copy of a step, next to it or at a point on the canvas, with no connections.
-  const placeCopy = (step, at = null) => {
-    const tempId = newTempId()
+  // The selected steps (notes are not copied), with what is inside the boxes among them.
+  const selectedStepIds = () => selection.nodes.filter(nodeId => steps.some(s => s.tempId === nodeId))
 
-    commit(d => ({
-      ...d,
-      steps: [...d.steps, {
-        ...step,
-        tempId,
-        key: makeKey(step.stepName, new Set(d.steps.map(x => x.key))),
-        keyAuto: undefined,
-        order: nextOrder(d.steps),
-        stepName: t('copyName', { name: step.stepName }),
-        positionX: at ? Math.round(at.x - NODE_WIDTH / 2) : step.positionX + 60,
-        positionY: at ? Math.round(at.y - NODE_HEIGHT / 2) : step.positionY + 60,
-      }],
-    }))
-    selectStep(tempId)
+  /**
+   * Pastes copied steps with their connections between them: next to where they were, or at a point on the canvas (in a
+   * box when the point is in one). The pasted steps are selected.
+   */
+  const paste = (clip, at = null) => {
+    if (!clip) return
+
+    const boxId = at ? boxAt(steps, at, [], heightOf) : null
+    const shift = at ? { x: at.x - NODE_WIDTH / 2, y: at.y - NODE_HEIGHT / 2 } : null
+    const { doc: next, pasted } = pasteSteps(doc, clip, { at: shift, boxId, newTempId, copyName: name => t('copyName', { name }) })
+
+    if (pasted.length === 0) return
+
+    commit(() => next)
+    setSelection({ nodes: pasted, edges: [] })
+  }
+
+  const duplicate = (ids) => paste(copySteps(doc, ids))
+
+  // Steps put in a new TryCatch box, in their place.
+  const wrapInTry = (ids) => {
+    const chosen = steps.filter(s => ids.includes(s.tempId))
+
+    if (chosen.length === 0) return
+
+    const parentId = chosen[0].parentId ?? null
+    const box = {
+      tempId: parentId ? newBodyId() : newTempId(),
+      key: makeKey('Try catch', new Set(steps.map(s => s.key))),
+      jobId: '',
+      stepName: t('box.tryName'),
+      order: nextOrder(steps),
+      inputText: '',
+      policy: null,
+      delaySeconds: 0,
+    }
+
+    commit(d => wrapInTryCatch(d, ids, box, newTempId).doc)
+    setSelection({ nodes: [box.tempId], edges: [] })
+  }
+
+  const moveOutOfBox = (ids) => {
+    const step = steps.find(s => s.tempId === ids[0])
+    const outer = step?.parentId ? steps.find(s => s.tempId === step.parentId)?.parentId ?? null : null
+
+    commit(d => moveToBox(d, ids, outer, newTempId).doc)
+    clearSelection()
   }
 
   // ── Right-click menu ────────────────────────────────────────────────────────
@@ -1160,12 +1303,29 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
       if (!step) return []
 
+      // Several steps selected, this one among them: what can be done to all of them.
+      const group = selectedStepIds()
+
+      if (group.length > 1 && group.includes(step.tempId)) {
+        const sameBox = group.every(stepId => (steps.find(s => s.tempId === stepId)?.parentId ?? null) === (step.parentId ?? null))
+
+        return [
+          { key: 'duplicate', icon: 'content_copy', label: t('contextMenu.duplicateAll', { count: group.length }), shortcut: 'Ctrl D', onSelect: () => duplicate(group) },
+          { key: 'copy', icon: 'file_copy', label: t('contextMenu.copyAll', { count: group.length }), shortcut: 'Ctrl C', onSelect: () => setClipboard(copySteps(doc, group)) },
+          ...(sameBox ? [{ key: 'wrap', icon: 'shield', label: t('contextMenu.wrapInTry'), onSelect: () => wrapInTry(group) }] : []),
+          ...(sameBox && step.parentId ? [{ key: 'moveOut', icon: 'logout', label: t('contextMenu.moveOutOfBox'), onSelect: () => moveOutOfBox(group) }] : []),
+          { key: 'toggleDisabled', icon: 'pause_circle', label: t('contextMenu.toggleDisabledAll'), shortcut: 'D', onSelect: () => toggleDisabled(group) },
+          'separator',
+          removeItem(() => { commit(d => without(d, group, [])); clearSelection() }),
+        ]
+      }
+
       return [
         { key: 'edit', icon: 'edit', label: t('contextMenu.edit'), shortcut: 'Enter', onSelect: () => selectStep(step.tempId) },
         { key: 'addNext', icon: 'add', label: t('contextMenu.addNext'), onSelect: () => setPalette({ anchor: menu.anchor, from: { stepId: step.tempId, handleId: null } }) },
         'separator',
-        { key: 'duplicate', icon: 'content_copy', label: t('contextMenu.duplicate'), shortcut: 'Ctrl D', onSelect: () => placeCopy(step) },
-        { key: 'copy', icon: 'file_copy', label: t('contextMenu.copy'), shortcut: 'Ctrl C', onSelect: () => setCopiedStep(step) },
+        { key: 'duplicate', icon: 'content_copy', label: t('contextMenu.duplicate'), shortcut: 'Ctrl D', onSelect: () => duplicate([step.tempId]) },
+        { key: 'copy', icon: 'file_copy', label: t('contextMenu.copy'), shortcut: 'Ctrl C', onSelect: () => setClipboard(copySteps(doc, [step.tempId])) },
         { key: 'copyReference', icon: 'link', label: t('contextMenu.copyReference'), onSelect: () => copyText(`{{ steps.${step.key}.result }}`) },
         ...(canBeDisabled(step)
           ? [{ key: 'toggleDisabled', icon: step.disabled ? 'play_circle' : 'pause_circle', label: t(step.disabled ? 'contextMenu.enable' : 'contextMenu.disable'), shortcut: 'D', onSelect: () => toggleDisabled([step.tempId]) }]
@@ -1173,8 +1333,13 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
         ...(isInlineTask(step) && isEdit && !isTempId(step.tempId)
           ? [{ key: 'promote', icon: 'upgrade', label: t('inlineTasks:menu.promote'), onSelect: () => promoteStep(step) }]
           : []),
-        ...(step.nodeType === NODE_TYPE.task && !isInlineTask(step) && step.jobId
+        ...(step.nodeType === NODE_TYPE.task && !isInlineTask(step) && step.jobId && !step.parentId
           ? [{ key: 'inline', icon: 'bolt', label: t('inlineTasks:menu.convert'), onSelect: () => convertToInline(step) }]
+          : []),
+        { key: 'wrap', icon: 'shield', label: t('contextMenu.wrapInTry'), onSelect: () => wrapInTry([step.tempId]) },
+        ...(step.parentId ? [{ key: 'moveOut', icon: 'logout', label: t('contextMenu.moveOutOfBox'), onSelect: () => moveOutOfBox([step.tempId]) }] : []),
+        ...(id && !step.parentId && step.key in pins
+          ? [{ key: 'unpin', icon: 'keep_off', label: t('pin.unpin'), onSelect: () => setPin(step.key, undefined) }]
           : []),
         'separator',
         removeItem(() => { handleDeleteStep(step.tempId); clearSelection() }),
@@ -1183,7 +1348,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
     return [
       { key: 'addStep', icon: 'add', label: t('contextMenu.addStepHere'), shortcut: 'Ctrl K', onSelect: () => setPalette({ anchor: menu.anchor, from: null, at: menu.at }) },
-      { key: 'paste', icon: 'content_paste', label: t('contextMenu.paste'), shortcut: 'Ctrl V', disabled: !copiedStep, onSelect: () => placeCopy(copiedStep, menu.at) },
+      { key: 'paste', icon: 'content_paste', label: t('contextMenu.paste'), shortcut: 'Ctrl V', disabled: !clipboard, onSelect: () => paste(clipboard, menu.at) },
       { key: 'note', icon: 'sticky_note_2', label: t('contextMenu.addNoteHere'), onSelect: () => addNote(menu.at) },
       'separator',
       { key: 'arrange', icon: 'auto_fix_high', label: t('contextMenu.autoLayout'), disabled: steps.length === 0, onSelect: arrange },
@@ -1231,7 +1396,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     switch (action) {
       case 'edit': selectStep(stepId); break
       case 'addNext': setPalette({ anchor, from: { stepId, handleId: null } }); break
-      case 'duplicate': placeCopy(step); break
+      case 'duplicate': duplicate([stepId]); break
       case 'toggleDisabled': toggleDisabled([stepId]); break
       case 'test': handleTest(step.key); break
       case 'delete': handleDeleteStep(stepId); clearSelection(); break
@@ -1299,21 +1464,41 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       return
     }
 
-    if (mod && key === 'c' && selectedStep && !window.getSelection()?.toString()) {
+    if (mod && key === 'a') {
       e.preventDefault()
-      setCopiedStep(selectedStep)
+      setSelection({ nodes: [...steps.map(s => s.tempId), ...notes.map(n => n.id)], edges: [] })
       return
     }
 
-    if (mod && key === 'v' && copiedStep) {
+    if (mod && key === 'c' && selectedStepIds().length > 0 && !window.getSelection()?.toString()) {
       e.preventDefault()
-      placeCopy(copiedStep)
+      setClipboard(copySteps(doc, selectedStepIds()))
       return
     }
 
-    if (mod && key === 'd' && selectedStep) {
+    if (mod && key === 'x' && selectedStepIds().length > 0 && !window.getSelection()?.toString()) {
       e.preventDefault()
-      placeCopy(selectedStep)
+      setClipboard(copySteps(doc, selectedStepIds()))
+      commit(d => without(d, selectedStepIds(), []))
+      clearSelection()
+      return
+    }
+
+    if (mod && key === 'v' && clipboard) {
+      e.preventDefault()
+      paste(clipboard)
+      return
+    }
+
+    if (mod && key === 'd' && selectedStepIds().length > 0) {
+      e.preventDefault()
+      duplicate(selectedStepIds())
+      return
+    }
+
+    if (mod && key === 'g' && selectedStepIds().length > 0) {
+      e.preventDefault()
+      wrapInTry(selectedStepIds())
     }
   }
 
@@ -1514,10 +1699,27 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
             onAddTrigger={embedded ? () => { setPalette(null); window.dispatchEvent(new CustomEvent(ADD_TRIGGER_EVENT)) } : null}
           />
         )}
+        {/* The workflow on the canvas, or as YAML in the format of the CLI; both edit the same workflow. */}
+        <div className="wfb-view-tabs" role="tablist" aria-label={t('yaml.views')}>
+          <button type="button" role="tab" aria-selected={view === 'canvas'} className={view === 'canvas' ? 'is-active' : ''} onClick={() => setView('canvas')}>
+            <Icon name="schema" size={15} /> {t('yaml.canvas')}
+          </button>
+          <button type="button" role="tab" aria-selected={view === 'yaml'} className={view === 'yaml' ? 'is-active' : ''} onClick={() => { clearSelection(); setShowSettings(false); setView('yaml') }}>
+            <Icon name="code" size={15} /> YAML
+          </button>
+        </div>
+        {view === 'yaml' && (
+          <div className="wfb-yaml-pane">
+            {canvasTop && <div className="wfb-yaml-top">{canvasTop}</div>}
+            <YamlView doc={doc} jobs={jobs} onApply={next => commit(() => next, 'yaml')} onJobResolved={rememberJob} newTempId={newTempId} />
+          </div>
+        )}
         <ReactFlow
           nodes={nodes}
           edges={flowEdges}
           onNodesChange={onNodesChange}
+          onNodeDrag={onNodeDrag}
+          onNodeDragStop={onNodeDragStop}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
           onConnectEnd={onConnectEnd}
@@ -1543,8 +1745,10 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
           // Bağlantı bırakılırken bu yarıçap içindeki en yakın noktaya oturuyor.
           // Varsayılan 20px, yani imleci neredeyse noktanın üstüne getirmek gerekiyordu.
           connectionRadius={45}
+          // Shift and a drag draws a box that selects the steps in it; Ctrl (Cmd) and a click adds a step to the selection.
+          selectionKeyCode="Shift"
           className="wfb-reactflow"
-          style={{ width: '100%', height: '100%' }}
+          style={{ width: '100%', height: '100%', ...(view === 'yaml' ? { display: 'none' } : {}) }}
         >
           <Background variant="dots" gap={16} size={1} color="var(--border-color)" />
           <Controls showInteractive={false} />
@@ -1784,6 +1988,8 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
             workers={workers}
             onTest={() => handleTest(panelStep.key)}
             testing={testBusy && test?.stepKey === panelStep.key}
+            pinned={pins[panelStep.key]}
+            onPin={value => setPin(panelStep.key, value)}
           />
           </div>
         )}

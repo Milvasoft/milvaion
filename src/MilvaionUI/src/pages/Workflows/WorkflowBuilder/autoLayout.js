@@ -9,7 +9,8 @@ export const V_GAP = 40
  * Builder pozisyonları kaydediyor, ama bir workflow API üzerinden ya da MCP ile oluşturulduysa
  * pozisyon hiç yazılmamış olabilir. O durumda hepsi (0,0) noktasında üst üste binerdi.
  *
- * Kartın yüksekliği portlarına göre değişiyor; `height` verilmişse o kullanılıyor.
+ * Kartın yüksekliği portlarına göre değişiyor; `height` verilmişse o kullanılıyor. Bir kutu (içinde adımlar tutan
+ * ForEach ya da TryCatch) daha geniş: `width` verilmişse sütun o kadar yer kaplıyor.
  */
 export function autoLayout(steps, edges) {
   const stepIds = new Set(steps.map(s => s.id))
@@ -63,13 +64,22 @@ export function autoLayout(steps, edges) {
 
   const positions = new Map()
 
+  // Her sütun, içindeki en geniş kart kadar yer kaplıyor.
+  const columnX = new Map()
+  let x = 40
+
+  for (const level of [...grouped.keys()].sort((a, b) => a - b)) {
+    columnX.set(level, x)
+    x += Math.max(...grouped.get(level).map(step => step.width ?? NODE_WIDTH)) + H_GAP
+  }
+
   for (const [level, group] of grouped) {
     group.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
 
     let y = 40
 
     for (const step of group) {
-      positions.set(step.id, { x: level * (NODE_WIDTH + H_GAP) + 40, y })
+      positions.set(step.id, { x: columnX.get(level), y })
       y += (step.height ?? NODE_HEIGHT) + V_GAP
     }
   }

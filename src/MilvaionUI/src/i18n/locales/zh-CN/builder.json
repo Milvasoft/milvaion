@@ -45,6 +45,14 @@
       "approval": {
         "label": "审批",
         "description": "不运行任务。在 Milvaion 中或通过通知渠道请人批准或拒绝；经 approved、rejected 或 timeout 继续。"
+      },
+      "tryCatch": {
+        "label": "Try / catch",
+        "description": "运行其框内的步骤；其中一个失败时，经 error（catch 分支）继续，而不是让整个运行失败。"
+      },
+      "forEachSteps": {
+        "label": "For each（内部步骤）",
+        "description": "对列表的每一项运行其框内的步骤，可同时运行多项，无需单独的工作流。"
       }
     }
   },
@@ -112,7 +120,10 @@
     "delay": "延迟 {{seconds}} 秒",
     "attempts_other": "{{count}} 次尝试",
     "disabled": "已停用",
-    "disabledHint": "已停用：运行会跳过此步骤并继续。"
+    "disabledHint": "已停用：运行会跳过此步骤并继续。",
+    "tryCatch_other": "尝试 {{count}} 个步骤",
+    "stepsInside_other": "内含 {{count}} 个步骤",
+    "emptyBox": "尚无内部步骤"
   },
   "run": {
     "idle": "未运行",
@@ -272,7 +283,8 @@
       "agent": "模型的回答：text，回答为 JSON 时还有 json。出错时为停止原因。",
       "forEach": "按项目顺序列出每一项运行结果的列表：其最后步骤按键的结果，失败的项为 null。",
       "approval": "回答：approved、comment、form、respondedBy、userName、channel、address 和 respondedAt。超时时为空。",
-      "none": "此节点不运行任务，也不返回任何内容。"
+      "none": "此节点不运行任务，也不返回任何内容。",
+      "tryCatch": "框内最后运行的步骤的输出。"
     },
     "resizeInput": "拖动以调整输入列宽度",
     "resizeOutput": "拖动以调整输出列宽度"
@@ -405,7 +417,12 @@
     "hintRun": "所启动运行的输入，会按该工作流的输入结构校验。",
     "required": "其输入结构要求：{{fields}}。输入不符合的运行会使步骤失败。",
     "resultEach": "步骤的结果是按顺序包含每一项结果的列表：<code/>。",
-    "resultRun": "步骤的结果是该运行最后步骤按键组织的结果：<code/>。"
+    "resultRun": "步骤的结果是该运行最后步骤按键组织的结果：<code/>。",
+    "mode": "运行",
+    "modeHint": "对每一项运行一次框内绘制的步骤，或另一个工作流。",
+    "modeBox": "内部步骤",
+    "modeWorkflow": "另一个工作流",
+    "hintBox": "每一项内部步骤运行的输入。它将该项读作 {{item}}，从 0 开始的位置读作 {{index}}；内部步骤将其读作 {{input}}。"
   },
   "agent": {
     "kinds": {
@@ -622,7 +639,10 @@
     "policyLongestWait": "“{{name}}”的重试策略需要 1 到 {{max}} 秒的最长等待。",
     "policyTimeLimit": "“{{name}}”的重试策略需要正的时间限制。",
     "whereName": "在此处填写名称：",
-    "whereNameTop": "请在编辑器顶部的名称框中输入。"
+    "whereNameTop": "请在编辑器顶部的名称框中输入。",
+    "crossesBox": "框内的步骤只能连接同一框内的步骤。请改为连接框本身。",
+    "emptyBox": "此框内没有步骤。请将步骤拖入，或从右键菜单添加。",
+    "inlineInBox": "框内的步骤运行作业。请为此步骤选择作业，或将其移出框。"
   },
   "contextMenu": {
     "edit": "编辑",
@@ -643,7 +663,12 @@
     "connection": "连接",
     "more": "更多操作",
     "disable": "停用",
-    "enable": "启用"
+    "enable": "启用",
+    "duplicateAll_other": "复制 {{count}} 个步骤",
+    "copyAll_other": "拷贝 {{count}} 个步骤",
+    "wrapInTry": "包裹在 try / catch 中",
+    "moveOutOfBox": "移出框",
+    "toggleDisabledAll": "关闭 / 开启"
   },
   "apps": {
     "connection": "连接",
@@ -766,5 +791,40 @@
     "problems": {
       "numberExpected": "请在此输入数字。"
     }
+  },
+  "box": {
+    "tryCaption": "Try：此处失败将走 error 端口",
+    "eachCaption": "对每一项运行",
+    "empty": "将步骤拖到这里",
+    "insideTry": "位于“{{name}}”内。这些步骤将其输入读作 {{input}}，并可相互引用；任一失败时，框走 error 端口。",
+    "insideEach": "位于“{{name}}”内。这些步骤对每一项运行，将该项的输入读作 {{input}}，并可相互引用。",
+    "tryHelp": "框内的步骤作为一个整体运行。任一失败时，框走 error 端口：将其连接到处理失败的步骤。",
+    "tryInput": "内部步骤的输入",
+    "tryInputEmpty": "未设置输入时，内部步骤读取运行的输入。",
+    "tryInputHint": "内部步骤读作 {{input}} 的值。可以引用框之前的步骤。",
+    "tryName": "Try",
+    "droppedConnections_other": "已移除 {{count}} 条跨越框边界的连接。"
+  },
+  "pin": {
+    "badge": "已固定",
+    "badgeHint": "测试运行不执行此步骤，而是使用固定的输出。",
+    "title": "固定的输出",
+    "hint": "测试运行不会执行输出已固定的步骤；后续步骤将固定的输出读作其结果。固定内容保存在此浏览器中，不属于工作流。",
+    "fromLast": "固定上次输出",
+    "fromLastTitle": "固定上次运行的输出",
+    "unpin": "取消固定",
+    "placeholder": "测试运行中用作此步骤输出的 JSON",
+    "tooLarge": "固定的输出最多 256 KB。",
+    "active": "测试运行将跳过此步骤并使用此输出。"
+  },
+  "yaml": {
+    "views": "视图",
+    "canvas": "画布",
+    "title": "YAML 形式的工作流",
+    "hint": "milvaion CLI 的 milvaion/v1 格式。输入的内容一旦可读即同步到画布；作业以显示名称指定。",
+    "problems_other": "{{count}} 个问题：画布保持上次的状态",
+    "inSync": "已与画布同步",
+    "copy": "拷贝",
+    "line": "第 {{line}} 行"
   }
 }

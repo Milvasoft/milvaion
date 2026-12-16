@@ -45,6 +45,14 @@
       "approval": {
         "label": "Onay",
         "description": "İş çalıştırmaz. Milvaion'da veya bildirim kanalları üzerinden kişilerden onay ya da ret ister; approved, rejected veya timeout üzerinden devam eder."
+      },
+      "tryCatch": {
+        "label": "Dene / yakala",
+        "description": "Kutusundaki adımları çalıştırır; biri başarısız olursa çalıştırmayı düşürmek yerine error çıkışından (yakalama dalı) devam eder."
+      },
+      "forEachSteps": {
+        "label": "Her biri için (içteki adımlar)",
+        "description": "Kutusundaki adımları bir listenin her öğesi için, birkaçı aynı anda olacak şekilde çalıştırır; ayrı bir iş akışı gerekmez."
       }
     }
   },
@@ -117,7 +125,12 @@
     "attempts_one": "{{count}} deneme",
     "attempts_other": "{{count}} deneme",
     "disabled": "Kapalı",
-    "disabledHint": "Kapalı: çalıştırmalar bu adımı atlayıp devam eder."
+    "disabledHint": "Kapalı: çalıştırmalar bu adımı atlayıp devam eder.",
+    "tryCatch_one": "{{count}} adımı dener",
+    "tryCatch_other": "{{count}} adımı dener",
+    "stepsInside_one": "İçinde {{count}} adım",
+    "stepsInside_other": "İçinde {{count}} adım",
+    "emptyBox": "İçinde henüz adım yok"
   },
   "run": {
     "idle": "Boşta",
@@ -284,7 +297,8 @@
       "agent": "Modelin yanıtı: text, yanıt JSON ise json da. Hata durumunda neden durduğu.",
       "forEach": "Öğelerin sırasıyla, her öğenin çalıştırmasının sonucunu içeren bir liste: son adımlarının anahtara göre sonuçları, başarısız öğe için null.",
       "approval": "Yanıt: approved, comment, form, respondedBy, userName, channel, address ve respondedAt. Zaman aşımında hiçbir şey.",
-      "none": "Bu düğüm iş çalıştırmaz ve bir şey döndürmez."
+      "none": "Bu düğüm iş çalıştırmaz ve bir şey döndürmez.",
+      "tryCatch": "Kutunun içinde çalışan son adımın çıktısı."
     },
     "resizeInput": "Giriş sütununu boyutlandırmak için sürükleyin",
     "resizeOutput": "Çıkış sütununu boyutlandırmak için sürükleyin"
@@ -418,7 +432,12 @@
     "hintRun": "Başlattığı çalıştırmanın girdisi; o iş akışının girdi şemasına göre denetlenir.",
     "required": "Girdi şemasında zorunlu: {{fields}}. Girdisi uymayan bir çalıştırma adımı başarısız kılar.",
     "resultEach": "Adımın sonucu, her öğenin sonucunu sırayla içeren bir listedir: <code/>.",
-    "resultRun": "Adımın sonucu, o çalıştırmanın son adımlarının anahtara göre sonuçlarıdır: <code/>."
+    "resultRun": "Adımın sonucu, o çalıştırmanın son adımlarının anahtara göre sonuçlarıdır: <code/>.",
+    "mode": "Çalıştırır",
+    "modeHint": "Kutunun içine çizilen adımları ya da başka bir iş akışını, her öğe için bir kez.",
+    "modeBox": "İçteki adımlar",
+    "modeWorkflow": "Başka bir iş akışı",
+    "hintBox": "Her öğe için içteki adımların çalıştırmasının girdisi. Öğeyi {{item}}, 0'dan başlayan konumunu {{index}} olarak okur; içteki adımlar bunu {{input}} olarak okur."
   },
   "agent": {
     "kinds": {
@@ -636,7 +655,10 @@
     "policyLongestWait": "\"{{name}}\": yeniden deneme politikasında 1 ile {{max}} saniye arası bir en uzun bekleme gerekir.",
     "policyTimeLimit": "\"{{name}}\": yeniden deneme politikasında pozitif bir süre sınırı gerekir.",
     "whereName": "Adı şuradan verebilirsiniz:",
-    "whereNameTop": "Düzenleyicinin üstündeki ad kutusuna yazın."
+    "whereNameTop": "Düzenleyicinin üstündeki ad kutusuna yazın.",
+    "crossesBox": "Kutunun içindeki bir adım yalnızca aynı kutudaki adımlara bağlanır. Bunun yerine kutunun kendisini bağlayın.",
+    "emptyBox": "Bu kutunun içinde adım yok. Adımları içine sürükleyin ya da sağ tık menüsünden ekleyin.",
+    "inlineInBox": "Kutunun içindeki adımlar bir iş çalıştırır. Bu adım için bir iş seçin ya da adımı kutudan çıkarın."
   },
   "contextMenu": {
     "edit": "Düzenle",
@@ -657,7 +679,14 @@
     "connection": "Bağlantı",
     "more": "Diğer işlemler",
     "disable": "Devre dışı bırak",
-    "enable": "Etkinleştir"
+    "enable": "Etkinleştir",
+    "duplicateAll_one": "{{count}} adımı çoğalt",
+    "duplicateAll_other": "{{count}} adımı çoğalt",
+    "copyAll_one": "{{count}} adımı kopyala",
+    "copyAll_other": "{{count}} adımı kopyala",
+    "wrapInTry": "Dene / yakala içine al",
+    "moveOutOfBox": "Kutudan çıkar",
+    "toggleDisabledAll": "Kapat / aç"
   },
   "apps": {
     "connection": "Bağlantı",
@@ -780,5 +809,42 @@
     "problems": {
       "numberExpected": "Buraya bir sayı yazın."
     }
+  },
+  "box": {
+    "tryCaption": "Dene: buradaki bir hata error çıkışına gider",
+    "eachCaption": "Her öğe için çalışır",
+    "empty": "Adımları buraya sürükleyin",
+    "insideTry": "\"{{name}}\" içinde. Bu adımlar kutunun girdisini {{input}} olarak ve birbirlerini okur; biri başarısız olursa kutu error çıkışına gider.",
+    "insideEach": "\"{{name}}\" içinde. Bu adımlar her öğe için çalışır, öğenin girdisini {{input}} olarak ve birbirlerini okur.",
+    "tryHelp": "Kutudaki adımlar tek bir blok olarak çalışır. Biri başarısız olursa kutu error çıkışına gider: o çıkışı hatayı ele alan adımlara bağlayın.",
+    "tryInput": "İçteki adımların girdisi",
+    "tryInputEmpty": "Girdi verilmezse içteki adımlar çalıştırmanın girdisini okur.",
+    "tryInputHint": "İçteki adımların {{input}} olarak okuduğu değer. Kutudan önceki adımları okuyabilir.",
+    "tryName": "Dene",
+    "droppedConnections_one": "Kutu sınırını aşan {{count}} bağlantı kaldırıldı.",
+    "droppedConnections_other": "Kutu sınırını aşan {{count}} bağlantı kaldırıldı."
+  },
+  "pin": {
+    "badge": "Sabit",
+    "badgeHint": "Test çalıştırmaları bu adımı çalıştırmaz, sabitlenen çıktıyı kullanır.",
+    "title": "Sabitlenen çıktı",
+    "hint": "Test çalıştırması, çıktısı sabitlenmiş bir adımı çalıştırmaz; sonraki adımlar sabitlenen çıktıyı onun sonucu olarak okur. Sabitlemeler bu tarayıcıda tutulur, iş akışına kaydedilmez.",
+    "fromLast": "Son çıktıyı sabitle",
+    "fromLastTitle": "Son çalıştırmanın çıktısını sabitle",
+    "unpin": "Sabitlemeyi kaldır",
+    "placeholder": "Test çalıştırmalarında bu adımın çıktısı olarak kullanılacak JSON",
+    "tooLarge": "Sabitlenen çıktı en fazla 256 KB olabilir.",
+    "active": "Test çalıştırmaları bu adımı atlar ve bu çıktıyı kullanır."
+  },
+  "yaml": {
+    "views": "Görünüm",
+    "canvas": "Tuval",
+    "title": "YAML olarak iş akışı",
+    "hint": "milvaion CLI'nin milvaion/v1 biçimi. Yazdığınız şey okunabilir olduğu anda tuvale geçer; işler görünen adlarıyla yazılır.",
+    "problems_one": "{{count}} sorun: tuval son halini koruyor",
+    "problems_other": "{{count}} sorun: tuval son halini koruyor",
+    "inSync": "Tuvalle eşit",
+    "copy": "Kopyala",
+    "line": "Satır {{line}}"
   }
 }

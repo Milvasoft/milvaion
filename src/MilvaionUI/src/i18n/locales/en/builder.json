@@ -45,6 +45,14 @@
       "approval": {
         "label": "Approval",
         "description": "Runs no job. Asks people to approve or reject, in Milvaion or through notification channels; goes on through approved, rejected or timeout."
+      },
+      "tryCatch": {
+        "label": "Try / catch",
+        "description": "Runs the steps inside its box; when one of them fails, goes on through error (the catch branch) instead of failing the run."
+      },
+      "forEachSteps": {
+        "label": "For each (steps inside)",
+        "description": "Runs the steps inside its box once for every item of a list, some at a time, without a separate workflow."
       }
     }
   },
@@ -117,7 +125,12 @@
     "attempts_one": "{{count}} attempt",
     "attempts_other": "{{count}} attempts",
     "disabled": "Off",
-    "disabledHint": "Turned off: runs skip this step and go on."
+    "disabledHint": "Turned off: runs skip this step and go on.",
+    "tryCatch_one": "Tries {{count}} step",
+    "tryCatch_other": "Tries {{count}} steps",
+    "stepsInside_one": "{{count}} step inside",
+    "stepsInside_other": "{{count}} steps inside",
+    "emptyBox": "No steps inside yet"
   },
   "run": {
     "idle": "Idle",
@@ -284,7 +297,8 @@
       "agent": "The model's answer: text, and json when the answer is JSON. On error, why it stopped.",
       "forEach": "A list with the result of every item's run, in the order of the items: the results of its last steps by key, or null for an item that failed.",
       "approval": "The answer: approved, comment, form, respondedBy, userName, channel, address and respondedAt. Nothing when it times out.",
-      "none": "This node runs no job and returns nothing."
+      "none": "This node runs no job and returns nothing.",
+      "tryCatch": "The output of the last step inside the box that ran."
     },
     "resizeInput": "Drag to resize the input column",
     "resizeOutput": "Drag to resize the output column"
@@ -418,7 +432,12 @@
     "hintRun": "The input of the run it starts, checked against that workflow's input schema.",
     "required": "Required by its input schema: {{fields}}. A run whose input does not fit fails the step.",
     "resultEach": "The step's result is a list with every item's result, in order: <code/>.",
-    "resultRun": "The step's result is the results of that run's last steps, by key: <code/>."
+    "resultRun": "The step's result is the results of that run's last steps, by key: <code/>.",
+    "mode": "Runs",
+    "modeHint": "The steps drawn inside the box, or another workflow, once for every item.",
+    "modeBox": "Steps inside",
+    "modeWorkflow": "Another workflow",
+    "hintBox": "The input of each item's run of the steps inside. It reads the item as {{item}} and its position, from 0, as {{index}}; the steps inside read it as {{input}}."
   },
   "agent": {
     "kinds": {
@@ -636,7 +655,10 @@
     "policyLongestWait": "\"{{name}}\" needs a longest wait of 1 to {{max}} seconds in its retry policy.",
     "policyTimeLimit": "\"{{name}}\" needs a positive time limit in its retry policy.",
     "whereName": "Give it a name in",
-    "whereNameTop": "Type it in the name box at the top of the editor."
+    "whereNameTop": "Type it in the name box at the top of the editor.",
+    "crossesBox": "A step inside a box connects only to steps in the same box. Connect the box itself instead.",
+    "emptyBox": "This box has no steps inside it. Drag steps into it, or add one from its context menu.",
+    "inlineInBox": "Steps inside a box run jobs. Pick a job for this step, or move it out of the box."
   },
   "contextMenu": {
     "edit": "Edit",
@@ -657,7 +679,14 @@
     "connection": "Connection",
     "more": "More actions",
     "disable": "Turn off",
-    "enable": "Turn on"
+    "enable": "Turn on",
+    "duplicateAll_one": "Duplicate {{count}} step",
+    "duplicateAll_other": "Duplicate {{count}} steps",
+    "copyAll_one": "Copy {{count}} step",
+    "copyAll_other": "Copy {{count}} steps",
+    "wrapInTry": "Wrap in try / catch",
+    "moveOutOfBox": "Move out of the box",
+    "toggleDisabledAll": "Turn off / on"
   },
   "apps": {
     "connection": "Connection",
@@ -780,5 +809,42 @@
     "problems": {
       "numberExpected": "Enter a number here."
     }
+  },
+  "box": {
+    "tryCaption": "Try: a failure here takes the error port",
+    "eachCaption": "Runs for every item",
+    "empty": "Drag steps here",
+    "insideTry": "Inside \"{{name}}\". These steps read its input as {{input}} and each other; when one fails, the box takes its error port.",
+    "insideEach": "Inside \"{{name}}\". These steps run for every item and read the item's input as {{input}}, and each other.",
+    "tryHelp": "The steps inside the box run as one block. When one fails, the box takes its error port: connect that to the steps that handle the failure.",
+    "tryInput": "Input of the steps inside",
+    "tryInputEmpty": "Without an input the steps inside read the input of the run.",
+    "tryInputHint": "What the steps inside read as {{input}}. It can read the steps before the box.",
+    "tryName": "Try",
+    "droppedConnections_one": "{{count}} connection across the box border was removed.",
+    "droppedConnections_other": "{{count}} connections across the box border were removed."
+  },
+  "pin": {
+    "badge": "Pinned",
+    "badgeHint": "Test runs use the pinned output instead of running this step.",
+    "title": "Pinned output",
+    "hint": "A test run does not run a step with a pinned output; the steps after it read the pinned output as its result. Pins are kept in this browser and are not part of the workflow.",
+    "fromLast": "Pin last output",
+    "fromLastTitle": "Pin the output of the last run",
+    "unpin": "Unpin",
+    "placeholder": "JSON to use as this step's output in test runs",
+    "tooLarge": "A pinned output can be at most 256 KB.",
+    "active": "Test runs skip this step and use this output."
+  },
+  "yaml": {
+    "views": "View",
+    "canvas": "Canvas",
+    "title": "Workflow as YAML",
+    "hint": "The milvaion/v1 format of the milvaion CLI. What you type goes onto the canvas as soon as it reads; jobs are named by their display name.",
+    "problems_one": "{{count}} problem: the canvas keeps its last state",
+    "problems_other": "{{count}} problems: the canvas keeps its last state",
+    "inSync": "In sync with the canvas",
+    "copy": "Copy",
+    "line": "Line {{line}}"
   }
 }

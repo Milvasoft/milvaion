@@ -28,8 +28,10 @@ const actionLabel = (name) => {
 }
 
 /** The second line of the card: what the node does. */
-function bodyOf(t, step, jobName, incomingCount, subWorkflowName) {
+function bodyOf(t, step, jobName, incomingCount, subWorkflowName, innerCount) {
   const config = step.config ?? {}
+  // The steps inside a box: counted on the canvas being edited, read from the stored body elsewhere.
+  const inside = innerCount ?? (Array.isArray(config.body?.steps) ? config.body.steps.length : 0)
 
   switch (step.nodeType) {
     case NODE_TYPE.condition: {
@@ -70,7 +72,17 @@ function bodyOf(t, step, jobName, incomingCount, subWorkflowName) {
       return { text: [config.connection, config.model, t('flowNode.tools', { count: tools })].filter(Boolean).join(' · '), strong: true }
     }
 
+    case NODE_TYPE.tryCatch:
+      return inside > 0 ? { text: t('flowNode.tryCatch', { count: inside }) } : { problem: t('flowNode.emptyBox') }
+
     case NODE_TYPE.forEach: {
+      if (config.body != null) {
+        if (typeof config.items !== 'string' || !config.items.trim()) return { problem: t('flowNode.noList') }
+        if (inside === 0) return { problem: t('flowNode.emptyBox') }
+
+        return { text: `${t('flowNode.stepsInside', { count: inside })} · ${t('flowNode.atATime', { n: config.concurrency ?? 5 })}`, strong: true }
+      }
+
       if (!config.workflowId) return { problem: t('flowNode.noWorkflow') }
       if (typeof config.items !== 'string' || !config.items.trim()) return { problem: t('flowNode.noList') }
 
@@ -155,7 +167,7 @@ function switchBranches(step) {
 /** A node of the graph, in the builder and in the read-only views. */
 function FlowNode({ id, data, selected }) {
   const { t } = useTranslation('builder')
-  const { step, jobsMap, readOnly, run, inRun, dimmed, branches, incomingCount = 0, ports, connectedPorts, onAddNext, onAction } = data
+  const { step, jobsMap, readOnly, run, inRun, dimmed, branches, incomingCount = 0, ports, connectedPorts, onAddNext, onAction, innerCount, pinned } = data
 
   // React Flow measures the handles when the card changes size. A renamed port does not change
   // it, and edges to a handle that was not measured are not drawn.
@@ -181,7 +193,7 @@ function FlowNode({ id, data, selected }) {
   // Builder tüm işleri zaten yüklediği için haritadan okuyor. Detay ve run ekranları
   // yalnızca ilgili adımların işlerini biliyor, orada isim adımın üzerinden geliyor.
   const subWorkflow = useWorkflow(runsWorkflow(step) ? step.config?.workflowId || null : null)
-  const body = bodyOf(t, step, jobsMap?.[step.jobId]?.displayName ?? step.jobDisplayName, incomingCount, subWorkflow?.name)
+  const body = bodyOf(t, step, jobsMap?.[step.jobId]?.displayName ?? step.jobDisplayName, incomingCount, subWorkflow?.name, innerCount)
 
   const classNames = [
     'wfb-node',
@@ -251,6 +263,12 @@ function FlowNode({ id, data, selected }) {
             {step.stepName || <em>{t('step.unnamed')}</em>}
           </span>
 
+          {pinned && (
+            <span className="wfb-node-pin" title={t('pin.badgeHint')}>
+              <Icon name="push_pin" size={11} /> {t('pin.badge')}
+            </span>
+          )}
+
           {step.disabled && canBeDisabled(step) && (
             <span className="wfb-node-off" title={t('flowNode.disabledHint')}>
               <Icon name="pause_circle" size={11} /> {t('flowNode.disabled')}
@@ -301,4 +319,32 @@ function FlowNode({ id, data, selected }) {
   )
 }
 
-export default memo(FlowNode)
+const MemoFlowNode = memo(FlowNode)
+
+/**
+ * A ForEach or TryCatch that holds steps: its card in the top left corner of a box, and the steps inside it drawn as
+ * nodes of the box. Dragging the box moves them with it; a step is dragged in or out of it.
+ */
+function BoxNode(props) {
+  const { t } = useTranslation('builder')
+  const { data } = props
+  const tryCatch = data.step.nodeType === NODE_TYPE.tryCatch
+
+  return (
+    <div
+      className={`wfb-box wfb-box--${tryCatch ? 'try' : 'each'}${props.selected ? ' wfb-box--selected' : ''}${data.dropTarget ? ' wfb-box--drop' : ''}`}
+      style={{ width: data.box.width, height: data.box.height }}
+    >
+      <MemoFlowNode {...props} />
+      <span className="wfb-box-caption">
+        <Icon name={tryCatch ? 'shield' : 'repeat'} size={13} />
+        {tryCatch ? t('box.tryCaption') : t('box.eachCaption')}
+      </span>
+      {data.innerCount === 0 && <span className="wfb-box-empty">{t('box.empty')}</span>}
+    </div>
+  )
+}
+
+export const BoxFlowNode = memo(BoxNode)
+
+export default MemoFlowNode

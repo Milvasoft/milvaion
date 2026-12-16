@@ -90,10 +90,12 @@ export const workflowService = {
   },
 
   // Runs the draft (or one step of it, by key) as a test; published runs and triggers are not affected.
-  test: async ({ workflowId, stepKey = null, input = undefined }) => {
+  test: async ({ workflowId, stepKey = null, input = undefined, pinnedOutputs = null }) => {
     const payload = { workflowId }
     if (stepKey) payload.stepKey = stepKey
     if (input !== undefined) payload.input = input
+    // Outputs pinned in the editor: those steps are not run, their pinned output is their result.
+    if (pinnedOutputs) payload.pinnedOutputs = pinnedOutputs
     return api.post('/workflows/workflow/test', payload)
   },
 

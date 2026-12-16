@@ -32,6 +32,6 @@ export function keepNodeState(next, previous) {
  */
 export function nodesWithoutHandles(nodes, handleBoundsOf) {
   return nodes
-    .filter(node => node.type === 'flow' && !node.hidden && !(handleBoundsOf(node.id)?.source?.length > 0))
+    .filter(node => (node.type === 'flow' || node.type === 'box') && !node.hidden && !(handleBoundsOf(node.id)?.source?.length > 0))
     .map(node => node.id)
 }

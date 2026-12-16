@@ -38,7 +38,16 @@ public static class WorkflowForEach
     /// <exception cref="FormatException">The configuration is malformed.</exception>
     public static void Validate(JsonObject config)
     {
-        WorkflowDefinitionRules.ReadWorkflowReference(config);
+        // Either the steps inside it (the body) or another workflow runs for every item.
+        if (WorkflowInlineBody.HasBody(config))
+        {
+            if (config.ContainsKey("workflowId") || config.ContainsKey("version"))
+                throw new FormatException("Config.workflowId: A ForEach runs either the steps inside it or another workflow, not both.");
+
+            WorkflowInlineBody.Validate(config);
+        }
+        else
+            WorkflowDefinitionRules.ReadWorkflowReference(config);
 
         if (config["items"] is not JsonValue items || items.GetValueKind() != JsonValueKind.String || !WorkflowTemplates.Parse(items.GetValue<string>(), "Config.items").IsSingleExpression)
             throw new FormatException("Config.items: Give the list as an expression, for example {{ steps.load.result.orders }}.");

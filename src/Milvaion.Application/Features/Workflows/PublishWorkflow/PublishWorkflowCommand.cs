@@ -58,7 +58,7 @@ public record PublishWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wo
         if (inlineError != null)
             return Response<int>.Error(default, inlineError);
 
-        var jobIds = (workflow.Definition?.Steps ?? []).Concat(workflow.DraftDefinition.Steps).Where(s => s.JobId.HasValue).Select(s => s.JobId.Value).Distinct().ToList();
+        var jobIds = WorkflowInlineBody.Flatten((workflow.Definition?.Steps ?? []).Concat(workflow.DraftDefinition.Steps)).Where(s => s.JobId.HasValue).Select(s => s.JobId.Value).Distinct().ToList();
         var jobs = (await JobRepository.GetAllAsync(j => jobIds.Contains(j.Id),
                                                     projection: j => new ScheduledJob { Id = j.Id, DisplayName = j.DisplayName, Version = j.Version },
                                                     cancellationToken: cancellationToken)).ToList();

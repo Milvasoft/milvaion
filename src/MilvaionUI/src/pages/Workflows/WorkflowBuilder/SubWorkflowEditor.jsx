@@ -75,6 +75,8 @@ function SubWorkflowEditor({ step, workflowId, onChange, context, itemContext = 
   const { t } = useTranslation('builder')
   const config = step.config ?? {}
   const forEach = step.nodeType === NODE_TYPE.forEach
+  // A ForEach runs either the steps inside its box or another workflow for every item.
+  const inBox = forEach && config.body != null
   const [workflows, setWorkflows] = useState(null)
   const target = useWorkflow(config.workflowId || null)
 
@@ -90,19 +92,41 @@ function SubWorkflowEditor({ step, workflowId, onChange, context, itemContext = 
 
   const setConfig = (next) => {
     // A ForEach keeps its list and concurrency when another workflow is picked.
-    const clean = forEach ? { items: config.items ?? '', concurrency: config.concurrency ?? 5, ...next } : { ...next }
+    const clean = forEach ? { items: config.items ?? '', concurrency: config.concurrency ?? 5, ...(inBox ? { body: config.body } : {}), ...next } : { ...next }
 
     if (clean.version == null) delete clean.version
 
     onChange({ config: clean })
   }
 
-  const schema = schemaOfVersion(target, config.version ?? null)
+  // Switching to another workflow drops the steps inside the box (the document does that); back, the box starts empty.
+  const setMode = (box) => onChange({
+    config: box
+      ? { items: config.items ?? '', concurrency: config.concurrency ?? 5, body: {} }
+      : { items: config.items ?? '', concurrency: config.concurrency ?? 5, workflowId: '' },
+  })
+
+  const schema = inBox ? null : schemaOfVersion(target, config.version ?? null)
   const fields = schemaFields(schema)
   const known = workflows?.some(w => w.id === config.workflowId)
 
   return (
     <>
+      {forEach && (
+        <div className="wfb-field">
+          <label><InfoTip text={t('subWorkflow.modeHint')} />{t('subWorkflow.mode')}</label>
+          <div className="wfb-segmented" role="radiogroup" aria-label={t('subWorkflow.mode')}>
+            <button type="button" role="radio" aria-checked={inBox} className={inBox ? 'is-active' : ''} onClick={() => !inBox && setMode(true)}>
+              <Icon name="select_all" size={14} /> {t('subWorkflow.modeBox')}
+            </button>
+            <button type="button" role="radio" aria-checked={!inBox} className={!inBox ? 'is-active' : ''} onClick={() => inBox && setMode(false)}>
+              <Icon name="account_tree" size={14} /> {t('subWorkflow.modeWorkflow')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!inBox && (
       <div className="wfb-field">
         <label htmlFor={`subworkflow-${step.tempId}`}>{t('subWorkflow.workflow')}</label>
         <Select
@@ -127,8 +151,9 @@ function SubWorkflowEditor({ step, workflowId, onChange, context, itemContext = 
           </Link>
         )}
       </div>
+      )}
 
-      {config.workflowId && (
+      {!inBox && config.workflowId && (
         <div className="wfb-field">
           <label htmlFor={`subworkflow-version-${step.tempId}`}><InfoTip text={t('subWorkflow.versionHint')} />{t('subWorkflow.version')}</label>
           <Select
@@ -156,9 +181,11 @@ function SubWorkflowEditor({ step, workflowId, onChange, context, itemContext = 
           ? t('subWorkflow.emptyEach', { example: '{ "item": … }' })
           : schema ? t('subWorkflow.emptyWithSchema') : t('subWorkflow.empty')}
         title={forEach ? t('subWorkflow.inputEach') : t('subWorkflow.inputRun')}
-        hint={forEach
-          ? t('subWorkflow.hintEach', { item: '{{ item }}', index: '{{ index }}' })
-          : t('subWorkflow.hintRun')}
+        hint={inBox
+          ? t('subWorkflow.hintBox', { item: '{{ item }}', index: '{{ index }}', input: '{{ input }}' })
+          : forEach
+            ? t('subWorkflow.hintEach', { item: '{{ item }}', index: '{{ index }}' })
+            : t('subWorkflow.hintRun')}
       />
       {schema?.required?.length > 0 && (
         <span className="wfb-hint">{t('subWorkflow.required', { fields: schema.required.join(', ') })}</span>

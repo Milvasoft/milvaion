@@ -64,7 +64,7 @@ public sealed class WorkflowRunPlan
     public HashSet<Guid> SkippedByFailure { get; } = [];
 
     /// <summary>
-    /// Failed steps (Task, SubWorkflow, ForEach, Agent) whose <c>error</c> port is connected.
+    /// Failed steps (Task, SubWorkflow, ForEach, Agent, TryCatch) whose <c>error</c> port is connected.
     /// </summary>
     public HashSet<Guid> HandledFailures { get; } = [];
 
@@ -363,7 +363,7 @@ public sealed class WorkflowRunPlanner
                 case WorkflowNodeType.Transform:
                     return new WorkflowNodeOutcome(WorkflowStepStatus.Completed, SuccessPort, at, Result: RunTransform(step));
 
-                case WorkflowNodeType.WaitForEvent or WorkflowNodeType.Approval or WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent or WorkflowNodeType.KvStore or WorkflowNodeType.FileData or WorkflowNodeType.Knowledge:
+                case WorkflowNodeType.WaitForEvent or WorkflowNodeType.Approval or WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent or WorkflowNodeType.KvStore or WorkflowNodeType.FileData or WorkflowNodeType.Knowledge or WorkflowNodeType.TryCatch:
                     _plan.Waiting[step.Id] = at;
 
                     // A run started by a step has the timeout of its own workflow.
@@ -475,7 +475,7 @@ public sealed class WorkflowRunPlanner
         }
     }
 
-    private bool HasErrorEdge(Guid stepId) => _steps[stepId].NodeType is WorkflowNodeType.Task or WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent or WorkflowNodeType.Transform or WorkflowNodeType.KvStore or WorkflowNodeType.FileData or WorkflowNodeType.Knowledge && _outgoing[stepId].Any(e => e.SourcePort == ErrorPort);
+    private bool HasErrorEdge(Guid stepId) => _steps[stepId].NodeType is WorkflowNodeType.Task or WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent or WorkflowNodeType.Transform or WorkflowNodeType.KvStore or WorkflowNodeType.FileData or WorkflowNodeType.Knowledge or WorkflowNodeType.TryCatch && _outgoing[stepId].Any(e => e.SourcePort == ErrorPort);
 
     #endregion
 

@@ -45,6 +45,14 @@
       "approval": {
         "label": "承認",
         "description": "ジョブは実行しません。Milvaion または通知チャネルで承認か却下を求め、approved、rejected、timeout のいずれかから続行します。"
+      },
+      "tryCatch": {
+        "label": "Try / catch",
+        "description": "ボックス内のステップを実行します。いずれかが失敗すると、実行を失敗させずに error（catch 分岐）へ進みます。"
+      },
+      "forEachSteps": {
+        "label": "For each（内部ステップ）",
+        "description": "リストの各項目ごとにボックス内のステップを実行します（同時実行あり）。別のワークフローは不要です。"
       }
     }
   },
@@ -112,7 +120,10 @@
     "delay": "{{seconds}} 秒の遅延",
     "attempts_other": "{{count}} 回試行",
     "disabled": "無効",
-    "disabledHint": "無効: 実行はこのステップを飛ばして続行します。"
+    "disabledHint": "無効: 実行はこのステップを飛ばして続行します。",
+    "tryCatch_other": "{{count}} 個のステップを試行",
+    "stepsInside_other": "内部に {{count}} ステップ",
+    "emptyBox": "まだ内部にステップがありません"
   },
   "run": {
     "idle": "未実行",
@@ -272,7 +283,8 @@
       "agent": "モデルの回答：text と、回答が JSON の場合は json。エラー時は停止した理由。",
       "forEach": "各項目の実行結果を項目順に並べたリスト：最後のステップのキー別の結果。失敗した項目は null。",
       "approval": "回答：approved、comment、form、respondedBy、userName、channel、address、respondedAt。タイムアウト時は何もありません。",
-      "none": "このノードはジョブを実行せず、何も返しません。"
+      "none": "このノードはジョブを実行せず、何も返しません。",
+      "tryCatch": "ボックス内で最後に実行されたステップの出力。"
     },
     "resizeInput": "ドラッグして入力列の幅を変更",
     "resizeOutput": "ドラッグして出力列の幅を変更"
@@ -405,7 +417,12 @@
     "hintRun": "開始する実行の入力で、そのワークフローの入力スキーマで検証されます。",
     "required": "入力スキーマで必須：{{fields}}。入力が合わない実行はステップを失敗させます。",
     "resultEach": "ステップの結果は、各項目の結果を順に並べたリストです：<code/>。",
-    "resultRun": "ステップの結果は、その実行の最後のステップの結果（キー別）です：<code/>。"
+    "resultRun": "ステップの結果は、その実行の最後のステップの結果（キー別）です：<code/>。",
+    "mode": "実行内容",
+    "modeHint": "ボックス内に描いたステップ、または別のワークフローを、各項目ごとに 1 回実行します。",
+    "modeBox": "内部ステップ",
+    "modeWorkflow": "別のワークフロー",
+    "hintBox": "各項目に対する内部ステップの実行の入力。項目を {{item}}、0 から始まる位置を {{index}} として読み取ります。内部ステップはこれを {{input}} として読み取ります。"
   },
   "agent": {
     "kinds": {
@@ -622,7 +639,10 @@
     "policyLongestWait": "「{{name}}」の再試行ポリシーには 1〜{{max}} 秒の最長待機が必要です。",
     "policyTimeLimit": "「{{name}}」の再試行ポリシーには正の制限時間が必要です。",
     "whereName": "名前の場所:",
-    "whereNameTop": "エディター上部の名前欄に入力してください。"
+    "whereNameTop": "エディター上部の名前欄に入力してください。",
+    "crossesBox": "ボックス内のステップは同じボックス内のステップにのみ接続できます。代わりにボックス自体を接続してください。",
+    "emptyBox": "このボックスにはステップがありません。ステップをドラッグするか、コンテキストメニューから追加してください。",
+    "inlineInBox": "ボックス内のステップはジョブを実行します。このステップのジョブを選ぶか、ボックスの外に出してください。"
   },
   "contextMenu": {
     "edit": "編集",
@@ -643,7 +663,12 @@
     "connection": "接続",
     "more": "その他の操作",
     "disable": "無効にする",
-    "enable": "有効にする"
+    "enable": "有効にする",
+    "duplicateAll_other": "{{count}} 個のステップを複製",
+    "copyAll_other": "{{count}} 個のステップをコピー",
+    "wrapInTry": "Try / catch で囲む",
+    "moveOutOfBox": "ボックスの外に出す",
+    "toggleDisabledAll": "オフ / オン"
   },
   "apps": {
     "connection": "接続",
@@ -766,5 +791,40 @@
     "problems": {
       "numberExpected": "ここには数値を入力してください。"
     }
+  },
+  "box": {
+    "tryCaption": "Try：ここでの失敗は error ポートへ",
+    "eachCaption": "各項目ごとに実行",
+    "empty": "ここにステップをドラッグ",
+    "insideTry": "「{{name}}」の内部。これらのステップは入力を {{input}} として、また互いを読み取ります。失敗するとボックスは error ポートへ進みます。",
+    "insideEach": "「{{name}}」の内部。これらのステップは各項目ごとに実行され、項目の入力を {{input}} として、また互いを読み取ります。",
+    "tryHelp": "ボックス内のステップは 1 つのブロックとして実行されます。いずれかが失敗するとボックスは error ポートへ進みます。そのポートを失敗を処理するステップに接続してください。",
+    "tryInput": "内部ステップの入力",
+    "tryInputEmpty": "入力がない場合、内部ステップは実行の入力を読み取ります。",
+    "tryInputHint": "内部ステップが {{input}} として読み取る値。ボックスより前のステップを参照できます。",
+    "tryName": "Try",
+    "droppedConnections_other": "ボックスの境界をまたぐ接続を {{count}} 件削除しました。"
+  },
+  "pin": {
+    "badge": "固定",
+    "badgeHint": "テスト実行ではこのステップを実行せず、固定した出力を使います。",
+    "title": "固定した出力",
+    "hint": "テスト実行では、出力が固定されたステップを実行しません。後続のステップは固定した出力を結果として読み取ります。固定はこのブラウザーに保存され、ワークフローには含まれません。",
+    "fromLast": "最後の出力を固定",
+    "fromLastTitle": "最後の実行の出力を固定",
+    "unpin": "固定を解除",
+    "placeholder": "テスト実行でこのステップの出力として使う JSON",
+    "tooLarge": "固定できる出力は最大 256 KB です。",
+    "active": "テスト実行ではこのステップをスキップし、この出力を使います。"
+  },
+  "yaml": {
+    "views": "表示",
+    "canvas": "キャンバス",
+    "title": "YAML のワークフロー",
+    "hint": "milvaion CLI の milvaion/v1 形式です。入力内容は読み取れた時点でキャンバスに反映されます。ジョブは表示名で指定します。",
+    "problems_other": "{{count}} 件の問題：キャンバスは最後の状態のままです",
+    "inSync": "キャンバスと同期済み",
+    "copy": "コピー",
+    "line": "{{line}} 行目"
   }
 }

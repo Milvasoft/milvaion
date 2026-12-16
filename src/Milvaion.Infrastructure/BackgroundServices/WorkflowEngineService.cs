@@ -1669,6 +1669,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         /// <summary>The run a SubWorkflow step started.</summary>
         public Guid? ChildRunId { get; init; }
 
+        /// <summary>The steps a ForEach or TryCatch holds and runs instead of another workflow.</summary>
+        public WorkflowDefinition Inline { get; init; }
+
         /// <summary>The outcome of a node that is done as soon as it starts: a ForEach without items.</summary>
         public WorkflowNodeOutcome Immediate { get; init; }
     }
@@ -1708,10 +1711,13 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
                     var request = WorkflowForEach.CreateRequest(step.Config, step.Input, context, since);
 
+                    var inline = WorkflowInlineBody.HasBody(step.Config) ? WorkflowInlineBody.Read(step.Config) : null;
+
                     keys[stepId] = new WaitKey(null, null, null)
                     {
                         Input = WorkflowForEach.Serialize(request),
-                        Child = WorkflowDefinitionRules.ReadWorkflowReference(step.Config),
+                        Child = inline == null ? WorkflowDefinitionRules.ReadWorkflowReference(step.Config) : null,
+                        Inline = inline,
                         Immediate = request.Items.Count == 0 ? new WorkflowNodeOutcome(WorkflowStepStatus.Completed, WorkflowRunPlanner.DonePort, since, Result: "[]") : null,
                     };
 
@@ -1725,6 +1731,19 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     var input = step.Input == null ? new JsonObject() : WorkflowTemplates.Evaluate(step.Input, "Input", context, since);
 
                     keys[stepId] = new WaitKey(null, null, null) { Input = input?.ToJsonString() ?? "null", Child = WorkflowDefinitionRules.ReadWorkflowReference(step.Config) };
+
+                    continue;
+                }
+
+                // Runs the steps it holds as a run of their own; a failure there takes its error port, the catch branch.
+                if (step.NodeType == WorkflowNodeType.TryCatch)
+                {
+                    context ??= CreateExpressionContext(run, (steps, edges), now);
+
+                    // Without an input of its own the body reads the input of the run.
+                    var input = step.Input == null ? null : WorkflowTemplates.Evaluate(step.Input, "Input", context, since);
+
+                    keys[stepId] = new WaitKey(null, null, null) { Input = input?.ToJsonString() ?? run.Input ?? "{}", Inline = WorkflowInlineBody.Read(step.Config) };
 
                     continue;
                 }
@@ -1933,14 +1952,18 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// </summary>
     private static async Task<ChildLaunches> CreateChildRunsAsync(MilvaionDbContext dbContext, List<WorkflowRun> runs, Dictionary<Guid, RunPass> passes, DateTime now, CancellationToken cancellationToken)
     {
-        var launches = new List<(WorkflowRun Run, Guid StepId, (Guid WorkflowId, int? Version) Target, string Input, int Iteration)>();
+        var launches = new List<(WorkflowRun Run, Guid StepId, (Guid WorkflowId, int? Version) Target, WorkflowDefinition Inline, string Input, int Iteration)>();
 
         foreach (var run in runs.Where(r => passes.GetValueOrDefault(r.Id)?.Plan != null && r.Status is WorkflowStatus.Pending or WorkflowStatus.Running))
         {
             var pass = passes[run.Id];
 
             foreach (var (stepId, key) in pass.WaitKeys.Where(k => k.Value.Child != null && k.Value.Error == null && pass.Steps.GetValueOrDefault(k.Key)?.NodeType == WorkflowNodeType.SubWorkflow))
-                launches.Add((run, stepId, key.Child.Value, key.Input, 0));
+                launches.Add((run, stepId, key.Child.Value, null, key.Input, 0));
+
+            // A TryCatch runs its body as a run of the same workflow that carries the body as its definition.
+            foreach (var (stepId, key) in pass.WaitKeys.Where(k => k.Value.Inline != null && k.Value.Error == null && pass.Steps.GetValueOrDefault(k.Key)?.NodeType == WorkflowNodeType.TryCatch))
+                launches.Add((run, stepId, (run.WorkflowId, run.WorkflowVersion), key.Inline, key.Input, 0));
 
             foreach (var stepId in pass.Plan.Waiting.Keys)
             {
@@ -1957,10 +1980,13 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     continue;
 
                 (Guid, int?) target;
+                WorkflowDefinition inline;
 
                 try
                 {
-                    target = key?.Child ?? WorkflowDefinitionRules.ReadWorkflowReference(step.Config);
+                    // The steps it holds, or another workflow: the run's definition does not change, so later passes read the same.
+                    inline = key?.Inline ?? (WorkflowInlineBody.HasBody(step.Config) ? WorkflowInlineBody.Read(step.Config) : null);
+                    target = inline != null ? (run.WorkflowId, run.WorkflowVersion) : key?.Child ?? WorkflowDefinitionRules.ReadWorkflowReference(step.Config);
                 }
                 catch (FormatException)
                 {
@@ -1968,7 +1994,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 }
 
                 foreach (var (iteration, input) in WorkflowForEach.GetNext(request, [.. run.StepRuns.Where(s => s.StepId == stepId && s.Iteration > 0)]))
-                    launches.Add((run, stepId, target, input?.ToJsonString() ?? "null", iteration));
+                    launches.Add((run, stepId, target, inline, input?.ToJsonString() ?? "null", iteration));
             }
         }
 
@@ -1977,13 +2003,13 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         var workflowIds = launches.Select(l => l.Target.WorkflowId).Distinct().ToList();
         var workflows = await dbContext.Workflows.AsNoTracking().Where(w => workflowIds.Contains(w.Id)).Select(Workflow.Projections.Detail).ToDictionaryAsync(w => w.Id, cancellationToken);
-        var jobIds = launches.Select(l => workflows.GetValueOrDefault(l.Target.WorkflowId) is { } w ? WorkflowVersioning.GetRunDefinition(w, l.Target.Version ?? w.Version) : null)
+        var jobIds = launches.Select(l => l.Inline ?? (workflows.GetValueOrDefault(l.Target.WorkflowId) is { } w ? WorkflowVersioning.GetRunDefinition(w, l.Target.Version ?? w.Version) : null))
                              .SelectMany(d => d?.Steps ?? [])
                              .Where(s => s.JobId.HasValue).Select(s => s.JobId.Value).Distinct().ToList();
         var jobs = await dbContext.ScheduledJobs.AsNoTracking().Where(j => jobIds.Contains(j.Id)).Select(j => new ScheduledJob { Id = j.Id, JobNameInWorker = j.JobNameInWorker, DisplayName = j.DisplayName }).ToDictionaryAsync(j => j.Id, cancellationToken);
         var created = ChildLaunches.None;
 
-        foreach (var (run, stepId, (workflowId, version), inputJson, iteration) in launches)
+        foreach (var (run, stepId, (workflowId, version), inline, inputJson, iteration) in launches)
         {
             var step = passes[run.Id].Steps[stepId];
             string error = null;
@@ -1991,6 +2017,29 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
             if (!workflows.TryGetValue(workflowId, out var workflow) || workflow.ProjectId != run.ProjectId)
                 error = "The workflow to run does not exist in this project.";
+            else if (inline != null)
+            {
+                // The steps the node holds: they run in a run of the same workflow that carries them as its definition.
+                if (run.Depth + 1 > MaxRunDepth)
+                    error = $"Runs can be nested {MaxRunDepth} deep.";
+                else if (inline.Steps.Find(s => s.NodeType == WorkflowNodeType.Task && (s.JobId is not Guid jobId || !jobs.ContainsKey(jobId))) is { } missing)
+                    error = $"Step '{missing.StepName ?? missing.Key}' inside step '{step.StepName}' has no job.";
+                else
+                {
+                    var reason = iteration == 0 ? $"Body of step '{step.StepName}' of run {run.Id}" : $"Item {iteration} of step '{step.StepName}' of run {run.Id}";
+
+                    child = WorkflowRunFactory.Create(workflow, inline, run.WorkflowVersion, reason, now, jobs);
+                    child.Input = inputJson;
+                    child.IsTest = run.IsTest;
+                    child.TestDefinition = inline;
+                    child.ParentRunId = run.Id;
+                    child.ParentStepId = stepId;
+                    child.ParentIteration = iteration;
+                    child.Depth = run.Depth + 1;
+                    child.Workflow = null;
+                    created.Runs.Add(child);
+                }
+            }
             else if (!workflow.IsActive)
                 error = $"The workflow '{workflow.Name}' is not active.";
             else if (version != null && version != workflow.Version && workflow.Versions?.Exists(v => v.Version == version) != true)
@@ -2184,7 +2233,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         // Workflows in the order of their ids: two passes that start runs of the same workflows take their locks in one order.
         // A keyed workflow is counted per key value (P6): a key only competes with runs of the same key.
-        foreach (var group in runs.Where(r => passes.GetValueOrDefault(r.Id)?.Started == true && r.Status == WorkflowStatus.Running).GroupBy(r => (r.WorkflowId, Key: KeyedValue(r))).OrderBy(g => g.Key.WorkflowId).ThenBy(g => g.Key.Key, StringComparer.Ordinal))
+        foreach (var group in runs.Where(r => passes.GetValueOrDefault(r.Id)?.Started == true && r.Status == WorkflowStatus.Running && !IsBodyRun(r)).GroupBy(r => (r.WorkflowId, Key: KeyedValue(r))).OrderBy(g => g.Key.WorkflowId).ThenBy(g => g.Key.Key, StringComparer.Ordinal))
         {
             // CancelInProgress made room by cancelling older runs of the key in this pass already.
             if (WorkflowOverlap.GetLimit(group.First().Workflow) is not int limit || group.First().Workflow.OverlapPolicy == WorkflowOverlapPolicy.CancelInProgress)
@@ -2198,8 +2247,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken);
 
             var running = keyValue == null
-                ? await dbContext.Database.SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM "WorkflowRuns" WHERE "WorkflowId" = {workflowId} AND "Status" = 1 AND "Id" <> ALL({starting})""").SingleAsync(cancellationToken)
-                : await dbContext.Database.SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM "WorkflowRuns" WHERE "WorkflowId" = {workflowId} AND "ConcurrencyKey" = {keyValue} AND "Status" = 1 AND "Id" <> ALL({starting})""").SingleAsync(cancellationToken);
+                ? await dbContext.Database.SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM "WorkflowRuns" WHERE "WorkflowId" = {workflowId} AND "Status" = 1 AND "Id" <> ALL({starting}) AND NOT ("ParentRunId" IS NOT NULL AND "TestDefinition" IS NOT NULL)""").SingleAsync(cancellationToken)
+                : await dbContext.Database.SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM "WorkflowRuns" WHERE "WorkflowId" = {workflowId} AND "ConcurrencyKey" = {keyValue} AND "Status" = 1 AND "Id" <> ALL({starting}) AND NOT ("ParentRunId" IS NOT NULL AND "TestDefinition" IS NOT NULL)""").SingleAsync(cancellationToken);
 
             foreach (var run in group.OrderBy(r => r.ScheduledAt ?? r.CreatedAt).ThenBy(r => r.Id).Skip(Math.Max(0, limit - running)))
                 gated.Add(run.Id);
@@ -2209,6 +2258,12 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         static string KeyedValue(WorkflowRun run) => string.IsNullOrWhiteSpace(run.Workflow?.ConcurrencyKey) ? null : run.ConcurrencyKey;
     }
+
+    /// <summary>
+    /// Whether the run runs the steps a ForEach or TryCatch holds: part of the run that started it, so it does not count
+    /// against the limits of the workflow.
+    /// </summary>
+    internal static bool IsBodyRun(WorkflowRun run) => run.ParentRunId != null && run.TestDefinition != null;
 
     /// <summary>
     /// Records the state of every step and node of the runs, in the caller's transaction.

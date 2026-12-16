@@ -45,6 +45,14 @@
       "approval": {
         "label": "Approbation",
         "description": "N'exécute aucune tâche. Demande à des personnes d'approuver ou de rejeter, dans Milvaion ou via des canaux de notification ; poursuit par approuvé, rejeté ou délai d'expiration."
+      },
+      "tryCatch": {
+        "label": "Try / catch",
+        "description": "Exécute les étapes de son cadre ; si l'une échoue, continue par error (la branche catch) au lieu de faire échouer l'exécution."
+      },
+      "forEachSteps": {
+        "label": "Pour chaque (étapes internes)",
+        "description": "Exécute les étapes de son cadre une fois par élément d'une liste, quelques-unes à la fois, sans workflow séparé."
       }
     }
   },
@@ -122,7 +130,14 @@
     "attempts_many": "{{count}} tentatives",
     "attempts_other": "{{count}} tentatives",
     "disabled": "Désactivé",
-    "disabledHint": "Désactivé : les exécutions ignorent cette étape et continuent."
+    "disabledHint": "Désactivé : les exécutions ignorent cette étape et continuent.",
+    "tryCatch_one": "Essaie {{count}} étape",
+    "tryCatch_many": "Essaie {{count}} étapes",
+    "tryCatch_other": "Essaie {{count}} étapes",
+    "stepsInside_one": "{{count}} étape à l'intérieur",
+    "stepsInside_many": "{{count}} étapes à l'intérieur",
+    "stepsInside_other": "{{count}} étapes à l'intérieur",
+    "emptyBox": "Aucune étape à l'intérieur"
   },
   "run": {
     "idle": "Inactif",
@@ -296,7 +311,8 @@
       "agent": "La réponse du modèle : du texte, et json lorsque la réponse est du JSON. En cas d'erreur, la raison de l'arrêt.",
       "forEach": "Une liste avec le résultat de l'exécution de chaque élément, dans l'ordre des éléments : les résultats de ses dernières étapes par clé, ou null pour un élément échoué.",
       "approval": "La réponse : approved, comment, form, respondedBy, userName, channel, address et respondedAt. Rien en cas de délai d'expiration.",
-      "none": "Ce nœud n'exécute aucune tâche et ne renvoie rien."
+      "none": "Ce nœud n'exécute aucune tâche et ne renvoie rien.",
+      "tryCatch": "La sortie de la dernière étape du cadre qui s'est exécutée."
     },
     "resizeInput": "Faites glisser pour redimensionner la colonne d'entrée",
     "resizeOutput": "Faites glisser pour redimensionner la colonne de sortie"
@@ -431,7 +447,12 @@
     "hintRun": "L'entrée de l'exécution qu'il démarre, vérifiée par rapport au schéma d'entrée de ce workflow.",
     "required": "Exigé par son schéma d'entrée : {{fields}}. Une exécution dont l'entrée ne convient pas fait échouer l'étape.",
     "resultEach": "Le résultat de l'étape est une liste contenant le résultat de chaque élément, dans l'ordre : <code/>.",
-    "resultRun": "Le résultat de l'étape est celui des dernières étapes de cette exécution, par clé : <code/>."
+    "resultRun": "Le résultat de l'étape est celui des dernières étapes de cette exécution, par clé : <code/>.",
+    "mode": "Exécute",
+    "modeHint": "Les étapes dessinées dans le cadre, ou un autre workflow, une fois par élément.",
+    "modeBox": "Étapes internes",
+    "modeWorkflow": "Un autre workflow",
+    "hintBox": "L'entrée de l'exécution des étapes internes pour chaque élément. Elle lit l'élément comme {{item}} et sa position, depuis 0, comme {{index}} ; les étapes internes la lisent comme {{input}}."
   },
   "agent": {
     "kinds": {
@@ -650,7 +671,10 @@
     "policyLongestWait": "« {{name}} » a besoin d'une attente maximale de 1 à {{max}} secondes dans sa politique de nouvelles tentatives.",
     "policyTimeLimit": "« {{name}} » a besoin d'une limite de temps positive dans sa politique de nouvelles tentatives.",
     "whereName": "Donnez-lui un nom dans",
-    "whereNameTop": "Saisissez-le dans le champ de nom en haut de l'éditeur."
+    "whereNameTop": "Saisissez-le dans le champ de nom en haut de l'éditeur.",
+    "crossesBox": "Une étape dans un cadre ne se relie qu'aux étapes du même cadre. Reliez plutôt le cadre lui-même.",
+    "emptyBox": "Ce cadre ne contient aucune étape. Glissez-y des étapes ou ajoutez-en une depuis son menu contextuel.",
+    "inlineInBox": "Les étapes d'un cadre exécutent des jobs. Choisissez un job pour cette étape ou sortez-la du cadre."
   },
   "contextMenu": {
     "edit": "Modifier",
@@ -671,7 +695,16 @@
     "connection": "Connexion",
     "more": "Autres actions",
     "disable": "Désactiver",
-    "enable": "Activer"
+    "enable": "Activer",
+    "duplicateAll_one": "Dupliquer {{count}} étape",
+    "duplicateAll_many": "Dupliquer {{count}} étapes",
+    "duplicateAll_other": "Dupliquer {{count}} étapes",
+    "copyAll_one": "Copier {{count}} étape",
+    "copyAll_many": "Copier {{count}} étapes",
+    "copyAll_other": "Copier {{count}} étapes",
+    "wrapInTry": "Placer dans un try / catch",
+    "moveOutOfBox": "Sortir du cadre",
+    "toggleDisabledAll": "Désactiver / activer"
   },
   "apps": {
     "connection": "Connexion",
@@ -794,5 +827,44 @@
     "problems": {
       "numberExpected": "Saisissez un nombre ici."
     }
+  },
+  "box": {
+    "tryCaption": "Try : un échec ici prend le port error",
+    "eachCaption": "S'exécute pour chaque élément",
+    "empty": "Glissez des étapes ici",
+    "insideTry": "Dans « {{name}} ». Ces étapes lisent son entrée comme {{input}} et les unes les autres ; si l'une échoue, le cadre prend son port error.",
+    "insideEach": "Dans « {{name}} ». Ces étapes s'exécutent pour chaque élément et lisent l'entrée de l'élément comme {{input}}, et les unes les autres.",
+    "tryHelp": "Les étapes du cadre s'exécutent comme un bloc. Si l'une échoue, le cadre prend son port error : reliez-le aux étapes qui traitent l'échec.",
+    "tryInput": "Entrée des étapes internes",
+    "tryInputEmpty": "Sans entrée, les étapes internes lisent l'entrée de l'exécution.",
+    "tryInputHint": "Ce que les étapes internes lisent comme {{input}}. Peut lire les étapes avant le cadre.",
+    "tryName": "Try",
+    "droppedConnections_one": "{{count}} connexion traversant le bord du cadre a été supprimée.",
+    "droppedConnections_many": "{{count}} connexions traversant le bord du cadre ont été supprimées.",
+    "droppedConnections_other": "{{count}} connexions traversant le bord du cadre ont été supprimées."
+  },
+  "pin": {
+    "badge": "Épinglé",
+    "badgeHint": "Les exécutions de test utilisent la sortie épinglée au lieu d'exécuter cette étape.",
+    "title": "Sortie épinglée",
+    "hint": "Une exécution de test n'exécute pas une étape dont la sortie est épinglée ; les étapes suivantes lisent la sortie épinglée comme son résultat. Les épingles restent dans ce navigateur et ne font pas partie du workflow.",
+    "fromLast": "Épingler la dernière sortie",
+    "fromLastTitle": "Épingler la sortie de la dernière exécution",
+    "unpin": "Désépingler",
+    "placeholder": "JSON à utiliser comme sortie de cette étape dans les tests",
+    "tooLarge": "Une sortie épinglée fait au plus 256 Ko.",
+    "active": "Les tests sautent cette étape et utilisent cette sortie."
+  },
+  "yaml": {
+    "views": "Vue",
+    "canvas": "Canevas",
+    "title": "Workflow en YAML",
+    "hint": "Le format milvaion/v1 de la CLI milvaion. Ce que vous tapez passe sur le canevas dès qu'il est lisible ; les jobs sont nommés par leur nom d'affichage.",
+    "problems_one": "{{count}} problème : le canevas garde son dernier état",
+    "problems_many": "{{count}} problèmes : le canevas garde son dernier état",
+    "problems_other": "{{count}} problèmes : le canevas garde son dernier état",
+    "inSync": "Synchronisé avec le canevas",
+    "copy": "Copier",
+    "line": "Ligne {{line}}"
   }
 }

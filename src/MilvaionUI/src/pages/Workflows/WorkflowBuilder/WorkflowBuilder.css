@@ -705,6 +705,7 @@
 .wfb-kv-node        { --wfb-node-accent: #06b6d4; }
 .wfb-filedata-node  { --wfb-node-accent: #10b981; }
 .wfb-knowledge-node { --wfb-node-accent: #d946ef; }
+.wfb-trycatch-node  { --wfb-node-accent: #ef4444; }
 
 .wfb-node:hover {
   border-color: color-mix(in srgb, var(--wfb-node-accent) 55%, var(--border-color));
@@ -3085,4 +3086,253 @@ body.wfb-resizing .wfb-config-panel--node {
 .wfb-drop-target {
   outline: 2px dashed var(--accent-color);
   outline-offset: 1px;
+}
+
+/* ── Boxes: a ForEach or TryCatch that holds steps ─────────────────────────── */
+.wfb-box {
+  position: relative;
+  box-sizing: border-box;
+  padding: 24px;
+  border: 1.5px dashed color-mix(in srgb, var(--wfb-box-accent) 55%, var(--border-color));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--wfb-box-accent) 6%, transparent);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.wfb-box--try  { --wfb-box-accent: #ef4444; }
+.wfb-box--each { --wfb-box-accent: #ec4899; }
+
+.wfb-box--selected { border-style: solid; }
+
+.wfb-box--drop {
+  border-style: solid;
+  border-color: var(--wfb-box-accent);
+  background: color-mix(in srgb, var(--wfb-box-accent) 14%, transparent);
+}
+
+/* The box's own card sits in its top left corner; the steps inside start under it. */
+.wfb-box > .wfb-node { z-index: 1; }
+
+.wfb-box-caption {
+  position: absolute;
+  top: 30px;
+  left: 284px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.wfb-box-empty {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 24px;
+  top: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--border-color);
+  border-radius: 12px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.wfb-box-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-tertiary, var(--bg-secondary));
+  font-size: 0.8rem;
+  color: var(--text-secondary, var(--text-muted));
+}
+
+.wfb-node-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-color, #646cff) 18%, transparent);
+  color: var(--accent-color, #646cff);
+  font-size: 0.65rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ── Two or three options side by side ─────────────────────────────────────── */
+.wfb-segmented,
+.wfb-view-tabs {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--bg-secondary);
+}
+
+.wfb-segmented button,
+.wfb-view-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.wfb-segmented button.is-active,
+.wfb-view-tabs button.is-active {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.wfb-view-tabs {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 6;
+}
+
+/* ── Pinned output ─────────────────────────────────────────────────────────── */
+.wfb-pin {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.wfb-pin.is-pinned { border-color: color-mix(in srgb, var(--accent-color, #646cff) 60%, var(--border-color)); }
+
+.wfb-pin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.wfb-pin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.wfb-pin-text {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  resize: vertical;
+}
+
+/* ── YAML view ─────────────────────────────────────────────────────────────── */
+.wfb-yaml-pane {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  padding: 56px 16px 16px;
+  background: var(--bg-primary);
+}
+
+.wfb-yaml-top { display: flex; justify-content: center; margin: -44px 0 12px; }
+
+.wfb-yaml {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  gap: 8px;
+}
+
+.wfb-yaml-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wfb-yaml-title {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+}
+
+.wfb-yaml-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+  font-size: 0.8rem;
+  color: var(--success-color, #10b981);
+}
+
+.wfb-yaml-state.has-problems { color: var(--error-color, #ef4444); }
+
+.wfb-yaml-editor {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.wfb-yaml-editor .code-editor-host,
+.wfb-yaml-editor .code-editor-fallback { flex: 1; min-height: 0; }
+
+.wfb-yaml-editor .cm-editor { height: 100%; max-height: none; }
+
+.wfb-yaml-editor .cm-scroller { overflow: auto; }
+
+.wfb-yaml-problem-line { background: color-mix(in srgb, var(--error-color, #ef4444) 12%, transparent); }
+
+.wfb-yaml-gutter { width: 14px; }
+
+.wfb-yaml-marker {
+  color: var(--error-color, #ef4444);
+  font-size: 10px;
+  cursor: help;
+}
+
+.wfb-yaml-problems {
+  max-height: 120px;
+  margin: 0;
+  padding: 8px 12px;
+  overflow: auto;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--error-color, #ef4444) 8%, transparent);
+  list-style: none;
+  font-size: 0.8rem;
+}
+
+.wfb-yaml-problems li + li { margin-top: 4px; }
+
+.wfb-yaml-line {
+  margin-right: 8px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  color: var(--error-color, #ef4444);
 }

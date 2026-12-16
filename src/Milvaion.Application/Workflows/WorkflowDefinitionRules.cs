@@ -48,7 +48,7 @@ public static class WorkflowDefinitionRules
                     throw new FormatException($"Disabled: A {step.NodeType} chooses or joins paths and cannot be turned off.");
             });
 
-            if (step.NodeType is WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent)
+            if (step.NodeType is WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent or WorkflowNodeType.TryCatch)
                 Check(step, () => ValidateInput(step.Input, upstreamKeys));
 
             if (step.NodeType == WorkflowNodeType.Task)
@@ -159,11 +159,27 @@ public static class WorkflowDefinitionRules
 
                 break;
 
+            case WorkflowNodeType.TryCatch:
+                ValidateTryCatch(step.Config);
+                break;
+
             default:
                 throw new FormatException($"NodeType: {step.NodeType} is not supported.");
         }
 
-        CheckReferences(step.Config, "Config", upstreamKeys);
+        // The steps of a body read the run of the body, not the steps around the node: they were checked with the body.
+        CheckReferences(WorkflowInlineBody.WithoutBody(step.Config), "Config", upstreamKeys);
+    }
+
+    private static void ValidateTryCatch(JsonObject config)
+    {
+        if (!WorkflowInlineBody.HasBody(config))
+            throw new FormatException("Config.body: A TryCatch needs the steps it tries.");
+
+        if (config.Select(p => p.Key).FirstOrDefault(k => k != WorkflowInlineBody.BodyKey) is string extra)
+            throw new FormatException($"Config.{extra}: A TryCatch has no such setting.");
+
+        WorkflowInlineBody.Validate(config);
     }
 
     private static void ValidateCases(JsonArray cases)
@@ -389,7 +405,7 @@ public static class WorkflowDefinitionRules
             WorkflowNodeType.Switch => [.. (step.Config?["cases"] as JsonArray ?? []).Select(c => ReadText((c as JsonObject)?["port"])), WorkflowRunPlanner.DefaultPort],
             WorkflowNodeType.WaitForEvent => [WorkflowRunPlanner.ReceivedPort, WorkflowRunPlanner.TimeoutPort],
             WorkflowNodeType.Approval => [WorkflowRunPlanner.ApprovedPort, WorkflowRunPlanner.RejectedPort, WorkflowRunPlanner.TimeoutPort],
-            WorkflowNodeType.SubWorkflow or WorkflowNodeType.Agent or WorkflowNodeType.Transform or WorkflowNodeType.KvStore or WorkflowNodeType.FileData or WorkflowNodeType.Knowledge => [WorkflowRunPlanner.SuccessPort, WorkflowRunPlanner.ErrorPort],
+            WorkflowNodeType.SubWorkflow or WorkflowNodeType.Agent or WorkflowNodeType.Transform or WorkflowNodeType.KvStore or WorkflowNodeType.FileData or WorkflowNodeType.Knowledge or WorkflowNodeType.TryCatch => [WorkflowRunPlanner.SuccessPort, WorkflowRunPlanner.ErrorPort],
             WorkflowNodeType.ForEach => [WorkflowRunPlanner.DonePort, WorkflowRunPlanner.ErrorPort],
             _ => [WorkflowRunPlanner.OutPort],
         };

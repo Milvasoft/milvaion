@@ -89,6 +89,12 @@ public static class WorkflowVersioning
         errors.AddRange(steps.Where(s => s.NodeType == WorkflowNodeType.Task && (s.JobId is not Guid jobId || !jobIds.Contains(jobId)))
                              .Select(s => $"Step '{s.StepName}', JobId: {(s.JobId == null ? "Task nodes must have a Job." : "The job does not exist.")}"));
 
+        // Steps inside a ForEach or TryCatch run jobs too.
+        errors.AddRange(WorkflowInlineBody.Flatten(definition.Steps)
+                                          .Except(definition.Steps)
+                                          .Where(s => s.NodeType == WorkflowNodeType.Task && (s.JobId is not Guid jobId || !jobIds.Contains(jobId)))
+                                          .Select(s => $"Step '{s.StepName ?? s.Key}', JobId: {(s.JobId == null ? "Task nodes must have a Job." : "The job does not exist.")}"));
+
         if (!steps.ValidateDAG(edges))
             errors.Add("Workflow contains circular dependencies. Steps must form a Directed Acyclic Graph (DAG).");
 

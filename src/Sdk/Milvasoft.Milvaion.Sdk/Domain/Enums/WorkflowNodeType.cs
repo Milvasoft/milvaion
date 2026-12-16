@@ -77,4 +77,10 @@ public enum WorkflowNodeType
     /// Adds a document to a knowledge base, searches one by meaning, or removes a document, in the API: no worker runs it.
     /// </summary>
     Knowledge = 50,
+
+    /// <summary>
+    /// Runs a group of steps held inside the node (its body) and takes its <c>error</c> port, the catch branch, when one of
+    /// them fails, instead of failing the run. The value is fixed so that node types added beside it do not move it.
+    /// </summary>
+    TryCatch = 60,
 }
