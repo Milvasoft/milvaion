@@ -73,7 +73,8 @@ module Milvaion
     # Seconds an aborted handler gets to return before it is left running in the background.
     ABANDON_GRACE = 0.05
 
-    Outcome = Struct.new(:result, :error, :abort, :abort_message, keyword_init: true)
+    # suspended: the report of a run that durable code suspended.
+    Outcome = Struct.new(:result, :error, :abort, :abort_message, :suspended, keyword_init: true)
 
     attr_reader :options, :jobs, :publisher, :logs, :cancellations, :logger
     # Called whenever the number of running jobs changes.
@@ -280,6 +281,8 @@ module Milvaion
 
       if outcome.abort
         finish_aborted(delivery, run, outcome, timing, timeout)
+      elsif outcome.suspended
+        finish_suspended(delivery, run, outcome.suspended, timing)
       elsif outcome.error
         finish_failed(delivery, consumer, registered, run, outcome.error, timing)
       else
@@ -298,14 +301,9 @@ module Milvaion
 
       abort.on_abort { mutex.synchronize { finished.broadcast } }
 
-      context = JobContext.new(
-        occurrence_id: run.occurrence_id,
-        job: run.job,
-        retry_count: run.retry_count,
-        instance_id: options.instance_id,
-        abort: abort,
-        sink: ->(log) { logs.add(run.occurrence_id, options.instance_id, log) }
-      )
+      # Durable calls replay what earlier runs of a resumed occurrence recorded. Finished ones go to the API right away.
+      durable = nil
+      context = nil
 
       thread = Thread.new do
         Thread.current.name = "milvaion-job"
@@ -313,7 +311,25 @@ module Milvaion
 
         outcome =
           begin
-            [:ok, invoke(registered.handler, context)]
+            durable = DurableRuntime.new(DurableRuntime.state(run.job),
+                                         publish: ->(checkpoint) { publish_checkpoint(run, checkpoint) },
+                                         wait: ->(seconds) { context.sleep(seconds) })
+            context = JobContext.new(
+              occurrence_id: run.occurrence_id,
+              job: run.job,
+              retry_count: run.retry_count,
+              instance_id: options.instance_id,
+              abort: abort,
+              sink: ->(log) { logs.add(run.occurrence_id, options.instance_id, log) },
+              durable: durable
+            )
+
+            value = invoke(registered.handler, context)
+
+            # A job that rescued the suspension and returned is still suspended: its wait is not over.
+            durable.suspension ? [:suspended, durable.report] : [:ok, value]
+          rescue JobSuspended => e
+            durable&.suspension ? [:suspended, durable.report] : [:error, e]
           rescue Exception => e # rubocop:disable Lint/RescueException -- every failure of user code is reported
             [:error, e]
           end
@@ -344,6 +360,7 @@ module Milvaion
       if box && !abort.aborted?
         kind, value = box
         return Outcome.new(result: Processor.serialize_result(value, run.job["jobNameInWorker"])) if kind == :ok
+        return Outcome.new(suspended: value) if kind == :suspended
         return Outcome.new(abort: value.reason, abort_message: value.message) if value.is_a?(JobAborted)
 
         return Outcome.new(error: value)
@@ -373,7 +390,7 @@ module Milvaion
       kind, value = outcome
       prefix = "Job #{run.job['id']} (occurrence #{run.occurrence_id}) finished after its occurrence had settled"
 
-      if kind == :ok
+      if kind == :ok || kind == :suspended
         logger.warn("#{prefix}; its result is ignored.")
       elsif value.is_a?(JobAborted)
         logger.debug("#{prefix}: #{value.message}")
@@ -462,6 +479,29 @@ module Milvaion
       end
 
       settle { delivery.ack.call }
+    end
+
+    # Durable code waits for a timer or an event: report Suspended with everything the API needs to resume the
+    # occurrence, and ack. No retry and no dead letter; the API sends the job again.
+    def finish_suspended(delivery, run, report, timing)
+      until_text = report["suspendUntil"]
+      wait_seq = report["waitSeq"]
+      event = wait_seq.nil? ? nil : report["checkpoints"].find { |checkpoint| checkpoint["seq"] == wait_seq }&.fetch("name", nil)
+
+      run.log("Information", event ? "Suspended: waiting for event '#{event}' until #{until_text}. The worker is free in the meantime." :
+                                     "Suspended: sleeping until #{until_text}. The worker is free in the meantime.")
+      run.flush_logs
+
+      # The API sends this body again, with the merged checkpoints, to resume the occurrence.
+      durable = report.merge("job" => DurableRuntime.job_body(delivery.body))
+
+      run.status(Status::SUSPENDED, start: timing[:start], end_time: timing[:end], duration_ms: timing[:duration_ms], durable: durable)
+      settle { delivery.ack.call }
+    end
+
+    # Reports a finished durable call at once with a Running status, so a crash afterwards does not repeat it.
+    def publish_checkpoint(run, checkpoint)
+      run.status(Status::RUNNING, durable: { "version" => DurableRuntime::VERSION, "checkpoints" => [checkpoint] })
     end
 
     def finish_failed(delivery, consumer, registered, run, error, timing)
@@ -647,13 +687,15 @@ module Milvaion
 
   # State and reporting helpers of one execution.
   class JobRun
-    attr_reader :job, :occurrence_id, :retry_count
+    # resume: the run of a durable occurrence, 0 for the first. Every status update carries it.
+    attr_reader :job, :occurrence_id, :retry_count, :resume
 
     def initialize(processor, job, occurrence_id, retry_count)
       @p = processor
       @job = job
       @occurrence_id = occurrence_id
       @retry_count = retry_count
+      @resume = DurableRuntime.resume_of(job)
     end
 
     def log(level, message, data = nil, category = "UserCode")
@@ -684,7 +726,8 @@ module Milvaion
 
     # Publishes a status update. Final statuses are retried, because losing one leaves the
     # occurrence running until the zombie detector gives up on it.
-    def status(status, start: nil, end_time: nil, duration_ms: nil, result: nil, exception: nil, retry_after: nil, reliable: true)
+    # durable: checkpoints of durable code, or the report of a suspension.
+    def status(status, start: nil, end_time: nil, duration_ms: nil, result: nil, exception: nil, retry_after: nil, reliable: true, durable: nil)
       message = {
         "occurrenceId" => occurrence_id,
         "jobId" => job["id"],
@@ -696,9 +739,12 @@ module Milvaion
         "durationMs" => duration_ms,
         "result" => result,
         "exception" => exception,
-        "messageTimestamp" => Milvaion.utc_now
+        "messageTimestamp" => Milvaion.utc_now,
+        # Which run of a durable occurrence this update belongs to; the API ignores late updates of earlier runs.
+        "resume" => resume
       }
       message["retryAfter"] = Milvaion.iso(retry_after.getutc) if retry_after
+      message["durable"] = durable if durable
       body = JSON.generate(message)
 
       delays = reliable ? Processor::STATUS_RETRY_DELAYS : []

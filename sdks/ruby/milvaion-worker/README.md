@@ -90,6 +90,7 @@ The handler receives a `Milvaion::JobContext`:
 | `ctx.log` / `info` / `debug` / `warn(message, data = nil)` | Write to the occurrence log in the dashboard. |
 | `ctx.error(message, error = nil, data = nil)` | Write an error entry, with the exception's type and stack trace when given. |
 | `ctx.job` | The scheduled job as the API sent it, a Hash with string keys. |
+| `ctx.step` / `durable_sleep` / `wait_for_event` | Durable calls, see [Durable execution](#durable-execution). |
 
 How the handler ends decides the outcome:
 
@@ -102,6 +103,7 @@ How the handler ends decides the outcome:
 | runs past its timeout | `TimedOut` |
 | is cancelled from the dashboard | `Cancelled` |
 | is still running when the worker stops | The job goes back to the queue and runs again. |
+| waits in `ctx.durable_sleep` (over 10 s) or `ctx.wait_for_event` | `Suspended` until the time or the event; the worker is free meanwhile. See [Durable execution](#durable-execution). |
 
 ### Retry at a specific time
 
@@ -129,6 +131,40 @@ occurrence as `Failed` with `retryAfter` set and logs a warning with the request
 
 Only the error the handler raises counts: a `RetryAfterError` that is only the `cause` of another error is
 treated as an ordinary failure.
+
+### Durable execution
+
+A job can sleep for hours or wait for an event without holding the worker. Mark each piece of work that must not run twice as a step:
+
+```ruby
+worker.job("OrderJob") do |ctx|
+  order_id = ctx.data["orderId"]
+  charge_id = ctx.step("charge") { Payments.charge(order_id) }
+
+  ctx.durable_sleep(3600) # suspends the occurrence for an hour
+
+  approval = ctx.wait_for_event("order.approved", timeout: 86_400, correlation: "order-#{order_id}")
+
+  if approval.received?
+    ctx.step("ship") { Shipping.ship(approval.data["address"]) }
+  else
+    ctx.step("refund") { Payments.refund(charge_id) }
+  end
+end
+```
+
+| Call | What it does |
+|---|---|
+| `ctx.step(name) { ... }` | Runs the block once and records its result as JSON (at most 262144 characters). When the occurrence runs again it returns the recorded result without running the block. The value is returned as it reads back from JSON (string keys), on the first run as well. |
+| `ctx.durable_sleep(seconds)` | Up to 10 seconds waits in the worker. A longer sleep suspends the occurrence until the time is reached. `ctx.sleep` stays a plain sleep that is not recorded. |
+| `ctx.wait_for_event(name, timeout:, correlation: nil)` | Suspends the occurrence until an event with this name (and correlation, if given) is sent with `POST /workflows/events`, or `timeout` seconds pass. Returns a `Milvaion::DurableEvent`: `received?`, `payload` (JSON text) and `data`. |
+
+While the occurrence waits it is `Suspended` and the worker takes other jobs. When it resumes, the handler runs again from the start and every durable call before the wait returns what it recorded. So:
+
+- Keep the code between durable calls deterministic: read the clock, random numbers and outside data inside a step. A resumed run whose durable calls do not match the recorded ones (another order, a renamed step) fails permanently.
+- Do not rescue `Milvaion::JobSuspended`. It is not a `StandardError`, so a bare `rescue` lets it through. A handler that rescues it anyway is still suspended, and every further durable call raises it again.
+- Do not make durable calls inside a step's block or from other threads, and make at most 1000 durable calls per occurrence.
+- Run every instance of the worker on an SDK version that supports durable execution.
 
 ### Cancellation and timeouts in Ruby threads
 

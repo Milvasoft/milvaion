@@ -80,7 +80,8 @@ module Milvaion
     # The scheduled job as the API sent it, a Hash with string keys.
     attr_reader :job
 
-    def initialize(occurrence_id:, job:, retry_count:, instance_id:, abort:, sink:)
+    def initialize(occurrence_id:, job:, retry_count:, instance_id:, abort:, sink:, durable: nil)
+      @durable = durable
       @occurrence_id = occurrence_id
       @job = job
       @retry_count = retry_count
@@ -146,6 +147,40 @@ module Milvaion
       raise_if_aborted
     end
 
+    # Durable step: runs the block once and records its result. When the occurrence is resumed after a suspension,
+    # the job runs again from the start and a finished step returns its recorded result without running the block.
+    #
+    # The result is stored as JSON (at most 262144 characters) and returned as it reads back from JSON (string keys),
+    # on the first run as on a replay. Do not make durable calls inside the block.
+    def step(name, &block)
+      runtime = durable_runtime
+      raise_if_aborted
+      runtime.step(name, &block)
+    end
+
+    # Durable sleep. Up to 10 seconds waits in the worker; a longer sleep suspends the occurrence (JobSuspended, which
+    # the handler must not rescue) and frees the worker. The API resumes the occurrence when the time is reached.
+    # Unlike #sleep it is recorded, so a resumed run does not wait again.
+    def durable_sleep(seconds)
+      runtime = durable_runtime
+      raise_if_aborted
+      runtime.sleep(seconds)
+    end
+
+    # Suspends the occurrence until an event with this name arrives (POST /workflows/events) or timeout seconds pass,
+    # and frees the worker meanwhile. With correlation only an event with that correlation counts. Returns a
+    # DurableEvent; received? is false after a timeout.
+    def wait_for_event(name, timeout:, correlation: nil)
+      runtime = durable_runtime
+      raise_if_aborted
+      runtime.wait_for_event(name, timeout, correlation)
+    end
+
+    # How often the occurrence was resumed before this run: 0 for the first run.
+    def resume_count
+      @durable ? @durable.resume : DurableRuntime.resume_of(job)
+    end
+
     # Writes an Information entry to the occurrence log.
     def log(message, data = nil)
       write("Information", message, data)
@@ -176,6 +211,10 @@ module Milvaion
     end
 
     private
+
+    def durable_runtime
+      @durable || raise(Error, "Durable calls are only possible in a job the worker runs.")
+    end
 
     def write(level, message, data, category = "UserCode", exception_type = nil)
       @sink.call({

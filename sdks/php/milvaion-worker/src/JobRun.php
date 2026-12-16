@@ -9,6 +9,9 @@ use Psr\Log\LoggerInterface;
 /** State and reporting helpers of one execution. @internal */
 final class JobRun
 {
+    /** The run of a durable occurrence: 0 for the first. Every status update carries it. */
+    public readonly int $resume;
+
     /** @param array<string, mixed> $job */
     public function __construct(
         public readonly array $job,
@@ -19,6 +22,7 @@ final class JobRun
         private readonly LogBuffer $logs,
         private readonly LoggerInterface $logger,
     ) {
+        $this->resume = DurableRuntime::resumeOf($job);
     }
 
     public function jobId(): string
@@ -58,8 +62,10 @@ final class JobRun
     /**
      * Publishes a status update. Final statuses are retried, because losing one leaves the
      * occurrence running until the zombie detector gives up on it.
+     *
+     * @param array<string, mixed>|null $durable Checkpoints of durable code, or the report of a suspension.
      */
-    public function status(JobStatus $status, ?float $start = null, ?float $end = null, ?string $result = null, ?string $exception = null, bool $retry = true, ?string $retryAfter = null): void
+    public function status(JobStatus $status, ?float $start = null, ?float $end = null, ?string $result = null, ?string $exception = null, bool $retry = true, ?string $retryAfter = null, ?array $durable = null): void
     {
         $message = [
             'occurrenceId' => $this->occurrenceId,
@@ -73,10 +79,16 @@ final class JobRun
             'result' => $result,
             'exception' => $exception,
             'messageTimestamp' => Protocol::now(),
+            // Which run of a durable occurrence this update belongs to; the API ignores late updates of earlier runs.
+            'resume' => $this->resume,
         ];
 
         if ($retryAfter !== null) {
             $message['retryAfter'] = $retryAfter;
+        }
+
+        if ($durable !== null) {
+            $message['durable'] = $durable;
         }
 
         $body = Protocol::json($message);

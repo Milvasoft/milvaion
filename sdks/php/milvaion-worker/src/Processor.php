@@ -174,11 +174,15 @@ final class Processor
             ? (float) $run->job['executionTimeoutSeconds']
             : $registered->executionTimeout;
 
-        [$result, $error, $reason, $message] = $this->runHandler($registered, $run, $abort, $timeout, $start);
+        $outcome = $this->runHandler($registered, $run, $abort, $timeout, $start);
+        [$result, $error, $reason, $message] = $outcome;
+        $suspended = $outcome[4] ?? null;
         $end = microtime(true);
 
         if ($reason !== null) {
             $this->finishAborted($delivery, $run, $reason, $message, $start, $end, $timeout);
+        } elseif ($suspended !== null) {
+            $this->finishSuspended($delivery, $run, $suspended, $start, $end);
         } elseif ($error !== null) {
             $this->finishFailed($delivery, $consumer, $registered, $run, $error, $start, $end);
         } else {
@@ -188,7 +192,11 @@ final class Processor
         }
     }
 
-    /** @return array{0: ?string, 1: ?\Throwable, 2: ?AbortReason, 3: string} */
+    /**
+     * The fifth element, when set, is the report of a run that durable code suspended.
+     *
+     * @return array{0: ?string, 1: ?\Throwable, 2: ?AbortReason, 3: string, 4?: array<string, mixed>}
+     */
     private function runHandler(ResolvedJob $registered, JobRun $run, Abort $abort, float $timeout, float $start): array
     {
         $interval = $this->options->jobHeartbeatInterval;
@@ -212,7 +220,7 @@ final class Processor
         }
 
         // A job that cannot be interrupted is still reported as timed out when it finishes late.
-        if ($outcome[2] === null && $timeout > 0 && microtime(true) - $start > $timeout) {
+        if ($outcome[2] === null && !isset($outcome[4]) && $timeout > 0 && microtime(true) - $start > $timeout) {
             $abort->trigger(AbortReason::TimedOut, 'Job execution exceeded timeout limit of ' . self::seconds($timeout) . ' seconds');
             $outcome = [null, null, AbortReason::TimedOut, $abort->message];
         }
@@ -228,20 +236,53 @@ final class Processor
      */
     private function runInProcess(ResolvedJob $registered, JobRun $run, Abort $abort): array
     {
-        $context = new JobContext(
-            $run->occurrenceId,
-            $run->job,
-            $run->retryCount,
-            $this->options->instanceId,
-            $abort,
-            fn (array $log) => $this->logs->add($run->occurrenceId, $this->options->instanceId, $log),
-            fn () => $this->tick(),
-        );
+        $durable = null;
+
+        // A short durable sleep waits here, and keeps the housekeeping going.
+        $wait = function (float $seconds) use ($abort): void {
+            $until = microtime(true) + $seconds;
+
+            while (($left = $until - microtime(true)) > 0) {
+                usleep((int) (min($left, 0.1) * 1_000_000));
+                $this->tick();
+
+                if ($abort->reason !== null) {
+                    throw new JobAbortedException($abort->reason, $abort->message);
+                }
+            }
+        };
 
         try {
-            return [self::serializeResult(($registered->handler)($context), $run->jobName()), null, null, ''];
+            $durable = new DurableRuntime(DurableRuntime::state($run->job),
+                fn (array $checkpoint) => $this->publishCheckpoint($run, $checkpoint), null, $wait);
+
+            $context = new JobContext(
+                $run->occurrenceId,
+                $run->job,
+                $run->retryCount,
+                $this->options->instanceId,
+                $abort,
+                fn (array $log) => $this->logs->add($run->occurrenceId, $this->options->instanceId, $log),
+                fn () => $this->tick(),
+                $durable,
+            );
+
+            $value = ($registered->handler)($context);
+
+            // A job that caught the suspension and returned is still suspended: its wait is not over.
+            if ($durable->suspension() !== null) {
+                return [null, null, null, '', $durable->report()];
+            }
+
+            return [self::serializeResult($value, $run->jobName()), null, null, ''];
         } catch (JobAbortedException $e) {
             return [null, null, $e->reason, $e->getMessage()];
+        } catch (JobSuspendedException $e) {
+            if ($abort->reason === null && $durable?->suspension() !== null) {
+                return [null, null, null, '', $durable->report()];
+            }
+
+            return $abort->reason !== null ? [null, null, $abort->reason, $abort->message] : [null, $e, null, ''];
         } catch (\Throwable $e) {
             return $abort->reason !== null ? [null, null, $abort->reason, $abort->message] : [null, $e, null, ''];
         }
@@ -292,6 +333,8 @@ final class Processor
 
                     if (isset($message['log'])) {
                         $this->logs->add($run->occurrenceId, $this->options->instanceId, $message['log']);
+                    } elseif (isset($message['checkpoint']) && is_array($message['checkpoint'])) {
+                        $this->publishCheckpoint($run, $message['checkpoint']);
                     } elseif (is_array($message)) {
                         $outcome = $message;
                     }
@@ -341,6 +384,7 @@ final class Processor
         return match (true) {
             isset($outcome['abort']) => [null, null, AbortReason::from($outcome['abort']), (string) ($outcome['message'] ?? '')],
             isset($outcome['error']) => [null, RemoteJobException::fromArray($outcome['error']), null, ''],
+            isset($outcome['suspend']) && is_array($outcome['suspend']) => [null, null, null, '', $outcome['suspend']],
             default => [(string) $outcome['result'], null, null, ''],
         };
     }
@@ -382,20 +426,30 @@ final class Processor
             });
         }
 
-        $context = new JobContext(
-            $run->occurrenceId,
-            $run->job,
-            $run->retryCount,
-            $this->options->instanceId,
-            new Abort(),
-            static fn (array $log) => $write(['log' => $log]),
-            static fn () => null,
-        );
+        $durable = null;
 
         try {
-            $write(['result' => self::serializeResult(($registered->handler)($context), $run->jobName())]);
+            // The parent reports finished checkpoints as they come.
+            $durable = new DurableRuntime(DurableRuntime::state($run->job), static fn (array $checkpoint) => $write(['checkpoint' => $checkpoint]));
+
+            $context = new JobContext(
+                $run->occurrenceId,
+                $run->job,
+                $run->retryCount,
+                $this->options->instanceId,
+                new Abort(),
+                static fn (array $log) => $write(['log' => $log]),
+                static fn () => null,
+                $durable,
+            );
+
+            $value = ($registered->handler)($context);
+
+            $write($durable->suspension() !== null ? ['suspend' => $durable->report()] : ['result' => self::serializeResult($value, $run->jobName())]);
         } catch (JobAbortedException $e) {
             $write(['abort' => $e->reason->value, 'message' => $e->getMessage()]);
+        } catch (JobSuspendedException $e) {
+            $write($durable?->suspension() !== null ? ['suspend' => $durable->report()] : ['error' => RemoteJobException::toArray($e)]);
         } catch (\Throwable $e) {
             $write(['error' => RemoteJobException::toArray($e)]);
         }
@@ -500,6 +554,46 @@ final class Processor
         }
 
         $this->settle(fn () => ($delivery->ack)());
+    }
+
+    /**
+     * Durable code waits for a timer or an event: report Suspended with everything the API needs to
+     * resume the occurrence, and ack. No retry and no dead letter; the API sends the job again.
+     *
+     * @param array<string, mixed> $report
+     */
+    private function finishSuspended(Delivery $delivery, JobRun $run, array $report, float $start, float $end): void
+    {
+        $until = (string) ($report['suspendUntil'] ?? '');
+        $waitSeq = $report['waitSeq'] ?? null;
+        $event = null;
+
+        foreach ($waitSeq === null ? [] : ($report['checkpoints'] ?? []) as $checkpoint) {
+            if (($checkpoint['seq'] ?? null) === $waitSeq) {
+                $event = (string) ($checkpoint['name'] ?? '');
+            }
+        }
+
+        $run->log('Information', $event !== null
+            ? "Suspended: waiting for event '{$event}' until {$until}. The worker is free in the meantime."
+            : "Suspended: sleeping until {$until}. The worker is free in the meantime.");
+        $run->flushLogs();
+
+        // The API sends this body again, with the merged checkpoints, to resume the occurrence.
+        $report['job'] = DurableRuntime::jobBody($delivery->body);
+
+        $run->status(JobStatus::Suspended, start: $start, end: $end, durable: $report);
+        $this->settle(fn () => ($delivery->ack)());
+    }
+
+    /**
+     * Reports a finished durable call at once with a Running status, so a crash afterwards does not repeat it.
+     *
+     * @param array<string, mixed> $checkpoint
+     */
+    private function publishCheckpoint(JobRun $run, array $checkpoint): void
+    {
+        $run->status(JobStatus::Running, durable: ['version' => DurableRuntime::VERSION, 'checkpoints' => [$checkpoint]]);
     }
 
     private function finishFailed(Delivery $delivery, ?ResolvedJob $consumer, ResolvedJob $registered, JobRun $run, \Throwable $error, float $start, float $end): void

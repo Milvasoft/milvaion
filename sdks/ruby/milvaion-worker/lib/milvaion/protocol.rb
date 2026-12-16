@@ -28,6 +28,8 @@ module Milvaion
     TIMED_OUT = 5
     UNKNOWN = 6
     SKIPPED = 7
+    # Not final: durable code waits for a timer or an event, and the API resumes the occurrence later.
+    SUSPENDED = 8
 
     def self.name_of(value)
       constants.find { |name| const_get(name) == value }&.to_s || value.to_s

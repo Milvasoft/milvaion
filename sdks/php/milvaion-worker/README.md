@@ -73,6 +73,7 @@ The handler receives a `JobContext`:
 | `$ctx->isAborted()`, `$ctx->throwIfAborted()` | Whether the job was cancelled, timed out or interrupted by shutdown. Only needed without `ext-pcntl`. |
 | `$ctx->log` / `debug` / `warn` / `error($message, $throwable)` | Write to the occurrence log in the dashboard. |
 | `$ctx->job` | The scheduled job as the API sent it. |
+| `$ctx->step` / `sleep` / `waitForEvent` | Durable calls, see [Durable execution](#durable-execution). |
 
 How the handler ends decides the outcome:
 
@@ -85,6 +86,7 @@ How the handler ends decides the outcome:
 | runs past its timeout | `TimedOut` |
 | is cancelled from the dashboard | `Cancelled` |
 | is still running when the worker stops | The job goes back to the queue and runs again. |
+| waits in `$ctx->sleep()` (over 10 s) or `$ctx->waitForEvent()` | `Suspended` until the time or the event; the worker is free meanwhile. See [Durable execution](#durable-execution). |
 
 ### Retry at a specific time
 
@@ -109,6 +111,41 @@ The worker does not retry the job and does not send it to the dead letter queue.
 - **In a standalone job**, the occurrence ends as `Failed` and is not retried.
 
 `getRetryAt()` returns the time as a UTC `DateTimeImmutable`. Only the exception the handler throws counts: a `RetryAfterException` wrapped as the previous exception of another one is an ordinary failure. Cancellation and timeouts take precedence as usual.
+
+### Durable execution
+
+A job can sleep for hours or wait for an event without holding the worker. Mark each piece of work that must not run twice as a step:
+
+```php
+$worker->job('OrderJob', function (JobContext $ctx) {
+    $chargeId = $ctx->step('charge', fn () => $payments->charge($ctx->data()['orderId']));
+
+    $ctx->sleep(3600); // suspends the occurrence for an hour
+
+    $approval = $ctx->waitForEvent('order.approved', 86400, correlation: 'order-' . $ctx->data()['orderId']);
+
+    if (!$approval->received) {
+        $ctx->step('refund', fn () => $payments->refund($chargeId));
+
+        return 'not approved';
+    }
+
+    $ctx->step('ship', fn () => $shipping->ship($approval->data()['address']));
+});
+```
+
+| Call | What it does |
+|---|---|
+| `$ctx->step($name, $fn)` | Runs `$fn` once and records its result as JSON (at most 262144 characters). When the occurrence runs again it returns the recorded result without calling `$fn`. The value is returned as it reads back from JSON (objects as arrays), on the first run as well. |
+| `$ctx->sleep($seconds)` | Up to 10 seconds waits in the worker. A longer sleep suspends the occurrence until the time is reached. |
+| `$ctx->waitForEvent($name, $timeoutSeconds, $correlation = null)` | Suspends the occurrence until an event with this name (and correlation, if given) is sent with `POST /workflows/events`, or the timeout passes. Returns a `DurableEvent`: `received`, `payload` (JSON text) and `data()`. |
+
+While the occurrence waits it is `Suspended` and the worker takes other jobs. When it resumes, the handler runs again from the start and every durable call before the wait returns what it recorded. So:
+
+- Keep the code between durable calls deterministic: read the clock, random numbers and outside data inside a step. A resumed run whose durable calls do not match the recorded ones (another order, a renamed step) fails permanently.
+- Do not catch `JobSuspendedException`. A handler that catches it is still suspended, and every further durable call throws it again.
+- Do not make durable calls inside a step's function, and make at most 1000 durable calls per occurrence.
+- Run every instance of the worker on an SDK version that supports durable execution.
 
 ### Job options
 

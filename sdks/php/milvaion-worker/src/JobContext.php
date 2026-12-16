@@ -24,6 +24,7 @@ final class JobContext
         private readonly Abort $abort,
         private readonly \Closure $sink,
         private readonly \Closure $tick,
+        private readonly ?DurableRuntime $durable = null,
     ) {
     }
 
@@ -92,6 +93,59 @@ final class JobContext
         if ($this->abort->reason !== null) {
             throw new JobAbortedException($this->abort->reason, $this->abort->message);
         }
+    }
+
+    /**
+     * Durable step: runs $fn once and records its result. When the occurrence is resumed after a
+     * suspension, the job runs again from the start and a finished step returns its recorded
+     * result without running $fn again.
+     *
+     * The result is stored as JSON (at most 262144 characters) and returned as it reads back from
+     * JSON, objects as arrays, on the first run as on a replay. Do not make durable calls inside $fn.
+     */
+    public function step(string $name, callable $fn): mixed
+    {
+        $runtime = $this->durableRuntime();
+        $this->throwIfAborted();
+
+        return $runtime->step($name, $fn);
+    }
+
+    /**
+     * Durable sleep. Up to 10 seconds waits in the worker; a longer sleep suspends the occurrence
+     * (JobSuspendedException, which the handler must not catch) and frees the worker. The API
+     * resumes the occurrence when the time is reached.
+     */
+    public function sleep(float $seconds): void
+    {
+        $runtime = $this->durableRuntime();
+        $this->throwIfAborted();
+
+        $runtime->sleep($seconds);
+    }
+
+    /**
+     * Suspends the occurrence until an event with this name arrives (POST /workflows/events) or
+     * the timeout passes, and frees the worker meanwhile. With $correlation only an event with that
+     * correlation counts. Returns the event, or one with received = false after a timeout.
+     */
+    public function waitForEvent(string $name, float $timeoutSeconds, ?string $correlation = null): DurableEvent
+    {
+        $runtime = $this->durableRuntime();
+        $this->throwIfAborted();
+
+        return $runtime->waitForEvent($name, $timeoutSeconds, $correlation);
+    }
+
+    /** How often the occurrence was resumed before this run: 0 for the first run. */
+    public function resumeCount(): int
+    {
+        return $this->durable?->resume ?? DurableRuntime::resumeOf($this->job);
+    }
+
+    private function durableRuntime(): DurableRuntime
+    {
+        return $this->durable ?? throw new \LogicException('Durable calls are only possible in a job the worker runs.');
     }
 
     /** Writes an Information entry to the occurrence log. @param array<string, mixed>|null $data */
