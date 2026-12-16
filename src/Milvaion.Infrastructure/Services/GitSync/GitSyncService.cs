@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Milvaion.Application.Features.Apps;
 using Milvaion.Application.Features.Workflows;
 using Milvaion.Application.Features.Workflows.WorkflowTriggers;
 using Milvaion.Application.GitSync;
@@ -210,6 +211,7 @@ public sealed partial class GitSyncService(MilvaionDbContext dbContext,
                             GitTriggerSpec trigger => await ApplyTriggerAsync(connection.ProjectId, trigger, userName, now, cancellationToken),
                             GitRateLimitSpec limit => await ApplyRateLimitAsync(connection.ProjectId, limit, userName, now, cancellationToken),
                             GitConcurrencyGroupSpec group => await ApplyConcurrencyGroupAsync(connection.ProjectId, group, userName, now, cancellationToken),
+                            GitAppSpec app => await ApplyAppAsync(connection.ProjectId, app, userName, now, cancellationToken),
                             _ => throw new InvalidOperationException("The file could not be read."),
                         };
 
@@ -612,6 +614,53 @@ public sealed partial class GitSyncService(MilvaionDbContext dbContext,
         return created;
     }
 
+    private async Task<bool> ApplyAppAsync(int projectId, GitAppSpec spec, string user, DateTime now, CancellationToken cancellationToken)
+    {
+        await CheckIdIsFreeAsync(dbContext.Apps, spec.Id, projectId, "app", cancellationToken);
+
+        var name = spec.Name.Trim();
+
+        if (name.Length > 100)
+            throw new FormatException("An app name is at most 100 characters.");
+
+        if (await dbContext.Apps.AnyAsync(a => a.ProjectId == projectId && a.Id != spec.Id && a.Name == name, cancellationToken))
+            throw new InvalidOperationException($"Another app is named '{name}'.");
+
+        var workflowIds = spec.Definition?.WorkflowIds().ToList() ?? [];
+        var found = await dbContext.Workflows.AsNoTracking().Where(w => w.ProjectId == projectId && workflowIds.Contains(w.Id)).Select(w => w.Id).ToListAsync(cancellationToken);
+        var missing = workflowIds.Except(found).FirstOrDefault();
+
+        if (missing != Guid.Empty)
+            throw new InvalidOperationException($"The workflow {missing} is not in this project.");
+
+        var app = await dbContext.Apps.AsTracking().FirstOrDefaultAsync(a => a.Id == spec.Id, cancellationToken);
+        var created = app == null;
+
+        if (created)
+        {
+            // The address is never in the repository: the app gets one nobody has seen; a new one is made in its settings.
+            app = new MilvaionApp { Id = spec.Id, ProjectId = projectId, CreationDate = now, CreatorUserName = user, TokenHash = WorkflowTriggerToken.Hash(WorkflowTriggerToken.Create()) };
+            dbContext.Apps.Add(app);
+        }
+        else
+        {
+            app.LastModificationDate = now;
+            app.LastModifierUserName = user;
+        }
+
+        if (spec.IsPublished && !app.IsPublished)
+            app.PublishedAt = now;
+
+        app.Name = name;
+        app.Description = spec.Description;
+        app.Access = spec.Access;
+        app.IsPublished = spec.IsPublished;
+        app.Definition = (spec.Definition ?? new AppDefinition()).ToJson();
+        app.Settings = new AppSettings { Roles = spec.Roles ?? [], AllowedOrigins = spec.AllowedOrigins ?? [] }.ToJson();
+
+        return created;
+    }
+
     private async Task<bool> ApplyConcurrencyGroupAsync(int projectId, GitConcurrencyGroupSpec spec, string user, DateTime now, CancellationToken cancellationToken)
     {
         await CheckIdIsFreeAsync(dbContext.ConcurrencyLimits, spec.Id, projectId, "concurrency group", cancellationToken);
@@ -734,6 +783,10 @@ public sealed partial class GitSyncService(MilvaionDbContext dbContext,
 
         switch (item.Kind)
         {
+            case GitItemKind.App:
+                await dbContext.Apps.Where(a => a.Id == id && a.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
+                break;
+
             case GitItemKind.Trigger:
                 var trigger = await dbContext.WorkflowTriggers.AsTracking().FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
 
@@ -878,8 +931,9 @@ public sealed partial class GitSyncService(MilvaionDbContext dbContext,
         var triggers = await dbContext.WorkflowTriggers.AsNoTracking().Where(t => t.ProjectId == projectId).ToListAsync(cancellationToken);
         var rateLimits = await dbContext.RateLimits.AsNoTracking().Where(l => l.ProjectId == projectId).ToListAsync(cancellationToken);
         var groups = await dbContext.ConcurrencyLimits.AsNoTracking().Where(g => g.ProjectId == projectId).ToListAsync(cancellationToken);
+        var apps = await dbContext.Apps.AsNoTracking().Where(a => a.ProjectId == projectId).ToListAsync(cancellationToken);
 
-        return GitOpsFormat.FromProject(jobs, workflows, calendars, triggers, rateLimits, groups);
+        return GitOpsFormat.FromProject(jobs, workflows, calendars, triggers, rateLimits, groups, apps);
     }
 
     private async Task<GitSyncConnection> RequireConnectionAsync(int projectId, CancellationToken cancellationToken)

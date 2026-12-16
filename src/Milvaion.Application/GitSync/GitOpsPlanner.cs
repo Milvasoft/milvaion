@@ -374,6 +374,7 @@ public static class GitOpsPlanner
                 GitWorkflowSpec workflow => (workflow.Definition?.Steps ?? []).Where(s => s.JobId is Guid jobId && !Exists(GitItemKind.Job, jobId)).Select(s => $"job {s.JobId} of step '{s.StepName ?? s.Key}'").ToList(),
                 GitJobSpec job => (job.CalendarIds ?? []).Where(id => !Exists(GitItemKind.Calendar, id)).Select(id => $"calendar {id}").ToList(),
                 GitTriggerSpec trigger => Exists(GitItemKind.Workflow, trigger.WorkflowId) ? [] : [$"workflow {trigger.WorkflowId}"],
+                GitAppSpec app => (app.Definition?.WorkflowIds() ?? []).Where(id => !Exists(GitItemKind.Workflow, id)).Select(id => $"workflow {id}").ToList(),
                 _ => [],
             };
 

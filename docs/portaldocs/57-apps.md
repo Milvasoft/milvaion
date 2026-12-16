@@ -79,6 +79,29 @@ The address dialog shows this line ready to copy.
 - Every run is a normal run of its workflow: it shows in **Runs** with the reason `App '<name>'`.
 - Building apps uses the workflow permissions: listing and opening apps needs workflow **List** and **Detail**, making, changing and deleting them needs **Create**, **Update** and **Delete**, and running forms and buttons in the preview needs **Trigger**.
 
+## Git Sync
+
+With Git sync turned on for a project, every app is a file in the `apps` folder, named after the app, next to the `workflows` folder:
+
+```json
+{
+  "kind": "app",
+  "id": "5c2e...",
+  "name": "Refunds desk",
+  "access": "Roles",
+  "roles": ["Support"],
+  "allowedOrigins": ["https://intranet.example.com"],
+  "isPublished": true,
+  "definition": {
+    "components": [
+      { "id": "refund", "type": "form", "workflowId": "c41b...", "label": "Send", "width": 6 }
+    ]
+  }
+}
+```
+
+A pull checks the page as the designer does and refuses an app whose workflows are neither in the repository nor on the server. Apps are applied after their workflows. The address is never in the file: an app made by a pull gets an address nobody has seen, so open the app's settings and make a new one to share it.
+
 ## MCP Tools
 
 The [MCP server](./mcp-server) offers `list_apps`, `get_app`, `create_app`, `update_app`, `rotate_app_address` and `delete_app`, so an assistant can build an app for you: describe the page and it writes the components.

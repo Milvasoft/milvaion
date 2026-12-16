@@ -32,6 +32,9 @@ public enum GitItemKind
 
     /// <summary>A concurrency group of the project.</summary>
     ConcurrencyLimit,
+
+    /// <summary>An app: a page over workflows.</summary>
+    App,
 }
 
 /// <summary>
@@ -359,6 +362,7 @@ public sealed class GitOpsSnapshot
 /// triggers/&lt;name&gt;.json
 /// rate-limits/&lt;name&gt;.json
 /// concurrency-groups/&lt;name&gt;.json
+/// apps/&lt;name&gt;.json
 /// </code>
 /// An item is known by the <c>id</c> in its file, not by the file name: renaming a file changes nothing. A file without an
 /// id gets one made from its path, and the next push writes it in. Files are written the same way every time, so a push
@@ -430,6 +434,7 @@ public static partial class GitOpsFormat
         GitItemKind.Trigger => TriggersFolder,
         GitItemKind.RateLimit => RateLimitsFolder,
         GitItemKind.ConcurrencyLimit => ConcurrencyGroupsFolder,
+        GitItemKind.App => AppsFolder,
         _ => CalendarsFolder,
     };
 
@@ -617,7 +622,8 @@ public static partial class GitOpsFormat
                                              IEnumerable<ExclusionCalendar> calendars,
                                              IEnumerable<WorkflowTrigger> triggers = null,
                                              IEnumerable<RateLimit> rateLimits = null,
-                                             IEnumerable<ConcurrencyLimit> concurrencyGroups = null)
+                                             IEnumerable<ConcurrencyLimit> concurrencyGroups = null,
+                                             IEnumerable<MilvaionApp> apps = null)
     {
         var snapshot = new GitOpsSnapshot();
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -639,6 +645,9 @@ public static partial class GitOpsFormat
 
         foreach (var group in (concurrencyGroups ?? []).OrderBy(g => g.Name, StringComparer.Ordinal).ThenBy(g => g.Id))
             Add(snapshot, GitItemKind.ConcurrencyLimit, group.Id, group.Name, ToSpec(group), used);
+
+        foreach (var app in (apps ?? []).OrderBy(a => a.Name, StringComparer.Ordinal).ThenBy(a => a.Id))
+            Add(snapshot, GitItemKind.App, app.Id, app.Name, ToSpec(app), used);
 
         return snapshot;
     }
@@ -705,6 +714,7 @@ public static partial class GitOpsFormat
                 TriggersFolder => GitItemKind.Trigger,
                 RateLimitsFolder => GitItemKind.RateLimit,
                 ConcurrencyGroupsFolder => GitItemKind.ConcurrencyLimit,
+                AppsFolder => GitItemKind.App,
                 _ => null,
             };
 
@@ -821,6 +831,14 @@ public static partial class GitOpsFormat
                 group.Id = id = group.Id == Guid.Empty ? IdFromPath(path) : group.Id;
                 name = group.Name;
                 spec = group;
+                break;
+
+            case GitItemKind.App:
+                var app = ReadApp(path, content);
+
+                id = app.Id;
+                name = app.Name;
+                spec = app;
                 break;
 
             default:
