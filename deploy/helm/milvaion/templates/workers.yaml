@@ -14,7 +14,9 @@ metadata:
     {{- include "milvaion.labels" $ | nindent 4 }}
     app.kubernetes.io/component: {{ printf "%s-worker" $key }}
 spec:
+  {{- if not (or $w.keda.enabled $w.autoscaling.enabled) }}
   replicas: {{ $w.replicaCount }}
+  {{- end }}
   revisionHistoryLimit: 5
   selector:
     matchLabels:
@@ -164,7 +166,8 @@ spec:
       topologySpreadConstraints:
         {{- tpl (toYaml .) $ | nindent 8 }}
       {{- end }}
-{{- if and $w.pdb.enabled (gt (int $w.replicaCount) 1) }}
+{{- $scaled := or (and $w.keda.enabled (gt (int $w.keda.maxReplicas) 1)) (and $w.autoscaling.enabled (gt (int $w.autoscaling.maxReplicas) 1)) }}
+{{- if and $w.pdb.enabled (or $scaled (gt (int $w.replicaCount) 1)) }}
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget

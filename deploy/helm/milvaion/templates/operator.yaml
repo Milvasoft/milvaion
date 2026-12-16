@@ -1,0 +1,199 @@
+{{- if .Values.operator.enabled }}
+{{- $o := .Values.operator -}}
+{{- $name := printf "%s-operator" (include "milvaion.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- if not (or $o.apiKey $o.existingSecret) }}
+{{- fail "operator.enabled needs operator.apiKey or operator.existingSecret: an API key that can manage jobs, workflows and calendars." }}
+{{- end }}
+{{- $namespaces := $o.watchNamespaces | default (list .Release.Namespace) | uniq -}}
+{{- $resources := list "milvaionjobs" "milvaionworkflows" "milvaioncalendars" -}}
+{{- $rules := list
+  (dict "apiGroups" (list "milvaion.com") "resources" $resources "verbs" (list "get" "list" "watch" "patch" "update"))
+  (dict "apiGroups" (list "milvaion.com") "resources" (list "milvaionjobs/status" "milvaionworkflows/status" "milvaioncalendars/status") "verbs" (list "get" "patch" "update"))
+  (dict "apiGroups" (list "milvaion.com") "resources" (list "milvaionjobs/finalizers" "milvaionworkflows/finalizers" "milvaioncalendars/finalizers") "verbs" (list "update"))
+-}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "milvaion.labels" . | nindent 4 }}
+    app.kubernetes.io/component: operator
+automountServiceAccountToken: true
+{{- if $o.apiKey }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "milvaion.labels" . | nindent 4 }}
+    app.kubernetes.io/component: operator
+type: Opaque
+data:
+  {{ $o.existingSecretKey }}: {{ $o.apiKey | b64enc | quote }}
+{{- end }}
+{{- if $o.clusterWide }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "milvaion.labels" . | nindent 4 }}
+    app.kubernetes.io/component: operator
+rules:
+  {{- toYaml $rules | nindent 2 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "milvaion.labels" . | nindent 4 }}
+    app.kubernetes.io/component: operator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ .Release.Namespace }}
+{{- else }}
+{{- range $ns := $namespaces }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "milvaion.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: operator
+rules:
+  {{- toYaml $rules | nindent 2 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "milvaion.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: operator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ $.Release.Namespace }}
+{{- end }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "milvaion.labels" . | nindent 4 }}
+    app.kubernetes.io/component: operator
+spec:
+  # One operator at a time: two would apply the same resources at once.
+  replicas: 1
+  strategy:
+    type: Recreate
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      {{- include "milvaion.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: operator
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ toJson $o | sha256sum }}
+        {{- with $o.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "milvaion.labels" . | nindent 8 }}
+        app.kubernetes.io/component: operator
+        {{- with $o.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: true
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $o.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      securityContext:
+        {{- toYaml $o.podSecurityContext | nindent 8 }}
+      containers:
+        - name: operator
+          image: {{ include "milvaion.image" (dict "image" $o.image "root" $ "defaultTag" "1.0.0") }}
+          imagePullPolicy: {{ $o.image.pullPolicy }}
+          securityContext:
+            {{- toYaml $o.securityContext | nindent 12 }}
+          env:
+            - name: Operator__MilvaionUrl
+              value: {{ default (include "milvaion.api.internalUrl" .) $o.milvaionUrl | quote }}
+            - name: Operator__ApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: {{ default $name $o.existingSecret }}
+                  key: {{ $o.existingSecretKey }}
+            - name: Operator__Project
+              value: {{ $o.project | quote }}
+            {{- if not $o.clusterWide }}
+            {{- range $i, $ns := $namespaces }}
+            - name: {{ printf "Operator__WatchNamespaces__%d" $i }}
+              value: {{ $ns | quote }}
+            {{- end }}
+            {{- end }}
+            - name: Operator__ResyncSeconds
+              value: {{ $o.resyncSeconds | toString | quote }}
+            - name: Operator__ReapplyMinutes
+              value: {{ $o.reapplyMinutes | toString | quote }}
+            - name: Operator__CommandTimeoutSeconds
+              value: {{ $o.commandTimeoutSeconds | toString | quote }}
+            {{- with $o.extraEnv }}
+            {{- tpl (toYaml .) $ | nindent 12 }}
+            {{- end }}
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "[ -n \"$(find /tmp/live -mmin -2 2>/dev/null)\" ]"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            {{- toYaml $o.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      {{- with $o.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $o.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $o.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

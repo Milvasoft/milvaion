@@ -23,10 +23,12 @@ You need Kubernetes 1.25 or later and Helm 3.8 or later.
 | API Deployment and Service | Startup, liveness and readiness probes on `/api/v1/healthcheck/*`. Runs as a non-root user with a read-only root filesystem. |
 | ConfigMap and Secret | Your `appsettings` overrides, and the JWT key, API key secret and root password. |
 | PodDisruptionBudget | Only when more than one API pod can run. |
-| HorizontalPodAutoscaler | Optional. |
+| HorizontalPodAutoscaler | Optional, for the API and for each worker. |
 | Ingress | Optional, with TLS. |
 | ServiceAccount | Without a mounted token: Milvaion never calls the Kubernetes API. |
 | Worker Deployments | Optional: HTTP, SQL, Email, Command, Maintenance and AI workers. |
+| KEDA ScaledObject | Optional, per worker: scales it on the jobs waiting in its queue. Needs KEDA in the cluster. |
+| Operator | Optional: `MilvaionJob`, `MilvaionWorkflow` and `MilvaionCalendar` resources, see [Kubernetes Operator](56-kubernetes-operator.md). |
 | PostgreSQL, RabbitMQ, Redis | Optional single-pod StatefulSets for evaluation. Off by default. |
 
 ## Try it out
@@ -255,6 +257,71 @@ workers:
 
 Your own workers, built with the SDKs, are usually deployed from their own charts or manifests. They only need the
 RabbitMQ and Redis connection settings; see [Your First Worker](04-your-first-worker.md).
+
+## Scaling workers
+
+A worker runs `replicaCount` pods unless you turn on one of two autoscalers. Both are off by default, can be set for
+every worker under `workerDefaults` or for one worker under `workers.<name>`, and leave `replicas` out of the
+Deployment so an upgrade does not reset the pod count.
+
+### On queue length, with KEDA
+
+[KEDA](https://keda.sh) scales a worker on the number of jobs waiting for it, which follows the load much better than
+CPU: a worker that waits on HTTP calls or SQL queries uses little CPU while its queue grows. Install KEDA once per
+cluster, then:
+
+```yaml
+workers:
+  http:
+    enabled: true
+    config:
+      Worker:
+        MaxParallelJobs: 32
+    keda:
+      enabled: true
+      minReplicas: 1
+      maxReplicas: 20
+      jobsPerReplica: 32      # one pod per 32 waiting or running jobs
+```
+
+The chart builds the trigger for the transport the release uses:
+
+| `transport` | Trigger | What it counts |
+|---|---|---|
+| `rabbitmq` | `rabbitmq` scaler, management API (port 15672) | Messages in every queue of the worker (`scheduled_jobs_queue.<workerId>.*`), ready and in progress. The user and password are the workers' own; the chart puts the user name in a small Secret for KEDA. Set `keda.rabbitmq.managementUrl` when the management API is somewhere else. |
+| `postgres` | `postgresql` scaler | The worker's rows in the `TransportMessages` table, with the database user and password of the release. Set `keda.postgres.sslmode` for a database that needs TLS. |
+| `kafka` | none | Set `keda.triggers` yourself, for example a `kafka` scaler on the worker's consumer group. |
+
+`keda.triggers` replaces the chart's trigger with any KEDA scalers, for example a Prometheus query;
+`keda.authenticationRef` names your own `TriggerAuthentication` for them.
+
+`minReplicas: 0` lets KEDA stop every pod of a worker while nothing waits for it. The first job then waits for a pod to
+start, and the dashboard shows the worker offline in between, so keep at least one pod for workers whose jobs must
+start on time. `keda.fallback` sets the pod count to use while the scaler cannot read the queue.
+
+### On CPU and memory
+
+Without KEDA, `autoscaling.enabled: true` creates a HorizontalPodAutoscaler like the API's:
+
+```yaml
+workers:
+  sql:
+    enabled: true
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 6
+      targetCPUUtilizationPercentage: 70
+```
+
+When both are on, KEDA wins. Each pod picks jobs from the queue on its own, so adding or removing pods needs no other
+setting; a pod that is stopped finishes its running jobs within `terminationGracePeriodSeconds`.
+
+## Jobs and workflows as Kubernetes resources
+
+With `operator.enabled: true` the chart installs the Milvaion operator: jobs, workflows and exclusion calendars become
+resources you keep next to your other manifests and apply with `kubectl`, Argo CD or Flux. See
+[Kubernetes Operator](56-kubernetes-operator.md).
 
 ## Monitoring
 

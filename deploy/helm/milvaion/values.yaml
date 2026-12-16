@@ -486,6 +486,47 @@ workerDefaults:
   pdb:
     enabled: false
     maxUnavailable: 1
+  # A HorizontalPodAutoscaler on CPU and memory. Used when keda.enabled is false. With either one on, replicaCount is
+  # left out of the Deployment so upgrades do not reset the number of pods.
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: ""
+    behavior: {}
+  # Scale on the number of jobs waiting for the worker, with a KEDA ScaledObject. KEDA must be installed in the
+  # cluster (https://keda.sh). Takes precedence over autoscaling. The chart builds the trigger for the transport:
+  # rabbitmq reads the worker's queues through the management API (port 15672), postgres counts the worker's rows in
+  # the TransportMessages table. With kafka, set triggers yourself.
+  keda:
+    enabled: false
+    # -- 0 lets KEDA stop every pod while no job is waiting. Scheduled jobs then wait for a pod to start (tens of
+    # seconds), and the dashboard shows the worker offline in between.
+    minReplicas: 1
+    maxReplicas: 10
+    # -- Waiting and running jobs per pod: KEDA adds a pod for each this many. Set it near Worker.MaxParallelJobs.
+    jobsPerReplica: 20
+    # -- Waiting jobs above which KEDA wakes a worker from zero pods.
+    activationJobs: 0
+    pollingInterval: 15
+    # -- Seconds without waiting jobs before KEDA scales down to minReplicas.
+    cooldownPeriod: 300
+    rabbitmq:
+      # -- RabbitMQ management API address, e.g. http://rabbitmq.example.com:15672. Built from the broker's host and
+      # managementPort when empty. The user and password are the ones the workers use.
+      managementUrl: ""
+      managementPort: 15672
+    postgres:
+      # -- sslmode of the scaler's database connection: disable, require, verify-ca or verify-full.
+      sslmode: disable
+    # -- Replaces the triggers the chart builds. Any KEDA scaler, e.g. kafka (consumer lag) or prometheus.
+    triggers: []
+    # -- authenticationRef for the triggers above (name of your own TriggerAuthentication).
+    authenticationRef: ""
+    # -- ScaledObject fallback (replicas when the scaler fails) and advanced (HPA behavior) sections.
+    fallback: {}
+    advanced: {}
   podAnnotations: {}
   podLabels: {}
   nodeSelector: {}
@@ -571,6 +612,71 @@ workers:
     databaseConnectionParameters: "Command Timeout=300"
     redisConnectionStringEnv:
       - MaintenanceConfig__RedisConnectionString
+
+# -----------------------------------------------------------------------------------------------------------------
+# Operator: jobs, workflows and calendars as Kubernetes resources
+# -----------------------------------------------------------------------------------------------------------------
+# MilvaionJob, MilvaionWorkflow and MilvaionCalendar resources (group milvaion.com) whose spec is the YAML of the
+# milvaion CLI. The operator applies them to the API with an API key, writes their status, and deletes the item when
+# the resource is deleted. See docs/portaldocs/56-kubernetes-operator.md.
+operator:
+  enabled: false
+  # -- Install the three CRDs with the chart. They are kept on uninstall (helm.sh/resource-policy: keep), so the
+  # resources survive. Turn off when the CRDs are managed elsewhere or another release installed them.
+  installCRDs: true
+  image:
+    repository: milvasoft/milvaion-operator
+    # -- Image tag. Defaults to the operator's own version.
+    tag: "1.0.0"
+    digest: ""
+    pullPolicy: IfNotPresent
+  # -- Address of the Milvaion API. Defaults to the release's API Service.
+  milvaionUrl: ""
+  # -- API key the operator applies resources with: ScheduledJobManagement and WorkflowManagement (List, Detail,
+  # Create, Update, Delete) and ExclusionCalendarManagement (List, Detail, Create, Update, Delete). Stored in a Secret
+  # the chart creates; prefer existingSecret.
+  apiKey: ""
+  existingSecret: ""
+  existingSecretKey: operator-api-key
+  # -- Project the key belongs to, sent as X-Milvaion-Project so a key of another project is refused. Empty: the
+  # key's own project.
+  project: ""
+  # -- Watch every namespace (ClusterRole). When false, only watchNamespaces, or the release namespace when that is
+  # empty, with a Role in each.
+  clusterWide: false
+  watchNamespaces: []
+  # -- Seconds between full lists of the resources; retries and re-applies are checked then.
+  resyncSeconds: 60
+  # -- Minutes after which an unchanged resource is applied again, undoing edits made in the dashboard.
+  reapplyMinutes: 10
+  # -- Longest a single `milvaion apply` may run, in seconds.
+  commandTimeoutSeconds: 300
+  resources:
+    requests:
+      cpu: 20m
+      memory: 96Mi
+    limits:
+      memory: 256Mi
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 999
+    runAsGroup: 999
+    fsGroup: 999
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    privileged: false
+    capabilities:
+      drop: ["ALL"]
+  podAnnotations: {}
+  podLabels: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  priorityClassName: ""
+  extraEnv: []
 
 # -- Extra Kubernetes manifests rendered with the release (templated).
 extraObjects: []

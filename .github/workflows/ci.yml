@@ -88,12 +88,16 @@ jobs:
         run: |
           dotnet restore tests/Milvaion.UnitTests/Milvaion.UnitTests.csproj
           dotnet restore tests/SampleWorker.Tests/SampleWorker.Tests.csproj
+          dotnet restore tests/Milvaion.Operator.Tests/Milvaion.Operator.Tests.csproj
 
       - name: Run Unit Tests
         run: dotnet test tests/Milvaion.UnitTests/Milvaion.UnitTests.csproj --no-restore --configuration Release --logger "trx;LogFileName=unit-test-results.trx" --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings --results-directory ./TestResults
 
       - name: Run SampleWorker Tests
         run: dotnet test tests/SampleWorker.Tests/SampleWorker.Tests.csproj --no-restore --configuration Release --logger "trx;LogFileName=sample-worker-test-results.trx" --results-directory ./TestResults
+
+      - name: Run Operator Tests
+        run: dotnet test tests/Milvaion.Operator.Tests/Milvaion.Operator.Tests.csproj --no-restore --configuration Release --logger "trx;LogFileName=operator-test-results.trx" --results-directory ./TestResults
 
       - name: Upload Unit Test Results
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

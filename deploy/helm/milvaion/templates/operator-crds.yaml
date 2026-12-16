@@ -1,0 +1,136 @@
+{{- /*
+CRDs of the operator. Rendered as templates, not from crds/, so they are installed only with operator.enabled and
+operator.installCRDs. They are kept on uninstall: deleting a CRD deletes every resource of it.
+*/ -}}
+{{- if and .Values.operator.enabled .Values.operator.installCRDs }}
+{{- $kinds := list
+  (dict "kind" "MilvaionJob" "plural" "milvaionjobs" "singular" "milvaionjob" "short" "mjob" "description" "A Milvaion scheduled job. The spec is the spec of a milvaion/v1 Job document of the milvaion CLI (worker, jobName, cron, jobData, ...).")
+  (dict "kind" "MilvaionWorkflow" "plural" "milvaionworkflows" "singular" "milvaionworkflow" "short" "mwf" "description" "A Milvaion workflow. The spec is the spec of a milvaion/v1 Workflow document of the milvaion CLI (steps, edges, schedule, triggers, ...).")
+  (dict "kind" "MilvaionCalendar" "plural" "milvaioncalendars" "singular" "milvaioncalendar" "short" "mcal" "description" "A Milvaion exclusion calendar: days on which the jobs that use it do not run.")
+}}
+{{- range $kinds }}
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: {{ printf "%s.milvaion.com" .plural }}
+  labels:
+    {{- include "milvaion.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: operator
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  group: milvaion.com
+  scope: Namespaced
+  names:
+    kind: {{ .kind }}
+    listKind: {{ printf "%sList" .kind }}
+    plural: {{ .plural }}
+    singular: {{ .singular }}
+    shortNames: [{{ .short }}]
+    categories: [milvaion]
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: Applied
+          type: integer
+          description: metadata.generation applied in Milvaion
+          jsonPath: .status.appliedGeneration
+        - name: Error
+          type: string
+          priority: 1
+          jsonPath: .status.lastError
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          description: {{ .description | quote }}
+          required: [spec]
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              {{- if eq .kind "MilvaionCalendar" }}
+              type: object
+              properties:
+                description:
+                  type: string
+                  maxLength: 500
+                dates:
+                  type: array
+                  description: Excluded days, yyyy-MM-dd.
+                  items:
+                    type: string
+                    pattern: '^\d{4}-\d{2}-\d{2}$'
+                dateRanges:
+                  type: array
+                  description: Excluded ranges, both ends inclusive.
+                  items:
+                    type: object
+                    required: [start, end]
+                    properties:
+                      start:
+                        type: string
+                        pattern: '^\d{4}-\d{2}-\d{2}$'
+                      end:
+                        type: string
+                        pattern: '^\d{4}-\d{2}-\d{2}$'
+                      label:
+                        type: string
+                weekdays:
+                  type: array
+                  description: Excluded weekdays, 0 (Sunday) to 6 (Saturday), or names such as Saturday.
+                  items:
+                    x-kubernetes-int-or-string: true
+              {{- else }}
+              type: object
+              description: Checked by the milvaion CLI when it is applied; errors appear in status.lastError.
+              x-kubernetes-preserve-unknown-fields: true
+              {{- end }}
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                  description: Ready, Failed or Deleting.
+                observedGeneration:
+                  type: integer
+                  format: int64
+                appliedGeneration:
+                  type: integer
+                  format: int64
+                specHash:
+                  type: string
+                appliedSpecHash:
+                  type: string
+                lastAppliedTime:
+                  type: string
+                  format: date-time
+                lastAttemptTime:
+                  type: string
+                  format: date-time
+                failures:
+                  type: integer
+                lastError:
+                  type: string
+                message:
+                  type: string
+                milvaionName:
+                  type: string
+                milvaionId:
+                  type: string
+{{- end }}
+{{- end }}

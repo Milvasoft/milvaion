@@ -1,0 +1,174 @@
+{{- /*
+Scaling of the built-in workers: a KEDA ScaledObject on the number of jobs waiting for the worker (keda.enabled), or
+a HorizontalPodAutoscaler on CPU and memory (autoscaling.enabled).
+
+The SDK names a worker's RabbitMQ queues scheduled_jobs_queue.<workerid>.<job>.<pattern>, one per job type, so the
+rabbitmq trigger sums every queue that matches the worker id. With transport postgres the queue of a worker is the
+row set of TransportMessages whose Queue is scheduled_jobs_queue.<project>.<workerid>.
+*/ -}}
+{{- range $key, $worker := .Values.workers }}
+{{- if $worker.enabled }}
+{{- $w := fromYaml (include "milvaion.worker.values" (dict "root" $ "worker" $worker)) -}}
+{{- $name := printf "%s-%s-worker" (include "milvaion.fullname" $) $key | trunc 63 | trimSuffix "-" -}}
+{{- $workerId := lower (default (printf "%s-worker" $key) $w.workerId) -}}
+{{- if $w.keda.enabled }}
+{{- $k := $w.keda -}}
+{{- $authName := "" -}}
+{{- if $k.triggers }}
+{{- $authName = $k.authenticationRef -}}
+{{- else if include "milvaion.usesKafka" $ }}
+{{- fail (printf "workers.%s.keda: with transport kafka the chart cannot build the trigger. Set keda.triggers (for example a kafka scaler on the worker's consumer group)." $key) }}
+{{- else }}
+{{- $authName = printf "%s-keda" $name | trunc 63 | trimSuffix "-" -}}
+{{- end }}
+{{- if and (not $k.triggers) (include "milvaion.usesRabbitmq" $) }}
+---
+# The management API needs the user name, which is not in the broker's Secret.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $authName }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "milvaion.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ printf "%s-worker" $key }}
+type: Opaque
+stringData:
+  username: {{ include "milvaion.rabbitmq.username" $ | quote }}
+{{- end }}
+{{- if not $k.triggers }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: {{ $authName }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "milvaion.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ printf "%s-worker" $key }}
+spec:
+  secretTargetRef:
+    {{- if include "milvaion.usesRabbitmq" $ }}
+    - parameter: username
+      name: {{ $authName }}
+      key: username
+    - parameter: password
+      name: {{ include "milvaion.rabbitmq.secretName" $ }}
+      key: {{ include "milvaion.rabbitmq.secretKey" $ }}
+    {{- else }}
+    - parameter: password
+      name: {{ include "milvaion.database.secretName" $ }}
+      key: {{ include "milvaion.database.secretKey" $ }}
+    {{- end }}
+{{- end }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "milvaion.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ printf "%s-worker" $key }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $name }}
+  minReplicaCount: {{ $k.minReplicas }}
+  maxReplicaCount: {{ $k.maxReplicas }}
+  pollingInterval: {{ $k.pollingInterval }}
+  cooldownPeriod: {{ $k.cooldownPeriod }}
+  {{- with $k.fallback }}
+  fallback:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with $k.advanced }}
+  advanced:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  triggers:
+    {{- if $k.triggers }}
+    {{- range $k.triggers }}
+    {{- $t := deepCopy . }}
+    {{- if and $authName (not (hasKey $t "authenticationRef")) }}
+    {{- $_ := set $t "authenticationRef" (dict "name" $authName) }}
+    {{- end }}
+    {{- tpl (toYaml (list $t)) $ | nindent 4 }}
+    {{- end }}
+    {{- else if include "milvaion.usesRabbitmq" $ }}
+    {{- $vhost := include "milvaion.rabbitmq.virtualHost" $ }}
+    - type: rabbitmq
+      metadata:
+        protocol: http
+        host: {{ default (printf "http://%s:%v" (include "milvaion.rabbitmq.host" $) $k.rabbitmq.managementPort) $k.rabbitmq.managementUrl | quote }}
+        {{- if and $vhost (ne $vhost "/") }}
+        vhostName: {{ $vhost | quote }}
+        {{- end }}
+        queueName: {{ printf "^%s\\.%s\\..*$" (regexQuoteMeta "scheduled_jobs_queue") (regexQuoteMeta $workerId) | quote }}
+        useRegex: "true"
+        operation: sum
+        mode: QueueLength
+        value: {{ $k.jobsPerReplica | toString | quote }}
+        activationValue: {{ $k.activationJobs | toString | quote }}
+      authenticationRef:
+        name: {{ $authName }}
+    {{- else }}
+    - type: postgresql
+      metadata:
+        host: {{ include "milvaion.database.host" $ | quote }}
+        port: {{ include "milvaion.database.port" $ | quote }}
+        userName: {{ include "milvaion.database.username" $ | quote }}
+        dbName: {{ include "milvaion.database.name" $ | quote }}
+        sslmode: {{ $k.postgres.sslmode | quote }}
+        query: {{ printf "SELECT COUNT(*) FROM \"TransportMessages\" WHERE \"Queue\" LIKE 'scheduled_jobs_queue.%%.%s'" (replace "'" "''" $workerId) | quote }}
+        targetQueryValue: {{ $k.jobsPerReplica | toString | quote }}
+        activationTargetQueryValue: {{ $k.activationJobs | toString | quote }}
+      authenticationRef:
+        name: {{ $authName }}
+    {{- end }}
+{{- else if $w.autoscaling.enabled }}
+{{- $hpa := $w.autoscaling -}}
+{{- if not (or $hpa.targetCPUUtilizationPercentage $hpa.targetMemoryUtilizationPercentage) }}
+{{- fail (printf "workers.%s.autoscaling needs targetCPUUtilizationPercentage or targetMemoryUtilizationPercentage." $key) }}
+{{- end }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "milvaion.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ printf "%s-worker" $key }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $name }}
+  minReplicas: {{ $hpa.minReplicas }}
+  maxReplicas: {{ $hpa.maxReplicas }}
+  metrics:
+    {{- with $hpa.targetCPUUtilizationPercentage }}
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ . }}
+    {{- end }}
+    {{- with $hpa.targetMemoryUtilizationPercentage }}
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {{ . }}
+    {{- end }}
+  {{- with $hpa.behavior }}
+  behavior:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

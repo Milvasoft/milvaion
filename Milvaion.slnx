@@ -99,6 +99,11 @@
   <Folder Name="/src/Scheduler/Presentation/">
     <Project Path="src/Milvaion.Api/Milvaion.Api.csproj" />
   </Folder>
+  <Folder Name="/src/Operator/">
+    <Project Path="src/Milvaion.Operator/Milvaion.Operator.csproj">
+      <BuildType Solution="TemplateTest|*" Project="Release" />
+    </Project>
+  </Folder>
   <Folder Name="/src/Sdk/">
     <Project Path="src/Sdk/Milvasoft.Milvaion.Sdk.Worker.Hangfire/Milvasoft.Milvaion.Sdk.Worker.Hangfire.csproj" Id="ab4e48cf-c814-4051-8b17-3e1af6a03940">
       <BuildType Solution="TemplateTest|*" Project="Debug" />
@@ -198,6 +203,9 @@
     </Project>
   </Folder>
   <Folder Name="/tests/UnitTests/">
+    <Project Path="tests/Milvaion.Operator.Tests/Milvaion.Operator.Tests.csproj">
+      <BuildType Solution="TemplateTest|*" Project="Release" />
+    </Project>
     <Project Path="tests/Milvaion.UnitTests/Milvaion.UnitTests.csproj">
       <BuildType Solution="TemplateTest|*" Project="Release" />
     </Project>

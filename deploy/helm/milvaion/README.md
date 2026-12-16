@@ -6,7 +6,9 @@ Deploys [Milvaion](https://github.com/Milvasoft/milvaion), the distributed job s
   optional HorizontalPodAutoscaler, a ServiceAccount and a restricted security context (non-root, read-only root
   filesystem, all capabilities dropped);
 - an optional **Ingress** with TLS;
-- optional **built-in workers** (HTTP, SQL, Email, Command, Maintenance), each its own Deployment;
+- optional **built-in workers** (HTTP, SQL, Email, Command, Maintenance), each its own Deployment, scaled by
+  KEDA on its queue length or by an HPA;
+- an optional **operator** for jobs, workflows and calendars as Kubernetes resources;
 - optional **bundled PostgreSQL, RabbitMQ and Redis** for evaluation installs.
 
 Kubernetes 1.25 or later and Helm 3.8 or later are required.
@@ -296,8 +298,37 @@ The command worker image (`milvasoft/milvaion-command-worker`) is not published 
 | `workerDefaults.milvaionDatabaseEnv` | `[]` | Variables that receive the Milvaion database connection string. |
 | `workerDefaults.redisConnectionStringEnv` | `[]` | Variables that receive the Redis connection string. |
 | `workerDefaults.dataVolume.existingClaim` | `""` | PVC for `/app/worker_data`; emptyDir otherwise. |
-| `workerDefaults.pdb.enabled` | `false` | PodDisruptionBudget when a worker runs more than one pod. |
+| `workerDefaults.pdb.enabled` | `false` | PodDisruptionBudget when a worker runs, or can scale to, more than one pod. |
 | `workerDefaults.livenessProbe` / `readinessProbe` / `startupProbe` | enabled | File-based probes. |
+| `workerDefaults.autoscaling.enabled` | `false` | HPA on CPU and memory, when KEDA is off. Leaves `replicas` out of the Deployment. |
+| `workerDefaults.autoscaling.minReplicas` / `maxReplicas` | `1` / `5` | HPA bounds. |
+| `workerDefaults.autoscaling.targetCPUUtilizationPercentage` / `targetMemoryUtilizationPercentage` | `70` / `""` | HPA targets. |
+| `workerDefaults.keda.enabled` | `false` | KEDA ScaledObject on the worker's queue length (needs KEDA). Wins over `autoscaling`. |
+| `workerDefaults.keda.minReplicas` / `maxReplicas` | `1` / `10` | Bounds; `0` lets KEDA stop the worker while nothing waits. |
+| `workerDefaults.keda.jobsPerReplica` / `activationJobs` | `20` / `0` | Waiting and running jobs per pod; jobs that wake the worker from zero. |
+| `workerDefaults.keda.pollingInterval` / `cooldownPeriod` | `15` / `300` | KEDA timing, in seconds. |
+| `workerDefaults.keda.rabbitmq.managementUrl` / `managementPort` | `""` / `15672` | RabbitMQ management API for the `rabbitmq` trigger; built from the broker host when empty. |
+| `workerDefaults.keda.postgres.sslmode` | `disable` | sslmode of the `postgresql` trigger (`transport: postgres`). |
+| `workerDefaults.keda.triggers` / `authenticationRef` | `[]` / `""` | Your own KEDA triggers instead of the chart's; required with `transport: kafka`. |
+| `workerDefaults.keda.fallback` / `advanced` | `{}` | ScaledObject `fallback` and `advanced` sections. |
+
+See [Scaling workers](https://github.com/Milvasoft/milvaion/blob/master/docs/portaldocs/28-kubernetes-helm.md#scaling-workers) for what each trigger counts.
+
+### Operator
+
+| Key | Default | Description |
+|---|---|---|
+| `operator.enabled` | `false` | Install the operator for `MilvaionJob`, `MilvaionWorkflow` and `MilvaionCalendar` resources. |
+| `operator.installCRDs` | `true` | Install the three CRDs. Kept on uninstall. |
+| `operator.image.repository` / `tag` | `milvasoft/milvaion-operator` / `1.0.0` | Operator image (includes the milvaion CLI). |
+| `operator.milvaionUrl` | the API Service | Milvaion API address. |
+| `operator.apiKey` / `existingSecret` / `existingSecretKey` | `""` / `""` / `operator-api-key` | API key that manages jobs, workflows and calendars. One of the first two is required. |
+| `operator.project` | `""` | Project the key must belong to. |
+| `operator.clusterWide` / `watchNamespaces` | `false` / `[]` | Watch every namespace (ClusterRole), or these namespaces (a Role in each; the release namespace when empty). |
+| `operator.resyncSeconds` / `reapplyMinutes` / `commandTimeoutSeconds` | `60` / `10` / `300` | Relist interval, re-apply interval for unchanged resources, and the timeout of one apply. |
+| `operator.resources` / `podSecurityContext` / `securityContext` | small, non-root, read-only root FS | Pod settings. |
+
+See [Kubernetes Operator](https://github.com/Milvasoft/milvaion/blob/master/docs/portaldocs/56-kubernetes-operator.md).
 
 ### Other
 
