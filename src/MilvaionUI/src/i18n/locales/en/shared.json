@@ -10,7 +10,8 @@
     "skipped": "Skipped",
     "waiting": "Waiting",
     "scheduled": "Scheduled",
-    "startsAt": "Starts {{time}}"
+    "startsAt": "Starts {{time}}",
+    "suspended": "Suspended"
   },
   "failureTypes": {
     "unknown": "Unknown",

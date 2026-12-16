@@ -82,7 +82,8 @@
     "recentRuns": "このジョブの最近の実行",
     "thisRun": "この実行",
     "today": "今日",
-    "yesterday": "昨日"
+    "yesterday": "昨日",
+    "suspended": "中断中: タイマーまたはイベントを待機しています"
   },
   "kpi": {
     "average_other": "{{count}} 回の平均 {{duration}}",
@@ -112,7 +113,8 @@
     "yes": "はい、キャンセルします",
     "keepRunning": "いいえ、実行を続けます",
     "externalTitle": "外部ジョブの実行は Milvaion からキャンセルできません",
-    "buttonTitle": "実行をキャンセル"
+    "buttonTitle": "実行をキャンセル",
+    "suspendedWarning": "この実行は中断中です。キャンセル済みとして終了し、再開されません。"
   },
   "delete": {
     "cannotTitle": "⚠️ 削除できません",
@@ -355,5 +357,45 @@
     "total_other": "今後の実行 {{count}} 件",
     "totalMore": "今後の実行 {{count}}+ 件",
     "withoutRunTime_other": "実行時刻なし {{count}} 件"
+  },
+  "durable": {
+    "title": "永続ステップ",
+    "hint": "ジョブの永続コードが記録した内容: 各 StepAsync の結果、各 SleepAsync、各 WaitForEventAsync。再開時、完了したステップは再実行されず、ここから再生されます。",
+    "runs_other": "{{count}} 回実行",
+    "empty": "チェックポイントはまだありません。",
+    "result": "結果",
+    "waitsForEvent": "イベント {{name}} を待機中です。",
+    "waitsForEventUntil": "イベント {{name}} を待機中です。{{span}} 後にタイムアウトします。",
+    "sleepsFor": "スリープ中です。{{span}} 後に再開します。",
+    "resuming": "再開中…",
+    "until": "{{time}} まで",
+    "kind": {
+      "step": "ステップ",
+      "sleep": "スリープ",
+      "event": "イベント"
+    },
+    "state": {
+      "done": "完了",
+      "received": "受信済み",
+      "timedOut": "タイムアウト",
+      "waiting": "待機中",
+      "sleeping": "スリープ中"
+    },
+    "send": {
+      "button": "イベントを送信",
+      "title": "イベントを送信",
+      "name": "イベント名",
+      "nameHint": "ジョブが WaitForEventAsync で待つ名前。このプロジェクトでこの名前を待つ中断中のジョブと待機中のワークフローステップすべてに届きます。",
+      "correlation": "相関 ID",
+      "correlationHint": "任意。相関 ID を持つ待機は同じ相関 ID のイベントだけを受け取ります。相関 ID のない待機はすべて受け取ります。",
+      "payload": "ペイロード (JSON)",
+      "payloadHint": "ジョブが GetPayload<T>() で読む任意の JSON。空の場合はペイロードなしで送信します。",
+      "help": "POST /workflows/events と同じです。この名前を待つワークフローステップも受け取ります。",
+      "sending": "送信中…",
+      "sent": "イベントを送信しました。",
+      "failed": "イベントを送信できませんでした",
+      "nameRequired": "イベント名を入力してください。",
+      "payloadInvalid": "ペイロードが有効な JSON ではありません。"
+    }
   }
 }

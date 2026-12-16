@@ -15,6 +15,7 @@ public class JobOccurrenceStatusTests
     [InlineData(JobOccurrenceStatus.Unknown, true)]
     [InlineData(JobOccurrenceStatus.Queued, false)]
     [InlineData(JobOccurrenceStatus.Running, false)]
+    [InlineData(JobOccurrenceStatus.Suspended, false)]
     public void IsFinalStatus_ShouldReturnCorrectValue(JobOccurrenceStatus status, bool expectedResult)
     {
         // Act
@@ -35,16 +36,17 @@ public class JobOccurrenceStatusTests
         ((int)JobOccurrenceStatus.Cancelled).Should().Be(4);
         ((int)JobOccurrenceStatus.TimedOut).Should().Be(5);
         ((int)JobOccurrenceStatus.Unknown).Should().Be(6);
+        ((int)JobOccurrenceStatus.Suspended).Should().Be(8);
     }
 
     [Fact]
-    public void JobOccurrenceStatus_ShouldHaveEightValues()
+    public void JobOccurrenceStatus_ShouldHaveNineValues()
     {
         // Act
         var values = Enum.GetValues<JobOccurrenceStatus>();
 
         // Assert
-        values.Should().HaveCount(8);
+        values.Should().HaveCount(9);
     }
 }
 

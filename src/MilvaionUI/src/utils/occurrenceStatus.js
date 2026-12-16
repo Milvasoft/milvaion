@@ -27,6 +27,7 @@ export const OCCURRENCE_STATUS = {
   5: status('timedOut', 'warning', 'timer_off'),
   6: status('unknown', 'idle', 'help'),
   7: status('skipped', 'idle', 'skip_next'),
+  8: status('suspended', 'warning', 'pause_circle'),
 }
 
 /** Falls back to "Unknown" rather than rendering an empty cell for a status we don't know. */

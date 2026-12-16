@@ -10,7 +10,8 @@
     "skipped": "已跳过",
     "waiting": "等待中",
     "scheduled": "已计划",
-    "startsAt": "开始时间：{{time}}"
+    "startsAt": "开始时间：{{time}}",
+    "suspended": "已挂起"
   },
   "failureTypes": {
     "unknown": "未知",

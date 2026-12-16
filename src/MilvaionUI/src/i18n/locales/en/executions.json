@@ -85,7 +85,8 @@
     "recentRuns": "Recent runs of this job",
     "thisRun": "this run",
     "today": "Today",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "suspended": "Suspended: waiting for a timer or an event"
   },
   "kpi": {
     "average_one": "avg {{duration}} over {{count}} run",
@@ -117,7 +118,8 @@
     "yes": "Yes, Cancel",
     "keepRunning": "No, Keep Running",
     "externalTitle": "External job occurrences cannot be cancelled from Milvaion",
-    "buttonTitle": "Cancel execution"
+    "buttonTitle": "Cancel execution",
+    "suspendedWarning": "The occurrence is suspended; it ends as cancelled and is not resumed."
   },
   "delete": {
     "cannotTitle": "⚠️ Cannot Delete",
@@ -372,5 +374,46 @@
     "totalMore": "{{count}}+ upcoming runs",
     "withoutRunTime_one": "{{count}} without a run time",
     "withoutRunTime_other": "{{count}} without a run time"
+  },
+  "durable": {
+    "title": "Durable steps",
+    "hint": "What the job's durable code recorded: each StepAsync result, each SleepAsync and each WaitForEventAsync. When the occurrence is resumed, finished steps are replayed from here instead of running again.",
+    "runs_one": "{{count}} run",
+    "runs_other": "{{count}} runs",
+    "empty": "No checkpoint yet.",
+    "result": "Result",
+    "waitsForEvent": "Waiting for the event {{name}}.",
+    "waitsForEventUntil": "Waiting for the event {{name}}; times out in {{span}}.",
+    "sleepsFor": "Sleeping; resumes in {{span}}.",
+    "resuming": "Resuming…",
+    "until": "until {{time}}",
+    "kind": {
+      "step": "Step",
+      "sleep": "Sleep",
+      "event": "Event"
+    },
+    "state": {
+      "done": "Done",
+      "received": "Received",
+      "timedOut": "Timed out",
+      "waiting": "Waiting",
+      "sleeping": "Sleeping"
+    },
+    "send": {
+      "button": "Send event",
+      "title": "Send event",
+      "name": "Event name",
+      "nameHint": "The name the job waits for in WaitForEventAsync. The event goes to every suspended job and waiting workflow step of this project that waits for this name.",
+      "correlation": "Correlation",
+      "correlationHint": "Optional. A wait with a correlation only takes an event with the same correlation; a wait without one takes any.",
+      "payload": "Payload (JSON)",
+      "payloadHint": "Optional JSON the job reads with GetPayload<T>(). Empty sends the event without a payload.",
+      "help": "This is the same as POST /workflows/events. Waiting workflow steps with this name receive it too.",
+      "sending": "Sending…",
+      "sent": "Event sent.",
+      "failed": "Could not send the event",
+      "nameRequired": "Enter the event name.",
+      "payloadInvalid": "The payload is not valid JSON."
+    }
   }
 }

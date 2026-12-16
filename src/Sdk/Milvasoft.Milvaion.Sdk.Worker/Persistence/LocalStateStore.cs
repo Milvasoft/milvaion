@@ -25,6 +25,12 @@ public interface ILocalStateStore : IDisposable, IAsyncDisposable
     Task UpdateJobHeartbeatAsync(Guid occurrenceId, CancellationToken cancellationToken = default);
     Task FinalizeJobAsync(Guid occurrenceId, JobOccurrenceStatus finalStatus, CancellationToken cancellationToken = default);
     Task<bool> IsJobFinalizedAsync(Guid occurrenceId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Forgets the execution of the current attempt of a job that suspended, so its resume is not taken for a redelivery
+    /// of a finished job.
+    /// </summary>
+    Task ForgetJobAsync(Guid occurrenceId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     Task<LocalStoreStats> GetStatsAsync(CancellationToken cancellationToken = default);
     Task CleanupSyncedRecordsAsync(TimeSpan retentionPeriod, CancellationToken cancellationToken = default);
 }
@@ -103,6 +109,8 @@ public class LocalStateStore : ILocalStateStore
             // Stores created by an older SDK lack these columns.
             await AddColumnIfMissingAsync(connection, "StatusUpdates", "RetryAfter", "TEXT", cancellationToken);
             await AddColumnIfMissingAsync(connection, "StatusUpdates", "Attempt", "INTEGER", cancellationToken);
+            await AddColumnIfMissingAsync(connection, "StatusUpdates", "Resume", "INTEGER", cancellationToken);
+            await AddColumnIfMissingAsync(connection, "StatusUpdates", "Durable", "TEXT", cancellationToken);
             await AddColumnIfMissingAsync(connection, "JobExecutions", "Attempt", "INTEGER NOT NULL DEFAULT 0", cancellationToken);
 
             _initialized = true;
@@ -166,6 +174,8 @@ public class LocalStateStore : ILocalStateStore
             cmd.Parameters.AddWithValue("@Exception", exception ?? (object)DBNull.Value);
             cmd.Parameters.AddWithValue("@RetryAfter", retryAfter?.ToUniversalTime().ToString("O") ?? (object)DBNull.Value);
             cmd.Parameters.AddWithValue("@Attempt", OccurrenceAttempt.Current ?? (object)DBNull.Value);
+            cmd.Parameters.AddWithValue("@Resume", DurableStatus.Resume ?? (object)DBNull.Value);
+            cmd.Parameters.AddWithValue("@Durable", DurableStatus.Report == null ? DBNull.Value : System.Text.Json.JsonSerializer.Serialize(DurableStatus.Report));
             cmd.Parameters.AddWithValue("@CreatedAt", DateTime.UtcNow.ToString("O"));
 
             await cmd.ExecuteNonQueryAsync(cancellationToken);
@@ -218,7 +228,9 @@ public class LocalStateStore : ILocalStateStore
                 CreatedAt = DateTime.Parse(reader.GetString(11)),
                 RetryCount = reader.GetInt32(12),
                 RetryAfter = reader.IsDBNull(13) ? null : DateTime.Parse(reader.GetString(13), null, System.Globalization.DateTimeStyles.RoundtripKind),
-                Attempt = reader.IsDBNull(14) ? null : reader.GetInt32(14)
+                Attempt = reader.IsDBNull(14) ? null : reader.GetInt32(14),
+                Resume = reader.IsDBNull(15) ? null : reader.GetInt32(15),
+                Durable = reader.IsDBNull(16) ? null : System.Text.Json.JsonSerializer.Deserialize<DurableReport>(reader.GetString(16))
             });
         }
 
@@ -494,6 +506,22 @@ public class LocalStateStore : ILocalStateStore
         }
     }
 
+    /// <inheritdoc/>
+    public async Task ForgetJobAsync(Guid occurrenceId, CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+
+        await using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = "DELETE FROM JobExecutions WHERE OccurrenceId = @OccurrenceId AND Attempt = @Attempt AND IsFinalized = 0;";
+        cmd.Parameters.AddWithValue("@OccurrenceId", occurrenceId.ToString());
+        cmd.Parameters.AddWithValue("@Attempt", OccurrenceAttempt.Current ?? 0);
+
+        await cmd.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     /// <summary>
     /// Check if the current attempt of a job has been finalized, or a later one was started (to prevent redelivery from re-executing).
     /// </summary>
@@ -710,6 +738,8 @@ public class StoredStatusUpdate
     public int RetryCount { get; set; }
     public DateTime? RetryAfter { get; set; }
     public int? Attempt { get; set; }
+    public int? Resume { get; set; }
+    public DurableReport Durable { get; set; }
 }
 
 /// <summary>
@@ -760,7 +790,9 @@ public static class SqlQueries
             IsSynced INTEGER DEFAULT 0,
             SyncedAt TEXT,
             RetryAfter TEXT,
-            Attempt INTEGER
+            Attempt INTEGER,
+            Resume INTEGER,
+            Durable TEXT
         );
         CREATE INDEX IF NOT EXISTS idx_status_synced ON StatusUpdates(IsSynced, CreatedAt);
         CREATE INDEX IF NOT EXISTS idx_status_occurrence ON StatusUpdates(OccurrenceId);
@@ -806,17 +838,17 @@ public static class SqlQueries
     public const string InsertStatusUpdate = @"
         INSERT INTO StatusUpdates (
             OccurrenceId, JobId, WorkerId, InstanceId, Status, StartTime, EndTime, 
-            DurationMs, Result, Exception, CreatedAt, RetryAfter, Attempt
+            DurationMs, Result, Exception, CreatedAt, RetryAfter, Attempt, Resume, Durable
         ) VALUES (
             @OccurrenceId, @JobId, @WorkerId, @InstanceId, @Status, @StartTime, @EndTime,
-            @DurationMs, @Result, @Exception, @CreatedAt, @RetryAfter, @Attempt
+            @DurationMs, @Result, @Exception, @CreatedAt, @RetryAfter, @Attempt, @Resume, @Durable
         );
     ";
 
     public const string GetNotSyncedStatusUpdates = @"
             SELECT 
                 s.Id, s.OccurrenceId, s.JobId, s.WorkerId, s.InstanceId, s.Status, s.StartTime, s.EndTime,
-                s.DurationMs, s.Result, s.Exception, s.CreatedAt, s.RetryCount, s.RetryAfter, s.Attempt
+                s.DurationMs, s.Result, s.Exception, s.CreatedAt, s.RetryCount, s.RetryAfter, s.Attempt, s.Resume, s.Durable
             FROM StatusUpdates s
             WHERE s.IsSynced = 0
             ORDER BY s.CreatedAt ASC, s.Id ASC

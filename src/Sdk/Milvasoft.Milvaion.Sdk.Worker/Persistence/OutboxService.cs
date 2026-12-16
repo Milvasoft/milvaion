@@ -233,6 +233,9 @@ public class OutboxService(ILocalStateStore localStore,
                 {
                     // The attempt it was stored in, not the one that runs now.
                     OccurrenceAttempt.Current = update.Attempt;
+                    DurableStatus.Resume = update.Resume;
+
+                    using var durableReport = DurableStatus.With(update.Durable);
 
                     // Publish to RabbitMQ
                     await _statusPublisher.PublishStatusAsync(update.OccurrenceId,

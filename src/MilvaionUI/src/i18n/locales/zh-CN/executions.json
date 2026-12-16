@@ -82,7 +82,8 @@
     "recentRuns": "此任务的最近执行",
     "thisRun": "本次执行",
     "today": "今天",
-    "yesterday": "昨天"
+    "yesterday": "昨天",
+    "suspended": "已挂起：正在等待定时器或事件"
   },
   "kpi": {
     "average_other": "{{count}} 次平均 {{duration}}",
@@ -112,7 +113,8 @@
     "yes": "是，取消",
     "keepRunning": "否，继续运行",
     "externalTitle": "外部任务的执行无法从 Milvaion 取消",
-    "buttonTitle": "取消执行"
+    "buttonTitle": "取消执行",
+    "suspendedWarning": "该执行已挂起；它将以已取消结束，不会恢复。"
   },
   "delete": {
     "cannotTitle": "⚠️ 无法删除",
@@ -355,5 +357,45 @@
     "total_other": "{{count}} 次即将执行",
     "totalMore": "{{count}}+ 次即将执行",
     "withoutRunTime_other": "{{count}} 个没有执行时间"
+  },
+  "durable": {
+    "title": "持久步骤",
+    "hint": "作业的持久代码记录的内容：每个 StepAsync 的结果、每个 SleepAsync 和每个 WaitForEventAsync。恢复时，已完成的步骤从这里重放，而不会再次运行。",
+    "runs_other": "{{count}} 次运行",
+    "empty": "暂无检查点。",
+    "result": "结果",
+    "waitsForEvent": "正在等待事件 {{name}}。",
+    "waitsForEventUntil": "正在等待事件 {{name}}；{{span}} 后超时。",
+    "sleepsFor": "休眠中；{{span}} 后恢复。",
+    "resuming": "正在恢复…",
+    "until": "直到 {{time}}",
+    "kind": {
+      "step": "步骤",
+      "sleep": "休眠",
+      "event": "事件"
+    },
+    "state": {
+      "done": "已完成",
+      "received": "已接收",
+      "timedOut": "已超时",
+      "waiting": "等待中",
+      "sleeping": "休眠中"
+    },
+    "send": {
+      "button": "发送事件",
+      "title": "发送事件",
+      "name": "事件名称",
+      "nameHint": "作业在 WaitForEventAsync 中等待的名称。事件会发送给本项目中等待该名称的所有挂起作业和等待中的工作流步骤。",
+      "correlation": "关联值",
+      "correlationHint": "可选。带关联值的等待只接收关联值相同的事件；不带关联值的等待接收任何事件。",
+      "payload": "负载 (JSON)",
+      "payloadHint": "可选 JSON，作业通过 GetPayload<T>() 读取。留空则发送不带负载的事件。",
+      "help": "与 POST /workflows/events 相同。等待该名称的工作流步骤也会收到。",
+      "sending": "正在发送…",
+      "sent": "事件已发送。",
+      "failed": "无法发送事件",
+      "nameRequired": "请输入事件名称。",
+      "payloadInvalid": "负载不是有效的 JSON。"
+    }
   }
 }

@@ -122,6 +122,20 @@ public class JobStatusUpdateMessage
     public int? Attempt { get; set; }
 
     /// <summary>
+    /// The resume of a durable occurrence this update belongs to, see <see cref="DurableJobState.Resume"/>. Null when the
+    /// dispatch carried no durable state. The API ignores updates of a run that was suspended already.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? Resume { get; set; }
+
+    /// <summary>
+    /// What durable code recorded: finished steps, and with <see cref="Enums.JobOccurrenceStatus.Suspended"/> what the
+    /// occurrence waits for. Null for other updates.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DurableReport Durable { get; set; }
+
+    /// <summary>
     /// Timestamp when this message was created (UTC).
     /// </summary>
     public DateTime MessageTimestamp { get; set; } = DateTime.UtcNow;

@@ -229,6 +229,14 @@ public class ScheduledJob : AuditableEntity<Guid>, IProjectScoped
     public int? Attempt { get; set; }
 
     /// <summary>
+    /// Only in the message to a worker, and only when the occurrence was suspended before: what its durable code has
+    /// done so far. The worker replays it instead of running those steps again.
+    /// </summary>
+    [NotMapped]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public JsonModels.DurableJobState Durable { get; set; }
+
+    /// <summary>
     /// Indicates whether this job is from an external scheduler (Quartz, Hangfire, etc.).
     /// External jobs are not dispatched by Milvaion - they only report their occurrences for monitoring.
     /// </summary>

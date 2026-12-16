@@ -15,6 +15,7 @@ public partial class RawSqlProjectScopeTests
     /// </summary>
     private static readonly Dictionary<string, string> _reviewed = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["src/Milvaion.Infrastructure/Services/Execution/DurableExecutionService.cs"] = "Row locks on DurableStates by occurrence id (ids of the batch or a due timer), and event delivery filtered by the ProjectId of the request.",
         ["src/Milvaion.Infrastructure/HealthChecks/DbContextHealthCheck.cs"] = "SELECT 1 health probe, reads no data.",
         ["src/Milvaion.Infrastructure/Services/Triggers/EventTriggerStore.cs"] = "Claims of event triggers and inserts of their events, by trigger id, across projects on purpose: the trigger service works for every project, and runs are started in the trigger's own project.",
         ["src/Milvaion.Infrastructure/BackgroundServices/WorkflowEngineService.cs"] = "Claims, releases and sweeps of workflow runs by id, across projects on purpose: the engine works for every project.",

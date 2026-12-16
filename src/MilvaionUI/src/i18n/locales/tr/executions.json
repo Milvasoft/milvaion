@@ -85,7 +85,8 @@
     "recentRuns": "Bu işin son çalıştırmaları",
     "thisRun": "bu çalıştırma",
     "today": "Bugün",
-    "yesterday": "Dün"
+    "yesterday": "Dün",
+    "suspended": "Askıda: bir zamanlayıcı ya da olay bekliyor"
   },
   "kpi": {
     "average_one": "{{count}} çalıştırmada ort. {{duration}}",
@@ -117,7 +118,8 @@
     "yes": "Evet, iptal et",
     "keepRunning": "Hayır, çalışmaya devam etsin",
     "externalTitle": "Harici işlerin çalıştırmaları Milvaion'dan iptal edilemez",
-    "buttonTitle": "Çalıştırmayı iptal et"
+    "buttonTitle": "Çalıştırmayı iptal et",
+    "suspendedWarning": "Çalıştırma askıda; iptal edildi olarak biter ve devam ettirilmez."
   },
   "delete": {
     "cannotTitle": "⚠️ Silinemez",
@@ -372,5 +374,46 @@
     "totalMore": "{{count}}+ yaklaşan çalıştırma",
     "withoutRunTime_one": "{{count}} tanesinin çalışma zamanı yok",
     "withoutRunTime_other": "{{count}} tanesinin çalışma zamanı yok"
+  },
+  "durable": {
+    "title": "Kalıcı adımlar",
+    "hint": "İşin kalıcı kodunun kaydettikleri: her StepAsync sonucu, her SleepAsync ve her WaitForEventAsync. Çalıştırma devam ettirildiğinde biten adımlar yeniden çalışmaz, sonuçları buradan okunur.",
+    "runs_one": "{{count}} çalışma",
+    "runs_other": "{{count}} çalışma",
+    "empty": "Henüz kontrol noktası yok.",
+    "result": "Sonuç",
+    "waitsForEvent": "{{name}} olayını bekliyor.",
+    "waitsForEventUntil": "{{name}} olayını bekliyor; {{span}} sonra zaman aşımına uğrar.",
+    "sleepsFor": "Bekliyor; {{span}} sonra devam eder.",
+    "resuming": "Devam ettiriliyor…",
+    "until": "{{time}} tarihine kadar",
+    "kind": {
+      "step": "Adım",
+      "sleep": "Bekleme",
+      "event": "Olay"
+    },
+    "state": {
+      "done": "Bitti",
+      "received": "Alındı",
+      "timedOut": "Zaman aşımı",
+      "waiting": "Bekliyor",
+      "sleeping": "Uyuyor"
+    },
+    "send": {
+      "button": "Olay gönder",
+      "title": "Olay gönder",
+      "name": "Olay adı",
+      "nameHint": "İşin WaitForEventAsync'te beklediği ad. Olay, bu projede bu adı bekleyen tüm askıdaki işlere ve bekleyen iş akışı adımlarına gider.",
+      "correlation": "Korelasyon",
+      "correlationHint": "İsteğe bağlı. Korelasyonu olan bir bekleme yalnızca aynı korelasyonlu olayı alır; korelasyonsuz bekleme her olayı alır.",
+      "payload": "Veri (JSON)",
+      "payloadHint": "İsteğe bağlı JSON; iş bunu GetPayload<T>() ile okur. Boş bırakılırsa olay verisiz gönderilir.",
+      "help": "Bu, POST /workflows/events ile aynıdır. Bu adı bekleyen iş akışı adımları da olayı alır.",
+      "sending": "Gönderiliyor…",
+      "sent": "Olay gönderildi.",
+      "failed": "Olay gönderilemedi",
+      "nameRequired": "Olay adını girin.",
+      "payloadInvalid": "Veri geçerli bir JSON değil."
+    }
   }
 }

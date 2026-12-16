@@ -55,6 +55,9 @@ Every worker SDK supports both. The .NET SDK's Hangfire and Quartz adapters (ext
 | 5 | TimedOut |
 | 6 | Unknown |
 | 7 | Skipped |
+| 8 | Suspended |
+
+`Suspended` is not a final status. It is reported only by a worker that supports [durable execution](#durable-execution).
 
 ## Broker topology
 
@@ -202,6 +205,7 @@ If the body is not valid JSON, reject the message without requeue (`basic.nack`,
 | Failure, retries left | none, the occurrence stays `Running` | republish for retry, then ack |
 | Failure, no retries left | `Failed` (3), with `exception` | publish to the DLQ, then ack |
 | Permanent failure | `Failed` (3), with `exception` prefixed with `[PERMANENT FAILURE] ` | publish to the DLQ, then ack |
+| Suspended by durable code | `Suspended` (8), with `durable` (see [Durable execution](#durable-execution)) | ack; do not retry and do not dead-letter |
 
 `result` is a string. A structured result is serialized to JSON. If the handler returns nothing, send `Job {name} completed successfully`.
 
@@ -260,6 +264,104 @@ Publish to `job_status_updates_queue` as a persistent message:
 ```
 
 Flush the occurrence's logs before publishing a final status.
+
+## Durable execution
+
+Durable execution lets job code sleep for hours or wait for an event without holding a worker. The code makes three kinds of durable calls:
+
+| Call (.NET name) | What it does |
+|---|---|
+| `StepAsync(name, fn)` | Runs `fn` once and records its result. On a later run of the same occurrence it returns the recorded result without running `fn`. |
+| `SleepAsync(duration)` | Waits. A sleep of 10 seconds or less waits in the worker. A longer one suspends the occurrence until the time is reached. |
+| `WaitForEventAsync(name, timeout, correlation)` | Suspends the occurrence until an event with this name arrives (`POST /workflows/events`) or the timeout passes. It returns whether the event arrived and its payload. |
+
+Each call gets a position: 0 for the first durable call of the run, then 1, 2 and so on. A worker keeps a **checkpoint** for each position. When the occurrence is resumed, the worker runs the job code again from the start, and each durable call finds its checkpoint by position.
+
+A worker that does not support durable execution needs to do nothing. Its updates never carry `resume`, and the API fails a resumed occurrence that such a worker picks up with `[PERMANENT FAILURE] ... does not support durable execution ...`. Every instance of a worker that runs durable jobs should therefore use an SDK that supports it.
+
+### Checkpoints
+
+```json
+{ "seq": 0, "kind": 0, "name": "charge", "result": "42", "done": true, "timedOut": false, "createdAt": "2026-12-17T09:00:00Z", "doneAt": "2026-12-17T09:00:01Z" }
+```
+
+| Field | Meaning |
+|---|---|
+| `seq` | The position, from 0. At most 1000 durable calls per occurrence. |
+| `kind` | `0` step, `1` sleep, `2` event wait. |
+| `name` | The step name or the event name, 1 to 100 characters. A sleep is named `sleep`. |
+| `result` | A step's result as a JSON text (for example `"42"` or `"{\"id\":7}"`), at most 262144 characters. For an event, the payload the event carried, as JSON text. Absent for a sleep. |
+| `until` | For a sleep, when it ends. For a wait, when it times out. UTC. |
+| `correlation` | For a wait, the correlation it accepts. Absent means any correlation. At most 200 characters. |
+| `done` | Whether the call finished. |
+| `timedOut` | For a wait: it finished without an event. |
+| `createdAt`, `doneAt` | When the call started and finished. UTC. |
+
+### Job body
+
+A resumed occurrence is delivered as a new message. The body is the original job body with one more property:
+
+```json
+{
+  "id": "0193...",
+  "jobNameInWorker": "OrderJob",
+  "durable": { "version": 1, "resume": 2, "checkpoints": [ { "seq": 0, "kind": 0, "name": "charge", "result": "42", "done": true } ] }
+}
+```
+
+- `version` is the protocol version, currently `1`. If it is greater than the version the SDK supports, fail the occurrence permanently: `[PERMANENT FAILURE] ... Upgrade the worker SDK.`
+- `resume` is the number of this run: absent or `0` for the first run, then 1, 2 and so on.
+- The first run of an occurrence has no `durable` property.
+- Read property names case-insensitively, as everywhere in the job body.
+
+### Running the code
+
+For each durable call at position `seq`:
+
+1. If a checkpoint for `seq` exists, its `kind` and `name` must match the call. If not, fail permanently with a message that names both, for example `[PERMANENT FAILURE] Durable replay does not match at position 1: the code called step 'ship', but the occurrence recorded step 'reserve' there.` The code between durable calls must take the same path on every run. If a recorded step result cannot be read as the type the code expects, that is the same failure.
+2. **Step.** A `done` checkpoint returns its recorded `result`. Without a checkpoint, run the function, serialize its result to JSON, record `{seq, kind: 0, name, result, done: true}`, and report the checkpoint at once (see [Status updates](#status-updates-of-a-durable-run)). A result longer than 262144 characters is a permanent failure.
+3. **Sleep.** A `done` checkpoint, or one whose `until` has passed, returns at once. Record it as `done` if it was not. For a checkpoint still running, suspend until its `until`. Without a checkpoint: a sleep of 10 s or less waits in the worker and records a `done` checkpoint. A longer sleep records `{seq, kind: 1, name: "sleep", until, done: false}` and suspends until `until`.
+4. **Event wait.** A `done` checkpoint returns the event, or no event if `timedOut`. A checkpoint whose `until` has passed is recorded as `done` with `timedOut: true` and returns no event. A checkpoint that is still open suspends again. Without a checkpoint, record `{seq, kind: 2, name, correlation, until: now + timeout, done: false}` and suspend with `waitSeq = seq`.
+5. Suspending stops the job code (in .NET, by throwing an exception the job must not swallow). After the run suspends, every further durable call suspends again, even if the code catches the first one. Durable calls must not run in parallel: refuse a second call while one is in progress.
+
+### Status updates of a durable run
+
+Every status update of an occurrence that a durable-aware worker runs carries `resume`: the `resume` of the body, or `0` for the first run. The API uses it to ignore late updates of an earlier run.
+
+When a step, a sleep or a timed-out wait finishes, report its checkpoint at once with a `Running` status, so a crash afterwards does not repeat it:
+
+```json
+{ "occurrenceId": "0193...", "status": 1, "resume": 0, "durable": { "version": 1, "checkpoints": [ { "seq": 0, "kind": 0, "name": "charge", "result": "42", "done": true, "createdAt": "..." } ] } }
+```
+
+When the code suspends, publish a `Suspended` status. It carries every checkpoint the run recorded, the time to resume, the position of the wait (for an event wait), and the job body to send again:
+
+```json
+{
+  "occurrenceId": "0193...",
+  "status": 8,
+  "resume": 0,
+  "durable": {
+    "version": 1,
+    "checkpoints": [ { "seq": 1, "kind": 2, "name": "order.approved", "correlation": "order-1", "until": "2026-12-18T09:00:00Z", "done": false, "createdAt": "..." } ],
+    "suspendUntil": "2026-12-18T09:00:00Z",
+    "waitSeq": 1,
+    "job": { "id": "0193...", "jobNameInWorker": "OrderJob", "jobData": "{}" }
+  }
+}
+```
+
+- `job` is the body of the delivery as received, without its `durable` property. The API stores it and sends it again with the merged checkpoints.
+- After publishing `Suspended`, ack the message. Do not retry it and do not dead-letter it. A worker that remembers finished occurrences must not remember this one as finished: the same occurrence id and attempt come back.
+- A suspended run frees its slot: count it like a finished job for heartbeats and concurrency.
+
+### What the API does
+
+- It keeps the first checkpoint reported for each position, and closes an open checkpoint when a later report of the same call is `done`.
+- At `suspendUntil` it sends the job body again with `durable` and `resume` raised by one. It marks a wait whose `until` has passed as `done` and `timedOut`.
+- An event sent with `POST /workflows/events` closes the open wait of every suspended occurrence of the project with that name and an accepted correlation. Its payload becomes the checkpoint's `result`, and the occurrence is sent at once. An event that arrives while a wait is being reported (up to 10 s before the wait started) is still given to it. A second event for a wait that is already closed is ignored.
+- A suspended occurrence can be cancelled. It ends as `Cancelled` and is not sent again.
+- A new attempt of a workflow step starts with no checkpoints.
 
 ## Logs
 

@@ -1,0 +1,147 @@
+/* The durable timeline of an occurrence, in the card language of OccurrenceView.css. */
+.dur .dur-wait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-color);
+  background: rgba(245, 158, 11, .06);
+  font-size: .82rem;
+}
+
+.dur .dur-wait > .icon { color: var(--ov-warn); }
+.dur .dur-wait > span { flex: 1; min-width: 0; }
+
+.dur .dur-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 16px;
+  font-size: .8rem;
+  color: var(--text-secondary);
+}
+
+.dur .dur-note > .icon { color: #10b981; }
+
+.dur .dur-list { list-style: none; margin: 0; padding: 6px 0; max-height: 420px; overflow: auto; }
+
+.dur .dur-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 8px 16px;
+}
+
+/* The line that joins the calls. */
+.dur .dur-item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 28px;
+  top: 32px;
+  bottom: -8px;
+  width: 1px;
+  background: var(--border-color);
+}
+
+.dur .dur-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.dur .is-done .dur-ico,
+.dur .is-received .dur-ico { background: rgba(16, 185, 129, .12); color: #10b981; }
+.dur .is-timedOut .dur-ico { background: rgba(245, 158, 11, .12); color: var(--ov-warn); }
+.dur .is-waiting .dur-ico,
+.dur .is-sleeping .dur-ico { background: rgba(59, 130, 246, .12); color: #3b82f6; }
+
+.dur .dur-body { min-width: 0; flex: 1; }
+.dur .dur-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .82rem; }
+.dur .dur-seq { color: var(--text-secondary); }
+.dur .dur-name { font-weight: 600; overflow-wrap: anywhere; }
+
+.dur .dur-state {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: .7rem;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.dur .dur-state.is-received,
+.dur .dur-state.is-done { color: #10b981; }
+.dur .dur-state.is-timedOut { color: var(--ov-warn); }
+.dur .dur-state.is-waiting,
+.dur .dur-state.is-sleeping { color: #3b82f6; }
+
+.dur .dur-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-size: .74rem;
+  cursor: pointer;
+}
+
+.dur .dur-meta { margin-top: 2px; }
+
+.dur .dur-result {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  max-height: 220px;
+  overflow: auto;
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* "Send event" opens as a panel on the right, like the other edit panels. */
+.dur-panel-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.dur-panel {
+  width: min(460px, 100vw);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-lg);
+  animation: dur-slide-in 0.18s ease-out;
+}
+
+.dur-panel .form-modal-body { flex: 1; overflow: auto; }
+
+.dur-panel .dur-help {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+@keyframes dur-slide-in {
+  from { transform: translateX(24px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dur-panel { animation: none; }
+}

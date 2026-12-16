@@ -30,4 +30,9 @@ public record JobExecutionResult
     /// retries the job nor moves it to the DLQ; it reports this time with the Failed status.
     /// </summary>
     public DateTime? RetryAfter { get; set; }
+
+    /// <summary>
+    /// With <see cref="JobOccurrenceStatus.Suspended"/>: the checkpoints of this run and what the occurrence waits for.
+    /// </summary>
+    public DurableReport Durable { get; set; }
 }

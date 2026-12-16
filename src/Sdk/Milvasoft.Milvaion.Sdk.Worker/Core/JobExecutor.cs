@@ -104,6 +104,31 @@ public class JobExecutor(ILoggerFactory loggerFactory)
         CancellationTokenSource heartbeatCts = null;
         Task heartbeatTask = null;
 
+        // The run ends here and frees the worker; the occurrence waits for its timer or event without it.
+        JobExecutionResult Suspended()
+        {
+            stopwatch.Stop();
+
+            var report = context.DurableCalls.BuildReport();
+
+            context.LogInformation(report.WaitSeq is { } waitSeq
+                                       ? $"Suspended: waiting for event '{report.Checkpoints.Find(c => c.Seq == waitSeq)?.Name}' until {report.SuspendUntil:O}. The worker is free in the meantime."
+                                       : $"Suspended: sleeping until {report.SuspendUntil:O}. The worker is free in the meantime.");
+
+            return new JobExecutionResult
+            {
+                CorrelationId = correlationId,
+                JobId = scheduledJob.Id,
+                WorkerId = workerOptions.InstanceId,
+                Status = JobOccurrenceStatus.Suspended,
+                StartTime = startTime,
+                EndTime = DateTime.UtcNow,
+                DurationMs = stopwatch.ElapsedMilliseconds,
+                Durable = report,
+                Logs = context.GetLogs()
+            };
+        }
+
         try
         {
             // Setup timeout if configured (executionTimeoutSeconds > 0)
@@ -118,6 +143,10 @@ public class JobExecutor(ILoggerFactory loggerFactory)
 
             // Reconfigure context with timeout-aware cancellation token
             context.ReconfigureTimeout(executedJobConsumerConfig, executionToken);
+
+            // Durable calls replay what earlier runs of a resumed occurrence recorded. Finished steps go to the API right away.
+            context.DurableCalls = new Durable.DurableRuntime(scheduledJob.Durable,
+                                                              outboxService == null ? null : (checkpoint, _) => PublishCheckpointAsync(outboxService, correlationId, scheduledJob.Id, workerOptions, checkpoint));
 
             // Start periodic heartbeat task if outbox service is available and interval is configured
             if (outboxService != null && jobHeartbeatIntervalSeconds > 0)
@@ -163,6 +192,10 @@ public class JobExecutor(ILoggerFactory loggerFactory)
                 throw;
             }
 
+            // A job that caught the suspension and returned is still suspended: its wait is not over.
+            if (context.DurableCalls?.Suspension != null)
+                return Suspended();
+
             stopwatch.Stop();
 
             var endTime = DateTime.UtcNow;
@@ -179,6 +212,10 @@ public class JobExecutor(ILoggerFactory loggerFactory)
                 Result = result ?? $"Job {scheduledJob.JobNameInWorker} completed successfully",
                 Logs = context.GetLogs()
             };
+        }
+        catch (JobSuspendedException) when (context.DurableCalls?.Suspension != null)
+        {
+            return Suspended();
         }
         catch (OperationCanceledException) when (timeoutCts?.IsCancellationRequested == true)
         {
@@ -316,6 +353,25 @@ public class JobExecutor(ILoggerFactory loggerFactory)
             // Cleanup timeout resources
             timeoutCts?.Dispose();
             linkedCts?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Sends a finished checkpoint with a Running status, through the outbox, so it survives a crash of the worker.
+    /// </summary>
+    private async Task PublishCheckpointAsync(OutboxService outboxService, Guid correlationId, Guid jobId, WorkerOptions workerOptions, DurableCheckpoint checkpoint)
+    {
+        try
+        {
+            using (DurableStatus.With(new DurableReport { Checkpoints = [checkpoint] }))
+            {
+                await outboxService.PublishStatusUpdateAsync(correlationId, jobId, workerOptions.WorkerId, workerOptions.InstanceId, JobOccurrenceStatus.Running, cancellationToken: CancellationToken.None);
+            }
+        }
+        catch (Exception ex)
+        {
+            // The checkpoint also goes with the suspension or is recorded again on a replay.
+            _logger.Warning(ex, "Could not report checkpoint {Seq} of occurrence {OccurrenceId}", checkpoint.Seq, correlationId);
         }
     }
 

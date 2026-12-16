@@ -88,7 +88,8 @@
     "recentRuns": "Exécutions récentes de cette tâche",
     "thisRun": "cette exécution",
     "today": "Aujourd'hui",
-    "yesterday": "Hier"
+    "yesterday": "Hier",
+    "suspended": "Suspendue : attend un minuteur ou un événement"
   },
   "kpi": {
     "average_one": "moy. {{duration}} sur {{count}} exécution",
@@ -122,7 +123,8 @@
     "yes": "Oui, annuler",
     "keepRunning": "Non, poursuivre l'exécution",
     "externalTitle": "Les exécutions de tâches externes ne peuvent pas être annulées depuis Milvaion",
-    "buttonTitle": "Annuler l'exécution"
+    "buttonTitle": "Annuler l'exécution",
+    "suspendedWarning": "L'exécution est suspendue ; elle se termine comme annulée et ne reprend pas."
   },
   "delete": {
     "cannotTitle": "⚠️ Suppression impossible",
@@ -389,5 +391,47 @@
     "withoutRunTime_one": "{{count}} sans heure d'exécution",
     "withoutRunTime_many": "{{count}} sans heure d'exécution",
     "withoutRunTime_other": "{{count}} sans heure d'exécution"
+  },
+  "durable": {
+    "title": "Étapes durables",
+    "hint": "Ce que le code durable du job a enregistré : chaque résultat de StepAsync, chaque SleepAsync et chaque WaitForEventAsync. À la reprise, les étapes terminées sont rejouées d'ici au lieu d'être réexécutées.",
+    "runs_one": "{{count}} passage",
+    "runs_many": "{{count}} passages",
+    "runs_other": "{{count}} passages",
+    "empty": "Aucun point de contrôle pour l'instant.",
+    "result": "Résultat",
+    "waitsForEvent": "Attend l'événement {{name}}.",
+    "waitsForEventUntil": "Attend l'événement {{name}} ; expire dans {{span}}.",
+    "sleepsFor": "En pause ; reprend dans {{span}}.",
+    "resuming": "Reprise…",
+    "until": "jusqu'au {{time}}",
+    "kind": {
+      "step": "Étape",
+      "sleep": "Pause",
+      "event": "Événement"
+    },
+    "state": {
+      "done": "Terminée",
+      "received": "Reçu",
+      "timedOut": "Expiré",
+      "waiting": "En attente",
+      "sleeping": "En pause"
+    },
+    "send": {
+      "button": "Envoyer l'événement",
+      "title": "Envoyer l'événement",
+      "name": "Nom de l'événement",
+      "nameHint": "Le nom attendu par le job dans WaitForEventAsync. L'événement va à tous les jobs suspendus et étapes de workflow en attente de ce projet qui attendent ce nom.",
+      "correlation": "Corrélation",
+      "correlationHint": "Facultatif. Une attente avec corrélation ne prend qu'un événement de même corrélation ; une attente sans corrélation prend tous les événements.",
+      "payload": "Contenu (JSON)",
+      "payloadHint": "JSON facultatif que le job lit avec GetPayload<T>(). Vide, l'événement est envoyé sans contenu.",
+      "help": "Équivaut à POST /workflows/events. Les étapes de workflow qui attendent ce nom le reçoivent aussi.",
+      "sending": "Envoi…",
+      "sent": "Événement envoyé.",
+      "failed": "Impossible d'envoyer l'événement",
+      "nameRequired": "Saisissez le nom de l'événement.",
+      "payloadInvalid": "Le contenu n'est pas un JSON valide."
+    }
   }
 }

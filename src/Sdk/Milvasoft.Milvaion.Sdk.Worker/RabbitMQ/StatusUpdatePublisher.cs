@@ -76,6 +76,8 @@ public class StatusUpdatePublisher(WorkerOptions options, ILoggerFactory loggerF
                 Exception = exception,
                 RetryAfter = retryAfter?.ToUniversalTime(),
                 Attempt = OccurrenceAttempt.Current,
+                Resume = DurableStatus.Resume,
+                Durable = DurableStatus.Report,
                 MessageTimestamp = DateTime.UtcNow
             };
 

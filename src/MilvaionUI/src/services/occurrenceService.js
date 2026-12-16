@@ -98,6 +98,11 @@ export const occurrenceService = {
     return api.post('/jobs/occurrences/cancel', { occurrenceId, reason })
   },
 
+  // What the durable code of an occurrence recorded; null data when it made no durable call
+  getDurableTimeline: async (occurrenceId) => {
+    return api.get('/durable/timeline', { params: { occurrenceId } })
+  },
+
   // Delete occurrence (only completed/failed/cancelled) - supports bulk delete
   delete: async (occurrenceIdOrIds) => {
     const occurrenceIdList = Array.isArray(occurrenceIdOrIds) ? occurrenceIdOrIds : [occurrenceIdOrIds]

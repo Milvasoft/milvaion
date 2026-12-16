@@ -10,7 +10,8 @@
     "skipped": "スキップ",
     "waiting": "待機中",
     "scheduled": "予定済み",
-    "startsAt": "開始: {{time}}"
+    "startsAt": "開始: {{time}}",
+    "suspended": "中断中"
   },
   "failureTypes": {
     "unknown": "不明",

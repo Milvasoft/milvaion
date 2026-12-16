@@ -862,6 +862,91 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ConcurrencyLimits");
             });
 
+        modelBuilder.Entity("Milvaion.Domain.DurableEventRecord", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Correlation")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("Payload")
+                    .HasColumnType("jsonb");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("ReceivedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ReceivedAt");
+
+                b.HasIndex("ProjectId", "Name", "ReceivedAt");
+
+                b.ToTable("DurableEvents");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.DurableState", b =>
+            {
+                b.Property<Guid>("OccurrenceId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Attempt")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Checkpoints")
+                    .IsRequired()
+                    .HasColumnType("jsonb");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Job")
+                    .HasColumnType("jsonb");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Resume")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("SuspendedRun")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("SuspendedUntil")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("WaitCorrelation")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("WaitEvent")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int?>("WaitSeq")
+                    .HasColumnType("integer");
+
+                b.HasKey("OccurrenceId");
+
+                b.HasIndex("SuspendedUntil");
+
+                b.HasIndex("ProjectId", "WaitEvent");
+
+                b.ToTable("DurableStates");
+            });
+
         modelBuilder.Entity("Milvaion.Domain.HeldDispatch", b =>
             {
                 b.Property<Guid>("OccurrenceId")
@@ -4156,6 +4241,24 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.DurableEventRecord", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.DurableState", b =>
+            {
+                b.HasOne("Milvasoft.Milvaion.Sdk.Domain.JobOccurrence", null)
+                    .WithMany()
+                    .HasForeignKey("OccurrenceId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 

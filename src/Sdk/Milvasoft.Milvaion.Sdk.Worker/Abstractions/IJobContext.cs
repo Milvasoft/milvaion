@@ -113,4 +113,44 @@ public interface IJobContext
     /// Contexts without access to the API throw on use.
     /// </summary>
     IJobKv Kv => Worker.KeyValue.UnavailableJobKv.Instance;
+
+    /// <summary>
+    /// Runs <paramref name="action"/> once for this occurrence and records its result. When the occurrence is resumed after
+    /// <see cref="SleepAsync"/> or <see cref="WaitForEventAsync"/>, the job runs from the start again and this call returns
+    /// the recorded result instead of running the action.
+    /// </summary>
+    /// <remarks>
+    /// Durable calls are matched by their order: the code between them must take the same path on every run. Await each
+    /// call before the next one. The result is stored as JSON, at most 256 KB.
+    /// </remarks>
+    /// <param name="name">A name for the step, the same on every run.</param>
+    /// <param name="action">The work. It gets the job's cancellation token.</param>
+    Task<T> StepAsync<T>(string name, Func<CancellationToken, Task<T>> action)
+        => throw new NotSupportedException("This job context does not support durable execution.");
+
+    /// <inheritdoc cref="StepAsync{T}(string, Func{CancellationToken, Task{T}})"/>
+    Task StepAsync(string name, Func<CancellationToken, Task> action)
+        => StepAsync<object>(name, async ct =>
+        {
+            await action(ct);
+            return null;
+        });
+
+    /// <summary>
+    /// Waits for <paramref name="duration"/>. Up to 10 seconds the worker waits itself; a longer sleep suspends the
+    /// occurrence and frees the worker, and Milvaion resumes it when the time is up.
+    /// </summary>
+    Task SleepAsync(TimeSpan duration)
+        => throw new NotSupportedException("This job context does not support durable execution.");
+
+    /// <summary>
+    /// Suspends the occurrence until an event named <paramref name="eventName"/> arrives (POST /api/v1/workflows/events,
+    /// the send_workflow_event tool, or the occurrence page), or until <paramref name="timeout"/> passes.
+    /// </summary>
+    /// <param name="eventName">The event name.</param>
+    /// <param name="timeout">How long to wait at most.</param>
+    /// <param name="correlation">Only an event with this correlation counts. Null takes any.</param>
+    /// <returns>The event, or one with <see cref="Durable.DurableEvent.Received"/> false when the wait timed out.</returns>
+    Task<Durable.DurableEvent> WaitForEventAsync(string eventName, TimeSpan timeout, string correlation = null)
+        => throw new NotSupportedException("This job context does not support durable execution.");
 }

@@ -297,6 +297,11 @@ public static class InfraServiceCollectionExtensions
 
         services.AddHostedService<Services.Execution.ExecutionGateReleaseService>();
 
+        // Durable execution: suspended occurrences are sent again through the gate, so their limits apply on every resume.
+        services.AddOptions<Services.Execution.DurableExecutionOptions>().Bind(configuration.GetSection(Services.Execution.DurableExecutionOptions.SectionKey));
+        services.AddSingleton<Application.Execution.IDurableExecution, Services.Execution.DurableExecutionService>();
+        services.AddHostedService<Services.Execution.DurableResumeService>();
+
         return services;
     }
 

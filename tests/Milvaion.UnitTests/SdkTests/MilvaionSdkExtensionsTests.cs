@@ -166,7 +166,7 @@ public class MilvaionSdkExtensionsTests
     }
 
     [Fact]
-    public void IsFinalStatus_NonFinalStatusCount_ShouldBeTwo()
+    public void IsFinalStatus_NonFinalStatusCount_ShouldBeThree()
     {
         // Arrange
         var allStatuses = Enum.GetValues<JobOccurrenceStatus>();
@@ -175,7 +175,7 @@ public class MilvaionSdkExtensionsTests
         var nonFinalStatusCount = allStatuses.Count(s => !s.IsFinalStatus());
 
         // Assert
-        nonFinalStatusCount.Should().Be(2, "because there are 2 non-final statuses: Queued, Running");
+        nonFinalStatusCount.Should().Be(3, "because there are 3 non-final statuses: Queued, Running, Suspended");
     }
 
     #region IntervalToCron

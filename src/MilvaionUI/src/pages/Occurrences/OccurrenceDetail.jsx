@@ -13,6 +13,7 @@ import { SkeletonDetail } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import FailureAnalysis from './FailureAnalysis'
+import DurableTimeline from './DurableTimeline'
 import FileList from '../../components/FileList/FileList'
 import './OccurrenceDetail.css'
 import './OccurrenceView.css'
@@ -352,7 +353,8 @@ const { modalProps, showModal } = useModal()
       return
     }
 
-    if (occurrence.status !== 1) {
+    // 8: Suspended - durable code waits for a timer or an event; cancelling it sends nothing to a worker.
+    if (occurrence.status !== 1 && occurrence.status !== 8) {
       showModal({
         title: t('cancel.cannotTitle'),
         message: t('cancel.onlyRunning'),
@@ -645,6 +647,7 @@ const { modalProps, showModal } = useModal()
   const status = statusOf(occurrence.status)
   const running = occurrence.status === 1
   const queued = occurrence.status === 0
+  const suspended = occurrence.status === 8
   const final = view.final
   const failed = occurrence.status === 3 || occurrence.status === 5 || occurrence.status === 6
   const showError = !!occurrence.exception || failed
@@ -660,6 +663,8 @@ const { modalProps, showModal } = useModal()
 
   const subtitle = queued
     ? t('detail.waitingForWorker')
+    : suspended
+      ? t('detail.suspended')
     : running
       ? (occurrence.workerId ? t('detail.runningOn', { worker: occurrence.workerId }) : t('detail.runningOnAny'))
       : view.endedMs
@@ -730,7 +735,7 @@ const { modalProps, showModal } = useModal()
           message={
             <div className="cancel-modal-content">
               <p>{t('cancel.confirm')}</p>
-              <p className="cancel-warning">{t('cancel.warning')}</p>
+              <p className="cancel-warning">{suspended ? t('cancel.suspendedWarning') : t('cancel.warning')}</p>
               <div className="form-group" style={{ marginTop: '1rem' }}>
                 <label htmlFor="cancelReason">{t('cancel.reason')}</label>
                 <textarea
@@ -779,7 +784,7 @@ const { modalProps, showModal } = useModal()
         </>}
         description={subtitle}
         actions={<>
-          {(queued || running) && (
+          {(queued || running || suspended) && (
             <button type="button" className="dtl-btn dtl-btn--warning" onClick={handleCancel} disabled={deleting || !!occurrence.externalJobId}
               title={occurrence.externalJobId ? t('cancel.externalTitle') : t('cancel.buttonTitle')}>
               <Icon name="cancel" size={17} />{deleting ? t('cancel.cancelling') : t('common:actions.cancel')}
@@ -867,6 +872,8 @@ const { modalProps, showModal } = useModal()
           )}
 
           {failed && <FailureAnalysis key={occurrence.id} occurrenceId={occurrence.id} />}
+
+          <DurableTimeline occurrenceId={occurrence.id} status={occurrence.status} onChanged={refreshOccurrence} />
 
           <div>
             <div className="ov-tabs" role="tablist">

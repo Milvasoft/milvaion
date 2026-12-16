@@ -416,6 +416,10 @@ public class JobConsumer : BackgroundService
 
             OccurrenceAttempt.Current = job.Attempt;
 
+            // Status updates say which run of a durable occurrence they belong to: 0 for the first. The API also tells from it
+            // that this worker knows durable execution.
+            DurableStatus.Resume = job.Durable?.Resume ?? 0;
+
             // Create scope for DI services
             await using var scope = _serviceProvider.CreateAsyncScope();
 
@@ -888,6 +892,10 @@ public class JobConsumer : BackgroundService
                                                         jobCancellationToken,
                                                         cancelRequestCts.Token);
 
+            // Suspended: the API sends the message again to resume it, so it goes back with the suspension.
+            if (result.Status == JobOccurrenceStatus.Suspended && result.Durable != null)
+                result.Durable.Job = DurableJobBody(delivery.Body);
+
             // A job interrupted by this worker stopping has not been cancelled by anyone. Reporting and finalizing it as
             // Cancelled would make a redelivery to this worker skip it, so it goes back to the queue and is re-executed.
             if (result.Status == JobOccurrenceStatus.Cancelled && cancellationToken.IsCancellationRequested)
@@ -1283,6 +1291,27 @@ public class JobConsumer : BackgroundService
     /// <summary>
     /// Publishes final job status and finalizes in local store.
     /// </summary>
+    /// <summary>
+    /// The job message as received, without its durable state: the API puts the current one in when it resumes the occurrence.
+    /// </summary>
+    internal static System.Text.Json.Nodes.JsonNode DurableJobBody(ReadOnlyMemory<byte> body)
+    {
+        try
+        {
+            if (System.Text.Json.Nodes.JsonNode.Parse(body.Span) is not System.Text.Json.Nodes.JsonObject job)
+                return null;
+
+            foreach (var key in job.Select(p => p.Key).Where(k => string.Equals(k, "durable", StringComparison.OrdinalIgnoreCase)).ToList())
+                job.Remove(key);
+
+            return job;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
     private async Task PublishFinalStatusAndFinalizeAsync(Guid correlationId, Guid jobId, JobExecutionResult result, IMilvaLogger logger)
     {
         if (_outboxService != null)
@@ -1304,20 +1333,27 @@ public class JobConsumer : BackgroundService
                     }
                 }
 
-                await _outboxService.PublishStatusUpdateAsync(correlationId,
-                                                              jobId,
-                                                              _options.WorkerId,
-                                                              _options.InstanceId,
-                                                              result.Status,
-                                                              result.StartTime,
-                                                              result.EndTime,
-                                                              result.DurationMs,
-                                                              result.Result,
-                                                              result.Exception,
-                                                              result.RetryAfter,
-                                                              CancellationToken.None);
+                using (DurableStatus.With(result.Durable))
+                {
+                    await _outboxService.PublishStatusUpdateAsync(correlationId,
+                                                                  jobId,
+                                                                  _options.WorkerId,
+                                                                  _options.InstanceId,
+                                                                  result.Status,
+                                                                  result.StartTime,
+                                                                  result.EndTime,
+                                                                  result.DurationMs,
+                                                                  result.Result,
+                                                                  result.Exception,
+                                                                  result.RetryAfter,
+                                                                  CancellationToken.None);
+                }
 
-                await _outboxService.GetLocalStore().FinalizeJobAsync(correlationId, result.Status, CancellationToken.None);
+                // A suspended run is not finished: its resume comes with the same occurrence and attempt.
+                if (result.Status == JobOccurrenceStatus.Suspended)
+                    await _outboxService.GetLocalStore().ForgetJobAsync(correlationId, CancellationToken.None);
+                else
+                    await _outboxService.GetLocalStore().FinalizeJobAsync(correlationId, result.Status, CancellationToken.None);
             }
             catch (Exception ex)
             {

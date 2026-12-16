@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Milvaion.Application.Execution;
 using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -22,7 +23,8 @@ public record CancelJobOccurrenceCommandHandler(IMilvaionRepositoryBase<JobOccur
                                                 ISchedulerStore SchedulerService,
                                                 IStatsStore StatsService,
                                                 IHttpContextAccessor HttpContextAccessor,
-                                                IMilvaLogger Logger) : IInterceptable, ICommandHandler<CancelJobOccurrenceCommand, bool>
+                                                IMilvaLogger Logger,
+                                                IDurableExecution Durable = null) : IInterceptable, ICommandHandler<CancelJobOccurrenceCommand, bool>
 {
     private readonly IMilvaionRepositoryBase<JobOccurrence> _occurenceRepository = OccurrenceRepository;
     private readonly IMilvaionRepositoryBase<JobOccurrenceLog> _occurenceLogRepository = OccurrenceLogRepository;
@@ -45,8 +47,13 @@ public record CancelJobOccurrenceCommandHandler(IMilvaionRepositoryBase<JobOccur
         if (!string.IsNullOrWhiteSpace(occurrence.ExternalJobId))
             return Response<bool>.Error(false, MessageKey.ExternalJobCannotBeCancelled);
 
-        if (occurrence.Status != JobOccurrenceStatus.Running)
+        // A suspended occurrence is waiting for a timer or an event; no worker holds it.
+        var suspended = occurrence.Status == JobOccurrenceStatus.Suspended;
+
+        if (occurrence.Status != JobOccurrenceStatus.Running && !suspended)
             return Response<bool>.Error(false, $"Occurrence is not running (Status: {occurrence.Status})");
+
+        var previousStatus = occurrence.Status;
 
         var now = DateTime.UtcNow;
 
@@ -68,7 +75,7 @@ public record CancelJobOccurrenceCommandHandler(IMilvaionRepositoryBase<JobOccur
             setPropertyBuilder = setPropertyBuilder.SetPropertyValue(o => o.DurationMs, (long)(now - occurrence.StartTime.Value).TotalMilliseconds);
 
         // Conditional, because the worker may report a final status at any moment and that must not be overwritten.
-        var affected = await _occurenceRepository.ExecuteUpdateAsync(o => o.Id == occurrence.Id && o.Status == JobOccurrenceStatus.Running, setPropertyBuilder, cancellationToken: cancellationToken);
+        var affected = await _occurenceRepository.ExecuteUpdateAsync(o => o.Id == occurrence.Id && o.Status == previousStatus, setPropertyBuilder, cancellationToken: cancellationToken);
 
         if (affected == 0)
             return Response<bool>.Error(false, "Occurrence is no longer running");
@@ -84,6 +91,16 @@ public record CancelJobOccurrenceCommandHandler(IMilvaionRepositoryBase<JobOccur
             Category = "Cancellation"
         }, cancellationToken: cancellationToken);
 
+        if (suspended)
+        {
+            if (Durable != null)
+                await Durable.CancelAsync(occurrence.Id, cancellationToken);
+
+            await UpdateCountersAsync(previousStatus, occurrence.Id);
+
+            return Response<bool>.Success(true, "Suspended occurrence cancelled");
+        }
+
         // Workers track a run by occurrence id. The correlation id is shared by every step of a workflow run.
         var published = await _cancellationService.PublishCancellationAsync(occurrence.Id,
                                                                             occurrence.JobId,
@@ -94,16 +111,21 @@ public record CancelJobOccurrenceCommandHandler(IMilvaionRepositoryBase<JobOccur
         // Mark job as completed in Redis (remove from running set)
         await _schedulerService.MarkJobAsCompletedAsync(occurrence.JobId, cancellationToken);
 
+        await UpdateCountersAsync(previousStatus, occurrence.Id);
+
+        return Response<bool>.Success(true, $"Cancellation signal sent to {published} worker(s)");
+    }
+
+    private async Task UpdateCountersAsync(JobOccurrenceStatus previousStatus, Guid occurrenceId)
+    {
         // Dashboard counters are not worth failing a cancellation that has already happened.
         try
         {
-            await _statsService.UpdateStatusCountersAsync(JobOccurrenceStatus.Running, JobOccurrenceStatus.Cancelled, CancellationToken.None);
+            await _statsService.UpdateStatusCountersAsync(previousStatus, JobOccurrenceStatus.Cancelled, CancellationToken.None);
         }
         catch (Exception ex)
         {
-            _logger.Warning(ex, "Failed to update status counters for cancelled occurrence {OccurrenceId}", occurrence.Id);
+            _logger.Warning(ex, "Failed to update status counters for cancelled occurrence {OccurrenceId}", occurrenceId);
         }
-
-        return Response<bool>.Success(true, $"Cancellation signal sent to {published} worker(s)");
     }
 }

@@ -46,4 +46,10 @@ public enum JobOccurrenceStatus
     /// Job was never dispatched because a workflow step condition evaluated to false.
     /// </summary>
     Skipped,
+
+    /// <summary>
+    /// The job's durable code is waiting: for a timer (<c>SleepAsync</c>) or an event (<c>WaitForEventAsync</c>). No worker
+    /// holds it. Milvaion sends it again when the timer is due or the event arrives, and the job replays its finished steps.
+    /// </summary>
+    Suspended,
 }

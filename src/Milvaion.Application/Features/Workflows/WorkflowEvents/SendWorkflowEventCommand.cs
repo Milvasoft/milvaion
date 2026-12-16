@@ -1,4 +1,6 @@
 using FluentValidation;
+using Milvaion.Application.Execution;
+using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Workflows;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -58,7 +60,10 @@ public sealed class SendWorkflowEventCommandValidator : AbstractValidator<SendWo
 /// Handles events. Returns how many nodes got the event.
 /// </summary>
 [Log]
-public record SendWorkflowEventCommandHandler(IMilvaionRepositoryBase<WorkflowStepRun> StepRunRepository, IWorkflowEngineSignal EngineSignal = null) : IInterceptable, ICommandHandler<SendWorkflowEventCommand, int>
+public record SendWorkflowEventCommandHandler(IMilvaionRepositoryBase<WorkflowStepRun> StepRunRepository,
+                                              IWorkflowEngineSignal EngineSignal = null,
+                                              IDurableExecution Durable = null,
+                                              IProjectContext ProjectContext = null) : IInterceptable, ICommandHandler<SendWorkflowEventCommand, int>
 {
     /// <inheritdoc/>
     public async Task<Response<int>> Handle(SendWorkflowEventCommand request, CancellationToken cancellationToken)
@@ -73,12 +78,20 @@ public record SendWorkflowEventCommandHandler(IMilvaionRepositoryBase<WorkflowSt
                                                           cancellationToken: cancellationToken);
 
         var ids = waiting.Select(s => s.Id).ToList();
+        var payload = request.Payload?.ToJsonString() ?? "null";
+
+        // Jobs whose durable code waits for the event (WaitForEventAsync). The event is also kept a short while for waits
+        // that start just now.
+        var durableReceived = Durable != null && ProjectContext?.Kind == ProjectScopeKind.Resolved
+            ? await Durable.DeliverEventAsync(ProjectContext.ProjectId, request.EventName, correlation, payload, cancellationToken)
+            : 0;
 
         if (ids.Count == 0)
-            return Response<int>.Success(0, "No step waits for this event.");
+            return durableReceived > 0
+                ? Response<int>.Success(durableReceived, $"{durableReceived} suspended job(s) received the event.")
+                : Response<int>.Success(0, "No step waits for this event.");
 
         var now = DateTime.UtcNow;
-        var payload = request.Payload?.ToJsonString() ?? "null";
 
         var received = 0;
 
@@ -100,6 +113,8 @@ public record SendWorkflowEventCommandHandler(IMilvaionRepositoryBase<WorkflowSt
         if (received > 0 && EngineSignal != null)
             await EngineSignal.RunsChangedAsync([.. waiting.Select(s => s.RunId).Distinct()], cancellationToken);
 
-        return Response<int>.Success(received, $"{received} step(s) received the event.");
+        return Response<int>.Success(received + durableReceived, durableReceived > 0
+            ? $"{received} step(s) and {durableReceived} suspended job(s) received the event."
+            : $"{received} step(s) received the event.");
     }
 }

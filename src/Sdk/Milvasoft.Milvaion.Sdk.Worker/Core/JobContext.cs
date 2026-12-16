@@ -48,6 +48,34 @@ public class JobContext(Guid occurrenceId,
     public IJobKv Kv { get; internal set; } = Worker.KeyValue.UnavailableJobKv.Instance;
 
     /// <summary>
+    /// The durable calls of this run.
+    /// </summary>
+    internal Worker.Durable.DurableRuntime DurableCalls { get; set; }
+
+    /// <inheritdoc/>
+    public Task<T> StepAsync<T>(string name, Func<CancellationToken, Task<T>> action) => Runtime.StepAsync(name, action, CancellationToken);
+
+    /// <inheritdoc/>
+    public Task StepAsync(string name, Func<CancellationToken, Task> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+
+        return Runtime.StepAsync<object>(name, async ct =>
+        {
+            await action(ct);
+            return null;
+        }, CancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public Task SleepAsync(TimeSpan duration) => Runtime.SleepAsync(duration, CancellationToken);
+
+    /// <inheritdoc/>
+    public Task<Worker.Durable.DurableEvent> WaitForEventAsync(string eventName, TimeSpan timeout, string correlation = null) => Runtime.WaitForEventAsync(eventName, timeout, correlation, CancellationToken);
+
+    private Worker.Durable.DurableRuntime Runtime => DurableCalls ??= new Worker.Durable.DurableRuntime(null);
+
+    /// <summary>
     /// Reconfigures the job context with new timeout and cancellation token.
     /// </summary>
     /// <param name="jobConsumerConfig"></param>

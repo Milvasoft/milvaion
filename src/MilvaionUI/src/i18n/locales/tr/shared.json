@@ -10,7 +10,8 @@
     "skipped": "Atlandı",
     "waiting": "Bekliyor",
     "scheduled": "Planlandı",
-    "startsAt": "Başlangıç: {{time}}"
+    "startsAt": "Başlangıç: {{time}}",
+    "suspended": "Askıda"
   },
   "failureTypes": {
     "unknown": "Bilinmiyor",

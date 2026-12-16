@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Dtos.AlertingDtos;
+using Milvaion.Application.Execution;
 using Milvaion.Ai;
 using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces;
@@ -64,8 +65,14 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
     private static readonly JobOccurrenceStatus[] _nonFinalStatuses =
     [
         JobOccurrenceStatus.Queued,
-        JobOccurrenceStatus.Running
+        JobOccurrenceStatus.Running,
+        JobOccurrenceStatus.Suspended
     ];
+
+    /// <summary>
+    /// The occurrence no longer holds its worker: it ended, or its durable code suspended it.
+    /// </summary>
+    private static bool ReleasesWorker(JobOccurrenceStatus status) => status.IsFinalStatus() || status == JobOccurrenceStatus.Suspended;
 
     //  Batch processing — stores the delivery alongside each message so the
     //  ACK can be deferred until after the batch is persisted to the database.
@@ -297,8 +304,20 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
         await using var scope = _serviceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
 
+        // Checkpoints and suspensions of durable code, from every update of the batch: deduplication keeps one per occurrence.
+        // What it leaves out belongs to a run that is over.
+        var messages = batch.Select(i => i.Message).ToList();
+
+        if (scope.ServiceProvider.GetService<IDurableExecution>() is { } durable)
+        {
+            var stale = await durable.RecordAsync(messages, cancellationToken);
+
+            if (stale.Count > 0)
+                messages = [.. messages.Where(m => !stale.Contains(m))];
+        }
+
         // Deduplicate by OccurrenceId (message.OccurrenceId is Occurrence.Id)
-        var statusByOccurrenceId = DeduplicateByOccurrenceId(batch);
+        var statusByOccurrenceId = DeduplicateByOccurrenceId(messages);
         var occurrenceIds = statusByOccurrenceId.Keys.ToList();
 
         _logger.Debug("Processing batch: {Count} unique status updates. Sample OccurrenceIds: {Samples}", occurrenceIds.Count, string.Join(", ", occurrenceIds.Take(3)));
@@ -644,13 +663,20 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
             if (!string.IsNullOrEmpty(message.WorkerId))
                 occurrence.WorkerId = message.WorkerId;
 
-            if (message.StartTime.HasValue)
+            // A resumed durable occurrence keeps the start of its first run, and its duration is the whole time since. A
+            // suspended one has not ended.
+            var resumed = message.Resume > 0 && occurrence.StartTime.HasValue;
+
+            if (message.StartTime.HasValue && !resumed)
                 occurrence.StartTime = message.StartTime;
 
-            if (message.EndTime.HasValue)
+            if (message.EndTime.HasValue && newStatus != JobOccurrenceStatus.Suspended)
                 occurrence.EndTime = message.EndTime;
 
-            if (message.DurationMs.HasValue)
+            if (resumed && message.DurationMs.HasValue && message.EndTime.HasValue)
+                message.DurationMs = (long)(message.EndTime.Value.ToUniversalTime() - occurrence.StartTime.Value.ToUniversalTime()).TotalMilliseconds;
+
+            if (message.DurationMs.HasValue && newStatus != JobOccurrenceStatus.Suspended)
             {
                 occurrence.DurationMs = message.DurationMs;
 
@@ -802,7 +828,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
         foreach (var occurrence in occurrences)
         {
             // Last update wins - if same JobId appears multiple times, use latest status
-            if (occurrence.Status == JobOccurrenceStatus.Running || occurrence.Status.IsFinalStatus())
+            if (occurrence.Status == JobOccurrenceStatus.Running || ReleasesWorker(occurrence.Status))
             {
                 redisUpdates[occurrence.JobId] = (occurrence.Status, occurrence.CorrelationId);
             }
@@ -825,7 +851,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
                 {
                     await _redisScheduler.TryMarkJobAsRunningAsync(jobId, correlationId, cancellationToken);
                 }
-                else if (status.IsFinalStatus())
+                else if (ReleasesWorker(status))
                 {
                     var removed = await _redisScheduler.MarkJobAsCompletedAsync(jobId, cancellationToken);
 
@@ -835,7 +861,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
             }
             catch (Exception ex)
             {
-                if (status.IsFinalStatus())
+                if (ReleasesWorker(status))
                     failedCompletions.Add(jobId);
 
                 _logger.Warning(ex, "Failed to update the running state of job {JobId} (status: {Status}). Will retry in next batch.", jobId, status);
@@ -849,7 +875,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
         catch (TimeoutException)
         {
             // Timeout - re-queue all pending completion updates (idempotent, safe to retry)
-            foreach (var kvp in redisUpdates.Where(u => u.Value.status.IsFinalStatus()))
+            foreach (var kvp in redisUpdates.Where(u => ReleasesWorker(u.Value.status)))
                 failedCompletions.Add(kvp.Key);
 
             _logger.Warning("Running state updates timed out after 3s. {Count} completion(s) queued for retry.", failedCompletions.Count);
@@ -1160,7 +1186,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
                     netChanges[key] = currentChange + 1;
                 }
                 // Decrement when job finishes
-                else if (update.PreviousStatus == JobOccurrenceStatus.Running && update.NewStatus.IsFinalStatus())
+                else if (update.PreviousStatus == JobOccurrenceStatus.Running && ReleasesWorker(update.NewStatus))
                 {
                     netChanges.TryGetValue(key, out var currentChange);
                     netChanges[key] = currentChange - 1;
