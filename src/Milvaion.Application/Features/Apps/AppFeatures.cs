@@ -98,9 +98,11 @@ public class AppTokenDto
     public Guid Id { get; set; }
 
     /// <summary>The token.</summary>
+    [LogMasked]
     public string Token { get; set; }
 
-    /// <summary>Path of the app in the UI.</summary>
+    /// <summary>Path of the app in the UI. It contains the token.</summary>
+    [LogMasked]
     public string Path { get; set; }
 
     /// <summary>Path of the app for a token.</summary>
