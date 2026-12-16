@@ -1,0 +1,73 @@
+{
+  "toolbar": "AI",
+  "toolbarTitle": "Bir workflow ya da değişiklik anlat, AI tuvalde taslağını çizsin",
+  "fix": "AI ile düzelt",
+  "fixTitle": "AI bu adımı düzelten bir workflow değişikliği önersin; hiçbir şey değişmeden önce incelersin",
+  "appTitle": "Bir sayfa anlat, AI taslağını hazırlasın",
+  "title": {
+    "workflow": "AI ile taslak",
+    "fix": "AI ile düzelt",
+    "app": "Sayfayı AI ile taslakla"
+  },
+  "intro": {
+    "workflow": "İstediğin workflow'u anlat. Taslak, eklediği, değiştirdiği ve sildiği adımlarla tuvalde çizilir; sen kabul edene kadar hiçbir şey değişmez.",
+    "change": "Değişikliği anlat. Taslak tuvalde çizilir: yeşil adımlar eklenir, sarılar değişir, kırmızılar silinir. Sen kabul edene kadar hiçbir şey değişmez.",
+    "fix": "AI'ın düzeltme önerebilmesi için başarısız '{{step}}' adımının verisi (hatası, logları, iş verisi ve sonucu) ve bu workflow gönderilir. Öneri tuvalde çizilir; sen kabul edene kadar hiçbir şey değişmez.",
+    "form": "Formu anlat. AI alanlarını (workflow'un girdi şeması) ve yerleşimini hazırlar; hiçbir şey değişmeden önce taslak form olarak gösterilir.",
+    "app": "Sayfayı anlat. AI bu projenin workflow'ları üzerinde bileşenlerini hazırlar; sen kabul edene kadar hiçbir şey değişmez.",
+    "appChange": "Değişikliği anlat. AI sayfanın tamamını yeniden hazırlar, değişmesini istemediklerini korur; sen kabul edene kadar hiçbir şey değişmez."
+  },
+  "instruction": {
+    "workflow": "Workflow ne yapsın?",
+    "form": "Form neleri sorsun?",
+    "app": "Sayfa neleri göstersin?"
+  },
+  "fixNote": "Eklemek istediğin bir şey (isteğe bağlı)",
+  "hints": {
+    "instruction": "Kendi cümlelerinle, istediğin dilde yaz: adımlar, çalıştıracakları işler, ne zaman başlayacağı, hata olunca ne olacağı. Taslak yalnızca bu projenin iş ve workflow'larını kullanır.",
+    "fixNote": "Düzeltme için bir ipucu, örneğin daha önce neyi kontrol ettiğin. Adımın hatası, logları ve verisi zaten gönderilir."
+  },
+  "placeholder": {
+    "workflow": "örn. Her gece 2'de siparişleri dışa aktar, sonra raporu e-postayla gönder; hata olursa Slack'e yaz.",
+    "fix": "örn. API anahtarının süresi dolmuş olabilir.",
+    "form": "örn. Müşteri kayıt formu: ad, e-posta, şirket, seçilecek bir paket ve sözleşme için dosya.",
+    "app": "örn. Destek sayfası: talep açma formu, talep workflow'unun son çalıştırmaları ve günlük talep grafiği."
+  },
+  "prepare": "Gönderilecekleri incele",
+  "refresh": "Gönderilecekleri yenile",
+  "prepareFailed": "Hiçbir şey hazırlanamadı.",
+  "callFailed": "Çağrı başarısız oldu.",
+  "previewNote": "Sağlayıcıya gönderilecek her şey bu. Bilinen gizli değerler adlarıyla değiştirildi. Sağlayıcı bu çağrı için ücret alabilir.",
+  "previewNoteTruncated": "Sağlayıcıya gönderilecek her şey bu. Bilinen gizli değerler adlarıyla değiştirildi; uzun kısımlar kesildi. Sağlayıcı bu çağrı için ücret alabilir.",
+  "sentText": "Gönderilecek metin",
+  "connection": "AI bağlantısı",
+  "chooseConnection": "Bir bağlantı seç",
+  "send": "Taslak hazırla",
+  "working": "Hazırlanıyor…",
+  "noConnection": "Bu projede etkin bir AI bağlantısı yok. AI bağlantıları altından ekleyebilirsin.",
+  "problems": "Sorunlar ({{count}}); taslak bu hâliyle uygulanamaz",
+  "askToCorrect": "AI'dan düzeltmesini iste",
+  "valid": "Taslak, kaydetmedeki kontrollerin aynısından geçti.",
+  "answerNote": "{{model}} · {{input}} girdi, {{output}} çıktı token'ı. AI taslağı hatalı olabilir; kabul etmeden önce incele.",
+  "answerNoteCutOff": "{{model}} · {{input}} girdi, {{output}} çıktı token'ı. Yanıt token sınırında kesildi. AI taslağı hatalı olabilir; kabul etmeden önce incele.",
+  "discard": "Vazgeç",
+  "accept": "Kabul et",
+  "acceptBlocked": "Önce sorunları düzelt",
+  "noChanges": "Taslak hiçbir şeyi değiştirmiyor.",
+  "change": {
+    "added": "Eklendi",
+    "changed": "Değişti",
+    "removed": "Silindi"
+  },
+  "line": "Satır {{line}}: {{message}}",
+  "validateFailed": "Workflow sunucuda kontrol edilemedi.",
+  "connections": "Bağlantılar: {{added}} eklendi, {{removed}} silindi.",
+  "settingsChanged": "Değişen ayar: {{count}}.",
+  "notJson": "Taslak geçerli bir JSON değil.",
+  "formLayout": "Yerleşim: {{steps}} adım, {{sections}} bölüm, {{fields}} alan.",
+  "schemaWillSave": "Kabul edince workflow'un girdi şeması bu alanlarla kaydedilir, çünkü formun alanları o şemadır.",
+  "schemaSaveFailed": "Girdi şeması kaydedilemedi.",
+  "previewOnly": "Bu bir önizleme; hiçbir şey gönderilmez.",
+  "previewEmpty": "Taslak form burada gösterilir.",
+  "pagePreview": "Taslaktaki sayfa"
+}

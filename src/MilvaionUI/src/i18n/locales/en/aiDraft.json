@@ -1,0 +1,73 @@
+{
+  "toolbar": "AI",
+  "toolbarTitle": "Describe a workflow or a change and let AI draft it on the canvas",
+  "fix": "Fix with AI",
+  "fixTitle": "Let AI propose a change of the workflow that fixes this step; you review it before anything changes",
+  "appTitle": "Describe a page and let AI draft it",
+  "title": {
+    "workflow": "Draft with AI",
+    "fix": "Fix with AI",
+    "app": "Draft the page with AI"
+  },
+  "intro": {
+    "workflow": "Describe the workflow you want. The draft is drawn on the canvas with what it adds, changes and removes; nothing changes until you accept it.",
+    "change": "Describe the change. The draft is drawn on the canvas: green steps are added, amber ones changed, red ones removed. Nothing changes until you accept it.",
+    "fix": "The data of the failed step '{{step}}' (its error, logs, job data and result) and this workflow are sent, so AI can propose a fix. The proposal is drawn on the canvas; nothing changes until you accept it.",
+    "form": "Describe the form. AI drafts its fields (the workflow's input schema) and their layout; the draft is shown as a form before anything changes.",
+    "app": "Describe the page. AI drafts its components over the workflows of this project; nothing changes until you accept it.",
+    "appChange": "Describe the change. AI drafts the whole page again, keeping what you do not ask to change; nothing changes until you accept it."
+  },
+  "instruction": {
+    "workflow": "What should the workflow do?",
+    "form": "What should the form ask?",
+    "app": "What should the page show?"
+  },
+  "fixNote": "Anything to add (optional)",
+  "hints": {
+    "instruction": "Write in your own words, in any language: the steps, the jobs they run, when it starts, what happens on a failure. The draft uses only jobs and workflows of this project.",
+    "fixNote": "A hint for the fix, such as what you already checked. The step's error, logs and data are sent anyway."
+  },
+  "placeholder": {
+    "workflow": "e.g. Every night at 2, export the orders, then mail the report; on a failure post to Slack.",
+    "fix": "e.g. The API key may have expired.",
+    "form": "e.g. A customer sign-up form: name, e-mail, company, a plan to choose, and a file for the contract.",
+    "app": "e.g. A support page: a form to open a ticket, the latest runs of the ticket workflow and a chart of tickets per day."
+  },
+  "prepare": "Review what will be sent",
+  "refresh": "Refresh what will be sent",
+  "prepareFailed": "Nothing could be prepared.",
+  "callFailed": "The call failed.",
+  "previewNote": "This is everything that will be sent to the provider. Known secrets are replaced by their names. The provider may charge for the call.",
+  "previewNoteTruncated": "This is everything that will be sent to the provider. Known secrets are replaced by their names; long parts are cut. The provider may charge for the call.",
+  "sentText": "Text that will be sent",
+  "connection": "AI connection",
+  "chooseConnection": "Choose a connection",
+  "send": "Draft",
+  "working": "Drafting…",
+  "noConnection": "This project has no enabled AI connection. Add one under AI connections.",
+  "problems": "Problems ({{count}}); the draft cannot be applied as it is",
+  "askToCorrect": "Ask AI to correct them",
+  "valid": "The draft passed the same checks as a save.",
+  "answerNote": "{{model}} · {{input}} input, {{output}} output tokens. An AI draft can be wrong; review it before you accept it.",
+  "answerNoteCutOff": "{{model}} · {{input}} input, {{output}} output tokens. The answer was cut off at the token limit. An AI draft can be wrong; review it before you accept it.",
+  "discard": "Discard",
+  "accept": "Accept",
+  "acceptBlocked": "Correct the problems first",
+  "noChanges": "The draft changes nothing.",
+  "change": {
+    "added": "Added",
+    "changed": "Changed",
+    "removed": "Removed"
+  },
+  "line": "Line {{line}}: {{message}}",
+  "validateFailed": "The workflow could not be checked on the server.",
+  "connections": "Connections: {{added}} added, {{removed}} removed.",
+  "settingsChanged": "Settings changed: {{count}}.",
+  "notJson": "The draft is not valid JSON.",
+  "formLayout": "Layout: {{steps}} step(s), {{sections}} section(s), {{fields}} field(s).",
+  "schemaWillSave": "Accepting saves the workflow's input schema with these fields, since the form's fields are that schema.",
+  "schemaSaveFailed": "The input schema could not be saved.",
+  "previewOnly": "This is a preview; nothing is sent.",
+  "previewEmpty": "The drafted form is shown here.",
+  "pagePreview": "The page as drafted"
+}

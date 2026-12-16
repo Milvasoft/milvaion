@@ -21,6 +21,7 @@ import {
 import '../UserManagement/RoleList.css'
 import '../UserManagement/ApiKeyList.css'
 import './AppDesigner.css'
+import AppAiPanel from './AppAiPanel'
 
 const NEW_TYPE = 'application/x-milvaion-app-component'
 const MOVE_INDEX = 'application/x-milvaion-app-move'
@@ -422,6 +423,7 @@ export default function AppDesigner() {
   const [mode, setMode] = useState('design')
   const [selected, setSelected] = useState(null)
   const [showSettings, setShowSettings] = useState(false)
+  const [showAi, setShowAi] = useState(false)
   const [address, setAddress] = useState(location.state?.address ?? null)
   const [workflows, setWorkflows] = useState([])
   const [preview, setPreview] = useState({ page: null, error: '', round: 0 })
@@ -573,6 +575,7 @@ export default function AppDesigner() {
               <Icon name="visibility" size={16} /> {t('designer.preview')}
             </button>
           </div>
+          <button type="button" className="dtl-btn" onClick={() => { setSelected(null); setShowAi(true) }} title={t('aiDraft:appTitle')}><Icon name="auto_awesome" size={16} /> {t('aiDraft:toolbar')}</button>
           <button type="button" className="dtl-btn" onClick={() => setShowSettings(true)}><Icon name="tune" size={16} /> {t('designer.settings')}</button>
           <button type="button" className="dtl-btn dtl-btn--primary" onClick={save} disabled={saving}>
             <Icon name="save" size={16} /> {saving ? t('common:state.saving') : t('common:actions.save')}
@@ -659,6 +662,12 @@ export default function AppDesigner() {
           onChange={(cid, patch) => setComponents(updateComponent(app.components, cid, patch))}
           onRemove={(cid) => { setComponents(removeComponent(app.components, cid)); setSelected(null) }}
           onClose={() => setSelected(null)} />
+      )}
+
+      {showAi && (
+        <AppAiPanel components={app.components} workflows={workflows}
+          onAccept={(next) => { setComponents(next); setSelected(null); setMode('design'); setShowAi(false) }}
+          onClose={() => setShowAi(false)} />
       )}
 
       {showSettings && <SettingsPanel app={app} onChange={change} onRotate={rotate} onClose={() => setShowSettings(false)} />}

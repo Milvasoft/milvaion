@@ -10,9 +10,13 @@ import { layoutSummary } from './formLayout'
 import FormLayoutDesigner from './FormLayoutDesigner'
 import './FormLayoutDesigner.css'
 
-/** The input schema of the workflow the trigger belongs to, read once for the layout designer. */
+/**
+ * The input schema of the workflow the trigger belongs to, read once for the layout designer, and a way to save a new
+ * one: published, and in the workflow's unpublished draft too when it has one, so publishing the draft keeps it.
+ */
 function useInputSchema(workflowId) {
   const [schema, setSchema] = useState(undefined)
+  const [hasDraft, setHasDraft] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -20,20 +24,30 @@ function useInputSchema(workflowId) {
     if (!workflowId) return undefined
 
     workflowService.getById(workflowId)
-      .then(response => { if (alive) setSchema(response?.data?.inputSchema ?? null) })
+      .then(response => {
+        if (!alive) return
+        setSchema(response?.data?.inputSchema ?? null)
+        setHasDraft(!!response?.data?.draft)
+      })
       .catch(() => { if (alive) setSchema(null) })
 
     return () => { alive = false }
   }, [workflowId])
 
-  return schema
+  const saveSchema = async (inputSchema) => {
+    await workflowService.update(workflowId, { inputSchema })
+    if (hasDraft) await workflowService.update(workflowId, { inputSchema, publish: false })
+    setSchema(inputSchema)
+  }
+
+  return { schema, saveSchema }
 }
 
 /** A form's layout and whether it shows the run's result. */
 function FormDesignFields({ form, set }) {
   const { t } = useTranslation('formDesigner')
   const { id } = useParams()
-  const schema = useInputSchema(id)
+  const { schema, saveSchema } = useInputSchema(id)
   const [open, setOpen] = useState(false)
   const summary = layoutSummary(form.layout)
 
@@ -74,6 +88,7 @@ function FormDesignFields({ form, set }) {
           value={form.layout}
           onClose={() => setOpen(false)}
           onSave={layout => { set('layout', layout); setOpen(false) }}
+          onSchemaChange={id ? saveSchema : null}
         />
       )}
     </>

@@ -54,6 +54,7 @@ import { NODE_WIDTH, NODE_HEIGHT, H_GAP, V_GAP } from './autoLayout'
 import { BOX_PADDING, absolutePosition, arrangeSteps, boxAt, boxSize, copySteps, moveToBox, newBodyId, parentsFirst, pasteSteps, wrapInTryCatch } from './bodies'
 import { pinsForTest, readPins, renamePin, withPin, writePins } from './pins'
 import YamlView from './YamlView'
+import WorkflowAiPanel from './WorkflowAiPanel'
 import {
   docFromApi,
   toPayload,
@@ -228,6 +229,10 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   const [view, setView] = useState('canvas')
   // A box a dragged step would go into, drawn as a drop target.
   const [dropBox, setDropBox] = useState(null)
+  // The AI panel: null, { fix: null } to draft, or { fix: { occurrenceId, stepKey } } to fix a failed step.
+  const [ai, setAi] = useState(null)
+  // An AI draft shown on the canvas until it is accepted or dropped: { doc, diff, canvas }.
+  const [aiDraft, setAiDraft] = useState(null)
   // Open right-click menu: where it is and what it is about.
   const [menu, setMenu] = useState(null)
   const reconnectingRef = useRef(null)
@@ -236,6 +241,9 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   // makes it undoable.
   const { value: doc, commit, undo, redo, reset, mapAll, canUndo, canRedo } = useHistory(emptyDoc)
   const { form, steps, edges, schemaText, notes } = doc
+  // While an AI draft is shown the canvas draws it, with the steps and connections it removes, and cannot be edited.
+  const shownSteps = aiDraft?.canvas.steps ?? steps
+  const shownEdges = aiDraft?.canvas.edges ?? edges
 
   const [savedKey, setSavedKey] = useState(() => docKey(emptyDoc))
   const isDirty = useMemo(() => docKey(doc) !== savedKey, [doc, savedKey])
@@ -622,22 +630,22 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   const incomingCounts = useMemo(() => {
     const counts = new Map()
 
-    for (const edge of edges)
+    for (const edge of shownEdges)
       counts.set(edge.target, (counts.get(edge.target) ?? 0) + 1)
 
     return counts
-  }, [edges])
+  }, [shownEdges])
 
   const outputsByStep = useMemo(() => {
     const outputs = new Map()
 
-    for (const edge of edges) {
+    for (const edge of shownEdges) {
       if (!outputs.has(edge.source)) outputs.set(edge.source, [])
       outputs.get(edge.source).push(edge.sourceHandle)
     }
 
     return outputs
-  }, [edges])
+  }, [shownEdges])
 
   const [nodes, setNodes] = useState([])
   const nodesRef = useRef(nodes)
@@ -647,8 +655,8 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   const heightOf = useCallback((stepId) => {
     const measured = nodesRef.current.find(n => n.id === stepId && n.type === 'flow')?.measured?.height
 
-    return measured ?? cardHeight(steps.find(s => s.tempId === stepId))
-  }, [steps])
+    return measured ?? cardHeight(shownSteps.find(s => s.tempId === stepId))
+  }, [shownSteps])
 
   // The workspace shows the run it is following on the canvas: each step with how far it got.
   const runByStep = useMemo(() => runOverlay
@@ -672,13 +680,13 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
     const innerCounts = new Map()
 
-    for (const step of steps)
+    for (const step of shownSteps)
       if (step.parentId) innerCounts.set(step.parentId, (innerCounts.get(step.parentId) ?? 0) + 1)
 
     // A box comes before the steps inside it, which are drawn relative to it.
-    setNodes(prev => keepNodeState([...noteList, ...parentsFirst(steps).map(step => {
+    setNodes(prev => keepNodeState([...noteList, ...parentsFirst(shownSteps).map(step => {
       const isBox = holdsSteps(step)
-      const box = isBox ? boxSize(steps, step.tempId, heightOf) : null
+      const box = isBox ? boxSize(shownSteps, step.tempId, heightOf) : null
 
       return {
       id: step.tempId,
@@ -700,18 +708,20 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
         incomingCount: incomingCounts.get(step.tempId) ?? 0,
         run: runByStep?.get(step.tempId) ?? null,
         inRun: !!runByStep,
+        ...(aiDraft ? { readOnly: true, aiChange: aiDraft.canvas.stepMarks.get(step.tempId) ?? null } : {}),
       },
       }
     })], prev))
-  }, [runByStep, steps, notes, editingNote, jobsMap, handleDeleteStep, handleAddNext, handleNodeAction, handleNoteEditEnd, handleNoteText, handleNoteResize, outputsByStep, incomingCounts, selection.nodes, heightOf, dropBox, pins, id])
+  }, [aiDraft, runByStep, shownSteps, notes, editingNote, jobsMap, handleDeleteStep, handleAddNext, handleNodeAction, handleNoteEditEnd, handleNoteText, handleNoteResize, outputsByStep, incomingCounts, selection.nodes, heightOf, dropBox, pins, id])
 
   useMeasuredHandles(nodes)
 
   const flowEdges = useMemo(() => {
     const selected = new Set(selection.edges)
-    const byId = new Map(steps.map(s => [s.tempId, s]))
+    const byId = new Map(shownSteps.map(s => [s.tempId, s]))
+    const marks = aiDraft?.canvas.edgeMarks
 
-    return edges.map(edge => ({
+    return shownEdges.map(edge => ({
       id: edge.id,
       source: edge.source,
       target: edge.target,
@@ -721,8 +731,9 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       selected: selected.has(edge.id),
       data: { onDelete: handleDeleteEdge, label: edge.label },
       ...defaultEdgeOptions,
+      ...(marks?.has(edge.id) ? { className: `wfb-edge--ai-${marks.get(edge.id)}` } : {}),
     }))
-  }, [edges, steps, selection.edges, handleDeleteEdge])
+  }, [aiDraft, shownEdges, shownSteps, selection.edges, handleDeleteEdge])
 
   const lastPickAt = useRef(0)
   const onNodesChange = useCallback((changes) => {
@@ -1092,6 +1103,34 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     if (testNeedsInput) setTestAsk({ stepKey })
     else runTest(stepKey, undefined)
   }
+
+  // "Fix with AI" on a failed step of a run opens the builder with the AI panel on that step.
+  useEffect(() => {
+    const aiFix = location.state?.aiFix
+
+    if (loading || !aiFix?.occurrenceId || !aiFix?.stepKey) return
+
+    navigate(location.pathname, { replace: true, state: null })
+    setShowSettings(false)
+    setSelection(noSelection)
+    setView('canvas')
+    setAi({ fix: { occurrenceId: aiFix.occurrenceId, stepKey: aiFix.stepKey } })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, location.state])
+
+  const closeAi = useCallback(() => {
+    setAi(null)
+    setAiDraft(null)
+  }, [])
+
+  const acceptAiDraft = useCallback(() => {
+    if (!aiDraft) return
+
+    const next = aiDraft.doc
+
+    commit(() => next)
+    setAiDraft(null)
+  }, [aiDraft, commit])
 
   // The test a new workflow asked for, once it is saved and open.
   useEffect(() => {
@@ -1580,9 +1619,29 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
         <Icon name="auto_fix_high" size={17} /> {t('toolbar.autoLayout')}
       </button>
       <button
+        className={`wfb-toolbar-btn${ai ? ' wfb-toolbar-btn--pressed' : ''}`}
+        onClick={() => {
+          if (ai) {
+            closeAi()
+            return
+          }
+
+          clearSelection()
+          setShowSettings(false)
+          setView('canvas')
+          setAi({ fix: null })
+        }}
+        title={t('aiDraft:toolbarTitle')}
+      >
+        <Icon name="auto_awesome" size={17} /> {t('aiDraft:toolbar')}
+      </button>
+      <button
         className={`wfb-toolbar-btn${showSettings ? ' wfb-toolbar-btn--pressed' : ''}`}
         onClick={() => {
-          if (!showSettings) clearSelection()
+          if (!showSettings) {
+            clearSelection()
+            closeAi()
+          }
           setShowSettings(p => !p)
         }}
       >
@@ -1747,7 +1806,10 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
           connectionRadius={45}
           // Shift and a drag draws a box that selects the steps in it; Ctrl (Cmd) and a click adds a step to the selection.
           selectionKeyCode="Shift"
-          className="wfb-reactflow"
+          nodesDraggable={!aiDraft}
+          nodesConnectable={!aiDraft}
+          elementsSelectable={!aiDraft}
+          className={'wfb-reactflow' + (aiDraft ? ' wfb-reactflow--ai' : '')}
           style={{ width: '100%', height: '100%', ...(view === 'yaml' ? { display: 'none' } : {}) }}
         >
           <Background variant="dots" gap={16} size={1} color="var(--border-color)" />
@@ -1959,6 +2021,19 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
             />
           </div>
         </aside>
+        )}
+
+        {ai && !panelStep && !selectedEdge && !settingsShown && (
+          <WorkflowAiPanel
+            doc={doc}
+            jobs={jobs}
+            fix={ai.fix}
+            newTempId={newTempId}
+            onJobResolved={rememberJob}
+            onPreview={setAiDraft}
+            onAccept={acceptAiDraft}
+            onClose={closeAi}
+          />
         )}
 
         {panelStep && (

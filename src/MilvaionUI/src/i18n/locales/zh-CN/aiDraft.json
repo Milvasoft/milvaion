@@ -1,0 +1,73 @@
+{
+  "toolbar": "AI",
+  "toolbarTitle": "描述一个工作流或修改,让 AI 在画布上起草",
+  "fix": "用 AI 修复",
+  "fixTitle": "让 AI 提出修复此步骤的工作流修改;在任何更改之前由你审阅",
+  "appTitle": "描述一个页面,让 AI 起草",
+  "title": {
+    "workflow": "用 AI 起草",
+    "fix": "用 AI 修复",
+    "app": "用 AI 起草页面"
+  },
+  "intro": {
+    "workflow": "描述你想要的工作流。草稿会连同新增、修改和删除的内容一起画在画布上;在你接受之前不会有任何改变。",
+    "change": "描述修改内容。草稿会画在画布上:绿色为新增步骤,黄色为修改,红色为删除。在你接受之前不会有任何改变。",
+    "fix": "为了让 AI 提出修复,会发送失败步骤“{{step}}”的数据(错误、日志、任务数据和结果)以及此工作流。建议会画在画布上;在你接受之前不会有任何改变。",
+    "form": "描述表单。AI 会起草其字段(工作流的输入架构)和布局;在任何更改之前,草稿会以表单形式显示。",
+    "app": "描述页面。AI 会基于本项目的工作流起草其组件;在你接受之前不会有任何改变。",
+    "appChange": "描述修改内容。AI 会重新起草整个页面,并保留你未要求修改的部分;在你接受之前不会有任何改变。"
+  },
+  "instruction": {
+    "workflow": "工作流要做什么?",
+    "form": "表单要询问什么?",
+    "app": "页面要显示什么?"
+  },
+  "fixNote": "补充说明(可选)",
+  "hints": {
+    "instruction": "用你自己的话、任何语言来写:步骤、它们运行的任务、何时开始、失败时怎么办。草稿只使用本项目的任务和工作流。",
+    "fixNote": "修复的提示,例如你已经检查过的内容。步骤的错误、日志和数据无论如何都会发送。"
+  },
+  "placeholder": {
+    "workflow": "例如:每晚 2 点导出订单,然后通过邮件发送报告;失败时发到 Slack。",
+    "fix": "例如:API 密钥可能已过期。",
+    "form": "例如:客户注册表单:姓名、邮箱、公司、可选套餐和合同文件。",
+    "app": "例如:支持页面:提交工单的表单、工单工作流的最近运行以及每日工单图表。"
+  },
+  "prepare": "查看将发送的内容",
+  "refresh": "刷新将发送的内容",
+  "prepareFailed": "无法准备任何内容。",
+  "callFailed": "调用失败。",
+  "previewNote": "这就是将发送给提供商的全部内容。已知的密钥已替换为其名称。提供商可能会对此调用收费。",
+  "previewNoteTruncated": "这就是将发送给提供商的全部内容。已知的密钥已替换为其名称;过长的部分已截断。提供商可能会对此调用收费。",
+  "sentText": "将发送的文本",
+  "connection": "AI 连接",
+  "chooseConnection": "选择一个连接",
+  "send": "起草",
+  "working": "正在起草…",
+  "noConnection": "本项目没有启用的 AI 连接。请在 AI 连接中添加。",
+  "problems": "问题({{count}});草稿无法按原样应用",
+  "askToCorrect": "请 AI 修正",
+  "valid": "草稿已通过与保存相同的检查。",
+  "answerNote": "{{model}} · 输入 {{input}}、输出 {{output}} 个令牌。AI 草稿可能有误;接受前请审阅。",
+  "answerNoteCutOff": "{{model}} · 输入 {{input}}、输出 {{output}} 个令牌。回答在令牌上限处被截断。AI 草稿可能有误;接受前请审阅。",
+  "discard": "放弃",
+  "accept": "接受",
+  "acceptBlocked": "请先修正问题",
+  "noChanges": "草稿没有任何改变。",
+  "change": {
+    "added": "新增",
+    "changed": "修改",
+    "removed": "删除"
+  },
+  "line": "第 {{line}} 行:{{message}}",
+  "validateFailed": "无法在服务器上检查工作流。",
+  "connections": "连接:新增 {{added}},删除 {{removed}}。",
+  "settingsChanged": "已更改的设置:{{count}}。",
+  "notJson": "草稿不是有效的 JSON。",
+  "formLayout": "布局:{{steps}} 个步骤、{{sections}} 个分区、{{fields}} 个字段。",
+  "schemaWillSave": "表单的字段就是工作流的输入架构,因此接受后会用这些字段保存输入架构。",
+  "schemaSaveFailed": "无法保存输入架构。",
+  "previewOnly": "这是预览;不会发送任何内容。",
+  "previewEmpty": "起草的表单会显示在这里。",
+  "pagePreview": "起草的页面"
+}

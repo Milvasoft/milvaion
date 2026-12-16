@@ -1,0 +1,73 @@
+{
+  "toolbar": "IA",
+  "toolbarTitle": "Décrivez un workflow ou une modification et laissez l'IA en dessiner le brouillon sur le canevas",
+  "fix": "Corriger avec l'IA",
+  "fixTitle": "L'IA propose une modification du workflow qui corrige cette étape ; vous la vérifiez avant tout changement",
+  "appTitle": "Décrivez une page et laissez l'IA en faire le brouillon",
+  "title": {
+    "workflow": "Brouillon avec l'IA",
+    "fix": "Corriger avec l'IA",
+    "app": "Brouillon de la page avec l'IA"
+  },
+  "intro": {
+    "workflow": "Décrivez le workflow souhaité. Le brouillon est dessiné sur le canevas avec ce qu'il ajoute, modifie et supprime ; rien ne change avant que vous l'acceptiez.",
+    "change": "Décrivez la modification. Le brouillon est dessiné sur le canevas : les étapes vertes sont ajoutées, les orange modifiées, les rouges supprimées. Rien ne change avant que vous l'acceptiez.",
+    "fix": "Les données de l'étape en échec « {{step}} » (erreur, journaux, données du job et résultat) et ce workflow sont envoyés pour que l'IA propose une correction. La proposition est dessinée sur le canevas ; rien ne change avant que vous l'acceptiez.",
+    "form": "Décrivez le formulaire. L'IA prépare ses champs (le schéma d'entrée du workflow) et leur disposition ; le brouillon est affiché comme formulaire avant tout changement.",
+    "app": "Décrivez la page. L'IA prépare ses composants sur les workflows de ce projet ; rien ne change avant que vous l'acceptiez.",
+    "appChange": "Décrivez la modification. L'IA refait toute la page en gardant ce que vous ne demandez pas de changer ; rien ne change avant que vous l'acceptiez."
+  },
+  "instruction": {
+    "workflow": "Que doit faire le workflow ?",
+    "form": "Que doit demander le formulaire ?",
+    "app": "Que doit afficher la page ?"
+  },
+  "fixNote": "Quelque chose à ajouter (facultatif)",
+  "hints": {
+    "instruction": "Écrivez avec vos mots, dans n'importe quelle langue : les étapes, les jobs qu'elles lancent, quand cela démarre, ce qui se passe en cas d'échec. Le brouillon n'utilise que les jobs et workflows de ce projet.",
+    "fixNote": "Une piste pour la correction, par exemple ce que vous avez déjà vérifié. L'erreur, les journaux et les données de l'étape sont envoyés de toute façon."
+  },
+  "placeholder": {
+    "workflow": "ex. Chaque nuit à 2 h, exporter les commandes puis envoyer le rapport par e-mail ; en cas d'échec, écrire sur Slack.",
+    "fix": "ex. La clé d'API a peut-être expiré.",
+    "form": "ex. Un formulaire d'inscription client : nom, e-mail, société, une offre à choisir et un fichier pour le contrat.",
+    "app": "ex. Une page de support : un formulaire pour ouvrir un ticket, les dernières exécutions du workflow de tickets et un graphique des tickets par jour."
+  },
+  "prepare": "Vérifier ce qui sera envoyé",
+  "refresh": "Actualiser ce qui sera envoyé",
+  "prepareFailed": "Rien n'a pu être préparé.",
+  "callFailed": "L'appel a échoué.",
+  "previewNote": "Voici tout ce qui sera envoyé au fournisseur. Les secrets connus sont remplacés par leur nom. Le fournisseur peut facturer l'appel.",
+  "previewNoteTruncated": "Voici tout ce qui sera envoyé au fournisseur. Les secrets connus sont remplacés par leur nom ; les parties longues sont coupées. Le fournisseur peut facturer l'appel.",
+  "sentText": "Texte qui sera envoyé",
+  "connection": "Connexion IA",
+  "chooseConnection": "Choisissez une connexion",
+  "send": "Préparer le brouillon",
+  "working": "Préparation…",
+  "noConnection": "Ce projet n'a aucune connexion IA active. Ajoutez-en une dans Connexions IA.",
+  "problems": "Problèmes ({{count}}) ; le brouillon ne peut pas être appliqué tel quel",
+  "askToCorrect": "Demander à l'IA de les corriger",
+  "valid": "Le brouillon a passé les mêmes contrôles qu'un enregistrement.",
+  "answerNote": "{{model}} · {{input}} jetons en entrée, {{output}} en sortie. Un brouillon d'IA peut être faux ; vérifiez-le avant de l'accepter.",
+  "answerNoteCutOff": "{{model}} · {{input}} jetons en entrée, {{output}} en sortie. La réponse a été coupée à la limite de jetons. Un brouillon d'IA peut être faux ; vérifiez-le avant de l'accepter.",
+  "discard": "Abandonner",
+  "accept": "Accepter",
+  "acceptBlocked": "Corrigez d'abord les problèmes",
+  "noChanges": "Le brouillon ne change rien.",
+  "change": {
+    "added": "Ajouté",
+    "changed": "Modifié",
+    "removed": "Supprimé"
+  },
+  "line": "Ligne {{line}} : {{message}}",
+  "validateFailed": "Le workflow n'a pas pu être vérifié sur le serveur.",
+  "connections": "Connexions : {{added}} ajoutée(s), {{removed}} supprimée(s).",
+  "settingsChanged": "Paramètres modifiés : {{count}}.",
+  "notJson": "Le brouillon n'est pas un JSON valide.",
+  "formLayout": "Disposition : {{steps}} étape(s), {{sections}} section(s), {{fields}} champ(s).",
+  "schemaWillSave": "Accepter enregistre le schéma d'entrée du workflow avec ces champs, car les champs du formulaire sont ce schéma.",
+  "schemaSaveFailed": "Le schéma d'entrée n'a pas pu être enregistré.",
+  "previewOnly": "Ceci est un aperçu ; rien n'est envoyé.",
+  "previewEmpty": "Le formulaire préparé s'affiche ici.",
+  "pagePreview": "La page telle que préparée"
+}

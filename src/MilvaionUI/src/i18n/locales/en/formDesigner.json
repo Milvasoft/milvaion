@@ -2,7 +2,8 @@
   "title": "Form layout",
   "tabs": {
     "design": "Design",
-    "preview": "Preview"
+    "preview": "Preview",
+    "ai": "AI"
   },
   "layout": "Layout",
   "noLayout": "No layout: one field a row, in the order of the input schema.",

@@ -3336,3 +3336,37 @@ body.wfb-resizing .wfb-config-panel--node {
   font-family: var(--font-mono, ui-monospace, monospace);
   color: var(--error-color, #ef4444);
 }
+
+/* ── AI draft on the canvas: added green, changed amber, removed red and faded ── */
+.wfb-ai-bar .aid-panel {
+  padding-bottom: 0.5rem;
+}
+
+.wfb-ai-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.wfb-node.wfb-node--ai-added {
+  border-color: var(--success-color);
+  box-shadow: 0 0 0 2px rgba(var(--success-color-rgb), 0.35);
+}
+
+.wfb-node.wfb-node--ai-changed {
+  border-color: var(--warning-color);
+  box-shadow: 0 0 0 2px rgba(var(--warning-color-rgb), 0.35);
+}
+
+.wfb-node.wfb-node--ai-removed {
+  border-color: var(--error-color);
+  border-style: dashed;
+  opacity: 0.55;
+}
+
+.wfb-box.wfb-box--ai-added { outline: 2px solid rgba(var(--success-color-rgb), 0.6); }
+.wfb-box.wfb-box--ai-changed { outline: 2px solid rgba(var(--warning-color-rgb), 0.6); }
+.wfb-box.wfb-box--ai-removed { outline: 2px dashed rgba(var(--error-color-rgb), 0.6); opacity: 0.55; }
+
+.react-flow__edge.wfb-edge--ai-added path.react-flow__edge-path { stroke: var(--success-color) !important; stroke-width: 2.5 !important; }
+.react-flow__edge.wfb-edge--ai-removed path.react-flow__edge-path { stroke: var(--error-color) !important; stroke-dasharray: 6 4; opacity: 0.6; }

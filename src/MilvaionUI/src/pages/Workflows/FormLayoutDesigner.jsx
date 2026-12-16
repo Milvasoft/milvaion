@@ -8,6 +8,7 @@ import { LaidOutForm } from '../PublicPages/FormRenderer'
 import { fieldsFromSchema } from '../PublicPages/publicPage'
 import { CONDITION_OPS, MAX_COLUMNS, MAX_STEPS, layoutFromFields, newSection, newStep, placeField, remove, shift, unplacedFields, update } from './formLayout'
 import './FormLayoutDesigner.css'
+import FormAiDraft from './FormAiDraft'
 
 const DRAG_TYPE = 'application/x-milvaion-form-field'
 
@@ -152,7 +153,7 @@ ConditionValue.propTypes = { source: PropTypes.object, value: PropTypes.string, 
  * (drag them, or drag a field from the list of fields not placed yet), file fields and conditions. A preview shows
  * the form as visitors see it.
  */
-function FormLayoutDesigner({ schema, value, onSave, onClose }) {
+function FormLayoutDesigner({ schema, value, onSave, onClose, onSchemaChange = null }) {
   const { t } = useTranslation('formDesigner')
   const fields = useMemo(() => fieldsFromSchema(schema), [schema])
   const names = useMemo(() => fields.map(f => f.name), [fields])
@@ -182,7 +183,7 @@ function FormLayoutDesigner({ schema, value, onSave, onClose }) {
           <div className="modal-header">
             <h2><Icon name="dashboard_customize" size={22} /> {t('title')}</h2>
             <div className="fld-tabs" role="tablist">
-              {['design', 'preview'].map(key => (
+              {['design', 'preview', ...(onSchemaChange ? ['ai'] : [])].map(key => (
                 <button key={key} type="button" role="tab" aria-selected={tab === key} className={'fld-tab' + (tab === key ? ' is-active' : '')} onClick={() => setTab(key)}>{t(`tabs.${key}`)}</button>
               ))}
             </div>
@@ -190,7 +191,17 @@ function FormLayoutDesigner({ schema, value, onSave, onClose }) {
           </div>
 
           <div className="modal-body">
-            {tab === 'preview' ? (
+            {tab === 'ai' ? (
+              <FormAiDraft
+                schema={schema}
+                layout={layout}
+                onApply={async (next, inputSchema) => {
+                  if (inputSchema) await onSchemaChange(inputSchema)
+                  if (next) setLayout(next)
+                  setTab('design')
+                }}
+              />
+            ) : tab === 'preview' ? (
               <div className="fld-preview">
                 <LaidOutForm schema={schema} layout={layout} onSubmit={async () => ({ error: t('previewOnly') })} upload={async () => ({ error: t('previewOnly') })} />
               </div>
@@ -301,6 +312,7 @@ FormLayoutDesigner.propTypes = {
   value: PropTypes.object,
   onSave: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
+  onSchemaChange: PropTypes.func,
 }
 
 export default FormLayoutDesigner

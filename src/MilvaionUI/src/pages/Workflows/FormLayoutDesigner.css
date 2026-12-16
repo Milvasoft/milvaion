@@ -310,3 +310,34 @@
   color: var(--text-secondary);
   font-size: var(--text-sm, 0.875rem);
 }
+
+/* ── AI tab: the request and its answer on the left, the drafted form on the right ── */
+.fld-ai {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.fld-ai-preview {
+  min-height: 200px;
+  padding: 1rem;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-lg);
+}
+
+.fld-ai-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.aid-note--warn {
+  color: var(--warning-color);
+}
+
+@media (max-width: 860px) {
+  .fld-ai {
+    grid-template-columns: 1fr;
+  }
+}

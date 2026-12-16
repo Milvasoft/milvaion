@@ -2,7 +2,8 @@
   "title": "Form düzeni",
   "tabs": {
     "design": "Tasarım",
-    "preview": "Önizleme"
+    "preview": "Önizleme",
+    "ai": "AI"
   },
   "layout": "Düzen",
   "noLayout": "Düzen yok: giriş şemasının sırasıyla her satırda bir alan.",

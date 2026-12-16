@@ -204,6 +204,7 @@ function FlowNode({ id, data, selected }) {
     dimmed && 'wfb-node--dimmed',
     step.disabled && canBeDisabled(step) && 'wfb-node--disabled',
     run && (waiting ? 'wfb-node--waiting' : `wfb-node--status-${run.status}`),
+    data.aiChange && `wfb-node--ai-${data.aiChange}`,
   ].filter(Boolean).join(' ')
 
   return (
@@ -332,7 +333,7 @@ function BoxNode(props) {
 
   return (
     <div
-      className={`wfb-box wfb-box--${tryCatch ? 'try' : 'each'}${props.selected ? ' wfb-box--selected' : ''}${data.dropTarget ? ' wfb-box--drop' : ''}`}
+      className={`wfb-box wfb-box--${tryCatch ? 'try' : 'each'}${props.selected ? ' wfb-box--selected' : ''}${data.dropTarget ? ' wfb-box--drop' : ''}${data.aiChange ? ` wfb-box--ai-${data.aiChange}` : ''}`}
       style={{ width: data.box.width, height: data.box.height }}
     >
       <MemoFlowNode {...props} />

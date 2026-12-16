@@ -339,3 +339,43 @@
   display: flex;
   gap: 0.5rem;
 }
+
+/* ── AI draft of the page: its changes, and its grid in miniature ── */
+.ad-ai-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.ad-ai-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.ad-ai-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  font-size: 0.75rem;
+}
+
+.ad-ai-cell span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ad-ai-cell small {
+  flex-basis: 100%;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

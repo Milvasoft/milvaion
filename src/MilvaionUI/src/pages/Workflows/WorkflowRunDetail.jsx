@@ -44,6 +44,7 @@ const hasJob = (stepRun) => !!stepRun.jobId && stepRun.jobId !== EMPTY_GUID
 
 const FINAL_RUN_STATUS = new Set([2, 3, 4, 5])   // Completed, Failed, Cancelled, PartiallyCompleted
 const STEP_RUNNING = 1
+const STEP_FAILED = 3
 
 // SignalR reports steps that are on a worker. While it does, the page is only reloaded this
 // often as a safety net.
@@ -132,6 +133,7 @@ function WorkflowRunDetail({ embedded = false }) {
   // The waiting step run an event is being sent to.
   const [eventFor, setEventFor] = useState(null)
   const canSendEvents = userCan('WorkflowManagement.Trigger')
+  const canFixWithAi = userCan('AiAssistantManagement.Use') && userCan('WorkflowManagement.Update')
   // The approvals of this run that the user may answer, by step key.
   const [approvals, setApprovals] = useState(new Map())
 
@@ -776,6 +778,15 @@ function WorkflowRunDetail({ embedded = false }) {
                       <Link to={`/occurrences/${selectedRun.reusedFromOccurrenceId}`} className="dtl-btn dtl-btn--secondary dtl-btn--sm" title={t('run.inspector.keptResultTitle')}>
                         <Icon name="history" size={14} /> {t('run.inspector.keptResult')}
                       </Link>
+                    )}
+                    {canFixWithAi && selectedRun?.occurrenceId && !selectedRun?.reusedFromOccurrenceId && selectedRun.status === STEP_FAILED && selectedStep.key && (
+                      <button
+                        className="dtl-btn dtl-btn--secondary dtl-btn--sm"
+                        onClick={() => navigate(`/workflows/${run.workflowId ?? id}/builder`, { state: { aiFix: { occurrenceId: selectedRun.occurrenceId, stepKey: selectedStep.key } } })}
+                        title={t('aiDraft:fixTitle')}
+                      >
+                        <Icon name="auto_awesome" size={14} /> {t('aiDraft:fix')}
+                      </button>
                     )}
                     {selectedRun?.occurrenceId && !selectedRun?.reusedFromOccurrenceId && (
                       <Link to={`/occurrences/${selectedRun.occurrenceId}`} className="dtl-btn dtl-btn--secondary dtl-btn--sm">

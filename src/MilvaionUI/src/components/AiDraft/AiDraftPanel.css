@@ -1,0 +1,204 @@
+.aid-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  text-align: left;
+}
+
+.aid-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.aid-field label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.aid-textarea {
+  resize: vertical;
+  min-height: 4.5rem;
+  font: inherit;
+}
+
+.aid-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.aid-row--end {
+  justify-content: flex-end;
+}
+
+.aid-select {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.aid-btn {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.aid-btn:hover:not(:disabled) {
+  border-color: var(--accent-color);
+}
+
+.aid-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.aid-btn--primary {
+  border-color: var(--accent-color);
+  background: var(--accent-color);
+  color: #fff;
+}
+
+.aid-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.aid-error {
+  margin: 0;
+  color: var(--error-color);
+  font-size: 0.88rem;
+}
+
+.aid-preview,
+.aid-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+}
+
+.aid-sent summary {
+  cursor: pointer;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.aid-sent pre {
+  max-height: 260px;
+  margin: 0.5rem 0 0;
+  padding: 0.6rem;
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  font-size: 0.78rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.aid-explanation {
+  white-space: pre-wrap;
+  line-height: 1.5;
+  font-size: 0.92rem;
+}
+
+.aid-problems {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid rgba(var(--error-color-rgb), 0.45);
+  border-radius: var(--radius-md);
+  background: rgba(var(--error-color-rgb), 0.07);
+}
+
+.aid-problems-head,
+.aid-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.aid-problems-head {
+  color: var(--error-color);
+}
+
+.aid-ok {
+  color: var(--success-color);
+}
+
+.aid-problems ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.aid-problems .aid-btn {
+  align-self: flex-start;
+}
+
+.aid-changes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aid-change {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+}
+
+.aid-change-tag {
+  flex: none;
+  min-width: 5.5rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-sm, 4px);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.aid-change--added .aid-change-tag {
+  background: rgba(var(--success-color-rgb), 0.15);
+  color: var(--success-color);
+}
+
+.aid-change--changed .aid-change-tag {
+  background: rgba(var(--warning-color-rgb), 0.18);
+  color: var(--warning-color);
+}
+
+.aid-change--removed .aid-change-tag {
+  background: rgba(var(--error-color-rgb), 0.15);
+  color: var(--error-color);
+}
+
+.aid-change-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

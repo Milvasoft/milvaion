@@ -1,11 +1,10 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
-import { load } from 'js-yaml'
 import Icon from '../../../components/Icon'
 import InfoTip from '../../../components/InfoTip'
 import jobService from '../../../services/jobService'
-import { docToYaml, yamlToDoc } from './workflowYaml'
+import { docToYaml, jobNamesIn, yamlToDoc } from './workflowYaml'
 
 const YamlCodeEditor = lazy(() => import('./YamlCodeEditor'))
 
@@ -13,25 +12,6 @@ const YamlCodeEditor = lazy(() => import('./YamlCodeEditor'))
 const APPLY_AFTER_MS = 500
 
 const sameDoc = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-
-/** The job names a YAML text gives its steps, at any depth. */
-function jobNamesIn(text) {
-  const names = new Set()
-  const walk = (steps) => {
-    for (const step of Array.isArray(steps) ? steps : []) {
-      if (typeof step?.job === 'string' && step.job) names.add(step.job)
-      walk(step?.body?.steps)
-    }
-  }
-
-  try {
-    walk(load(text)?.spec?.steps)
-  } catch {
-    // Read again when it parses.
-  }
-
-  return names
-}
 
 /**
  * The workflow as YAML, in the milvaion/v1 format of the CLI, beside the canvas. What is typed goes into the canvas as

@@ -18,6 +18,17 @@ public class FailureAnalysisSource(IMilvaionDbContextAccessor dbContextAccessor,
     /// </summary>
     public async Task<FailureAnalysisData> CollectAsync(Guid occurrenceId, CancellationToken cancellationToken)
     {
+        var (data, sections) = await CollectSectionsAsync(occurrenceId, cancellationToken);
+
+        return sections == null ? data : data with { Prompt = FailureAnalysisPrompt.Build(sections) };
+    }
+
+    /// <summary>
+    /// The masked sections of a failed execution, for calls that ask more than why it failed. The sections are null when
+    /// the execution did not fail; the result is null when the project has no such execution.
+    /// </summary>
+    public async Task<(FailureAnalysisData Data, List<(string Name, string Text, int MaxLength, bool KeepEnd)> Sections)> CollectSectionsAsync(Guid occurrenceId, CancellationToken cancellationToken)
+    {
         var dbContext = dbContextAccessor.GetDbContext();
 
         var occurrence = await dbContext.Set<JobOccurrence>()
@@ -44,12 +55,12 @@ public class FailureAnalysisSource(IMilvaionDbContextAccessor dbContextAccessor,
                                         .FirstOrDefaultAsync(cancellationToken);
 
         if (occurrence == null)
-            return null;
+            return (null, null);
 
         var data = new FailureAnalysisData { OccurrenceId = occurrence.Id, WorkflowId = occurrence.WorkflowId, WorkflowRunId = occurrence.WorkflowRunId, WorkflowStepId = occurrence.WorkflowStepId };
 
         if (!_failedStatuses.Contains(occurrence.Status))
-            return data;
+            return (data, null);
 
         var job = await dbContext.Set<ScheduledJob>()
                                  .AsNoTracking()
@@ -89,17 +100,14 @@ public class FailureAnalysisSource(IMilvaionDbContextAccessor dbContextAccessor,
 
         var logText = string.Join('\n', logs.AsEnumerable().Reverse().Select(l => $"{l.Timestamp:O} [{l.Level}] {l.Message}"));
 
-        return data with
-        {
-            Prompt = FailureAnalysisPrompt.Build(
-            [
-                ("execution", masking.Mask(execution.ToString()), 2_000, false),
-                ("exception", masking.Mask(occurrence.Exception), 8_000, false),
-                ("job data", masking.Mask(jobData), 8_000, false),
-                ("result", masking.Mask(occurrence.Result), 8_000, false),
-                ("logs", masking.Mask(logText), 24_000, true)
-            ])
-        };
+        return (data,
+        [
+            ("execution", masking.Mask(execution.ToString()), 2_000, false),
+            ("exception", masking.Mask(occurrence.Exception), 8_000, false),
+            ("job data", masking.Mask(jobData), 8_000, false),
+            ("result", masking.Mask(occurrence.Result), 8_000, false),
+            ("logs", masking.Mask(logText), 24_000, true)
+        ]);
     }
 }
 

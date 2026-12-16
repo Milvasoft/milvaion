@@ -15,6 +15,7 @@ using Milvaion.Application.Features.Workflows.GetWorkflowRunAnalysis;
 using Milvaion.Application.Features.Workflows.GetWorkflowRunList;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Features.Workflows.UpdateWorkflow;
+using Milvaion.Application.Features.Workflows.ValidateWorkflow;
 using Milvasoft.Milvaion.Sdk.Domain.Enums;
 using Milvasoft.Milvaion.Sdk.Domain.JsonModels;
 using Milvasoft.Types.Structs;
@@ -507,6 +508,39 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
             workflowId = response.Data,
             message = "Workflow created. Use get_workflow with this id to verify the graph."
         };
+    }
+
+    /// <summary>
+    /// Checks a workflow draft with the rules a save applies. Saves nothing.
+    /// </summary>
+    /// <returns>Whether the draft is valid, and its problems.</returns>
+    [McpServerTool(Name = "validate_workflow", ReadOnly = true)]
+    [Description("Checks a workflow draft - steps and edges in the shape create_workflow takes - with the same rules a save applies, and returns its problems. Saves and changes nothing. Call it before create_workflow or update_workflow when a graph is large or has Condition, Switch, ForEach or TryCatch nodes, correct what it reports, and call it again until it is valid.")]
+    public async Task<object> ValidateWorkflowAsync(
+        [Description("Steps in the graph, as create_workflow takes them.")] List<CreateWorkflowStepDto> steps,
+        [Description("Edges connecting steps by tempId, as create_workflow takes them.")] List<CreateWorkflowEdgeDto> edges = null,
+        [Description("Display name; a placeholder is used when omitted.")] string name = null,
+        [Description("JSON Schema of the run input. Optional.")] JsonObject inputSchema = null,
+        [Description("Six part cron expression. Optional.")] string cronExpression = null,
+        CancellationToken cancellationToken = default)
+    {
+        _guard.Require(PermissionCatalog.WorkflowManagement.Detail);
+
+        var response = await _mediator.Send(new ValidateWorkflowDefinitionQuery
+        {
+            Workflow = new CreateWorkflowCommand
+            {
+                Name = string.IsNullOrWhiteSpace(name) ? "draft" : name,
+                InputSchema = inputSchema,
+                CronExpression = cronExpression,
+                Steps = steps ?? [],
+                Edges = edges ?? []
+            }
+        }, cancellationToken);
+
+        var problems = response.Data ?? [];
+
+        return new { valid = response.IsSuccess && problems.Count == 0, problems };
     }
 
     /// <summary>

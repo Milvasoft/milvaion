@@ -20,6 +20,7 @@ using Milvaion.Application.Features.Workflows.RestoreWorkflow;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Features.Workflows.TestWorkflow;
 using Milvaion.Application.Features.Workflows.UpdateWorkflow;
+using Milvaion.Application.Features.Workflows.ValidateWorkflow;
 using Milvaion.Application.Features.Workflows.Approvals;
 using Milvaion.Application.Features.Workflows.WorkflowEvents;
 using Milvaion.Application.Features.Workflows.WorkflowTriggers;
@@ -102,6 +103,13 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     [Auth(PermissionCatalog.WorkflowManagement.Detail)]
     [HttpGet("workflow/diff")]
     public Task<Response<WorkflowDiffDto>> GetWorkflowDiffAsync([FromQuery] GetWorkflowDiffQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Checks a workflow with the rules a save applies and returns its problems. Saves nothing.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Detail)]
+    [HttpPost("workflow/validate")]
+    public Task<Response<List<string>>> ValidateWorkflowAsync(ValidateWorkflowDefinitionQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
     /// Triggers a workflow run (creates a WorkflowRun and dispatches root steps).

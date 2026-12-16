@@ -268,6 +268,7 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `get_current_project` | The project this connection works in | none |
 | `list_apps` | [Apps](57-apps.md): pages of forms, buttons, tables and charts over workflows | `WorkflowManagement.List` |
 | `get_app` | One app with its components and access settings; never its address | `WorkflowManagement.Detail` |
+| `validate_workflow` | Checks a workflow definition (`steps`, `edges`, `name`, `inputSchema`, `cronExpression`) with the rules of a save and returns `{ valid, problems }`; saves nothing. See [Drafting with AI](59-ai-drafting.md#mcp) | `WorkflowManagement.Detail` |
 
 ### Running and pausing
 

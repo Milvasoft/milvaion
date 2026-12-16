@@ -2,7 +2,8 @@
   "title": "Mise en page du formulaire",
   "tabs": {
     "design": "Conception",
-    "preview": "Aperçu"
+    "preview": "Aperçu",
+    "ai": "IA"
   },
   "layout": "Mise en page",
   "noLayout": "Aucune mise en page : un champ par ligne, dans l'ordre du schéma d'entrée.",

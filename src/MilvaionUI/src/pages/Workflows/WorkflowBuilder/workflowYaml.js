@@ -150,6 +150,25 @@ function stepSpec(step, steps, edges, jobName) {
 
 /* ── Reading ─────────────────────────────────────────────────────────────── */
 
+/** The job names a YAML text gives its steps, at any depth. */
+export function jobNamesIn(text) {
+  const names = new Set()
+  const walk = (steps) => {
+    for (const step of Array.isArray(steps) ? steps : []) {
+      if (typeof step?.job === 'string' && step.job) names.add(step.job)
+      walk(step?.body?.steps)
+    }
+  }
+
+  try {
+    walk(load(text)?.spec?.steps)
+  } catch {
+    // Read again when it parses.
+  }
+
+  return names
+}
+
 /** The line (from 1) of the first line of the text that matches. */
 function lineOf(text, pattern) {
   const lines = text.split('\n')
