@@ -70,7 +70,9 @@
   "kinds": {
     "Job": "Tâche",
     "Workflow": "Workflow",
-    "Calendar": "Calendrier"
+    "Calendar": "Calendrier",
+    "RateLimit": "Limite de débit",
+    "ConcurrencyLimit": "Groupe de concurrence"
   },
   "changes": {
     "Unchanged": "Inchangé",

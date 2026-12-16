@@ -70,7 +70,9 @@
   "kinds": {
     "Job": "Job",
     "Workflow": "Workflow",
-    "Calendar": "Calendar"
+    "Calendar": "Calendar",
+    "RateLimit": "Rate limit",
+    "ConcurrencyLimit": "Concurrency group"
   },
   "changes": {
     "Unchanged": "Unchanged",

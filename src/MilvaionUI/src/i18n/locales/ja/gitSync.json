@@ -70,7 +70,9 @@
   "kinds": {
     "Job": "ジョブ",
     "Workflow": "ワークフロー",
-    "Calendar": "カレンダー"
+    "Calendar": "カレンダー",
+    "RateLimit": "レート制限",
+    "ConcurrencyLimit": "同時実行グループ"
   },
   "changes": {
     "Unchanged": "変更なし",

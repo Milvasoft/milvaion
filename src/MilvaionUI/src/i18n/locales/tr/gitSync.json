@@ -70,7 +70,9 @@
   "kinds": {
     "Job": "İş",
     "Workflow": "İş akışı",
-    "Calendar": "Takvim"
+    "Calendar": "Takvim",
+    "RateLimit": "Hız sınırı",
+    "ConcurrencyLimit": "Eşzamanlılık grubu"
   },
   "changes": {
     "Unchanged": "Değişmedi",

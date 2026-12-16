@@ -70,7 +70,9 @@
   "kinds": {
     "Job": "作业",
     "Workflow": "工作流",
-    "Calendar": "日历"
+    "Calendar": "日历",
+    "RateLimit": "速率限制",
+    "ConcurrencyLimit": "并发组"
   },
   "changes": {
     "Unchanged": "未更改",

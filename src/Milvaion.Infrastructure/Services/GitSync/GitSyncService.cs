@@ -208,6 +208,8 @@ public sealed partial class GitSyncService(MilvaionDbContext dbContext,
                             GitWorkflowSpec workflow => await ApplyWorkflowAsync(connection.ProjectId, workflow, userName, now, cancellationToken),
                             GitCalendarSpec calendar => await ApplyCalendarAsync(connection.ProjectId, calendar, userName, now, cancellationToken),
                             GitTriggerSpec trigger => await ApplyTriggerAsync(connection.ProjectId, trigger, userName, now, cancellationToken),
+                            GitRateLimitSpec limit => await ApplyRateLimitAsync(connection.ProjectId, limit, userName, now, cancellationToken),
+                            GitConcurrencyGroupSpec group => await ApplyConcurrencyGroupAsync(connection.ProjectId, group, userName, now, cancellationToken),
                             _ => throw new InvalidOperationException("The file could not be read."),
                         };
 
@@ -438,6 +440,16 @@ public sealed partial class GitSyncService(MilvaionDbContext dbContext,
         job.AutoDisableSettings = spec.AutoDisable ?? job.AutoDisableSettings ?? new();
         job.OwnerWorkflowId = spec.OwnerWorkflowId;
         job.OwnerStepId = spec.OwnerStepId;
+        job.ConcurrencyKey = string.IsNullOrWhiteSpace(spec.ConcurrencyKey) ? null : spec.ConcurrencyKey;
+        job.MaxConcurrentRuns = spec.MaxConcurrentRuns;
+        job.ConcurrencyGroup = string.IsNullOrWhiteSpace(spec.ConcurrencyGroup) ? null : spec.ConcurrencyGroup.Trim();
+        job.RateLimits = [.. (spec.RateLimits ?? []).Where(u => u != null)];
+
+        if (job.MaxConcurrentRuns is < 1)
+            throw new FormatException("maxConcurrentRuns is at least 1.");
+
+        if (job.RateLimits.Any(u => string.IsNullOrWhiteSpace(u.Name) || u.Units < 1))
+            throw new FormatException("Each of rateLimits needs a name and at least 1 unit.");
 
         if (job.OwnerWorkflowId != null)
         {
@@ -511,6 +523,8 @@ public sealed partial class GitSyncService(MilvaionDbContext dbContext,
         workflow.TimeZoneId = spec.TimeZoneId ?? ScheduledJob.DefaultTimeZoneId;
         workflow.OverlapPolicy = spec.OverlapPolicy;
         workflow.MaxConcurrentRuns = spec.MaxConcurrentRuns;
+        workflow.ConcurrencyKey = string.IsNullOrWhiteSpace(spec.ConcurrencyKey) ? null : spec.ConcurrencyKey;
+        workflow.ConcurrencyGroup = string.IsNullOrWhiteSpace(spec.ConcurrencyGroup) ? null : spec.ConcurrencyGroup.Trim();
         workflow.DeadlineSeconds = spec.DeadlineSeconds;
         workflow.ExposeAsTool = spec.ExposeAsTool;
         workflow.ScheduleInput = GitOpsFormat.DataText(spec.ScheduleInput);
@@ -553,6 +567,83 @@ public sealed partial class GitSyncService(MilvaionDbContext dbContext,
         calendar.Dates = [.. spec.Dates];
         calendar.DateRanges = [.. spec.DateRanges];
         calendar.Weekdays = [.. spec.Weekdays];
+
+        return created;
+    }
+
+    private async Task<bool> ApplyRateLimitAsync(int projectId, GitRateLimitSpec spec, string user, DateTime now, CancellationToken cancellationToken)
+    {
+        await CheckIdIsFreeAsync(dbContext.RateLimits, spec.Id, projectId, "rate limit", cancellationToken);
+
+        var name = spec.Name.Trim();
+
+        if (name.Length > 100)
+            throw new FormatException("A rate limit name is at most 100 characters.");
+
+        if (spec.Limit < 1)
+            throw new FormatException("limit is at least 1.");
+
+        if (!Enum.IsDefined(spec.Window))
+            throw new FormatException("window is second, minute, hour or day.");
+
+        if (await dbContext.RateLimits.AnyAsync(l => l.ProjectId == projectId && l.Id != spec.Id && l.Name == name, cancellationToken))
+            throw new InvalidOperationException($"Another rate limit is named '{name}'.");
+
+        var limit = await dbContext.RateLimits.AsTracking().FirstOrDefaultAsync(l => l.Id == spec.Id, cancellationToken);
+        var created = limit == null;
+
+        if (created)
+        {
+            limit = new RateLimit { Id = spec.Id, ProjectId = projectId, CreationDate = now, CreatorUserName = user };
+            dbContext.RateLimits.Add(limit);
+        }
+        else
+        {
+            limit.LastModificationDate = now;
+            limit.LastModifierUserName = user;
+        }
+
+        limit.Name = name;
+        limit.Limit = spec.Limit;
+        limit.Window = spec.Window;
+        limit.PerKey = spec.PerKey;
+        limit.Description = spec.Description;
+
+        return created;
+    }
+
+    private async Task<bool> ApplyConcurrencyGroupAsync(int projectId, GitConcurrencyGroupSpec spec, string user, DateTime now, CancellationToken cancellationToken)
+    {
+        await CheckIdIsFreeAsync(dbContext.ConcurrencyLimits, spec.Id, projectId, "concurrency group", cancellationToken);
+
+        var name = spec.Name.Trim();
+
+        if (name.Length > 100)
+            throw new FormatException("A concurrency group name is at most 100 characters.");
+
+        if (spec.MaxRuns is < 1 or > 10000)
+            throw new FormatException("maxRuns is 1 to 10000.");
+
+        if (await dbContext.ConcurrencyLimits.AnyAsync(g => g.ProjectId == projectId && g.Id != spec.Id && g.Name == name, cancellationToken))
+            throw new InvalidOperationException($"Another concurrency group is named '{name}'.");
+
+        var group = await dbContext.ConcurrencyLimits.AsTracking().FirstOrDefaultAsync(g => g.Id == spec.Id, cancellationToken);
+        var created = group == null;
+
+        if (created)
+        {
+            group = new ConcurrencyLimit { Id = spec.Id, ProjectId = projectId, CreationDate = now, CreatorUserName = user };
+            dbContext.ConcurrencyLimits.Add(group);
+        }
+        else
+        {
+            group.LastModificationDate = now;
+            group.LastModifierUserName = user;
+        }
+
+        group.Name = name;
+        group.MaxRuns = spec.MaxRuns;
+        group.Description = spec.Description;
 
         return created;
     }
@@ -683,6 +774,36 @@ public sealed partial class GitSyncService(MilvaionDbContext dbContext,
 
                 break;
 
+            case GitItemKind.RateLimit:
+                var limit = await dbContext.RateLimits.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+
+                if (limit != null)
+                {
+                    // The uses are in a JSON column; the jobs of a project that use any limit are few.
+                    var uses = await dbContext.ScheduledJobs.AsNoTracking().Where(j => j.ProjectId == projectId).Select(j => j.RateLimits).ToListAsync(cancellationToken);
+
+                    if (uses.Any(list => (list ?? []).Any(u => string.Equals(u.Name, limit.Name, StringComparison.Ordinal))))
+                        throw new InvalidOperationException("Jobs still spend from it. Remove it from those jobs first.");
+
+                    await dbContext.RateLimits.Where(l => l.Id == id).ExecuteDeleteAsync(cancellationToken);
+                }
+
+                break;
+
+            case GitItemKind.ConcurrencyLimit:
+                var group = await dbContext.ConcurrencyLimits.AsNoTracking().FirstOrDefaultAsync(g => g.Id == id, cancellationToken);
+
+                if (group != null)
+                {
+                    if (await dbContext.ScheduledJobs.AnyAsync(j => j.ProjectId == projectId && j.ConcurrencyGroup == group.Name, cancellationToken)
+                        || await dbContext.Workflows.AnyAsync(w => w.ProjectId == projectId && w.ConcurrencyGroup == group.Name, cancellationToken))
+                        throw new InvalidOperationException("Jobs or workflows still use it. Remove it from them first.");
+
+                    await dbContext.ConcurrencyLimits.Where(g => g.Id == id).ExecuteDeleteAsync(cancellationToken);
+                }
+
+                break;
+
             default:
                 if (await dbContext.ScheduledJobs.AnyAsync(j => j.ExclusionCalendarIds.Contains(id), cancellationToken))
                     throw new InvalidOperationException("Jobs still use it. Remove it from those jobs first.");
@@ -755,8 +876,10 @@ public sealed partial class GitSyncService(MilvaionDbContext dbContext,
         var workflows = await dbContext.Workflows.AsNoTracking().Where(w => w.ProjectId == projectId).ToListAsync(cancellationToken);
         var calendars = await dbContext.ExclusionCalendars.AsNoTracking().Where(c => c.ProjectId == projectId).ToListAsync(cancellationToken);
         var triggers = await dbContext.WorkflowTriggers.AsNoTracking().Where(t => t.ProjectId == projectId).ToListAsync(cancellationToken);
+        var rateLimits = await dbContext.RateLimits.AsNoTracking().Where(l => l.ProjectId == projectId).ToListAsync(cancellationToken);
+        var groups = await dbContext.ConcurrencyLimits.AsNoTracking().Where(g => g.ProjectId == projectId).ToListAsync(cancellationToken);
 
-        return GitOpsFormat.FromProject(jobs, workflows, calendars, triggers);
+        return GitOpsFormat.FromProject(jobs, workflows, calendars, triggers, rateLimits, groups);
     }
 
     private async Task<GitSyncConnection> RequireConnectionAsync(int projectId, CancellationToken cancellationToken)

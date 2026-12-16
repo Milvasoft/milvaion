@@ -26,6 +26,12 @@ public enum GitItemKind
 
     /// <summary>A trigger of a workflow.</summary>
     Trigger,
+
+    /// <summary>A rate limit of the project.</summary>
+    RateLimit,
+
+    /// <summary>A concurrency group of the project.</summary>
+    ConcurrencyLimit,
 }
 
 /// <summary>
@@ -103,6 +109,18 @@ public sealed class GitJobSpec
 
     /// <summary>The inline step it carries out.</summary>
     public Guid? OwnerStepId { get; set; }
+
+    /// <summary>Expression that splits its runs by key for the concurrency policy, for example <c>{{ input.customerId }}</c>.</summary>
+    public string ConcurrencyKey { get; set; }
+
+    /// <summary>Active runs allowed per key (or for the job, without a key).</summary>
+    public int? MaxConcurrentRuns { get; set; }
+
+    /// <summary>The concurrency group its runs count against.</summary>
+    public string ConcurrencyGroup { get; set; }
+
+    /// <summary>Rate limits each run spends from; absent when none.</summary>
+    public List<RateLimitUse> RateLimits { get; set; }
 }
 
 /// <summary>
@@ -151,6 +169,12 @@ public sealed class GitWorkflowSpec
 
     /// <summary>Active runs allowed at once.</summary>
     public int? MaxConcurrentRuns { get; set; }
+
+    /// <summary>Expression that splits its runs by key for the overlap policy.</summary>
+    public string ConcurrencyKey { get; set; }
+
+    /// <summary>The concurrency group its runs count against.</summary>
+    public string ConcurrencyGroup { get; set; }
 
     /// <summary>Seconds after which a run that has not ended raises an alert.</summary>
     public int? DeadlineSeconds { get; set; }
@@ -237,6 +261,54 @@ public sealed class GitTriggerSpec
 }
 
 /// <summary>
+/// A rate limit as kept in the repository (<c>rate-limits/&lt;name&gt;.json</c>).
+/// </summary>
+public sealed class GitRateLimitSpec
+{
+    /// <summary>Always <c>rateLimit</c>.</summary>
+    public string Kind { get; set; } = "rateLimit";
+
+    /// <summary>Id of the limit.</summary>
+    public Guid Id { get; set; }
+
+    /// <summary>Name jobs and workflow steps use it by.</summary>
+    public string Name { get; set; }
+
+    /// <summary>Units allowed in one window.</summary>
+    public int Limit { get; set; }
+
+    /// <summary>Length of the window.</summary>
+    public RateLimitWindow Window { get; set; }
+
+    /// <summary>Whether each key value has its own counter.</summary>
+    public bool PerKey { get; set; }
+
+    /// <summary>Description.</summary>
+    public string Description { get; set; }
+}
+
+/// <summary>
+/// A concurrency group as kept in the repository (<c>concurrency-groups/&lt;name&gt;.json</c>).
+/// </summary>
+public sealed class GitConcurrencyGroupSpec
+{
+    /// <summary>Always <c>concurrencyGroup</c>.</summary>
+    public string Kind { get; set; } = "concurrencyGroup";
+
+    /// <summary>Id of the group.</summary>
+    public Guid Id { get; set; }
+
+    /// <summary>Name jobs and workflows use it by.</summary>
+    public string Name { get; set; }
+
+    /// <summary>Active runs allowed in the group at once.</summary>
+    public int MaxRuns { get; set; }
+
+    /// <summary>Description.</summary>
+    public string Description { get; set; }
+}
+
+/// <summary>
 /// One item read from the repository or from the project: what it is, its hash and where its file is.
 /// </summary>
 public sealed class GitOpsItem
@@ -285,6 +357,8 @@ public sealed class GitOpsSnapshot
 /// workflows/&lt;name&gt;.json
 /// calendars/&lt;name&gt;.json
 /// triggers/&lt;name&gt;.json
+/// rate-limits/&lt;name&gt;.json
+/// concurrency-groups/&lt;name&gt;.json
 /// </code>
 /// An item is known by the <c>id</c> in its file, not by the file name: renaming a file changes nothing. A file without an
 /// id gets one made from its path, and the next push writes it in. Files are written the same way every time, so a push
@@ -306,6 +380,12 @@ public static partial class GitOpsFormat
 
     /// <summary>Folder of triggers.</summary>
     public const string TriggersFolder = "triggers";
+
+    /// <summary>Folder of rate limits.</summary>
+    public const string RateLimitsFolder = "rate-limits";
+
+    /// <summary>Folder of concurrency groups.</summary>
+    public const string ConcurrencyGroupsFolder = "concurrency-groups";
 
     /// <summary>How a secret is named in a file: <c>secret://name</c>.</summary>
     public const string SecretScheme = "secret://";
@@ -348,6 +428,8 @@ public static partial class GitOpsFormat
         GitItemKind.Job => JobsFolder,
         GitItemKind.Workflow => WorkflowsFolder,
         GitItemKind.Trigger => TriggersFolder,
+        GitItemKind.RateLimit => RateLimitsFolder,
+        GitItemKind.ConcurrencyLimit => ConcurrencyGroupsFolder,
         _ => CalendarsFolder,
     };
 
@@ -382,6 +464,11 @@ public static partial class GitOpsFormat
         AutoDisable = job.AutoDisableSettings,
         OwnerWorkflowId = job.OwnerWorkflowId,
         OwnerStepId = job.OwnerStepId,
+        ConcurrencyKey = NullIfEmpty(job.ConcurrencyKey),
+        MaxConcurrentRuns = job.MaxConcurrentRuns,
+        ConcurrencyGroup = NullIfEmpty(job.ConcurrencyGroup),
+        // Absent rather than empty, so the files of jobs without limits stay as they were.
+        RateLimits = job.RateLimits is { Count: > 0 } uses ? [.. uses] : null,
     };
 
     /// <summary>The spec of a workflow, with its published definition.</summary>
@@ -400,6 +487,8 @@ public static partial class GitOpsFormat
         TimeZoneId = workflow.TimeZoneId,
         OverlapPolicy = workflow.OverlapPolicy,
         MaxConcurrentRuns = workflow.MaxConcurrentRuns,
+        ConcurrencyKey = NullIfEmpty(workflow.ConcurrencyKey),
+        ConcurrencyGroup = NullIfEmpty(workflow.ConcurrencyGroup),
         DeadlineSeconds = workflow.DeadlineSeconds,
         ExposeAsTool = workflow.ExposeAsTool,
         ScheduleInput = ParseData(workflow.ScheduleInput),
@@ -420,6 +509,26 @@ public static partial class GitOpsFormat
         Dates = [.. (calendar.Dates ?? []).Order()],
         DateRanges = [.. (calendar.DateRanges ?? []).OrderBy(r => r.Start).ThenBy(r => r.End)],
         Weekdays = [.. (calendar.Weekdays ?? []).Order()],
+    };
+
+    /// <summary>The spec of a rate limit.</summary>
+    public static GitRateLimitSpec ToSpec(RateLimit limit) => new()
+    {
+        Id = limit.Id,
+        Name = limit.Name,
+        Limit = limit.Limit,
+        Window = limit.Window,
+        PerKey = limit.PerKey,
+        Description = NullIfEmpty(limit.Description),
+    };
+
+    /// <summary>The spec of a concurrency group.</summary>
+    public static GitConcurrencyGroupSpec ToSpec(ConcurrencyLimit group) => new()
+    {
+        Id = group.Id,
+        Name = group.Name,
+        MaxRuns = group.MaxRuns,
+        Description = NullIfEmpty(group.Description),
     };
 
     /// <summary>The spec of a trigger, with secrets as <c>secret://name</c>.</summary>
@@ -503,7 +612,12 @@ public static partial class GitOpsFormat
     /// <summary>
     /// The items of a project. External jobs belong to the scheduler that reports them and are left out.
     /// </summary>
-    public static GitOpsSnapshot FromProject(IEnumerable<ScheduledJob> jobs, IEnumerable<Workflow> workflows, IEnumerable<ExclusionCalendar> calendars, IEnumerable<WorkflowTrigger> triggers = null)
+    public static GitOpsSnapshot FromProject(IEnumerable<ScheduledJob> jobs,
+                                             IEnumerable<Workflow> workflows,
+                                             IEnumerable<ExclusionCalendar> calendars,
+                                             IEnumerable<WorkflowTrigger> triggers = null,
+                                             IEnumerable<RateLimit> rateLimits = null,
+                                             IEnumerable<ConcurrencyLimit> concurrencyGroups = null)
     {
         var snapshot = new GitOpsSnapshot();
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -519,6 +633,12 @@ public static partial class GitOpsFormat
 
         foreach (var trigger in (triggers ?? []).OrderBy(t => t.Name, StringComparer.Ordinal).ThenBy(t => t.Id))
             Add(snapshot, GitItemKind.Trigger, trigger.Id, trigger.Name, ToSpec(trigger), used);
+
+        foreach (var limit in (rateLimits ?? []).OrderBy(l => l.Name, StringComparer.Ordinal).ThenBy(l => l.Id))
+            Add(snapshot, GitItemKind.RateLimit, limit.Id, limit.Name, ToSpec(limit), used);
+
+        foreach (var group in (concurrencyGroups ?? []).OrderBy(g => g.Name, StringComparer.Ordinal).ThenBy(g => g.Id))
+            Add(snapshot, GitItemKind.ConcurrencyLimit, group.Id, group.Name, ToSpec(group), used);
 
         return snapshot;
     }
@@ -555,7 +675,7 @@ public static partial class GitOpsFormat
             {
                 ["format"] = "milvaion-gitops",
                 ["version"] = FormatVersion,
-                ["note"] = "Jobs, workflows, calendars and triggers of a Milvaion project. Pull applies changes made here; push writes the project's state. Secrets are written as secret://name.",
+                ["note"] = "Jobs, workflows, calendars, triggers, rate limits and concurrency groups of a Milvaion project. Pull applies changes made here; push writes the project's state. Secrets are written as secret://name.",
             }.ToJsonString(Json) + "\n"),
         };
 
@@ -583,6 +703,8 @@ public static partial class GitOpsFormat
                 WorkflowsFolder => GitItemKind.Workflow,
                 CalendarsFolder => GitItemKind.Calendar,
                 TriggersFolder => GitItemKind.Trigger,
+                RateLimitsFolder => GitItemKind.RateLimit,
+                ConcurrencyGroupsFolder => GitItemKind.ConcurrencyLimit,
                 _ => null,
             };
 
@@ -635,6 +757,7 @@ public static partial class GitOpsFormat
                 job.Tags ??= [];
                 job.CalendarIds = [.. (job.CalendarIds ?? []).Order()];
                 job.TimeZoneId ??= ScheduledJob.DefaultTimeZoneId;
+                job.RateLimits = job.RateLimits is { Count: > 0 } ? job.RateLimits : null;
                 name = job.DisplayName ?? job.JobName;
                 spec = job;
                 break;
@@ -674,6 +797,30 @@ public static partial class GitOpsFormat
                 trigger.Id = id = trigger.Id == Guid.Empty ? IdFromPath(path) : trigger.Id;
                 name = trigger.Name;
                 spec = trigger;
+                break;
+
+            case GitItemKind.RateLimit:
+                var limit = JsonSerializer.Deserialize<GitRateLimitSpec>(content, Json) ?? throw new FormatException("The file is empty.");
+
+                if (string.IsNullOrWhiteSpace(limit.Name))
+                    throw new FormatException("A rate limit needs a name.");
+
+                limit.Kind = "rateLimit";
+                limit.Id = id = limit.Id == Guid.Empty ? IdFromPath(path) : limit.Id;
+                name = limit.Name;
+                spec = limit;
+                break;
+
+            case GitItemKind.ConcurrencyLimit:
+                var group = JsonSerializer.Deserialize<GitConcurrencyGroupSpec>(content, Json) ?? throw new FormatException("The file is empty.");
+
+                if (string.IsNullOrWhiteSpace(group.Name))
+                    throw new FormatException("A concurrency group needs a name.");
+
+                group.Kind = "concurrencyGroup";
+                group.Id = id = group.Id == Guid.Empty ? IdFromPath(path) : group.Id;
+                name = group.Name;
+                spec = group;
                 break;
 
             default:

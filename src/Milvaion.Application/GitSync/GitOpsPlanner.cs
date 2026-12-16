@@ -267,7 +267,8 @@ public static class GitOpsPlanner
 
     private static int Rank(GitItemKind kind) => kind switch
     {
-        GitItemKind.Calendar => 0,
+        // Limits and calendars first: jobs and workflows name them.
+        GitItemKind.Calendar or GitItemKind.RateLimit or GitItemKind.ConcurrencyLimit => 0,
         GitItemKind.Job => 1,
         GitItemKind.Workflow => 2,
         _ => 3,
