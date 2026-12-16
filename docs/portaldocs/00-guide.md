@@ -45,6 +45,7 @@ Welcome to the official Milvaion documentation. This documentation will help you
 | [Maintenance](11-maintenance.md) | Database cleanup and retention policies |
 | [Built-in Workers](14-http-worker.md) | Pre-built workers (HTTP Worker, SQL Worker, Email Worker, Command Worker, Maintenance Worker) |
 | [Workflows](20-workflows.md) | Build multi-step job pipelines with DAG-based orchestration |
+| [Event Triggers](58-event-triggers.md) | Start workflows from database changes, brokers, WebSockets and cloud storage |
 | [Scheduling Options](31-scheduling.md) | Time zones, missed runs after downtime, priority and exclusion calendars |
 | [Time Zones](32-time-zones.md) | Run jobs at local wall clock time, with daylight saving time handled |
 | [Exclusion Calendars](33-exclusion-calendars.md) | Skip holidays, maintenance days or weekends |

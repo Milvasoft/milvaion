@@ -9,7 +9,7 @@ import JobSelect from '../../components/JobSelect'
 import JsonEditor from '../../components/JsonEditor'
 import workflowService from '../../services/workflowService'
 import connectorService from '../../services/connectorService'
-import { BROKERS, FLOW_STATES, HTTP_METHODS } from './eventTriggers'
+import { BROKERS, DB_OPERATIONS, FILE_PROTOCOLS, FLOW_STATES, HTTP_METHODS } from './eventTriggers'
 
 /* The fields of the form of each event trigger kind. The form is flat; eventTriggers.js turns it into settings. */
 
@@ -98,6 +98,54 @@ Pairs.propTypes = {
   label: PropTypes.string.isRequired, rows: PropTypes.array.isRequired, onChange: PropTypes.func.isRequired, valueLabel: PropTypes.string.isRequired,
   secretNames: PropTypes.array, secret: PropTypes.bool, hint: PropTypes.string,
 }
+
+/** A list of texts, each in a box of its own (such as the messages sent once connected). */
+function Messages({ label, items, onChange, hint, placeholder }) {
+  const { t } = useTranslation('workflows')
+  const setItem = (index, value) => onChange(items.map((item, i) => (i === index ? value : item)))
+
+  return (
+    <div className="wft-pairs">
+      <span className="wft-label"><InfoTip text={hint} />{label}</span>
+      {items.map((item, index) => (
+        <div className="wft-pair" key={index}>
+          <textarea className="form-input wft-code" rows={2} value={item} onChange={e => setItem(index, e.target.value)} placeholder={placeholder} aria-label={label} />
+          <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => onChange(items.filter((_, i) => i !== index))} title={t('triggers.fields.removeRow')} aria-label={t('triggers.fields.removeRow')}>
+            <Icon name="close" size={14} />
+          </button>
+        </div>
+      ))}
+      <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm wft-pair-add" onClick={() => onChange([...items, ''])}>
+        <Icon name="add" size={14} /> {t('triggers.fields.addRow')}
+      </button>
+    </div>
+  )
+}
+
+Messages.propTypes = { label: PropTypes.string.isRequired, items: PropTypes.array.isRequired, onChange: PropTypes.func.isRequired, hint: PropTypes.string, placeholder: PropTypes.string }
+
+/** How a queue, a database or a WebSocket hands on what arrives: one run each or in batches, and how many at once. */
+function StreamSettings({ form, set, maxBatch = 100, bodyFormat = true }) {
+  const { t } = useTranslation('workflows')
+  const o = (group, keys) => keys.map(k => [k, t(`triggers.options.${group}.${k}`)])
+
+  return (
+    <>
+      <div className="wft-row">
+        <Choice id="wftMode" label={t('triggers.fields.mode')} value={form.mode} onChange={v => set('mode', v)} options={o('mode', ['perMessage', 'batch'])} />
+        {bodyFormat
+          ? <Choice id="wftBodyFormat" label={t('triggers.fields.bodyFormat')} value={form.bodyFormat} onChange={v => set('bodyFormat', v)} options={o('bodyFormat', ['json', 'text'])} />
+          : <div />}
+      </div>
+      <div className="wft-row">
+        <Text id="wftBatch" type="number" min={1} max={maxBatch} label={t('triggers.fields.batchSize')} value={form.batchSize} onChange={v => set('batchSize', v)} />
+        <Text id="wftConcurrency" type="number" min={1} max={100} label={t('triggers.fields.maxConcurrentRuns')} value={form.maxConcurrentRuns} onChange={v => set('maxConcurrentRuns', v)} />
+      </div>
+    </>
+  )
+}
+
+StreamSettings.propTypes = { form: PropTypes.object.isRequired, set: PropTypes.func.isRequired, maxBatch: PropTypes.number, bodyFormat: PropTypes.bool }
 
 function FlowFields({ form, set, workflowId }) {
   const { t } = useTranslation('workflows')
@@ -333,16 +381,37 @@ function QueueFields({ form, set, secretNames }) {
       {broker === 'serviceBus' && (
         <Text id="wftSubscription" label={t('triggers.fields.subscription')} value={form.subscription} onChange={v => set('subscription', v)} />
       )}
+      {(broker === 'mqtt' || broker === 'nats') && (
+        <div className="wft-row">
+          <Text id="wftBrokerUrl" label={t('triggers.fields.brokerUrl')} value={form.url} onChange={v => set('url', v)}
+            placeholder={broker === 'mqtt' ? 'mqtts://broker.example.com:8883' : 'nats://nats.example.com:4222'} hint={t(`triggers.fields.brokerUrlHint.${broker}`)} />
+          <Text id="wftBrokerUser" label={t('triggers.fields.username')} value={form.username} onChange={v => set('username', v)} />
+        </div>
+      )}
+      {broker === 'mqtt' && (
+        <div className="wft-row">
+          <Choice id="wftQos" label={t('triggers.fields.qos')} value={String(form.qos)} onChange={v => set('qos', v)} options={o('qos', ['0', '1', '2'])} hint={t('triggers.fields.qosHint')} />
+          <Text id="wftMqttClient" label={t('triggers.fields.clientId')} value={form.groupId} onChange={v => set('groupId', v)} placeholder={t('triggers.fields.groupIdPlaceholder')} hint={t('triggers.fields.clientIdHint')} />
+        </div>
+      )}
+      {broker === 'nats' && (
+        <div className="wft-row">
+          <Text id="wftNatsStream" label={t('triggers.fields.natsStream')} value={form.stream} onChange={v => set('stream', v)} hint={t('triggers.fields.natsStreamHint')} />
+          <Text id="wftNatsGroup" label={t('triggers.fields.natsConsumer')} value={form.groupId} onChange={v => set('groupId', v)} placeholder={t('triggers.fields.groupIdPlaceholder')} hint={t('triggers.fields.natsConsumerHint')} />
+        </div>
+      )}
+      {broker === 'redisStreams' && (
+        <Text id="wftRedisGroup" label={t('triggers.fields.consumerGroup')} value={form.groupId} onChange={v => set('groupId', v)} placeholder={t('triggers.fields.groupIdPlaceholder')} hint={t('triggers.fields.consumerGroupHint')} />
+      )}
+      {broker === 'pubsub' && (
+        <div className="wft-row">
+          <Text id="wftProjectId" label={t('triggers.fields.projectId')} value={form.projectId} onChange={v => set('projectId', v)} placeholder="my-gcp-project" />
+          <Text id="wftServiceUrl" label={t('triggers.fields.emulatorUrl')} value={form.serviceUrl} onChange={v => set('serviceUrl', v)} placeholder="http://localhost:8085" hint={t('triggers.fields.emulatorUrlHint')} />
+        </div>
+      )}
       <Secret id="wftConnSecret" label={t('triggers.fields.connectionSecret')} value={form.connectionSecret} onChange={v => set('connectionSecret', v)}
-        secretNames={secretNames} hint={t(`triggers.fields.connectionSecretHint.${broker}`)} optional={broker === 'kafka'} />
-      <div className="wft-row">
-        <Choice id="wftMode" label={t('triggers.fields.mode')} value={form.mode} onChange={v => set('mode', v)} options={o('mode', ['perMessage', 'batch'])} />
-        <Choice id="wftBodyFormat" label={t('triggers.fields.bodyFormat')} value={form.bodyFormat} onChange={v => set('bodyFormat', v)} options={o('bodyFormat', ['json', 'text'])} />
-      </div>
-      <div className="wft-row">
-        <Text id="wftBatch" type="number" min={1} max={broker === 'sqs' ? 10 : 100} label={t('triggers.fields.batchSize')} value={form.batchSize} onChange={v => set('batchSize', v)} />
-        <Text id="wftConcurrency" type="number" min={1} max={100} label={t('triggers.fields.maxConcurrentRuns')} value={form.maxConcurrentRuns} onChange={v => set('maxConcurrentRuns', v)} />
-      </div>
+        secretNames={secretNames} hint={t(`triggers.fields.connectionSecretHint.${broker}`)} optional={['kafka', 'mqtt', 'nats', 'pubsub'].includes(broker)} />
+      <StreamSettings form={form} set={set} maxBatch={broker === 'sqs' ? 10 : 100} />
     </>
   )
 }
@@ -353,11 +422,24 @@ function FileFields({ form, set, secretNames }) {
   const { t } = useTranslation('workflows')
   const o = (group, keys) => keys.map(k => [k, t(`triggers.options.${group}.${k}`)])
   const s3 = form.protocol === 's3'
+  const cloud = form.protocol === 'azureBlob' || form.protocol === 'gcs'
 
   return (
     <>
-      <Choice id="wftProtocol" label={t('triggers.fields.protocol')} value={form.protocol} onChange={v => set('protocol', v)} options={o('protocols', ['sftp', 's3'])} />
-      {s3 ? (
+      <Choice id="wftProtocol" label={t('triggers.fields.protocol')} value={form.protocol} onChange={v => set('protocol', v)} options={o('protocols', FILE_PROTOCOLS)} />
+      {cloud ? (
+        <>
+          <div className="wft-row">
+            <Text id="wftBucket" label={t(form.protocol === 'azureBlob' ? 'triggers.fields.container' : 'triggers.fields.bucket')} value={form.bucket} onChange={v => set('bucket', v)} />
+            <Text id="wftPrefix" label={t('triggers.fields.prefix')} value={form.prefix} onChange={v => set('prefix', v)} placeholder="incoming/" />
+          </div>
+          <Secret id="wftCloudSecret" label={t('triggers.fields.connectionSecret')} value={form.connectionSecret} onChange={v => set('connectionSecret', v)}
+            secretNames={secretNames} hint={t(`triggers.fields.fileSecretHint.${form.protocol}`)} optional={form.protocol === 'gcs'} />
+          {form.protocol === 'gcs' && (
+            <Text id="wftServiceUrl" label={t('triggers.fields.emulatorUrl')} value={form.serviceUrl} onChange={v => set('serviceUrl', v)} placeholder="http://localhost:4443" hint={t('triggers.fields.emulatorUrlHint')} />
+          )}
+        </>
+      ) : s3 ? (
         <>
           <div className="wft-row">
             <Text id="wftBucket" label={t('triggers.fields.bucket')} value={form.bucket} onChange={v => set('bucket', v)} />
@@ -394,7 +476,7 @@ function FileFields({ form, set, secretNames }) {
       <div className="wft-row">
         <Choice id="wftAfterFile" label={t('triggers.fields.afterProcessing')} value={form.afterProcessing} onChange={v => set('afterProcessing', v)} options={o('afterFile', ['none', 'delete', 'move'])} />
         {form.afterProcessing === 'move'
-          ? <Text id="wftMoveTo" label={t('triggers.fields.moveTo')} value={form.moveTo} onChange={v => set('moveTo', v)} placeholder={s3 ? 'processed/' : '/processed'} />
+          ? <Text id="wftMoveTo" label={t('triggers.fields.moveTo')} value={form.moveTo} onChange={v => set('moveTo', v)} placeholder={s3 || cloud ? 'processed/' : '/processed'} />
           : <div />}
       </div>
       <div className="wft-row">
@@ -407,10 +489,66 @@ function FileFields({ form, set, secretNames }) {
 
 FileFields.propTypes = { form: PropTypes.object.isRequired, set: PropTypes.func.isRequired, secretNames: PropTypes.array }
 
+function DatabaseFields({ form, set, secretNames }) {
+  const { t } = useTranslation('workflows')
+  const toggle = (operation) => set('operations', form.operations.includes(operation) ? form.operations.filter(x => x !== operation) : [...form.operations, operation])
+
+  return (
+    <>
+      <Secret id="wftDbSecret" label={t('triggers.fields.dbConnectionSecret')} value={form.connectionSecret} onChange={v => set('connectionSecret', v)}
+        secretNames={secretNames} hint={t('triggers.fields.dbConnectionSecretHint')} />
+      <div>
+        <label className="wft-label" htmlFor="wftTables"><InfoTip text={t('triggers.fields.tablesHint')} />{t('triggers.fields.tables')}</label>
+        <textarea id="wftTables" className="form-input wft-code" rows={3} value={form.tables.join('\n')} onChange={e => set('tables', e.target.value.split('\n'))} placeholder={'public.orders\npublic.customers'} />
+      </div>
+      <span className="wft-label"><InfoTip text={t('triggers.fields.operationsHint')} />{t('triggers.fields.operations')}</span>
+      <div className="wft-chips" role="group" aria-label={t('triggers.fields.operations')}>
+        {DB_OPERATIONS.map(operation => (
+          <button key={operation} type="button" className={'wft-chip' + (form.operations.includes(operation) ? ' is-on' : '')} aria-pressed={form.operations.includes(operation)} onClick={() => toggle(operation)}>
+            {t(`triggers.options.operations.${operation}`)}
+          </button>
+        ))}
+      </div>
+      <div className="wft-row">
+        <Text id="wftPublication" label={t('triggers.fields.publication')} value={form.publication} onChange={v => set('publication', v)} placeholder={t('triggers.fields.madeForYou')} hint={t('triggers.fields.publicationHint')} />
+        <Text id="wftSlot" label={t('triggers.fields.slot')} value={form.slot} onChange={v => set('slot', v)} placeholder={t('triggers.fields.madeForYou')} hint={t('triggers.fields.slotHint')} />
+      </div>
+      <StreamSettings form={form} set={set} bodyFormat={false} />
+    </>
+  )
+}
+
+DatabaseFields.propTypes = { form: PropTypes.object.isRequired, set: PropTypes.func.isRequired, secretNames: PropTypes.array }
+
+function WebSocketFields({ form, set, secretNames }) {
+  const { t } = useTranslation('workflows')
+
+  return (
+    <>
+      <div className="wft-row wft-row--wide">
+        <Text id="wftSubprotocol" label={t('triggers.fields.subprotocol')} value={form.subprotocol} onChange={v => set('subprotocol', v)} hint={t('triggers.fields.subprotocolHint')} />
+        <Text id="wftWsUrl" label={t('triggers.fields.url')} value={form.url} onChange={v => set('url', v)} placeholder="wss://stream.example.com/events" />
+      </div>
+      <Pairs label={t('triggers.fields.headers')} rows={form.headers} onChange={v => set('headers', v)} valueLabel={t('triggers.fields.headerValue')} />
+      <Pairs label={t('triggers.fields.secretHeaders')} rows={form.secretHeaders} onChange={v => set('secretHeaders', v)} valueLabel={t('triggers.fields.secretName')}
+        secret secretNames={secretNames} hint={t('triggers.fields.secretHeadersHint')} />
+      <Messages label={t('triggers.fields.initialMessages')} items={form.initialMessages} onChange={v => set('initialMessages', v)}
+        hint={t('triggers.fields.initialMessagesHint')} placeholder={'{ "op": "subscribe", "channel": "orders" }'} />
+      <div className="wft-row">
+        <Text id="wftReconnectMin" type="number" min={1} max={300} label={t('triggers.fields.reconnectMin')} value={form.reconnectMinSeconds} onChange={v => set('reconnectMinSeconds', v)} hint={t('triggers.fields.reconnectHint')} />
+        <Text id="wftReconnectMax" type="number" min={1} max={3600} label={t('triggers.fields.reconnectMax')} value={form.reconnectMaxSeconds} onChange={v => set('reconnectMaxSeconds', v)} />
+      </div>
+      <StreamSettings form={form} set={set} />
+    </>
+  )
+}
+
+WebSocketFields.propTypes = { form: PropTypes.object.isRequired, set: PropTypes.func.isRequired, secretNames: PropTypes.array }
+
 /** The fields of an event trigger: its kind's own, then the condition, the input template and the rate limit. */
 function EventTriggerFields({ form, set, secretNames, workflowId }) {
   const { t } = useTranslation('workflows')
-  const Kind = { Flow: FlowFields, Polling: PollingFields, Email: EmailFields, Queue: QueueFields, File: FileFields }[form.kind]
+  const Kind = { Flow: FlowFields, Polling: PollingFields, Email: EmailFields, Queue: QueueFields, File: FileFields, Database: DatabaseFields, WebSocket: WebSocketFields }[form.kind]
 
   return (
     <>

@@ -71,6 +71,8 @@ public abstract partial class EventTriggerConfig
         WorkflowTriggerKind.Email => typeof(EmailTriggerConfig),
         WorkflowTriggerKind.Queue => typeof(QueueTriggerConfig),
         WorkflowTriggerKind.File => typeof(FileTriggerConfig),
+        WorkflowTriggerKind.Database => typeof(DatabaseTriggerConfig),
+        WorkflowTriggerKind.WebSocket => typeof(WebSocketTriggerConfig),
         _ => null,
     };
 
@@ -596,6 +598,33 @@ public sealed class EmailTriggerConfig : EventTriggerConfig
 }
 
 /// <summary>
+/// Settings of a trigger that stays connected to a stream of events and starts a run for every event (or batch):
+/// a queue, a database's change stream or a WebSocket.
+/// </summary>
+public interface IStreamTriggerConfig
+{
+    /// <summary><c>perMessage</c>: a run for every event; <c>batch</c>: a run for every batch.</summary>
+    string Mode { get; }
+
+    /// <summary>Most events received at a time (a batch).</summary>
+    int BatchSize { get; }
+
+    /// <summary>Most runs it started that may be active at a time; nothing is received while they are.</summary>
+    int MaxConcurrentRuns { get; }
+
+    /// <summary><c>json</c> or <c>text</c>: how a message body is read.</summary>
+    string BodyFormat { get; }
+
+    /// <summary>Name of the source in events, such as the broker.</summary>
+    [JsonIgnore]
+    string SourceName { get; }
+
+    /// <summary>Queue, topic, tables or address, as events name it.</summary>
+    [JsonIgnore]
+    string StreamName { get; }
+}
+
+/// <summary>
 /// Settings of a <see cref="WorkflowTriggerKind.Queue"/> trigger: a run starts for every message (or batch of messages)
 /// of a queue or topic. A message is acknowledged once its run is created.
 /// </summary>
@@ -608,20 +637,32 @@ public sealed class EmailTriggerConfig : EventTriggerConfig
 /// URL, <see cref="Username"/> the access key id, <see cref="ConnectionSecret"/> the secret access key,
 /// <see cref="Region"/>, and <see cref="ServiceUrl"/> for another endpoint. Azure Service Bus: <see cref="ConnectionSecret"/>
 /// is the connection string, <see cref="Queue"/> the queue or topic, <see cref="Subscription"/> the subscription of a topic.</para>
+/// <para>MQTT: <see cref="Url"/> is <c>mqtt://host:1883</c> or <c>mqtts://</c>, <see cref="Queue"/> the topic filter
+/// (<c>+</c> and <c>#</c> allowed), <see cref="Qos"/>; with a <see cref="Username"/>, <see cref="ConnectionSecret"/> is the
+/// password. The session is kept by the broker under the trigger's client id, so QoS 1 and 2 messages sent while the
+/// trigger was away arrive when it is back. NATS: <see cref="Url"/> is <c>nats://host:4222</c>, <see cref="Queue"/> the
+/// subject; with <see cref="Stream"/> it is a durable JetStream consumer (<see cref="GroupId"/> its name) whose messages
+/// are acknowledged, without it a core NATS subscription (at most once, <see cref="GroupId"/> its queue group);
+/// <see cref="ConnectionSecret"/> is the password with a <see cref="Username"/>, the token without. Redis Streams:
+/// <see cref="ConnectionSecret"/> is the connection string (<c>host:6379,password=…</c> or <c>redis://</c>),
+/// <see cref="Queue"/> the stream key, <see cref="GroupId"/> the consumer group, made at the end of the stream when it
+/// is not there. Google Pub/Sub: <see cref="Queue"/> the subscription id, <see cref="ProjectId"/> the Google Cloud
+/// project, <see cref="ConnectionSecret"/> the service account key (JSON); <see cref="ServiceUrl"/> an emulator
+/// (<c>http://host:8085</c>), which needs no key.</para>
 /// </remarks>
-public sealed class QueueTriggerConfig : EventTriggerConfig
+public sealed partial class QueueTriggerConfig : EventTriggerConfig, IStreamTriggerConfig
 {
     /// <summary>The brokers.</summary>
-    public static readonly string[] Brokers = ["rabbitmq", "kafka", "sqs", "serviceBus"];
+    public static readonly string[] Brokers = ["rabbitmq", "kafka", "sqs", "serviceBus", "mqtt", "nats", "redisStreams", "pubsub"];
 
-    /// <summary><c>rabbitmq</c>, <c>kafka</c>, <c>sqs</c> or <c>serviceBus</c>.</summary>
+    /// <summary>One of <see cref="Brokers"/>.</summary>
     public string Broker { get; set; }
 
-    /// <summary>Secret of the project: the URI, connection string, password or key, by broker.</summary>
+    /// <summary>Secret of the project: the URI, connection string, password, token or key, by broker.</summary>
     [Milvasoft.Interception.Interceptors.Logging.LogMasked]
     public string ConnectionSecret { get; set; }
 
-    /// <summary>Queue, topic or queue URL, by broker.</summary>
+    /// <summary>Queue, topic, subject, stream key, subscription or queue URL, by broker.</summary>
     public string Queue { get; set; }
 
     /// <summary>Subscription of a Service Bus topic.</summary>
@@ -630,10 +671,10 @@ public sealed class QueueTriggerConfig : EventTriggerConfig
     /// <summary>Kafka bootstrap servers.</summary>
     public string BootstrapServers { get; set; }
 
-    /// <summary>Kafka consumer group. Default: one of its own for the trigger.</summary>
+    /// <summary>Kafka consumer group, NATS durable consumer or queue group, Redis consumer group, MQTT client id. Default: one of its own for the trigger.</summary>
     public string GroupId { get; set; }
 
-    /// <summary>Kafka SASL user name, or SQS access key id.</summary>
+    /// <summary>Kafka SASL user name, SQS access key id, MQTT or NATS user name.</summary>
     public string Username { get; set; }
 
     /// <summary>Kafka SASL mechanism: plain, scramSha256 or scramSha512.</summary>
@@ -642,20 +683,40 @@ public sealed class QueueTriggerConfig : EventTriggerConfig
     /// <summary>SQS region.</summary>
     public string Region { get; set; }
 
-    /// <summary>SQS endpoint other than AWS, for example of LocalStack.</summary>
+    /// <summary>SQS endpoint other than AWS (LocalStack), or a Pub/Sub emulator.</summary>
     public string ServiceUrl { get; set; }
 
-    /// <summary><c>perMessage</c>: a run for every message; <c>batch</c>: a run for every batch.</summary>
+    /// <summary>Address of an MQTT or NATS server: <c>mqtt://</c>, <c>mqtts://</c>, <c>nats://</c> or <c>tls://</c>.</summary>
+    public string Url { get; set; }
+
+    /// <summary>NATS JetStream stream; empty for a core NATS subscription.</summary>
+    public string Stream { get; set; }
+
+    /// <summary>MQTT quality of service of the subscription: 0, 1 or 2. Default 1.</summary>
+    public int Qos { get; set; } = 1;
+
+    /// <summary>Google Cloud project of a Pub/Sub subscription.</summary>
+    public string ProjectId { get; set; }
+
+    /// <inheritdoc/>
     public string Mode { get; set; } = "perMessage";
 
-    /// <summary>Most messages received at a time (a batch).</summary>
+    /// <inheritdoc/>
     public int BatchSize { get; set; } = 10;
 
-    /// <summary>Most runs it started that may be active at a time; no message is received while they are.</summary>
+    /// <inheritdoc/>
     public int MaxConcurrentRuns { get; set; } = 5;
 
-    /// <summary><c>json</c> or <c>text</c>.</summary>
+    /// <inheritdoc/>
     public string BodyFormat { get; set; } = "json";
+
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public string SourceName => Broker;
+
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public string StreamName => Queue;
 
     /// <inheritdoc/>
     [JsonIgnore]
@@ -676,6 +737,9 @@ public sealed class QueueTriggerConfig : EventTriggerConfig
         Region = Trim(Region);
         ServiceUrl = Trim(ServiceUrl);
         SaslMechanism = Trim(SaslMechanism);
+        Url = Trim(Url);
+        Stream = Trim(Stream);
+        ProjectId = Trim(ProjectId);
 
         if (Queue == null)
             errors.Add("queue: Name the queue or topic.");
@@ -686,6 +750,7 @@ public sealed class QueueTriggerConfig : EventTriggerConfig
         {
             case "rabbitmq":
             case "serviceBus":
+            case "redisStreams":
                 if (ConnectionSecret == null)
                     errors.Add("connectionSecret: Choose the secret with the connection.");
                 break;
@@ -719,29 +784,399 @@ public sealed class QueueTriggerConfig : EventTriggerConfig
                 if (Region == null && ServiceUrl == null)
                     errors.Add("region: Name the region of the queue.");
 
-                if (ServiceUrl != null && (!Uri.TryCreate(ServiceUrl, UriKind.Absolute, out var serviceUrl) || serviceUrl.Scheme is not ("http" or "https")))
-                    errors.Add("serviceUrl: It must be an absolute http or https address.");
+                CheckHttpUrl(ServiceUrl, "serviceUrl", errors);
+                break;
+
+            case "mqtt":
+                CheckUrl(Url, "url", errors, "mqtt", "mqtts");
+                CheckRange(Qos, 0, 2, "qos", errors);
+
+                if (Username != null && ConnectionSecret == null)
+                    errors.Add("connectionSecret: Choose the secret with the password.");
+
+                if (Queue != null && (Queue.Contains('#') && !Queue.EndsWith('#') || Queue.Split('/').Any(level => level.Length > 1 && (level.Contains('+') || level.Contains('#')))))
+                    errors.Add("queue: In an MQTT topic filter + stands for a whole level and # only for the last one.");
+                break;
+
+            case "nats":
+                // Several servers of a cluster may be listed, joined with commas.
+                if (Url == null)
+                    CheckUrl(null, "url", errors, "nats", "tls");
+                else
+                {
+                    var servers = Url.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+                    foreach (var server in servers)
+                        CheckUrl(server, "url", errors, "nats", "tls");
+
+                    Url = string.Join(',', servers);
+                }
+
+                if (Queue != null && Queue.Any(char.IsWhiteSpace))
+                    errors.Add("queue: A NATS subject has no spaces.");
+
+                if (Stream != null && !NatsName().IsMatch(Stream))
+                    errors.Add("stream: A JetStream stream name has letters, digits, - and _ only.");
+
+                if (Stream != null && GroupId != null && !NatsName().IsMatch(GroupId))
+                    errors.Add("groupId: A JetStream consumer name has letters, digits, - and _ only.");
+                break;
+
+            case "pubsub":
+                if (ProjectId == null)
+                    errors.Add("projectId: Name the Google Cloud project of the subscription.");
+
+                if (ServiceUrl == null && ConnectionSecret == null)
+                    errors.Add("connectionSecret: Choose the secret with the service account key (JSON).");
+
+                CheckHttpUrl(ServiceUrl, "serviceUrl", errors);
                 break;
         }
+
+        // Fields of other brokers are dropped, so the stored settings say only what is used.
+        if (Broker != "mqtt")
+            Qos = 1;
+
+        if (Broker is not ("mqtt" or "nats"))
+            Url = null;
+
+        if (Broker != "nats")
+            Stream = null;
+
+        if (Broker != "pubsub")
+            ProjectId = null;
+
+        if (Broker != "sqs")
+            Region = null;
+
+        if (Broker is not ("sqs" or "pubsub"))
+            ServiceUrl = null;
+
+        if (Broker != "serviceBus")
+            Subscription = null;
+
+        if (Broker != "kafka")
+            (BootstrapServers, SaslMechanism) = (null, null);
+
+        if (Broker is not ("kafka" or "sqs" or "mqtt" or "nats"))
+            Username = null;
+
+        if (Broker is not ("kafka" or "nats" or "redisStreams" or "mqtt"))
+            GroupId = null;
 
         Mode = OneOf(Mode ?? "perMessage", "mode", errors, "perMessage", "batch");
         BodyFormat = OneOf(BodyFormat ?? "json", "bodyFormat", errors, "json", "text");
         CheckRange(BatchSize, 1, Broker == "sqs" ? 10 : 100, "batchSize", errors);
         CheckRange(MaxConcurrentRuns, 1, 100, "maxConcurrentRuns", errors);
     }
+
+    /// <summary>
+    /// Checks an address whose scheme must be one of <paramref name="schemes"/>.
+    /// </summary>
+    internal static void CheckUrl(string url, string path, List<string> errors, params string[] schemes)
+    {
+        if (url == null)
+            errors.Add($"{path}: The address of the server is needed, such as {schemes[0]}://host.");
+        else if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !schemes.Contains(uri.Scheme, StringComparer.OrdinalIgnoreCase) || string.IsNullOrEmpty(uri.Host))
+            errors.Add($"{path}: It must be a {string.Join(" or ", schemes.Select(s => s + "://"))} address.");
+        else if (!string.IsNullOrEmpty(uri.UserInfo))
+            errors.Add($"{path}: Put credentials in the user name and the secret, not in the address.");
+    }
+
+    internal static void CheckHttpUrl(string url, string path, List<string> errors)
+    {
+        if (url != null && (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")))
+            errors.Add($"{path}: It must be an absolute http or https address.");
+    }
+
+    [GeneratedRegex(@"^[A-Za-z0-9_-]{1,200}$")]
+    private static partial Regex NatsName();
 }
 
 /// <summary>
-/// Settings of a <see cref="WorkflowTriggerKind.File"/> trigger: a run starts for every new file on an SFTP server or in
-/// an S3 compatible bucket whose name matches a pattern. A file is new when its path, size and time (or ETag) were not seen.
+/// Settings of a <see cref="WorkflowTriggerKind.Database"/> trigger: a run starts for every row inserted, updated or
+/// deleted in the chosen tables of a PostgreSQL database, read from its logical replication stream (pgoutput).
 /// </summary>
 /// <remarks>
-/// The event: <c>{ protocol, host | bucket, path, name, size, modifiedAt, etag }</c>.
+/// <para>The server needs <c>wal_level = logical</c>, and the user the REPLICATION attribute (or the
+/// <c>rds_replication</c> role) and the right to create a publication on the tables. The trigger makes its publication
+/// and its replication slot when they are not there. The slot keeps the position of the last change whose run was
+/// created, so the trigger goes on from there after a restart; changes made while it was away are not lost. A slot
+/// keeps WAL on the server until it is read, so it is dropped when the trigger is deleted.</para>
+/// <para>The event of one change: <c>{ operation, schema, table, row, oldRow, lsn, commitLsn, transactionId,
+/// commitTime, receivedAt }</c>. <c>row</c> is the new row (null for a delete), <c>oldRow</c> the old one when the table's
+/// REPLICA IDENTITY sends it (FULL for every column, the key otherwise). Values come as their text, except numbers,
+/// booleans and JSON, which keep their type. A batch is <c>{ messages: [...], count }</c>.</para>
+/// <para>The changes of one transaction are held until it commits; the position moves on once all of them started their runs.</para>
+/// </remarks>
+public sealed partial class DatabaseTriggerConfig : EventTriggerConfig, IStreamTriggerConfig
+{
+    /// <summary>The operations.</summary>
+    public static readonly string[] AllOperations = ["insert", "update", "delete", "truncate"];
+
+    /// <summary>Only <c>postgres</c> for now.</summary>
+    public string Engine { get; set; } = "postgres";
+
+    /// <summary>Secret of the project with the connection string (<c>Host=…;Database=…;Username=…;Password=…</c>).</summary>
+    [Milvasoft.Interception.Interceptors.Logging.LogMasked]
+    public string ConnectionSecret { get; set; }
+
+    /// <summary>Tables, as <c>table</c> or <c>schema.table</c>.</summary>
+    public List<string> Tables { get; set; } = [];
+
+    /// <summary>The operations that start a run. Empty: insert, update and delete.</summary>
+    public List<string> Operations { get; set; } = [];
+
+    /// <summary>Publication to read. Default: one of its own for the trigger, made with the tables.</summary>
+    public string Publication { get; set; }
+
+    /// <summary>Replication slot. Default: one of its own for the trigger.</summary>
+    public string Slot { get; set; }
+
+    /// <inheritdoc/>
+    public string Mode { get; set; } = "perMessage";
+
+    /// <inheritdoc/>
+    public int BatchSize { get; set; } = 10;
+
+    /// <inheritdoc/>
+    public int MaxConcurrentRuns { get; set; } = 5;
+
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public string BodyFormat => "json";
+
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public string SourceName => Engine;
+
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public string StreamName => string.Join(',', Tables ?? []);
+
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public override IEnumerable<string> SecretNames => ConnectionSecret == null ? [] : [ConnectionSecret];
+
+    /// <summary>The publication of a trigger: its own, or the one named.</summary>
+    public string PublicationFor(Guid triggerId) => Publication ?? $"milvaion_{triggerId:N}";
+
+    /// <summary>The slot of a trigger: its own, or the one named.</summary>
+    public string SlotFor(Guid triggerId) => Slot ?? $"milvaion_{triggerId:N}";
+
+    /// <summary>The operations that start a run.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> EffectiveOperations => Operations is { Count: > 0 } ? Operations : ["insert", "update", "delete"];
+
+    /// <inheritdoc/>
+    public override void Validate(List<string> errors)
+    {
+        base.Validate(errors);
+
+        Engine = OneOf(Engine ?? "postgres", "engine", errors, "postgres");
+        ConnectionSecret = SecretName(ConnectionSecret);
+        Publication = Trim(Publication)?.ToLowerInvariant();
+        Slot = Trim(Slot)?.ToLowerInvariant();
+
+        if (ConnectionSecret == null)
+            errors.Add("connectionSecret: Choose the secret with the connection string.");
+
+        var tables = new List<string>();
+
+        foreach (var table in Tables ?? [])
+        {
+            var name = Trim(table);
+
+            if (name == null || !TableName().IsMatch(name))
+                errors.Add($"tables: '{table}' is not a table name; write table or schema.table.");
+            else if (!tables.Contains(name, StringComparer.OrdinalIgnoreCase))
+                tables.Add(name);
+        }
+
+        if (tables.Count == 0)
+            errors.Add("tables: Name at least one table.");
+        else if (tables.Count > 100)
+            errors.Add("tables: At most 100 tables.");
+
+        Tables = tables;
+
+        var operations = new List<string>();
+
+        foreach (var operation in Operations ?? [])
+        {
+            var known = AllOperations.FirstOrDefault(o => string.Equals(o, operation?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+            if (known == null)
+                errors.Add($"operations: '{operation}' is not one of {string.Join(", ", AllOperations)}.");
+            else if (!operations.Contains(known))
+                operations.Add(known);
+        }
+
+        Operations = operations;
+
+        if (Publication != null && !Identifier().IsMatch(Publication))
+            errors.Add("publication: Use lower-case letters, digits and _, starting with a letter.");
+
+        if (Slot != null && !Identifier().IsMatch(Slot))
+            errors.Add("slot: Use lower-case letters, digits and _, starting with a letter.");
+
+        Mode = OneOf(Mode ?? "perMessage", "mode", errors, "perMessage", "batch");
+        CheckRange(BatchSize, 1, 100, "batchSize", errors);
+        CheckRange(MaxConcurrentRuns, 1, 100, "maxConcurrentRuns", errors);
+    }
+
+    /// <summary>
+    /// The schema and name of a table as written in the settings (the schema is public when it is not written).
+    /// </summary>
+    public static (string Schema, string Name) SplitTable(string table)
+    {
+        var dot = table.IndexOf('.');
+
+        return dot < 0 ? ("public", table) : (table[..dot], table[(dot + 1)..]);
+    }
+
+    [GeneratedRegex(@"^([A-Za-z_][A-Za-z0-9_$]{0,62}\.)?[A-Za-z_][A-Za-z0-9_$]{0,62}$")]
+    private static partial Regex TableName();
+
+    [GeneratedRegex(@"^[a-z_][a-z0-9_]{0,62}$")]
+    private static partial Regex Identifier();
+}
+
+/// <summary>
+/// Settings of a <see cref="WorkflowTriggerKind.WebSocket"/> trigger: the trigger stays connected to a WebSocket of
+/// another service and every message (or batch) starts a run. When the connection drops it connects again, waiting
+/// longer each time up to <see cref="ReconnectMaxSeconds"/>.
+/// </summary>
+/// <remarks>
+/// The event of a message: <c>{ body, url, receivedAt, connectedAt }</c>. A WebSocket has no acknowledgements: a message
+/// that arrives while the trigger is not connected, or that could not start its run before the trigger stopped, is lost.
+/// </remarks>
+public sealed class WebSocketTriggerConfig : EventTriggerConfig, IStreamTriggerConfig
+{
+    /// <summary>The ws:// or wss:// address.</summary>
+    public string Url { get; set; }
+
+    /// <summary>Headers of the connection request.</summary>
+    public Dictionary<string, string> Headers { get; set; } = [];
+
+    /// <summary>Headers whose value is a secret of the project: header name to secret name (for example Authorization).</summary>
+    public Dictionary<string, string> SecretHeaders { get; set; } = [];
+
+    /// <summary>Messages sent after every connect, such as a subscription request. Sent as text.</summary>
+    public List<string> InitialMessages { get; set; } = [];
+
+    /// <summary>Subprotocol to ask for. Optional.</summary>
+    public string Subprotocol { get; set; }
+
+    /// <summary>Seconds waited before the first reconnect; doubled after every failure.</summary>
+    public int ReconnectMinSeconds { get; set; } = 1;
+
+    /// <summary>Most seconds waited between two reconnects.</summary>
+    public int ReconnectMaxSeconds { get; set; } = 60;
+
+    /// <inheritdoc/>
+    public string Mode { get; set; } = "perMessage";
+
+    /// <inheritdoc/>
+    public int BatchSize { get; set; } = 10;
+
+    /// <inheritdoc/>
+    public int MaxConcurrentRuns { get; set; } = 5;
+
+    /// <inheritdoc/>
+    public string BodyFormat { get; set; } = "json";
+
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public string SourceName => "websocket";
+
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public string StreamName => Url;
+
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public override IEnumerable<string> SecretNames => SecretHeaders?.Values.Where(v => !string.IsNullOrWhiteSpace(v)) ?? [];
+
+    /// <inheritdoc/>
+    public override void Validate(List<string> errors)
+    {
+        base.Validate(errors);
+
+        Url = Trim(Url);
+
+        if (Url == null || !Uri.TryCreate(Url, UriKind.Absolute, out var uri) || uri.Scheme is not ("ws" or "wss"))
+            errors.Add("url: It must be an absolute ws:// or wss:// address.");
+        else if (!string.IsNullOrEmpty(uri.UserInfo))
+            errors.Add("url: Put credentials in a secret header, not in the address.");
+
+        Headers ??= [];
+        SecretHeaders ??= [];
+
+        foreach (var name in Headers.Keys.Concat(SecretHeaders.Keys))
+        {
+            if (string.IsNullOrWhiteSpace(name) || name.Any(c => c <= ' ' || c == ':' || c > '~'))
+                errors.Add($"headers: '{name}' is not a header name.");
+            else if (name.Equals("Host", StringComparison.OrdinalIgnoreCase) || name.StartsWith("Sec-WebSocket", StringComparison.OrdinalIgnoreCase)
+                     || name.Equals("Connection", StringComparison.OrdinalIgnoreCase) || name.Equals("Upgrade", StringComparison.OrdinalIgnoreCase))
+                errors.Add($"headers: '{name}' is set by the connection itself.");
+        }
+
+        if (Headers.Keys.Intersect(SecretHeaders.Keys, StringComparer.OrdinalIgnoreCase).FirstOrDefault() is { } both)
+            errors.Add($"headers: '{both}' is set both as a header and from a secret.");
+
+        SecretHeaders = SecretHeaders.ToDictionary(h => h.Key, h => SecretName(h.Value));
+
+        foreach (var (name, secret) in SecretHeaders)
+        {
+            if (secret == null)
+                errors.Add($"secretHeaders: '{name}' names no secret.");
+        }
+
+        InitialMessages = [.. (InitialMessages ?? []).Where(m => !string.IsNullOrEmpty(m))];
+
+        if (InitialMessages.Count > 20)
+            errors.Add("initialMessages: At most 20 messages.");
+
+        if (InitialMessages.Any(m => m.Length > 64 * 1024))
+            errors.Add("initialMessages: A message may have at most 65536 characters.");
+
+        Subprotocol = Trim(Subprotocol);
+        CheckRange(ReconnectMinSeconds, 1, 300, "reconnectMinSeconds", errors);
+        CheckRange(ReconnectMaxSeconds, 1, 3600, "reconnectMaxSeconds", errors);
+
+        if (ReconnectMaxSeconds < ReconnectMinSeconds)
+            errors.Add("reconnectMaxSeconds: It cannot be less than reconnectMinSeconds.");
+
+        Mode = OneOf(Mode ?? "perMessage", "mode", errors, "perMessage", "batch");
+        BodyFormat = OneOf(BodyFormat ?? "json", "bodyFormat", errors, "json", "text");
+        CheckRange(BatchSize, 1, 100, "batchSize", errors);
+        CheckRange(MaxConcurrentRuns, 1, 100, "maxConcurrentRuns", errors);
+    }
+}
+
+/// <summary>
+/// Settings of a <see cref="WorkflowTriggerKind.File"/> trigger: a run starts for every new file on an SFTP server, in
+/// an S3 compatible bucket, an Azure Blob Storage container or a Google Cloud Storage bucket whose name matches a
+/// pattern. A file is new when its path, size and time (or ETag) were not seen.
+/// </summary>
+/// <remarks>
+/// <para>The event: <c>{ protocol, host | bucket, path, name, size, modifiedAt, etag }</c>.</para>
+/// <para>Azure Blob: <see cref="Bucket"/> is the container, <see cref="ConnectionSecret"/> the storage account's
+/// connection string. Google Cloud Storage: <see cref="Bucket"/> is the bucket, <see cref="ConnectionSecret"/> the
+/// service account key (JSON), <see cref="ServiceUrl"/> another endpoint (an emulator), which needs no key.</para>
 /// </remarks>
 public sealed class FileTriggerConfig : EventTriggerConfig
 {
-    /// <summary><c>sftp</c> or <c>s3</c>.</summary>
+    /// <summary>The protocols.</summary>
+    public static readonly string[] Protocols = ["sftp", "s3", "azureBlob", "gcs"];
+
+    /// <summary>One of <see cref="Protocols"/>.</summary>
     public string Protocol { get; set; }
+
+    /// <summary>Secret of the project with the Azure Storage connection string, or the Google service account key (JSON).</summary>
+    [Milvasoft.Interception.Interceptors.Logging.LogMasked]
+    public string ConnectionSecret { get; set; }
 
     /// <summary>SFTP server.</summary>
     public string Host { get; set; }
@@ -805,15 +1240,16 @@ public sealed class FileTriggerConfig : EventTriggerConfig
 
     /// <inheritdoc/>
     [JsonIgnore]
-    public override IEnumerable<string> SecretNames => new[] { PasswordSecret, PrivateKeySecret, SecretKeySecret }.Where(s => s != null);
+    public override IEnumerable<string> SecretNames => new[] { PasswordSecret, PrivateKeySecret, SecretKeySecret, ConnectionSecret }.Where(s => s != null);
 
     /// <inheritdoc/>
     public override void Validate(List<string> errors)
     {
         base.Validate(errors);
 
-        Protocol = OneOf(Protocol, "protocol", errors, "sftp", "s3");
+        Protocol = OneOf(Protocol, "protocol", errors, Protocols);
         PasswordSecret = SecretName(PasswordSecret);
+        ConnectionSecret = SecretName(ConnectionSecret);
         PrivateKeySecret = SecretName(PrivateKeySecret);
         SecretKeySecret = SecretName(SecretKeySecret);
         Username = Trim(Username);
@@ -843,6 +1279,7 @@ public sealed class FileTriggerConfig : EventTriggerConfig
             Bucket = null;
             SecretKeySecret = null;
             AccessKeyId = null;
+            ConnectionSecret = null;
         }
         else if (Protocol == "s3")
         {
@@ -861,6 +1298,35 @@ public sealed class FileTriggerConfig : EventTriggerConfig
 
             if (ServiceUrl != null && (!Uri.TryCreate(ServiceUrl, UriKind.Absolute, out var serviceUrl) || serviceUrl.Scheme is not ("http" or "https")))
                 errors.Add("serviceUrl: It must be an absolute http or https address.");
+
+            ConnectionSecret = null;
+        }
+        else if (Protocol is "azureBlob" or "gcs")
+        {
+            Host = null;
+            PasswordSecret = null;
+            PrivateKeySecret = null;
+            SecretKeySecret = null;
+            AccessKeyId = null;
+            Region = null;
+
+            if (Bucket == null || Bucket.Length > 255)
+                errors.Add(Protocol == "azureBlob" ? "bucket: Name the container." : "bucket: Name the bucket.");
+
+            if (Protocol == "azureBlob")
+            {
+                ServiceUrl = null;
+
+                if (ConnectionSecret == null)
+                    errors.Add("connectionSecret: Choose the secret with the storage account's connection string.");
+            }
+            else
+            {
+                if (ConnectionSecret == null && ServiceUrl == null)
+                    errors.Add("connectionSecret: Choose the secret with the service account key (JSON).");
+
+                QueueTriggerConfig.CheckHttpUrl(ServiceUrl, "serviceUrl", errors);
+            }
         }
 
         if (!GlobPattern.TryCreate(Pattern, out _))

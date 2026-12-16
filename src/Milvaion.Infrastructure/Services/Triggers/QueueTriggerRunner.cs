@@ -10,7 +10,7 @@ using System.Text;
 namespace Milvaion.Infrastructure.Services.Triggers;
 
 /// <summary>
-/// Consumes the queue of one queue trigger while this instance holds its lease. A message is acknowledged once its run
+/// Consumes the stream of one queue, database or WebSocket trigger while this instance holds its lease. A message is acknowledged once its run
 /// was created (or its condition was false) and given back when it could not be; so a message is never lost, and a
 /// message delivered again after a crash starts no second run when the broker gives it an id.
 /// </summary>
@@ -30,11 +30,11 @@ public sealed class QueueTriggerRunner(EventTriggerFirer firer,
     /// <returns>Why it stopped, when it stopped by itself; null when it was cancelled.</returns>
     public async Task<string> RunAsync(WorkflowTrigger trigger, string instanceId, CancellationToken cancellationToken)
     {
-        QueueTriggerConfig config;
+        IStreamTriggerConfig config;
 
         try
         {
-            config = EventTriggerConfig.Read<QueueTriggerConfig>(trigger.Config);
+            config = ReadConfig(trigger);
         }
         catch (Exception ex) when (ex is FormatException or System.Text.Json.JsonException)
         {
@@ -60,6 +60,9 @@ public sealed class QueueTriggerRunner(EventTriggerFirer firer,
         {
             await store.SaveStateAsync(trigger.Id, instanceId, new TriggerStateChange { Checked = true }, CancellationToken.None);
 
+            var position = consumer.Position;
+            string problem = null;
+
             try
             {
                 while (!cancellationToken.IsCancellationRequested)
@@ -76,11 +79,25 @@ public sealed class QueueTriggerRunner(EventTriggerFirer firer,
                     var messages = await consumer.ReceiveAsync(max, _receiveWait, cancellationToken);
 
                     if (messages.Count == 0)
+                    {
+                        // A source that reconnects by itself tells why it receives nothing; kept while it lasts.
+                        if (consumer.Problem != problem)
+                        {
+                            problem = consumer.Problem;
+                            await store.SaveStateAsync(trigger.Id, instanceId, new TriggerStateChange { Error = problem }, CancellationToken.None);
+                        }
+
+                        await SavePositionAsync(trigger, consumer, instanceId, ref position);
                         continue;
+                    }
+
+                    problem = null;
 
                     var stop = config.Mode == "batch"
                         ? await HandleBatchAsync(trigger, config, consumer, messages, instanceId, cancellationToken)
                         : await HandleEachAsync(trigger, config, consumer, messages, instanceId, cancellationToken);
+
+                    await SavePositionAsync(trigger, consumer, instanceId, ref position);
 
                     if (stop)
                         await Task.Delay(_busyWait * 5, cancellationToken);
@@ -105,6 +122,33 @@ public sealed class QueueTriggerRunner(EventTriggerFirer firer,
     }
 
     /// <summary>
+    /// The settings of a trigger that reads a stream, by its kind.
+    /// </summary>
+    /// <exception cref="FormatException">They cannot be read.</exception>
+    public static IStreamTriggerConfig ReadConfig(WorkflowTrigger trigger) => trigger.Kind switch
+    {
+        WorkflowTriggerKind.Database => EventTriggerConfig.Read<DatabaseTriggerConfig>(trigger.Config),
+        WorkflowTriggerKind.WebSocket => EventTriggerConfig.Read<WebSocketTriggerConfig>(trigger.Config),
+        WorkflowTriggerKind.Queue => EventTriggerConfig.Read<QueueTriggerConfig>(trigger.Config),
+        _ => throw new FormatException($"A {trigger.Kind} trigger does not read a stream."),
+    };
+
+    /// <summary>
+    /// Keeps the position of a source that has one (the LSN of a database) as the trigger's watermark when it moved.
+    /// </summary>
+    private Task SavePositionAsync(WorkflowTrigger trigger, IQueueTriggerConsumer consumer, string instanceId, ref string position)
+    {
+        var current = consumer.Position;
+
+        if (current == null || current == position)
+            return Task.CompletedTask;
+
+        position = current;
+
+        return store.SaveStateAsync(trigger.Id, instanceId, new TriggerStateChange { Checked = false, ClearError = false, SetWatermark = true, Watermark = current }, CancellationToken.None);
+    }
+
+    /// <summary>
     /// The key of a batch: the same messages delivered again are the same batch.
     /// </summary>
     public static string BatchKey(IReadOnlyList<QueueMessage> messages)
@@ -117,7 +161,7 @@ public sealed class QueueTriggerRunner(EventTriggerFirer firer,
         return $"batch:{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(ids)))}";
     }
 
-    private async Task<bool> HandleEachAsync(WorkflowTrigger trigger, QueueTriggerConfig config, IQueueTriggerConsumer consumer, IReadOnlyList<QueueMessage> messages, string instanceId, CancellationToken cancellationToken)
+    private async Task<bool> HandleEachAsync(WorkflowTrigger trigger, IStreamTriggerConfig config, IQueueTriggerConsumer consumer, IReadOnlyList<QueueMessage> messages, string instanceId, CancellationToken cancellationToken)
     {
         var receivedAt = timeProvider.GetUtcNow().UtcDateTime;
         string error = null;
@@ -132,7 +176,7 @@ public sealed class QueueTriggerRunner(EventTriggerFirer firer,
                 continue;
             }
 
-            var result = await firer.FireAsync(trigger, config, QueueConsumerFactory.ToEvent(message, config, receivedAt), message.Key, depth: 0, cancellationToken);
+            var result = await firer.FireAsync(trigger, (EventTriggerConfig)config, QueueConsumerFactory.ToEvent(message, config, receivedAt), message.Key, depth: 0, cancellationToken);
 
             if (result.IsHandled)
             {
@@ -151,10 +195,10 @@ public sealed class QueueTriggerRunner(EventTriggerFirer firer,
         return given;
     }
 
-    private async Task<bool> HandleBatchAsync(WorkflowTrigger trigger, QueueTriggerConfig config, IQueueTriggerConsumer consumer, IReadOnlyList<QueueMessage> messages, string instanceId, CancellationToken cancellationToken)
+    private async Task<bool> HandleBatchAsync(WorkflowTrigger trigger, IStreamTriggerConfig config, IQueueTriggerConsumer consumer, IReadOnlyList<QueueMessage> messages, string instanceId, CancellationToken cancellationToken)
     {
         var receivedAt = timeProvider.GetUtcNow().UtcDateTime;
-        var result = await firer.FireAsync(trigger, config, QueueConsumerFactory.ToBatchEvent(messages, config, receivedAt), BatchKey(messages), depth: 0, cancellationToken);
+        var result = await firer.FireAsync(trigger, (EventTriggerConfig)config, QueueConsumerFactory.ToBatchEvent(messages, config, receivedAt), BatchKey(messages), depth: 0, cancellationToken);
 
         foreach (var message in messages)
         {

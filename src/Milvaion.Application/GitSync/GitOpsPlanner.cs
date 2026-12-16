@@ -269,7 +269,8 @@ public static class GitOpsPlanner
     {
         GitItemKind.Calendar => 0,
         GitItemKind.Job => 1,
-        _ => 2,
+        GitItemKind.Workflow => 2,
+        _ => 3,
     };
 
     private static GitSyncPlanItem PlanItem(string key, GitOpsItem file, GitOpsItem current, string known, GitConflictPolicy policy, bool allowDeletes)
@@ -371,6 +372,7 @@ public static class GitOpsPlanner
             {
                 GitWorkflowSpec workflow => (workflow.Definition?.Steps ?? []).Where(s => s.JobId is Guid jobId && !Exists(GitItemKind.Job, jobId)).Select(s => $"job {s.JobId} of step '{s.StepName ?? s.Key}'").ToList(),
                 GitJobSpec job => (job.CalendarIds ?? []).Where(id => !Exists(GitItemKind.Calendar, id)).Select(id => $"calendar {id}").ToList(),
+                GitTriggerSpec trigger => Exists(GitItemKind.Workflow, trigger.WorkflowId) ? [] : [$"workflow {trigger.WorkflowId}"],
                 _ => [],
             };
 

@@ -616,7 +616,19 @@
       "endpointPath": "Give the path, such as orders/{id}, at most 200 characters.",
       "endpointSegments": "Use at most 10 segments of letters, digits, \"-\", \"_\" and \".\", or a parameter in braces such as {id}.",
       "endpointParameterTwice": "A parameter may appear only once in the path.",
-      "endpointFixedStart": "Start the path with a fixed segment, such as orders/{id}."
+      "endpointFixedStart": "Start the path with a fixed segment, such as orders/{id}.",
+      "brokerUrl": "The address of the broker must start with {{schemes}}.",
+      "natsName": "JetStream stream and consumer names have letters, digits, - and _ only.",
+      "projectId": "Name the Google Cloud project.",
+      "qos": "The QoS must be 0, 1 or 2.",
+      "container": "Name the container.",
+      "tables": "Name at least one table.",
+      "tablesMax": "At most 100 tables.",
+      "tableName": "Write each table as table or schema.table.",
+      "pgName": "Publication and slot names use lower-case letters, digits and _, starting with a letter.",
+      "wsUrl": "The URL must be an absolute ws:// or wss:// address.",
+      "initialMessages": "At most 20 messages.",
+      "reconnect": "Waits must be 1 to 300 and 1 to 3600 seconds, the longest not shorter than the first."
     },
     "addTrigger": "Add trigger",
     "introAll": "A trigger starts runs of this workflow: a webhook when it is called; the other kinds when a job or workflow ends, a check finds something, or a mail, a message or a file arrives. The event is the input of the run.",
@@ -629,18 +641,22 @@
       "File": "File",
       "Form": "Form",
       "Chat": "Chat",
-      "Endpoint": "Endpoint"
+      "Endpoint": "Endpoint",
+      "Database": "Database changes",
+      "WebSocket": "WebSocket"
     },
     "kindHints": {
       "Webhook": "A POST to its address starts a run.",
       "Flow": "Starts a run when a job or another workflow ends.",
       "Polling": "Sends an HTTP request, or runs a job, every few seconds, and starts a run when the condition is true.",
       "Email": "Starts a run for every new mail in an IMAP folder.",
-      "Queue": "Starts a run for every message from RabbitMQ, Kafka, SQS or Azure Service Bus.",
-      "File": "Starts a run for every new file on an SFTP server or in an S3 bucket.",
+      "Queue": "Starts a run for every message from RabbitMQ, Kafka, SQS, Azure Service Bus, MQTT, NATS, Redis Streams or Google Pub/Sub.",
+      "File": "Starts a run for every new file on an SFTP server, in an S3 bucket, an Azure Blob container or a Google Cloud Storage bucket.",
       "Form": "A public form anyone with the link can fill in; the answers are the input of the run.",
       "Chat": "A public chat, also embeddable in other sites. Every message starts a run; the reply is read from the result of its last step.",
-      "Endpoint": "Serves the workflow as an HTTP endpoint of the project: a request starts a run and gets its result as the answer."
+      "Endpoint": "Serves the workflow as an HTTP endpoint of the project: a request starts a run and gets its result as the answer.",
+      "Database": "Starts a run for every row inserted, changed or deleted in PostgreSQL tables, read from logical replication. The server needs wal_level = logical.",
+      "WebSocket": "Connects to a WebSocket server and starts a run for every message it sends; it connects again when the connection drops."
     },
     "chooseKind": "Kind",
     "addTitleKind": "Add {{kind}} Trigger",
@@ -731,13 +747,21 @@
         "rabbitmq": "A project secret with the amqp:// or amqps:// URI.",
         "kafka": "A project secret with the SASL password, when there is a user name.",
         "sqs": "A project secret with the secret access key.",
-        "serviceBus": "A project secret with the connection string."
+        "serviceBus": "A project secret with the connection string.",
+        "mqtt": "A project secret with the password, when there is a user name.",
+        "nats": "A project secret with the password (with a user name) or the token.",
+        "redisStreams": "A project secret with the connection string, such as redis://:password@host:6379 or host:6379,password=….",
+        "pubsub": "A project secret with the service account key (JSON). Not needed with the emulator."
       },
       "queue": {
         "rabbitmq": "Queue",
         "kafka": "Topic",
         "sqs": "Queue URL",
-        "serviceBus": "Queue or topic"
+        "serviceBus": "Queue or topic",
+        "mqtt": "Topic filter",
+        "nats": "Subject",
+        "redisStreams": "Stream key",
+        "pubsub": "Subscription"
       },
       "subscription": "Subscription",
       "bootstrapServers": "Bootstrap servers",
@@ -773,7 +797,48 @@
       "itemsPath": "Where the list is",
       "idPath": "Where an item's id is",
       "connectorInput": "Input of the action (JSON)",
-      "connectorHint": "Each item the trigger has not seen starts a run with { item, connection, action }. The first check only notes what is there."
+      "connectorHint": "Each item the trigger has not seen starts a run with { item, connection, action }. The first check only notes what is there.",
+      "brokerUrl": "Broker address",
+      "brokerUrlHint": {
+        "mqtt": "mqtt:// or mqtts:// (TLS). MQTT 5 is used.",
+        "nats": "nats:// or tls://. Several servers can be joined with commas."
+      },
+      "qos": "QoS",
+      "qosHint": "QoS 0 may lose messages; 1 and 2 are acknowledged only after the run has started.",
+      "clientId": "Client id",
+      "clientIdHint": "Messages are kept for this session for up to 7 days while the trigger is away.",
+      "natsStream": "JetStream stream",
+      "natsStreamHint": "Leave empty for core NATS (at most once); with a stream a durable consumer keeps its place.",
+      "natsConsumer": "Consumer / queue group",
+      "natsConsumerHint": "The durable consumer with JetStream, the queue group without it.",
+      "consumerGroup": "Consumer group",
+      "consumerGroupHint": "Made at the end of the stream if missing; unacknowledged messages are read again after a restart.",
+      "projectId": "Project id",
+      "emulatorUrl": "Emulator URL",
+      "emulatorUrlHint": "Only for a local emulator; leave empty for Google Cloud.",
+      "container": "Container",
+      "fileSecretHint": {
+        "azureBlob": "A project secret with the storage account connection string.",
+        "gcs": "A project secret with the service account key (JSON). Not needed with an emulator."
+      },
+      "dbConnectionSecret": "Connection string secret",
+      "dbConnectionSecretHint": "A project secret with the PostgreSQL connection string. The user needs the REPLICATION attribute and SELECT on the tables.",
+      "tables": "Tables",
+      "tablesHint": "One per line, as table or schema.table. Rows of all of them arrive in commit order.",
+      "operations": "Changes",
+      "operationsHint": "None chosen means inserts, updates and deletes.",
+      "publication": "Publication",
+      "publicationHint": "Leave empty to have one made for the trigger and kept in step with the tables. A publication you name must exist.",
+      "slot": "Replication slot",
+      "slotHint": "Leave empty to have one made. The slot keeps the place while the trigger is off; deleting the trigger drops a slot it made.",
+      "madeForYou": "Made for the trigger",
+      "subprotocol": "Subprotocol",
+      "subprotocolHint": "Sent in Sec-WebSocket-Protocol, when the server asks for one.",
+      "initialMessages": "Messages sent on connect",
+      "initialMessagesHint": "Sent in order after every connect, such as a subscribe message.",
+      "reconnectMin": "First reconnect wait (s)",
+      "reconnectMax": "Longest reconnect wait (s)",
+      "reconnectHint": "After a drop the wait doubles from the first to the longest."
     },
     "options": {
       "security": {
@@ -817,11 +882,28 @@
         "rabbitmq": "RabbitMQ",
         "kafka": "Kafka",
         "sqs": "Amazon SQS",
-        "serviceBus": "Azure Service Bus"
+        "serviceBus": "Azure Service Bus",
+        "mqtt": "MQTT",
+        "nats": "NATS",
+        "redisStreams": "Redis Streams",
+        "pubsub": "Google Pub/Sub"
       },
       "protocols": {
         "sftp": "SFTP",
-        "s3": "S3 compatible"
+        "s3": "S3 compatible",
+        "azureBlob": "Azure Blob Storage",
+        "gcs": "Google Cloud Storage"
+      },
+      "qos": {
+        "0": "0 – at most once",
+        "1": "1 – at least once",
+        "2": "2 – exactly once"
+      },
+      "operations": {
+        "insert": "Insert",
+        "update": "Update",
+        "delete": "Delete",
+        "truncate": "Truncate"
       }
     },
     "preset": "Sent by",

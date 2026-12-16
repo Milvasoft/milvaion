@@ -178,3 +178,85 @@ describe('the state of a trigger', () => {
     expect(triggerSource({ kind: 'File', config: { protocol: 's3', bucket: 'b', prefix: 'in/', pattern: '*.csv' } })).toBe('s3://b/in/*.csv')
   })
 })
+
+describe('the new queue brokers', () => {
+  it('needs an mqtt or nats address and keeps the fields of the broker only', () => {
+    expect(eventConfigFromForm(form('Queue', { broker: 'mqtt', queue: 'sensors/#', url: 'http://x' })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('Queue', { broker: 'mqtt', queue: 'sensors/#', url: 'mqtt://b:1883', qos: '3' })).error).toBeTruthy()
+
+    const mqtt = eventConfigFromForm(form('Queue', { broker: 'mqtt', queue: 'sensors/#', url: 'mqtt://b:1883', qos: '2', region: 'ignored' })).value
+
+    expect(mqtt).toMatchObject({ broker: 'mqtt', url: 'mqtt://b:1883', qos: 2, queue: 'sensors/#' })
+    expect(mqtt.region).toBeUndefined()
+
+    expect(eventConfigFromForm(form('Queue', { broker: 'nats', queue: 'orders.*', url: 'nats://n:4222', stream: 'bad name' })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('Queue', { broker: 'nats', queue: 'orders.*', url: 'nats://n:4222', groupId: 'core.group' })).value).toMatchObject({ groupId: 'core.group' })
+    expect(eventConfigFromForm(form('Queue', { broker: 'nats', queue: 'orders.*', url: 'nats://n:4222', stream: 'ORDERS' })).value).toMatchObject({ stream: 'ORDERS' })
+  })
+
+  it('needs a redis connection, and a pubsub project with a key or an emulator', () => {
+    expect(eventConfigFromForm(form('Queue', { broker: 'redisStreams', queue: 'events' })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('Queue', { broker: 'redisStreams', queue: 'events', connectionSecret: 'redis' })).value).toMatchObject({ connectionSecret: 'redis' })
+    expect(eventConfigFromForm(form('Queue', { broker: 'pubsub', queue: 'sub' })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('Queue', { broker: 'pubsub', queue: 'sub', projectId: 'p' })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('Queue', { broker: 'pubsub', queue: 'sub', projectId: 'p', serviceUrl: 'http://localhost:8085' })).value)
+      .toMatchObject({ projectId: 'p', serviceUrl: 'http://localhost:8085' })
+  })
+})
+
+describe('the cloud file sources', () => {
+  it('names the container or bucket and the secret, and an emulator only for gcs', () => {
+    expect(eventConfigFromForm(form('File', { protocol: 'azureBlob', connectionSecret: 's' })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('File', { protocol: 'azureBlob', bucket: 'in' })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('File', { protocol: 'azureBlob', bucket: 'in', connectionSecret: 's', serviceUrl: 'http://x' })).value)
+      .toMatchObject({ protocol: 'azureBlob', bucket: 'in', connectionSecret: 's' })
+    expect(eventConfigFromForm(form('File', { protocol: 'azureBlob', bucket: 'in', connectionSecret: 's', serviceUrl: 'http://x' })).value.serviceUrl).toBeUndefined()
+    expect(eventConfigFromForm(form('File', { protocol: 'gcs', bucket: 'in', serviceUrl: 'http://localhost:4443' })).value).toMatchObject({ protocol: 'gcs', serviceUrl: 'http://localhost:4443' })
+    expect(triggerSource({ kind: 'File', config: { protocol: 'gcs', bucket: 'b', prefix: 'in/', pattern: '*.csv' } })).toBe('gs://b/in/*.csv')
+  })
+})
+
+describe('a database trigger', () => {
+  it('needs the connection secret and valid tables', () => {
+    expect(eventConfigFromForm(form('Database', { tables: ['orders'] })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('Database', { connectionSecret: 'pg', tables: ['', ' '] })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('Database', { connectionSecret: 'pg', tables: ['bad name'] })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('Database', { connectionSecret: 'pg', tables: ['orders'], slot: 'Bad' })).error).toBeTruthy()
+  })
+
+  it('sends the tables, the chosen operations and the stream settings', () => {
+    const value = eventConfigFromForm(form('Database', { connectionSecret: 'pg', tables: ['public.orders', '', 'items '], operations: ['insert'], batchSize: '20' })).value
+
+    expect(value).toEqual({ engine: 'postgres', connectionSecret: 'pg', tables: ['public.orders', 'items'], operations: ['insert'], mode: 'perMessage', batchSize: 20, maxConcurrentRuns: 5 })
+    expect(eventConfigFromForm(form('Database', { connectionSecret: 'pg', tables: ['t'] })).value.operations).toBeUndefined()
+    expect(triggerSource({ kind: 'Database', config: { tables: ['a', 'b'], operations: ['delete'] } })).toBe('postgres: a, b · delete')
+  })
+})
+
+describe('a websocket trigger', () => {
+  it('needs a ws address and sane reconnect waits', () => {
+    expect(eventConfigFromForm(form('WebSocket', { url: 'https://x' })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('WebSocket', { url: 'wss://x', reconnectMinSeconds: '10', reconnectMaxSeconds: '5' })).error).toBeTruthy()
+    expect(eventConfigFromForm(form('WebSocket', { url: 'wss://x', secretHeaders: [{ key: 'Authorization', value: '' }] })).error).toBeTruthy()
+  })
+
+  it('sends headers, the messages to send on connect and the waits', () => {
+    const value = eventConfigFromForm(form('WebSocket', {
+      url: 'wss://stream.example.com', headers: [{ key: 'X-App', value: 'm' }], secretHeaders: [{ key: 'Authorization', value: 'token ' }],
+      initialMessages: ['{"op":"sub"}', ' '], subprotocol: 'v1',
+    })).value
+
+    expect(value).toMatchObject({
+      url: 'wss://stream.example.com', headers: { 'X-App': 'm' }, secretHeaders: { Authorization: 'token' }, initialMessages: ['{"op":"sub"}'],
+      subprotocol: 'v1', reconnectMinSeconds: 1, reconnectMaxSeconds: 60, mode: 'perMessage', bodyFormat: 'json',
+    })
+  })
+
+  it('reads its headers back as rows', () => {
+    const back = eventFormFromTrigger({ kind: 'WebSocket', name: 'w', config: { url: 'wss://x', headers: { A: '1' }, secretHeaders: { B: 's' }, initialMessages: ['hi'] } })
+
+    expect(back.headers).toEqual([{ key: 'A', value: '1' }])
+    expect(back.secretHeaders).toEqual([{ key: 'B', value: 's' }])
+    expect(back.initialMessages).toEqual(['hi'])
+  })
+})

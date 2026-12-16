@@ -27,6 +27,12 @@ namespace Milvaion.Infrastructure.Services.Triggers.Sources;
 public sealed record QueueMessage(string Id, byte[] Body, Dictionary<string, string> Headers, object Native)
 {
     /// <summary>
+    /// The event of a source that builds its own (a database change); null for a message, whose event is built from its
+    /// body and headers.
+    /// </summary>
+    public JsonObject Event { get; init; }
+
+    /// <summary>
     /// What makes the message the same message when it is delivered again; null when it has no id.
     /// </summary>
     public string Key => Id == null ? null : EventTriggerExpressions.Key("msg", Id);
@@ -58,6 +64,18 @@ public interface IQueueTriggerConsumer : IAsyncDisposable
     /// look at without taking them (only brokers that can).
     /// </summary>
     Task<(string Description, IReadOnlyList<QueueMessage> Sample)> DescribeAsync(int max, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Where the consumer is in its stream, for a source that keeps a position of its own (the LSN of a database); null
+    /// for the others. Kept as the trigger's watermark after every acknowledgement.
+    /// </summary>
+    string Position => null;
+
+    /// <summary>
+    /// What keeps a source that reconnects by itself (a WebSocket) from receiving right now; null when nothing does.
+    /// Kept as the trigger's last error while it lasts.
+    /// </summary>
+    string Problem => null;
 }
 
 /// <summary>
@@ -69,10 +87,29 @@ public sealed class QueueConsumerFactory(EventTriggerSecrets secrets, IOptions<E
     /// Connects.
     /// </summary>
     /// <exception cref="EventTriggerException">It cannot.</exception>
-    public async Task<IQueueTriggerConsumer> CreateAsync(WorkflowTrigger trigger, QueueTriggerConfig config, CancellationToken cancellationToken)
+    public async Task<IQueueTriggerConsumer> CreateAsync(WorkflowTrigger trigger, IStreamTriggerConfig settings, CancellationToken cancellationToken)
     {
-        var secret = await secrets.GetAsync(trigger, config.ConnectionSecret, cancellationToken);
         var allowPrivate = options.Value.AllowPrivateAddresses;
+
+        switch (settings)
+        {
+            case DatabaseTriggerConfig database:
+                return await PostgresChangeConsumer.CreateAsync(trigger, database, await secrets.GetAsync(trigger, database.ConnectionSecret, cancellationToken), allowPrivate, cancellationToken);
+
+            case WebSocketTriggerConfig webSocket:
+                var headers = new Dictionary<string, string>(webSocket.Headers ?? [], StringComparer.OrdinalIgnoreCase);
+
+                foreach (var (name, secretName) in webSocket.SecretHeaders ?? [])
+                    headers[name] = await secrets.GetAsync(trigger, secretName, cancellationToken);
+
+                return await WebSocketConsumer.CreateAsync(webSocket, headers, allowPrivate, cancellationToken);
+
+            case not QueueTriggerConfig:
+                throw new EventTriggerException("The trigger is not one that reads a stream.");
+        }
+
+        var config = (QueueTriggerConfig)settings;
+        var secret = await secrets.GetAsync(trigger, config.ConnectionSecret, cancellationToken);
 
         switch (config.Broker)
         {
@@ -90,6 +127,18 @@ public sealed class QueueConsumerFactory(EventTriggerSecrets secrets, IOptions<E
             case "serviceBus":
                 return await ServiceBusConsumer.CreateAsync(secret, config, allowPrivate, cancellationToken);
 
+            case "mqtt":
+                return await MqttConsumer.CreateAsync(config, secret, config.GroupId ?? $"milvaion-trigger-{trigger.Id:N}", allowPrivate, cancellationToken);
+
+            case "nats":
+                return await NatsConsumer.CreateAsync(config, secret, $"milvaion-trigger-{trigger.Id:N}", allowPrivate, cancellationToken);
+
+            case "redisStreams":
+                return await RedisStreamConsumer.CreateAsync(config, secret, $"milvaion-trigger-{trigger.Id:N}", allowPrivate, cancellationToken);
+
+            case "pubsub":
+                return await PubSubConsumer.CreateAsync(config, secret, allowPrivate, cancellationToken);
+
             default:
                 throw new EventTriggerException($"The broker '{config.Broker}' is not supported.");
         }
@@ -98,8 +147,15 @@ public sealed class QueueConsumerFactory(EventTriggerSecrets secrets, IOptions<E
     /// <summary>
     /// The event of one message.
     /// </summary>
-    public static JsonObject ToEvent(QueueMessage message, QueueTriggerConfig config, DateTime receivedAt)
+    public static JsonObject ToEvent(QueueMessage message, IStreamTriggerConfig config, DateTime receivedAt)
     {
+        if (message.Event != null)
+        {
+            var built = message.Event.DeepClone().AsObject();
+            built["receivedAt"] = receivedAt;
+            return built;
+        }
+
         var headers = new JsonObject();
 
         foreach (var (name, value) in message.Headers)
@@ -110,8 +166,8 @@ public sealed class QueueConsumerFactory(EventTriggerSecrets secrets, IOptions<E
             ["messageId"] = message.Id,
             ["body"] = Body(message.Body, config.BodyFormat),
             ["headers"] = headers,
-            ["broker"] = config.Broker,
-            ["queue"] = config.Queue,
+            ["broker"] = config.SourceName,
+            ["queue"] = config.StreamName,
             ["receivedAt"] = receivedAt,
         };
     }
@@ -119,17 +175,20 @@ public sealed class QueueConsumerFactory(EventTriggerSecrets secrets, IOptions<E
     /// <summary>
     /// The event of a batch.
     /// </summary>
-    public static JsonObject ToBatchEvent(IReadOnlyList<QueueMessage> messages, QueueTriggerConfig config, DateTime receivedAt)
+    public static JsonObject ToBatchEvent(IReadOnlyList<QueueMessage> messages, IStreamTriggerConfig config, DateTime receivedAt)
         => new()
         {
             ["messages"] = new JsonArray([.. messages.Select(m => (JsonNode)ToEvent(m, config, receivedAt))]),
             ["count"] = messages.Count,
-            ["broker"] = config.Broker,
-            ["queue"] = config.Queue,
+            ["broker"] = config.SourceName,
+            ["queue"] = config.StreamName,
             ["receivedAt"] = receivedAt,
         };
 
-    private static JsonNode Body(byte[] body, string format)
+    /// <summary>
+    /// A body as the event holds it: parsed when it is JSON and the format is json, text otherwise.
+    /// </summary>
+    public static JsonNode Body(byte[] body, string format)
     {
         if (body == null || body.Length == 0)
             return null;

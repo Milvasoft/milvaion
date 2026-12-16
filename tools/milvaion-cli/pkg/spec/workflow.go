@@ -94,11 +94,16 @@ type WorkflowEdgeSpec struct {
 	Config   any    `yaml:"config,omitempty" json:"config,omitempty"`
 }
 
-// WorkflowTriggerSpec is a webhook trigger. Its token is never written: the server shows it once, when the
-// trigger is created, and every environment has its own.
+// WorkflowTriggerSpec is a trigger of a workflow: a webhook, or any other kind with its config. A token is never
+// written: the server shows it once, when the trigger is created, and every environment has its own.
 type WorkflowTriggerSpec struct {
-	Name    string `yaml:"name" json:"name"`
+	Name string `yaml:"name" json:"name"`
+	// Kind is one of TriggerKinds; omitted means Webhook. It cannot change: apply replaces a trigger whose kind does.
+	Kind    string `yaml:"kind,omitempty" json:"kind,omitempty"`
 	Enabled *bool  `yaml:"enabled,omitempty" json:"enabled,omitempty"`
+	// Config holds the settings of the kind as the API takes them, except that every field naming a project
+	// secret is written secret://name.
+	Config any `yaml:"config,omitempty" json:"config,omitempty"`
 	// Secret is the name of a project secret, not its value.
 	Secret                 string `yaml:"secret,omitempty" json:"secret,omitempty"`
 	ResponseTimeoutSeconds *int   `yaml:"responseTimeoutSeconds,omitempty" json:"responseTimeoutSeconds,omitempty"`
@@ -226,7 +231,17 @@ func normalizeWorkflow(s *WorkflowSpec) error {
 		for i := range *s.Triggers {
 			t := &(*s.Triggers)[i]
 			t.Name = strings.TrimSpace(t.Name)
-			t.Secret = strings.ToLower(strings.TrimSpace(t.Secret))
+			t.Secret = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(t.Secret), SecretScheme)))
+			if t.Kind == "" {
+				t.Kind = defaultTriggerKind
+			}
+			if t.Kind, err = enumName("trigger "+t.Name+" kind", t.Kind, TriggerKinds); err != nil {
+				return err
+			}
+			if t.Config, err = jsonValue(t.Config); err != nil {
+				return fmt.Errorf("trigger %q config: %w", t.Name, err)
+			}
+			t.Config = emptyToNil(t.Config)
 		}
 	}
 	s.Tags = normalizeTags(s.Tags)
@@ -369,6 +384,9 @@ func validateWorkflow(s *WorkflowSpec) error {
 				return fmt.Errorf("trigger %q is defined twice", t.Name)
 			}
 			seen[t.Name] = true
+			if _, err := TriggerConfigToAPI(t.Config); err != nil {
+				return fmt.Errorf("trigger %q: %w", t.Name, err)
+			}
 		}
 	}
 	return nil
@@ -469,8 +487,16 @@ func FromAPIWorkflow(w *client.Workflow, triggers []client.WorkflowTrigger, mana
 		list := make([]WorkflowTriggerSpec, 0, len(triggers))
 		for _, t := range triggers {
 			enabled := t.IsEnabled
+			kind, err := apiEnum(t.Kind, TriggerKinds, defaultTriggerKind)
+			if err != nil {
+				return out, fmt.Errorf("workflow %q trigger %q kind: %w", w.Name, t.Name, err)
+			}
+			config, err := rawJSON(t.Config)
+			if err != nil {
+				return out, fmt.Errorf("workflow %q trigger %q config: %w", w.Name, t.Name, err)
+			}
 			list = append(list, WorkflowTriggerSpec{
-				Name: t.Name, Enabled: &enabled, Secret: t.SecretName,
+				Name: t.Name, Kind: kind, Config: TriggerConfigFromAPI(config), Enabled: &enabled, Secret: t.SecretName,
 				ResponseTimeoutSeconds: t.ResponseTimeoutSeconds, RateLimitPerMinute: intPtr(t.RateLimitPerMinute),
 			})
 		}
@@ -625,6 +651,10 @@ func (s WorkflowSpec) Canonical() WorkflowSpec {
 			if list[i].RateLimitPerMinute == nil {
 				list[i].RateLimitPerMinute = intPtr(defaultRateLimit)
 			}
+			if list[i].Kind == "" {
+				list[i].Kind = defaultTriggerKind
+			}
+			list[i].Config = emptyToNil(list[i].Config)
 		}
 		sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })
 		c.Triggers = &list
@@ -695,6 +725,9 @@ func (s WorkflowSpec) Minimal() WorkflowSpec {
 			}
 			if *t.RateLimitPerMinute == defaultRateLimit {
 				t.RateLimitPerMinute = nil
+			}
+			if t.Kind == defaultTriggerKind {
+				t.Kind = ""
 			}
 		}
 	}

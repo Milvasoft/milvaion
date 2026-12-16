@@ -523,7 +523,8 @@ public record RotateWorkflowTriggerTokenCommandHandler(IMilvaionRepositoryBase<W
 /// Handles deletion.
 /// </summary>
 [UserActivityTrack(UserActivity.DeleteWorkflowTrigger)]
-public record DeleteWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<WorkflowTrigger> TriggerRepository) : IInterceptable, ICommandHandler<DeleteWorkflowTriggerCommand, bool>
+public record DeleteWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<WorkflowTrigger> TriggerRepository,
+                                                  Milvaion.Application.Interfaces.Workflows.IEventTriggerResources Resources = null) : IInterceptable, ICommandHandler<DeleteWorkflowTriggerCommand, bool>
 {
     /// <inheritdoc/>
     public async Task<Response<bool>> Handle(DeleteWorkflowTriggerCommand request, CancellationToken cancellationToken)
@@ -535,7 +536,11 @@ public record DeleteWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
 
         await TriggerRepository.DeleteAsync(trigger, cancellationToken: cancellationToken);
 
-        return Response<bool>.Success(true);
+        // A database trigger's slot keeps WAL on the database until it is dropped. The trigger is gone either way; what
+        // could not be dropped is told.
+        var problem = Resources == null ? null : await Resources.ReleaseAsync(trigger, cancellationToken);
+
+        return problem == null ? Response<bool>.Success(true) : Response<bool>.Success(true, problem);
     }
 }
 

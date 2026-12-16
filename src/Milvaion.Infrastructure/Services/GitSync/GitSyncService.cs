@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Milvaion.Application.Features.Workflows;
+using Milvaion.Application.Features.Workflows.WorkflowTriggers;
 using Milvaion.Application.GitSync;
 using Milvaion.Application.Importing;
 using Milvaion.Application.Interfaces;
@@ -25,7 +26,8 @@ public sealed partial class GitSyncService(MilvaionDbContext dbContext,
                                            IProjectSecretProvider secretProvider,
                                            ISchedulerStore schedulerStore,
                                            ILogger<GitSyncService> logger,
-                                           TimeProvider timeProvider = null) : IGitSyncService
+                                           TimeProvider timeProvider = null,
+                                           Application.Interfaces.Workflows.IEventTriggerResources triggerResources = null) : IGitSyncService
 {
     private readonly TimeProvider _time = timeProvider ?? TimeProvider.System;
 
@@ -205,6 +207,7 @@ public sealed partial class GitSyncService(MilvaionDbContext dbContext,
                             GitJobSpec job => await ApplyJobAsync(connection.ProjectId, job, userName, now, scheduled, cancellationToken),
                             GitWorkflowSpec workflow => await ApplyWorkflowAsync(connection.ProjectId, workflow, userName, now, cancellationToken),
                             GitCalendarSpec calendar => await ApplyCalendarAsync(connection.ProjectId, calendar, userName, now, cancellationToken),
+                            GitTriggerSpec trigger => await ApplyTriggerAsync(connection.ProjectId, trigger, userName, now, cancellationToken),
                             _ => throw new InvalidOperationException("The file could not be read."),
                         };
 
@@ -554,12 +557,105 @@ public sealed partial class GitSyncService(MilvaionDbContext dbContext,
         return created;
     }
 
+    private async Task<bool> ApplyTriggerAsync(int projectId, GitTriggerSpec spec, string user, DateTime now, CancellationToken cancellationToken)
+    {
+        await CheckIdIsFreeAsync(dbContext.WorkflowTriggers, spec.Id, projectId, "trigger", cancellationToken);
+
+        if (!await dbContext.Workflows.AnyAsync(w => w.Id == spec.WorkflowId && w.ProjectId == projectId, cancellationToken))
+            throw new InvalidOperationException($"The workflow {spec.WorkflowId} it starts is not in the project.");
+
+        // The same rules as the API: secrets are names of the project's secrets, written as secret://name in the file.
+        var secretName = spec.Secret?[GitOpsFormat.SecretScheme.Length..];
+        var config = spec.Config == null ? null : GitOpsFormat.ReferencesToSecrets(spec.Config);
+        var settings = WorkflowTriggerSettings.Check(spec.TriggerKind, config, secretName, out var errors)
+                       ?? throw new FormatException(string.Join(" ", errors.Take(3)));
+
+        foreach (var name in settings.SecretNames)
+        {
+            if (!await dbContext.Secrets.AnyAsync(s => s.Name == name, cancellationToken))
+                throw new InvalidOperationException($"The secret '{name}' is not in the project. Make it in Settings > Secrets, then pull again.");
+        }
+
+        if (settings.SourceId is Guid sourceId && !await dbContext.Workflows.AnyAsync(w => w.Id == sourceId, cancellationToken) && !await dbContext.ScheduledJobs.AnyAsync(j => j.Id == sourceId, cancellationToken))
+            throw new InvalidOperationException($"The job or workflow {sourceId} it watches is not in the project.");
+
+        if (settings.Endpoint != null)
+        {
+            var others = await dbContext.WorkflowTriggers.AsNoTracking().Where(t => t.Kind == WorkflowTriggerKind.Endpoint && t.Id != spec.Id).Select(t => new { t.Name, t.Config }).ToListAsync(cancellationToken);
+            var clash = others.FirstOrDefault(t => WorkflowEndpoint.Read(t.Config)?.Shape == settings.Endpoint.Shape);
+
+            if (clash != null)
+                throw new InvalidOperationException($"The endpoint '{clash.Name}' already answers {settings.Endpoint.Method} /{settings.Endpoint.Path}.");
+        }
+
+        if (spec.Name.Trim().Length > 100)
+            throw new FormatException("name: It may have at most 100 characters.");
+
+        if (spec.RateLimitPerMinute is < 1 or > 10_000)
+            throw new FormatException("rateLimitPerMinute: It must be from 1 to 10000.");
+
+        if (spec.ResponseTimeoutSeconds is < 1 or > 300)
+            throw new FormatException("responseTimeoutSeconds: It must be from 1 to 300.");
+
+        var trigger = await dbContext.WorkflowTriggers.AsTracking().FirstOrDefaultAsync(t => t.Id == spec.Id, cancellationToken);
+        var created = trigger == null;
+
+        if (created)
+        {
+            trigger = new WorkflowTrigger { Id = spec.Id, ProjectId = projectId, Kind = spec.TriggerKind, CreationDate = now, CreatorUserName = user };
+
+            // Webhooks, forms and chats are reached with a token, which is never kept in the repository: a new one is
+            // made, and shown by rotating it in the panel.
+            if (spec.TriggerKind is WorkflowTriggerKind.Webhook or WorkflowTriggerKind.Form or WorkflowTriggerKind.Chat)
+                trigger.TokenHash = WorkflowTriggerToken.Hash(WorkflowTriggerToken.Create());
+
+            dbContext.WorkflowTriggers.Add(trigger);
+        }
+        else
+        {
+            if (trigger.Kind != spec.TriggerKind)
+                throw new InvalidOperationException($"The trigger is a {trigger.Kind} trigger; its kind cannot change. Give the file a new id to make a new trigger.");
+
+            trigger.LastModificationDate = now;
+            trigger.LastModifierUserName = user;
+        }
+
+        if (trigger.Config != settings.Config)
+        {
+            trigger.Config = settings.Config;
+            trigger.NextCheckAt = null;
+        }
+
+        trigger.WorkflowId = spec.WorkflowId;
+        trigger.Name = spec.Name.Trim();
+        trigger.IsEnabled = spec.IsEnabled;
+        trigger.RateLimitPerMinute = spec.RateLimitPerMinute;
+        trigger.ResponseTimeoutSeconds = spec.ResponseTimeoutSeconds;
+        trigger.SecretName = spec.TriggerKind is WorkflowTriggerKind.Webhook or WorkflowTriggerKind.Endpoint ? secretName?.Trim().ToLowerInvariant() : null;
+        trigger.SourceId = settings.SourceId;
+
+        return created;
+    }
+
     private async Task DeleteAsync(int projectId, GitSyncPlanItem item, List<Guid> removed, CancellationToken cancellationToken)
     {
         var id = item.Id;
 
         switch (item.Kind)
         {
+            case GitItemKind.Trigger:
+                var trigger = await dbContext.WorkflowTriggers.AsTracking().FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+
+                if (trigger != null)
+                {
+                    dbContext.WorkflowTriggers.Remove(trigger);
+
+                    if (triggerResources != null)
+                        _ = await triggerResources.ReleaseAsync(trigger, cancellationToken);
+                }
+
+                break;
+
             case GitItemKind.Job:
                 if (await dbContext.JobOccurrences.AnyAsync(o => o.JobId == id && (o.Status == JobOccurrenceStatus.Running || o.Status == JobOccurrenceStatus.Queued), cancellationToken))
                     throw new InvalidOperationException("It has a running or queued occurrence; delete it when that ends.");
@@ -658,8 +754,9 @@ public sealed partial class GitSyncService(MilvaionDbContext dbContext,
         var jobs = await dbContext.ScheduledJobs.AsNoTracking().Where(j => j.ProjectId == projectId && !j.IsExternal).ToListAsync(cancellationToken);
         var workflows = await dbContext.Workflows.AsNoTracking().Where(w => w.ProjectId == projectId).ToListAsync(cancellationToken);
         var calendars = await dbContext.ExclusionCalendars.AsNoTracking().Where(c => c.ProjectId == projectId).ToListAsync(cancellationToken);
+        var triggers = await dbContext.WorkflowTriggers.AsNoTracking().Where(t => t.ProjectId == projectId).ToListAsync(cancellationToken);
 
-        return GitOpsFormat.FromProject(jobs, workflows, calendars);
+        return GitOpsFormat.FromProject(jobs, workflows, calendars, triggers);
     }
 
     private async Task<GitSyncConnection> RequireConnectionAsync(int projectId, CancellationToken cancellationToken)

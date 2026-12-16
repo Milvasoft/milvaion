@@ -30,6 +30,19 @@ public interface IEventTriggerStore
 }
 
 /// <summary>
+/// Gives back what a trigger holds outside Milvaion when it is deleted: the replication slot and publication a
+/// database trigger made for itself.
+/// </summary>
+public interface IEventTriggerResources
+{
+    /// <summary>
+    /// Drops what the trigger made for itself. Does not throw.
+    /// </summary>
+    /// <returns>What could not be dropped, in words a user can act on; null when there was nothing or all was dropped.</returns>
+    Task<string> ReleaseAsync(WorkflowTrigger trigger, CancellationToken cancellationToken);
+}
+
+/// <summary>
 /// Hears about the ends of job occurrences and workflow runs, and starts the runs of the flow triggers that wait for them.
 /// </summary>
 /// <remarks>

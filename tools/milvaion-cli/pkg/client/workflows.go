@@ -83,14 +83,18 @@ type Workflow struct {
 // HasDraft reports whether the workflow has unpublished edits.
 func (w *Workflow) HasDraft() bool { return !isNull(w.Draft) }
 
-// WorkflowTrigger is a webhook trigger of a workflow. Its token is never returned.
+// WorkflowTrigger is a trigger of a workflow. Its token is never returned.
 type WorkflowTrigger struct {
-	ID                     string `json:"id"`
-	Name                   string `json:"name"`
-	IsEnabled              bool   `json:"isEnabled"`
-	SecretName             string `json:"secretName"`
-	ResponseTimeoutSeconds *int   `json:"responseTimeoutSeconds"`
-	RateLimitPerMinute     int    `json:"rateLimitPerMinute"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Kind is the trigger kind, as a name or the enum's number.
+	Kind json.RawMessage `json:"kind"`
+	// Config is the trigger's settings; secrets in it are names of project secrets.
+	Config                 json.RawMessage `json:"config"`
+	IsEnabled              bool            `json:"isEnabled"`
+	SecretName             string          `json:"secretName"`
+	ResponseTimeoutSeconds *int            `json:"responseTimeoutSeconds"`
+	RateLimitPerMinute     int             `json:"rateLimitPerMinute"`
 }
 
 // WorkflowTriggerToken is what creating or rotating a trigger returns once.

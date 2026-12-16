@@ -850,11 +850,15 @@ A workflow can have several triggers. Each has a kind (`WorkflowTriggerKind`):
 | `Flow` (1) | A job or another workflow ended in one of the chosen states. Test runs start no flow triggers. |
 | `Polling` (2) | An HTTP request, a job, or an action of an app run every few seconds finds something new; see [Connector Triggers](39-connectors.md#connector-triggers) for apps. |
 | `Email` (3) | A mail arrived in an IMAP folder. |
-| `Queue` (4) | A message arrived in a queue or topic of a message broker. |
-| `File` (5) | A file arrived on an SFTP server or in an S3 compatible bucket. |
+| `Queue` (4) | A message arrived on RabbitMQ, Kafka, SQS, Service Bus, MQTT, NATS, Redis Streams or Google Pub/Sub. |
+| `File` (5) | A file arrived on an SFTP server, or in an S3 compatible bucket, an Azure Blob container or a Google Cloud Storage bucket. |
 | `Form` (6) | Someone sends a form. |
 | `Chat` (7) | Someone writes in a chat. |
 | `Endpoint` (8) | A request reaches an endpoint of the project. |
+| `Database` (9) | A row was inserted, updated or deleted in a PostgreSQL table (logical replication). |
+| `WebSocket` (10) | A WebSocket server sent a message. |
+
+Queue, file, database and WebSocket triggers, their settings and what each needs are described in [Event Triggers](58-event-triggers.md).
 
 **Form (6).** A public page anyone with its link fills in (`/f/{token}`); the answers are the input of the run. The page has a title, a description, a button text and a message shown after sending. See [Forms and Chat](./forms-and-chat).
 

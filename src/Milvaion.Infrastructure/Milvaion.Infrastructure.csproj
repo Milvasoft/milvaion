@@ -40,7 +40,11 @@
 		<PackageReference Include="AWSSDK.S3" Version="4.1.4.1" />
 		<PackageReference Include="AWSSDK.SQS" Version="4.1.0.5" />
 		<PackageReference Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
+		<PackageReference Include="Google.Cloud.PubSub.V1" Version="3.40.0" />
+		<PackageReference Include="Google.Cloud.Storage.V1" Version="5.1.0" />
 		<PackageReference Include="MailKit" Version="4.18.2" />
+		<PackageReference Include="MQTTnet" Version="5.2.0.1603" />
+		<PackageReference Include="NATS.Net" Version="3.4.1" />
 		<PackageReference Include="PdfPig" Version="0.1.16" />
 		<PackageReference Include="SSH.NET" Version="2026.0.1" />
 		<PackageReference Include="Azure.Identity" Version="1.21.0" />

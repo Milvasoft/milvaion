@@ -306,7 +306,7 @@ Nothing in the file is a server id, so the same file works on every server:
 | A step | `key`. A step that keeps its key keeps its id, and the history of its runs, when the workflow changes. |
 | The job a `Task` step runs | `job`, the job's display name. It must be unique on the target server. |
 | An edge | the keys of the steps it connects |
-| A webhook trigger | `name` |
+| A trigger | `name` |
 | A secret | its name. Each environment's project needs a secret with that name; its value never leaves the server. |
 
 `milvaion schema` lists the job fields. For workflows, `milvaion export --kind workflow` against a server where the workflow exists is the quickest way to get a correct file: every value equal to the API default is left out, so the export stays short.
@@ -320,6 +320,22 @@ Some things stay on the server when the file leaves them out:
 | `triggers` | Leaves the triggers alone. `triggers: []` deletes them. |
 
 Everything else is managed: a setting missing from the file is set back to its default.
+
+### Other Trigger Kinds
+
+A trigger without `kind` is a webhook. Give `kind` and `config` for the others (`Queue`, `File`, `Database`, `WebSocket`, `Polling` ...); `config` takes the same fields as the API. Secret fields (every field ending in `Secret`, and the values under `secretHeaders`) are written as `secret://name`, and apply refuses a plain value in them, so a password never ends up in a file:
+
+```yaml
+  triggers:
+    - name: orders-cdc
+      kind: Database
+      config:
+        connectionSecret: secret://orders-db
+        tables: [public.orders]
+        operations: [insert, update]
+```
+
+Export writes them the same way. A trigger whose `kind` changes is deleted and made again. See [Event Triggers](58-event-triggers.md) for the settings of each kind.
 
 ### Webhook Trigger Tokens
 

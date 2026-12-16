@@ -591,7 +591,19 @@
       "endpointPath": "orders/{id} のようなパスを200文字以内で指定してください。",
       "endpointSegments": "英数字、「-」、「_」、「.」からなるセグメント、または {id} のような波括弧のパラメーターを最大10個まで使用してください。",
       "endpointParameterTwice": "同じパラメーターはパス内で一度しか使えません。",
-      "endpointFixedStart": "パスは orders/{id} のように固定のセグメントで始めてください。"
+      "endpointFixedStart": "パスは orders/{id} のように固定のセグメントで始めてください。",
+      "brokerUrl": "ブローカーのアドレスは {{schemes}} で始めてください。",
+      "natsName": "JetStream のストリーム名とコンシューマー名は英数字、-、_ のみです。",
+      "projectId": "Google Cloud プロジェクトを指定してください。",
+      "qos": "QoS は 0、1、2 のいずれかです。",
+      "container": "コンテナーを指定してください。",
+      "tables": "テーブルを 1 つ以上指定してください。",
+      "tablesMax": "テーブルは 100 個までです。",
+      "tableName": "テーブルは table または schema.table と書いてください。",
+      "pgName": "パブリケーション名とスロット名は英小文字で始まり、英小文字・数字・_ を使います。",
+      "wsUrl": "URL は ws:// または wss:// の絶対アドレスにしてください。",
+      "initialMessages": "メッセージは 20 個までです。",
+      "reconnect": "待機は 1〜300 秒と 1〜3600 秒で、最長は最初より短くできません。"
     },
     "addTrigger": "トリガーを追加",
     "introAll": "トリガーはこのワークフローの実行を開始します。Webhook は呼び出されたとき、その他の種類はジョブやワークフローが終了したとき、チェックで何かが見つかったとき、またはメール・メッセージ・ファイルが届いたときです。イベントが実行の入力になります。",
@@ -604,18 +616,22 @@
       "File": "ファイル",
       "Form": "フォーム",
       "Chat": "チャット",
-      "Endpoint": "エンドポイント"
+      "Endpoint": "エンドポイント",
+      "Database": "データベースの変更",
+      "WebSocket": "WebSocket"
     },
     "kindHints": {
       "Webhook": "アドレスへの POST で実行が開始されます。",
       "Flow": "ジョブまたは別のワークフローが終了したときに実行を開始します。",
       "Polling": "数秒ごとに HTTP リクエストを送るかジョブを実行し、条件が真のときに実行を開始します。",
       "Email": "IMAP フォルダーに届いた新しいメールごとに実行を開始します。",
-      "Queue": "RabbitMQ、Kafka、SQS、Azure Service Bus のメッセージごとに実行を開始します。",
-      "File": "SFTP サーバーまたは S3 バケットの新しいファイルごとに実行を開始します。",
+      "Queue": "RabbitMQ、Kafka、SQS、Azure Service Bus、MQTT、NATS、Redis Streams、Google Pub/Sub のメッセージごとに実行を開始します。",
+      "File": "SFTP サーバー、S3 バケット、Azure Blob コンテナー、Google Cloud Storage バケットの新しいファイルごとに実行を開始します。",
       "Form": "リンクを知っている人なら誰でも入力できる公開フォーム。回答が実行の入力になります。",
       "Chat": "他のサイトにも埋め込める公開チャット。メッセージごとに実行が開始され、返信は最後のステップの結果から読み取られます。",
-      "Endpoint": "ワークフローをプロジェクトのHTTPエンドポイントとして公開します。リクエストごとに実行が開始され、その結果が応答として返されます。"
+      "Endpoint": "ワークフローをプロジェクトのHTTPエンドポイントとして公開します。リクエストごとに実行が開始され、その結果が応答として返されます。",
+      "Database": "PostgreSQL テーブルで挿入・更新・削除された行ごとに、論理レプリケーションから読み取って実行を開始します。サーバーは wal_level = logical が必要です。",
+      "WebSocket": "WebSocket サーバーに接続し、受信したメッセージごとに実行を開始します。切断されると再接続します。"
     },
     "chooseKind": "種類",
     "addTitleKind": "{{kind}} トリガーを追加",
@@ -705,13 +721,21 @@
         "rabbitmq": "amqp:// または amqps:// URI を含むプロジェクトのシークレット。",
         "kafka": "ユーザー名がある場合、SASL パスワードを含むプロジェクトのシークレット。",
         "sqs": "シークレットアクセスキーを含むプロジェクトのシークレット。",
-        "serviceBus": "接続文字列を含むプロジェクトのシークレット。"
+        "serviceBus": "接続文字列を含むプロジェクトのシークレット。",
+        "mqtt": "ユーザー名があるときのパスワードを持つプロジェクトのシークレット。",
+        "nats": "パスワード（ユーザー名と併用）またはトークンを持つプロジェクトのシークレット。",
+        "redisStreams": "接続文字列を持つプロジェクトのシークレット（redis://:password@host:6379 や host:6379,password=… など）。",
+        "pubsub": "サービスアカウントキー（JSON）を持つプロジェクトのシークレット。エミュレーターでは不要です。"
       },
       "queue": {
         "rabbitmq": "キュー",
         "kafka": "トピック",
         "sqs": "キュー URL",
-        "serviceBus": "キューまたはトピック"
+        "serviceBus": "キューまたはトピック",
+        "mqtt": "トピックフィルター",
+        "nats": "サブジェクト",
+        "redisStreams": "ストリームキー",
+        "pubsub": "サブスクリプション"
       },
       "subscription": "サブスクリプション",
       "bootstrapServers": "ブートストラップサーバー",
@@ -747,7 +771,48 @@
       "itemsPath": "リストの場所",
       "idPath": "項目 ID の場所",
       "connectorInput": "アクションの入力 (JSON)",
-      "connectorHint": "トリガーが見ていない各項目が { item, connection, action } で実行を開始します。最初のチェックは既存の項目を記録するだけです。"
+      "connectorHint": "トリガーが見ていない各項目が { item, connection, action } で実行を開始します。最初のチェックは既存の項目を記録するだけです。",
+      "brokerUrl": "ブローカーのアドレス",
+      "brokerUrlHint": {
+        "mqtt": "mqtt:// または mqtts://（TLS）。MQTT 5 を使います。",
+        "nats": "nats:// または tls://。複数のサーバーはカンマで区切ります。"
+      },
+      "qos": "QoS",
+      "qosHint": "QoS 0 はメッセージを失うことがあります。1 と 2 は実行開始後にのみ確認応答します。",
+      "clientId": "クライアント ID",
+      "clientIdHint": "トリガーが離れている間、このセッションのメッセージは最大 7 日保持されます。",
+      "natsStream": "JetStream ストリーム",
+      "natsStreamHint": "Core NATS（最大 1 回）では空にします。ストリームを指定すると永続コンシューマーが位置を保ちます。",
+      "natsConsumer": "コンシューマー / キューグループ",
+      "natsConsumerHint": "JetStream では永続コンシューマー、なしではキューグループです。",
+      "consumerGroup": "コンシューマーグループ",
+      "consumerGroupHint": "なければストリームの末尾に作成します。未確認のメッセージは再起動後に再度読み取ります。",
+      "projectId": "プロジェクト ID",
+      "emulatorUrl": "エミュレーター URL",
+      "emulatorUrlHint": "ローカルのエミュレーター用のみ。Google Cloud では空にします。",
+      "container": "コンテナー",
+      "fileSecretHint": {
+        "azureBlob": "ストレージアカウントの接続文字列を持つプロジェクトのシークレット。",
+        "gcs": "サービスアカウントキー（JSON）を持つプロジェクトのシークレット。エミュレーターでは不要です。"
+      },
+      "dbConnectionSecret": "接続文字列のシークレット",
+      "dbConnectionSecretHint": "PostgreSQL の接続文字列を持つプロジェクトのシークレット。ユーザーには REPLICATION 属性とテーブルの SELECT 権限が必要です。",
+      "tables": "テーブル",
+      "tablesHint": "1 行に 1 つ、table または schema.table で。すべての行がコミット順に届きます。",
+      "operations": "変更",
+      "operationsHint": "何も選ばないと挿入・更新・削除です。",
+      "publication": "パブリケーション",
+      "publicationHint": "空ならトリガー用に作成し、テーブルに合わせて保ちます。名前を指定する場合は存在している必要があります。",
+      "slot": "レプリケーションスロット",
+      "slotHint": "空なら作成します。トリガーがオフの間も位置を保ち、トリガーを削除すると作成したスロットも削除します。",
+      "madeForYou": "トリガー用に作成",
+      "subprotocol": "サブプロトコル",
+      "subprotocolHint": "サーバーが求めるときに Sec-WebSocket-Protocol で送ります。",
+      "initialMessages": "接続時に送るメッセージ",
+      "initialMessagesHint": "接続のたびに順に送ります（購読メッセージなど）。",
+      "reconnectMin": "最初の再接続待機（秒）",
+      "reconnectMax": "最長の再接続待機（秒）",
+      "reconnectHint": "切断後、待機は最初から最長まで倍になります。"
     },
     "options": {
       "security": {
@@ -791,11 +856,28 @@
         "rabbitmq": "RabbitMQ",
         "kafka": "Kafka",
         "sqs": "Amazon SQS",
-        "serviceBus": "Azure Service Bus"
+        "serviceBus": "Azure Service Bus",
+        "mqtt": "MQTT",
+        "nats": "NATS",
+        "redisStreams": "Redis Streams",
+        "pubsub": "Google Pub/Sub"
       },
       "protocols": {
         "sftp": "SFTP",
-        "s3": "S3 互換"
+        "s3": "S3 互換",
+        "azureBlob": "Azure Blob Storage",
+        "gcs": "Google Cloud Storage"
+      },
+      "qos": {
+        "0": "0 – 最大 1 回",
+        "1": "1 – 最低 1 回",
+        "2": "2 – 正確に 1 回"
+      },
+      "operations": {
+        "insert": "挿入",
+        "update": "更新",
+        "delete": "削除",
+        "truncate": "Truncate"
       }
     },
     "preset": "送信元",

@@ -239,6 +239,7 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `get_exclusion_calendar` | One calendar in full and the jobs that use it | `ExclusionCalendarManagement.Detail` |
 | `list_occurrences` | Executions with status, duration and result | `ScheduledJobManagement.List` |
 | `get_occurrence` | One execution with its logs and exception detail | `ScheduledJobManagement.Detail` |
+| `list_triggers` | The triggers of a workflow with their kind, settings, state and last error | `WorkflowManagement.Detail` |
 | `list_failures` | Jobs that exhausted their retries and reached the dead letter queue | `FailedOccurrenceManagement.List` |
 | `get_failure` | One dead letter record with exception and resolution notes | `FailedOccurrenceManagement.Detail` |
 | `list_workers` | Workers with heartbeat status and executable job types | `WorkerManagement.List` |
@@ -294,6 +295,8 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `set_job_auto_disable` | Whether and when a job disables itself after repeated failures | `ScheduledJobManagement.Update` |
 | `create_workflow` | Creates a workflow from steps and edges | `WorkflowManagement.Create` |
 | `update_workflow` | Changes a workflow; steps and edges replace the graph as a unit | `WorkflowManagement.Update` |
+| `create_trigger` | Adds a trigger to a workflow: kind, config (secret fields take secret names), secret, rate limit. Checked like the API; answers a webhook's token once. See [Event Triggers](58-event-triggers.md#mcp-tools) | `WorkflowManagement.Update`, `WorkflowManagement.Trigger` |
+| `update_trigger` | Changes a trigger's name, on/off, config, secret, rate limit or response timeout | `WorkflowManagement.Update`, `WorkflowManagement.Trigger` |
 | `update_workflow_step` | Changes one step by its key and publishes it: name, input, config (both merged as a JSON merge patch), retry policy, delay, on/off. The other steps and edges stay as stored, so they are never sent back | `WorkflowManagement.Update` |
 | `create_app` | Creates an app from a page of components; answers its address once | `WorkflowManagement.Create` |
 | `update_app` | Changes an app; the page is replaced whole when given | `WorkflowManagement.Update` |
@@ -315,6 +318,7 @@ Credentials in imported files become `{{secret:…}}` references; the tools neve
 | `delete_worker` | Removes a worker registration | `WorkerManagement.Delete` |
 | `delete_workflow` | Deletes a workflow and its run history | `WorkflowManagement.Delete` |
 | `delete_exclusion_calendar` | Deletes a calendar no job uses | `ExclusionCalendarManagement.Delete` |
+| `delete_trigger` | Deletes a trigger; a database trigger's replication slot and publication go with it | `WorkflowManagement.Update` |
 | `delete_app` | Deletes an app; its workflows stay | `WorkflowManagement.Delete` |
 
 ### Filtering

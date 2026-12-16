@@ -49,4 +49,15 @@ public enum WorkflowTriggerKind : byte
     /// An HTTP endpoint of the project, with its own method and path: the request is the input of the run and its result the response.
     /// </summary>
     Endpoint = 8,
+
+    /// <summary>
+    /// A row of a database table was inserted, updated or deleted: read from the change stream of the database
+    /// (PostgreSQL logical replication).
+    /// </summary>
+    Database = 9,
+
+    /// <summary>
+    /// A message arrived on a WebSocket of another service that the trigger stays connected to.
+    /// </summary>
+    WebSocket = 10,
 }

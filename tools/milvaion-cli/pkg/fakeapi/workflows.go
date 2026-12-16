@@ -105,7 +105,11 @@ func (s *Server) handleWorkflow(w http.ResponseWriter, r *http.Request, route st
 		if rate == nil {
 			rate = 60
 		}
-		s.Triggers[id] = map[string]any{"id": id, "workflowId": body["workflowId"], "name": body["name"], "isEnabled": true,
+		kind := body["kind"]
+		if kind == nil {
+			kind = "Webhook"
+		}
+		s.Triggers[id] = map[string]any{"id": id, "workflowId": body["workflowId"], "name": body["name"], "kind": kind, "config": body["config"], "isEnabled": true,
 			"secretName": body["secretName"], "responseTimeoutSeconds": body["responseTimeoutSeconds"], "rateLimitPerMinute": rate}
 		// Like the API, the path holds the token.
 		ok(w, map[string]any{"id": id, "token": "secret-token-" + id, "path": "/hooks/secret-token-" + id})
@@ -115,7 +119,7 @@ func (s *Server) handleWorkflow(w http.ResponseWriter, r *http.Request, route st
 			fail(w, "Trigger not found.")
 			return true
 		}
-		for _, k := range []string{"name", "isEnabled", "secretName", "responseTimeoutSeconds", "rateLimitPerMinute"} {
+		for _, k := range []string{"name", "isEnabled", "config", "secretName", "responseTimeoutSeconds", "rateLimitPerMinute"} {
 			if v, set := updated(body, k); set {
 				t[k] = v
 			}

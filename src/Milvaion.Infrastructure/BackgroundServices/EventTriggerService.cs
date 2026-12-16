@@ -10,7 +10,7 @@ using System.Collections.Concurrent;
 namespace Milvaion.Infrastructure.BackgroundServices;
 
 /// <summary>
-/// Runs the polling, mail, file and queue triggers. Flow triggers need no service: the status tracker and the workflow
+/// Runs the polling, mail, file, queue, database and WebSocket triggers. Flow triggers need no service: the status tracker and the workflow
 /// engine start their runs when a job or workflow ends.
 /// </summary>
 /// <remarks>
@@ -30,7 +30,7 @@ public sealed class EventTriggerService(EventTriggerStore store,
                                         IMemoryStatsRegistry memoryStatsRegistry = null) : MemoryTrackedBackgroundService(loggerFactory, options.Value, memoryStatsRegistry)
 {
     private static readonly WorkflowTriggerKind[] _checkedKinds = [WorkflowTriggerKind.Polling, WorkflowTriggerKind.Email, WorkflowTriggerKind.File];
-    private static readonly WorkflowTriggerKind[] _queueKinds = [WorkflowTriggerKind.Queue];
+    private static readonly WorkflowTriggerKind[] _queueKinds = [WorkflowTriggerKind.Queue, WorkflowTriggerKind.Database, WorkflowTriggerKind.WebSocket];
     private static readonly TimeSpan _queueRetry = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _pruneEvery = TimeSpan.FromHours(1);
 
@@ -41,7 +41,7 @@ public sealed class EventTriggerService(EventTriggerStore store,
     private readonly ConcurrentDictionary<Guid, HeldQueue> _queues = new();
     private DateTime _lastPrune = DateTime.MinValue;
 
-    private sealed record HeldQueue(string Config, CancellationTokenSource Stop, Task Task);
+    private sealed record HeldQueue(WorkflowTriggerKind Kind, string Config, CancellationTokenSource Stop, Task Task);
 
     /// <inheritdoc/>
     protected override string ServiceName => "EventTriggers";
@@ -194,7 +194,7 @@ public sealed class EventTriggerService(EventTriggerStore store,
             }
         });
 
-        _queues[trigger.Id] = new HeldQueue(trigger.Config, stop, work.Unwrap());
+        _queues[trigger.Id] = new HeldQueue(trigger.Kind, trigger.Config, stop, work.Unwrap());
         work.Start(TaskScheduler.Default);
     }
 
@@ -212,7 +212,7 @@ public sealed class EventTriggerService(EventTriggerStore store,
 
         foreach (var (id, queue) in held)
         {
-            if (!current.TryGetValue(id, out var trigger) || trigger.Kind != WorkflowTriggerKind.Queue || trigger.Config != queue.Config)
+            if (!current.TryGetValue(id, out var trigger) || trigger.Kind != queue.Kind || trigger.Config != queue.Config)
             {
                 _logger.LogDebug("Queue trigger {TriggerId} is stopped here: it was changed, turned off or taken over", id);
                 await CancelAsync(queue);

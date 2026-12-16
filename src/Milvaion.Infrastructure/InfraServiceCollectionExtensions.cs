@@ -367,6 +367,7 @@ public static class InfraServiceCollectionExtensions
         services.AddSingleton<Services.Triggers.EventTriggerChecker>();
         services.AddSingleton<Services.Triggers.QueueTriggerRunner>();
         services.AddSingleton<Application.Interfaces.Workflows.IEventTriggerTester, Services.Triggers.EventTriggerTester>();
+        services.AddSingleton<Application.Interfaces.Workflows.IEventTriggerResources, Services.Triggers.EventTriggerResources>();
 
         services.AddHttpClient(Services.Triggers.Sources.HttpPollingSource.ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
                 .ConfigurePrimaryHttpMessageHandler(sp => OutboundAddressGuard.CreateHandler(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<EventTriggerOptions>>().Value.AllowPrivateAddresses))

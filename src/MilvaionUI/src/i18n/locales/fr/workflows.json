@@ -641,7 +641,19 @@
       "endpointPath": "Indiquez le chemin, comme orders/{id}, de 200 caractères au plus.",
       "endpointSegments": "Utilisez au plus 10 segments de lettres, chiffres, « - », « _ » et « . », ou un paramètre entre accolades comme {id}.",
       "endpointParameterTwice": "Un paramètre ne peut apparaître qu'une fois dans le chemin.",
-      "endpointFixedStart": "Commencez le chemin par un segment fixe, comme orders/{id}."
+      "endpointFixedStart": "Commencez le chemin par un segment fixe, comme orders/{id}.",
+      "brokerUrl": "L'adresse du broker doit commencer par {{schemes}}.",
+      "natsName": "Les noms de stream et de consumer JetStream ne contiennent que lettres, chiffres, - et _.",
+      "projectId": "Indiquez le projet Google Cloud.",
+      "qos": "La QoS doit être 0, 1 ou 2.",
+      "container": "Indiquez le conteneur.",
+      "tables": "Indiquez au moins une table.",
+      "tablesMax": "100 tables au plus.",
+      "tableName": "Écrivez chaque table sous la forme table ou schéma.table.",
+      "pgName": "Les noms de publication et de slot utilisent minuscules, chiffres et _, et commencent par une lettre.",
+      "wsUrl": "L'URL doit être une adresse ws:// ou wss:// absolue.",
+      "initialMessages": "20 messages au plus.",
+      "reconnect": "Les attentes doivent être de 1 à 300 et 1 à 3600 secondes, la plus longue pas plus courte que la première."
     },
     "addTrigger": "Ajouter un déclencheur",
     "introAll": "Un déclencheur démarre des exécutions de ce workflow : un webhook quand il est appelé ; les autres types quand un job ou un workflow se termine, qu'une vérification trouve quelque chose, ou qu'un e-mail, un message ou un fichier arrive. L'événement est l'entrée de l'exécution.",
@@ -654,18 +666,22 @@
       "File": "Fichier",
       "Form": "Formulaire",
       "Chat": "Chat",
-      "Endpoint": "Point de terminaison"
+      "Endpoint": "Point de terminaison",
+      "Database": "Changements de base",
+      "WebSocket": "WebSocket"
     },
     "kindHints": {
       "Webhook": "Un POST à son adresse démarre une exécution.",
       "Flow": "Démarre une exécution quand un job ou un autre workflow se termine.",
       "Polling": "Envoie une requête HTTP, ou exécute un job, toutes les quelques secondes, et démarre une exécution quand la condition est vraie.",
       "Email": "Démarre une exécution pour chaque nouvel e-mail d'un dossier IMAP.",
-      "Queue": "Démarre une exécution pour chaque message de RabbitMQ, Kafka, SQS ou Azure Service Bus.",
-      "File": "Démarre une exécution pour chaque nouveau fichier sur un serveur SFTP ou dans un bucket S3.",
+      "Queue": "Lance une exécution pour chaque message de RabbitMQ, Kafka, SQS, Azure Service Bus, MQTT, NATS, Redis Streams ou Google Pub/Sub.",
+      "File": "Lance une exécution pour chaque nouveau fichier sur un serveur SFTP, dans un bucket S3, un conteneur Azure Blob ou un bucket Google Cloud Storage.",
       "Form": "Un formulaire public que toute personne ayant le lien peut remplir ; les réponses sont l'entrée de l'exécution.",
       "Chat": "Un chat public, intégrable aussi dans d'autres sites. Chaque message démarre une exécution ; la réponse est lue dans le résultat de sa dernière étape.",
-      "Endpoint": "Sert le workflow comme point de terminaison HTTP du projet : une requête démarre une exécution et reçoit son résultat en réponse."
+      "Endpoint": "Sert le workflow comme point de terminaison HTTP du projet : une requête démarre une exécution et reçoit son résultat en réponse.",
+      "Database": "Lance une exécution pour chaque ligne insérée, modifiée ou supprimée dans des tables PostgreSQL, lue par réplication logique. Le serveur doit avoir wal_level = logical.",
+      "WebSocket": "Se connecte à un serveur WebSocket et lance une exécution pour chaque message reçu ; se reconnecte si la connexion tombe."
     },
     "chooseKind": "Type",
     "addTitleKind": "Ajouter un déclencheur {{kind}}",
@@ -757,13 +773,21 @@
         "rabbitmq": "Un secret du projet contenant l'URI amqp:// ou amqps://.",
         "kafka": "Un secret du projet contenant le mot de passe SASL, s'il y a un nom d'utilisateur.",
         "sqs": "Un secret du projet contenant la clé d'accès secrète.",
-        "serviceBus": "Un secret du projet contenant la chaîne de connexion."
+        "serviceBus": "Un secret du projet contenant la chaîne de connexion.",
+        "mqtt": "Un secret du projet avec le mot de passe, s'il y a un nom d'utilisateur.",
+        "nats": "Un secret du projet avec le mot de passe (avec un nom d'utilisateur) ou le jeton.",
+        "redisStreams": "Un secret du projet avec la chaîne de connexion, comme redis://:motdepasse@hôte:6379 ou hôte:6379,password=….",
+        "pubsub": "Un secret du projet avec la clé du compte de service (JSON). Inutile avec l'émulateur."
       },
       "queue": {
         "rabbitmq": "File",
         "kafka": "Topic",
         "sqs": "URL de la file",
-        "serviceBus": "File ou topic"
+        "serviceBus": "File ou topic",
+        "mqtt": "Filtre de topic",
+        "nats": "Sujet",
+        "redisStreams": "Clé du stream",
+        "pubsub": "Abonnement"
       },
       "subscription": "Abonnement",
       "bootstrapServers": "Serveurs d'amorçage",
@@ -799,7 +823,48 @@
       "itemsPath": "Emplacement de la liste",
       "idPath": "Emplacement de l'id d'un élément",
       "connectorInput": "Entrée de l'action (JSON)",
-      "connectorHint": "Chaque élément que le déclencheur n'a pas vu lance une exécution avec { item, connection, action }. La première vérification note seulement ce qui existe."
+      "connectorHint": "Chaque élément que le déclencheur n'a pas vu lance une exécution avec { item, connection, action }. La première vérification note seulement ce qui existe.",
+      "brokerUrl": "Adresse du broker",
+      "brokerUrlHint": {
+        "mqtt": "mqtt:// ou mqtts:// (TLS). MQTT 5 est utilisé.",
+        "nats": "nats:// ou tls://. Plusieurs serveurs peuvent être séparés par des virgules."
+      },
+      "qos": "QoS",
+      "qosHint": "La QoS 0 peut perdre des messages ; 1 et 2 ne sont acquittés qu'une fois l'exécution lancée.",
+      "clientId": "Id client",
+      "clientIdHint": "Les messages sont gardés pour cette session jusqu'à 7 jours pendant l'absence du déclencheur.",
+      "natsStream": "Stream JetStream",
+      "natsStreamHint": "Vide pour NATS core (au plus une fois) ; avec un stream, un consumer durable garde sa place.",
+      "natsConsumer": "Consumer / groupe de file",
+      "natsConsumerHint": "Le consumer durable avec JetStream, le groupe de file sans.",
+      "consumerGroup": "Groupe de consommateurs",
+      "consumerGroupHint": "Créé à la fin du stream s'il manque ; les messages non acquittés sont relus après un redémarrage.",
+      "projectId": "Id du projet",
+      "emulatorUrl": "URL de l'émulateur",
+      "emulatorUrlHint": "Seulement pour un émulateur local ; vide pour Google Cloud.",
+      "container": "Conteneur",
+      "fileSecretHint": {
+        "azureBlob": "Un secret du projet avec la chaîne de connexion du compte de stockage.",
+        "gcs": "Un secret du projet avec la clé du compte de service (JSON). Inutile avec un émulateur."
+      },
+      "dbConnectionSecret": "Secret de la chaîne de connexion",
+      "dbConnectionSecretHint": "Un secret du projet avec la chaîne de connexion PostgreSQL. L'utilisateur doit avoir l'attribut REPLICATION et SELECT sur les tables.",
+      "tables": "Tables",
+      "tablesHint": "Une par ligne, sous la forme table ou schéma.table. Les lignes arrivent dans l'ordre des commits.",
+      "operations": "Changements",
+      "operationsHint": "Aucun choix : insertions, modifications et suppressions.",
+      "publication": "Publication",
+      "publicationHint": "Vide : une publication est créée pour le déclencheur et suit ses tables. Une publication nommée doit exister.",
+      "slot": "Slot de réplication",
+      "slotHint": "Vide : un slot est créé. Il garde la place quand le déclencheur est éteint ; supprimer le déclencheur supprime le slot qu'il a créé.",
+      "madeForYou": "Créé pour le déclencheur",
+      "subprotocol": "Sous-protocole",
+      "subprotocolHint": "Envoyé dans Sec-WebSocket-Protocol, si le serveur en demande un.",
+      "initialMessages": "Messages envoyés à la connexion",
+      "initialMessagesHint": "Envoyés dans l'ordre après chaque connexion, comme un message d'abonnement.",
+      "reconnectMin": "Première attente avant reconnexion (s)",
+      "reconnectMax": "Attente la plus longue (s)",
+      "reconnectHint": "Après une coupure, l'attente double de la première à la plus longue."
     },
     "options": {
       "security": {
@@ -843,11 +908,28 @@
         "rabbitmq": "RabbitMQ",
         "kafka": "Kafka",
         "sqs": "Amazon SQS",
-        "serviceBus": "Azure Service Bus"
+        "serviceBus": "Azure Service Bus",
+        "mqtt": "MQTT",
+        "nats": "NATS",
+        "redisStreams": "Redis Streams",
+        "pubsub": "Google Pub/Sub"
       },
       "protocols": {
         "sftp": "SFTP",
-        "s3": "Compatible S3"
+        "s3": "Compatible S3",
+        "azureBlob": "Azure Blob Storage",
+        "gcs": "Google Cloud Storage"
+      },
+      "qos": {
+        "0": "0 – au plus une fois",
+        "1": "1 – au moins une fois",
+        "2": "2 – exactement une fois"
+      },
+      "operations": {
+        "insert": "Insertion",
+        "update": "Modification",
+        "delete": "Suppression",
+        "truncate": "Truncate"
       }
     },
     "preset": "Envoyé par",

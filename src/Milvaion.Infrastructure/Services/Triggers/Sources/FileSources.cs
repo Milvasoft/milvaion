@@ -67,6 +67,12 @@ public sealed class FileSourceFactory(EventTriggerSecrets secrets, IOptions<Even
 
         var allowPrivate = options.Value.AllowPrivateAddresses;
 
+        if (config.Protocol == "azureBlob")
+            return await AzureBlobFileSource.OpenAsync(config, await secrets.GetAsync(trigger, config.ConnectionSecret, cancellationToken), glob, allowPrivate, cancellationToken);
+
+        if (config.Protocol == "gcs")
+            return await GcsFileSource.OpenAsync(config, await secrets.GetAsync(trigger, config.ConnectionSecret, cancellationToken), glob, allowPrivate, cancellationToken);
+
         if (config.Protocol == "s3")
         {
             var secretKey = await secrets.GetAsync(trigger, config.SecretKeySecret, cancellationToken);

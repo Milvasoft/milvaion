@@ -318,8 +318,22 @@ func applyTriggers(ctx context.Context, c *client.Client, workflowID, workflow s
 	for _, t := range (WorkflowSpec{Triggers: want}).Canonical().TriggerList() {
 		prev, exists := current[t.Name]
 		delete(current, t.Name)
+		if exists && prev.Kind != t.Kind {
+			// The kind of a trigger cannot change: it is replaced.
+			if err := c.DeleteWorkflowTrigger(ctx, ids[t.Name]); err != nil {
+				return fmt.Errorf("replacing trigger %q: %w", t.Name, err)
+			}
+			exists = false
+		}
 		if !exists {
-			body := map[string]any{"workflowId": workflowID, "name": t.Name, "rateLimitPerMinute": *t.RateLimitPerMinute}
+			body := map[string]any{"workflowId": workflowID, "name": t.Name, "kind": t.Kind, "rateLimitPerMinute": *t.RateLimitPerMinute}
+			if t.Config != nil {
+				config, err := TriggerConfigToAPI(t.Config)
+				if err != nil {
+					return fmt.Errorf("trigger %q: %w", t.Name, err)
+				}
+				body["config"] = config
+			}
 			if t.Secret != "" {
 				body["secretName"] = t.Secret
 			}
@@ -339,6 +353,14 @@ func applyTriggers(ctx context.Context, c *client.Client, workflowID, workflow s
 			continue
 		}
 		if d := triggerChanges(prev, t); len(d) > 0 {
+			delete(d, "kind")
+			if config, ok := d["config"]; ok {
+				converted, err := TriggerConfigToAPI(config)
+				if err != nil {
+					return fmt.Errorf("trigger %q: %w", t.Name, err)
+				}
+				d["config"] = converted
+			}
 			if err := c.UpdateWorkflowTrigger(ctx, ids[t.Name], d); err != nil {
 				return fmt.Errorf("updating trigger %q: %w", t.Name, err)
 			}

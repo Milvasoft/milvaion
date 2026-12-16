@@ -616,7 +616,19 @@
       "endpointPath": "orders/{id} gibi, en fazla 200 karakterlik bir yol girin.",
       "endpointSegments": "Harf, rakam, \"-\", \"_\" ve \".\" içeren en fazla 10 parça ya da {id} gibi süslü parantez içinde bir parametre kullanın.",
       "endpointParameterTwice": "Bir parametre yolda yalnızca bir kez geçebilir.",
-      "endpointFixedStart": "Yol, orders/{id} örneğindeki gibi sabit bir parçayla başlamalı."
+      "endpointFixedStart": "Yol, orders/{id} örneğindeki gibi sabit bir parçayla başlamalı.",
+      "brokerUrl": "Broker adresi {{schemes}} ile başlamalı.",
+      "natsName": "JetStream stream ve consumer adlarında yalnızca harf, rakam, - ve _ olabilir.",
+      "projectId": "Google Cloud projesini yazın.",
+      "qos": "QoS 0, 1 veya 2 olmalı.",
+      "container": "Container adını yazın.",
+      "tables": "En az bir tablo yazın.",
+      "tablesMax": "En fazla 100 tablo.",
+      "tableName": "Her tabloyu tablo veya şema.tablo olarak yazın.",
+      "pgName": "Publication ve slot adları harfle başlar; küçük harf, rakam ve _ içerir.",
+      "wsUrl": "URL mutlak bir ws:// veya wss:// adresi olmalı.",
+      "initialMessages": "En fazla 20 mesaj.",
+      "reconnect": "Beklemeler 1-300 ve 1-3600 saniye olmalı; en uzun bekleme ilkinden kısa olamaz."
     },
     "addTrigger": "Tetikleyici ekle",
     "introAll": "Tetikleyici bu iş akışının çalıştırmalarını başlatır: webhook çağrıldığında; diğer türler bir iş veya iş akışı bittiğinde, bir kontrol bir şey bulduğunda ya da bir e-posta, mesaj veya dosya geldiğinde. Olay, çalıştırmanın girdisidir.",
@@ -629,18 +641,22 @@
       "File": "Dosya",
       "Form": "Form",
       "Chat": "Sohbet",
-      "Endpoint": "Uç nokta"
+      "Endpoint": "Uç nokta",
+      "Database": "Veritabanı değişiklikleri",
+      "WebSocket": "WebSocket"
     },
     "kindHints": {
       "Webhook": "Adresine gönderilen bir POST bir çalıştırma başlatır.",
       "Flow": "Bir iş veya başka bir iş akışı bittiğinde bir çalıştırma başlatır.",
       "Polling": "Birkaç saniyede bir HTTP isteği gönderir ya da bir iş çalıştırır; koşul doğru olduğunda bir çalıştırma başlatır.",
       "Email": "Bir IMAP klasörüne gelen her yeni e-posta için bir çalıştırma başlatır.",
-      "Queue": "RabbitMQ, Kafka, SQS veya Azure Service Bus'tan gelen her mesaj için bir çalıştırma başlatır.",
-      "File": "Bir SFTP sunucusuna veya S3 kovasına gelen her yeni dosya için bir çalıştırma başlatır.",
+      "Queue": "RabbitMQ, Kafka, SQS, Azure Service Bus, MQTT, NATS, Redis Streams veya Google Pub/Sub'dan gelen her mesaj için bir çalıştırma başlatır.",
+      "File": "SFTP sunucusuna, S3 bucket'ına, Azure Blob container'ına veya Google Cloud Storage bucket'ına gelen her yeni dosya için bir çalıştırma başlatır.",
       "Form": "Bağlantıya sahip herkesin doldurabileceği herkese açık bir form; cevaplar çalıştırmanın girdisi olur.",
       "Chat": "Başka sitelere de yerleştirilebilen herkese açık bir sohbet. Her mesaj bir çalıştırma başlatır; cevap son adımın sonucundan okunur.",
-      "Endpoint": "İş akışını projenin bir HTTP uç noktası olarak sunar: her istek bir çalıştırma başlatır ve sonucunu cevap olarak alır."
+      "Endpoint": "İş akışını projenin bir HTTP uç noktası olarak sunar: her istek bir çalıştırma başlatır ve sonucunu cevap olarak alır.",
+      "Database": "PostgreSQL tablolarına eklenen, değişen veya silinen her satır için mantıksal replikasyondan okuyup bir çalıştırma başlatır. Sunucuda wal_level = logical olmalıdır.",
+      "WebSocket": "Bir WebSocket sunucusuna bağlanır ve gönderdiği her mesaj için bir çalıştırma başlatır; bağlantı koparsa yeniden bağlanır."
     },
     "chooseKind": "Tür",
     "addTitleKind": "{{kind}} Tetikleyicisi Ekle",
@@ -731,13 +747,21 @@
         "rabbitmq": "amqp:// veya amqps:// URI'sini içeren bir proje gizli anahtarı.",
         "kafka": "Kullanıcı adı varsa SASL parolasını içeren bir proje gizli anahtarı.",
         "sqs": "Gizli erişim anahtarını içeren bir proje gizli anahtarı.",
-        "serviceBus": "Bağlantı dizesini içeren bir proje gizli anahtarı."
+        "serviceBus": "Bağlantı dizesini içeren bir proje gizli anahtarı.",
+        "mqtt": "Kullanıcı adı varsa parolayı tutan proje secret'ı.",
+        "nats": "Parolayı (kullanıcı adıyla) veya token'ı tutan proje secret'ı.",
+        "redisStreams": "Bağlantı dizesini tutan proje secret'ı: redis://:parola@host:6379 veya host:6379,password=… gibi.",
+        "pubsub": "Service account anahtarını (JSON) tutan proje secret'ı. Emülatörde gerekmez."
       },
       "queue": {
         "rabbitmq": "Kuyruk",
         "kafka": "Konu",
         "sqs": "Kuyruk URL'si",
-        "serviceBus": "Kuyruk veya konu"
+        "serviceBus": "Kuyruk veya konu",
+        "mqtt": "Topic filtresi",
+        "nats": "Subject",
+        "redisStreams": "Stream anahtarı",
+        "pubsub": "Subscription"
       },
       "subscription": "Abonelik",
       "bootstrapServers": "Önyükleme sunucuları",
@@ -773,7 +797,48 @@
       "itemsPath": "Listenin yeri",
       "idPath": "Öğe kimliğinin yeri",
       "connectorInput": "Eylemin girdisi (JSON)",
-      "connectorHint": "Tetikleyicinin görmediği her öğe { item, connection, action } ile bir çalıştırma başlatır. İlk kontrol yalnızca mevcut olanları not eder."
+      "connectorHint": "Tetikleyicinin görmediği her öğe { item, connection, action } ile bir çalıştırma başlatır. İlk kontrol yalnızca mevcut olanları not eder.",
+      "brokerUrl": "Broker adresi",
+      "brokerUrlHint": {
+        "mqtt": "mqtt:// veya mqtts:// (TLS). MQTT 5 kullanılır.",
+        "nats": "nats:// veya tls://. Birden çok sunucu virgülle yazılabilir."
+      },
+      "qos": "QoS",
+      "qosHint": "QoS 0 mesaj kaybedebilir; 1 ve 2 ancak çalıştırma başladıktan sonra onaylanır.",
+      "clientId": "Client id",
+      "clientIdHint": "Tetikleyici yokken mesajlar bu oturum için 7 güne kadar saklanır.",
+      "natsStream": "JetStream stream",
+      "natsStreamHint": "Core NATS için boş bırakın (en fazla bir kez); stream ile kalıcı bir consumer yerini korur.",
+      "natsConsumer": "Consumer / queue group",
+      "natsConsumerHint": "JetStream ile kalıcı consumer, onsuz queue group.",
+      "consumerGroup": "Consumer group",
+      "consumerGroupHint": "Yoksa stream'in sonunda oluşturulur; onaylanmamış mesajlar yeniden başlatmadan sonra tekrar okunur.",
+      "projectId": "Proje id",
+      "emulatorUrl": "Emülatör URL",
+      "emulatorUrlHint": "Yalnızca yerel emülatör için; Google Cloud için boş bırakın.",
+      "container": "Container",
+      "fileSecretHint": {
+        "azureBlob": "Storage account bağlantı dizesini tutan proje secret'ı.",
+        "gcs": "Service account anahtarını (JSON) tutan proje secret'ı. Emülatörde gerekmez."
+      },
+      "dbConnectionSecret": "Bağlantı dizesi secret'ı",
+      "dbConnectionSecretHint": "PostgreSQL bağlantı dizesini tutan proje secret'ı. Kullanıcının REPLICATION yetkisi ve tablolarda SELECT izni olmalı.",
+      "tables": "Tablolar",
+      "tablesHint": "Her satıra bir tane, tablo veya şema.tablo olarak. Hepsinin satırları commit sırasıyla gelir.",
+      "operations": "Değişiklikler",
+      "operationsHint": "Hiçbiri seçilmezse ekleme, güncelleme ve silme.",
+      "publication": "Publication",
+      "publicationHint": "Boş bırakırsanız tetikleyici için bir tane oluşturulur ve tablolarla uyumlu tutulur. Adını verdiğiniz publication var olmalı.",
+      "slot": "Replikasyon slot'u",
+      "slotHint": "Boş bırakırsanız bir tane oluşturulur. Tetikleyici kapalıyken slot yeri korur; tetikleyici silinince oluşturduğu slot da silinir.",
+      "madeForYou": "Tetikleyici için oluşturulur",
+      "subprotocol": "Alt protokol",
+      "subprotocolHint": "Sunucu isterse Sec-WebSocket-Protocol ile gönderilir.",
+      "initialMessages": "Bağlanınca gönderilen mesajlar",
+      "initialMessagesHint": "Her bağlantıdan sonra sırayla gönderilir, örneğin bir abonelik mesajı.",
+      "reconnectMin": "İlk yeniden bağlanma beklemesi (sn)",
+      "reconnectMax": "En uzun yeniden bağlanma beklemesi (sn)",
+      "reconnectHint": "Kopmadan sonra bekleme ilkinden en uzuna kadar ikiye katlanır."
     },
     "options": {
       "security": {
@@ -817,11 +882,28 @@
         "rabbitmq": "RabbitMQ",
         "kafka": "Kafka",
         "sqs": "Amazon SQS",
-        "serviceBus": "Azure Service Bus"
+        "serviceBus": "Azure Service Bus",
+        "mqtt": "MQTT",
+        "nats": "NATS",
+        "redisStreams": "Redis Streams",
+        "pubsub": "Google Pub/Sub"
       },
       "protocols": {
         "sftp": "SFTP",
-        "s3": "S3 uyumlu"
+        "s3": "S3 uyumlu",
+        "azureBlob": "Azure Blob Storage",
+        "gcs": "Google Cloud Storage"
+      },
+      "qos": {
+        "0": "0 – en fazla bir kez",
+        "1": "1 – en az bir kez",
+        "2": "2 – tam bir kez"
+      },
+      "operations": {
+        "insert": "Ekleme",
+        "update": "Güncelleme",
+        "delete": "Silme",
+        "truncate": "Truncate"
       }
     },
     "preset": "Gönderen",

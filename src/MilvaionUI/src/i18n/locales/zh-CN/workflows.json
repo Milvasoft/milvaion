@@ -591,7 +591,19 @@
       "endpointPath": "请填写路径，例如 orders/{id}，最多 200 个字符。",
       "endpointSegments": "最多使用 10 段，每段由字母、数字、“-”、“_”和“.”组成，或是花括号中的参数，例如 {id}。",
       "endpointParameterTwice": "同一参数在路径中只能出现一次。",
-      "endpointFixedStart": "路径必须以固定段开头，例如 orders/{id}。"
+      "endpointFixedStart": "路径必须以固定段开头，例如 orders/{id}。",
+      "brokerUrl": "Broker 地址必须以 {{schemes}} 开头。",
+      "natsName": "JetStream 流和消费者名称只能包含字母、数字、- 和 _。",
+      "projectId": "请填写 Google Cloud 项目。",
+      "qos": "QoS 必须是 0、1 或 2。",
+      "container": "请填写容器名称。",
+      "tables": "请至少填写一个表。",
+      "tablesMax": "最多 100 个表。",
+      "tableName": "每个表写成 table 或 schema.table。",
+      "pgName": "发布和槽名称以小写字母开头，只能包含小写字母、数字和 _。",
+      "wsUrl": "URL 必须是完整的 ws:// 或 wss:// 地址。",
+      "initialMessages": "最多 20 条消息。",
+      "reconnect": "等待时间须为 1–300 秒和 1–3600 秒，且最长不短于首次。"
     },
     "addTrigger": "添加触发器",
     "introAll": "触发器启动此工作流的运行：Webhook 在被调用时；其他类型在作业或工作流结束、检查发现内容，或邮件、消息、文件到达时。事件即运行的输入。",
@@ -604,18 +616,22 @@
       "File": "文件",
       "Form": "表单",
       "Chat": "聊天",
-      "Endpoint": "端点"
+      "Endpoint": "端点",
+      "Database": "数据库变更",
+      "WebSocket": "WebSocket"
     },
     "kindHints": {
       "Webhook": "向其地址发送 POST 即启动一次运行。",
       "Flow": "当作业或另一个工作流结束时启动运行。",
       "Polling": "每隔几秒发送一次 HTTP 请求或运行一个作业，条件为真时启动运行。",
       "Email": "IMAP 文件夹中每封新邮件启动一次运行。",
-      "Queue": "RabbitMQ、Kafka、SQS 或 Azure Service Bus 的每条消息启动一次运行。",
-      "File": "SFTP 服务器或 S3 存储桶中每个新文件启动一次运行。",
+      "Queue": "每收到一条来自 RabbitMQ、Kafka、SQS、Azure Service Bus、MQTT、NATS、Redis Streams 或 Google Pub/Sub 的消息就启动一次运行。",
+      "File": "SFTP 服务器、S3 存储桶、Azure Blob 容器或 Google Cloud Storage 存储桶中每出现一个新文件就启动一次运行。",
       "Form": "拥有链接的任何人都能填写的公开表单；答案即运行的输入。",
       "Chat": "可嵌入其他网站的公开聊天。每条消息都会启动一次运行；回复读取自其最后一步的结果。",
-      "Endpoint": "将工作流作为项目的 HTTP 端点提供：每个请求启动一次运行，并以其结果作为响应。"
+      "Endpoint": "将工作流作为项目的 HTTP 端点提供：每个请求启动一次运行，并以其结果作为响应。",
+      "Database": "PostgreSQL 表中每插入、更新或删除一行，就从逻辑复制读取并启动一次运行。服务器需要 wal_level = logical。",
+      "WebSocket": "连接到 WebSocket 服务器，每收到一条消息就启动一次运行；断开后会重新连接。"
     },
     "chooseKind": "类型",
     "addTitleKind": "添加{{kind}}触发器",
@@ -705,13 +721,21 @@
         "rabbitmq": "包含 amqp:// 或 amqps:// URI 的项目机密。",
         "kafka": "有用户名时，包含 SASL 密码的项目机密。",
         "sqs": "包含秘密访问密钥的项目机密。",
-        "serviceBus": "包含连接字符串的项目机密。"
+        "serviceBus": "包含连接字符串的项目机密。",
+        "mqtt": "有用户名时，保存密码的项目密钥。",
+        "nats": "保存密码（配合用户名）或令牌的项目密钥。",
+        "redisStreams": "保存连接字符串的项目密钥，例如 redis://:password@host:6379 或 host:6379,password=…。",
+        "pubsub": "保存服务账号密钥（JSON）的项目密钥。使用模拟器时不需要。"
       },
       "queue": {
         "rabbitmq": "队列",
         "kafka": "主题",
         "sqs": "队列 URL",
-        "serviceBus": "队列或主题"
+        "serviceBus": "队列或主题",
+        "mqtt": "主题过滤器",
+        "nats": "主题 (subject)",
+        "redisStreams": "流的键",
+        "pubsub": "订阅"
       },
       "subscription": "订阅",
       "bootstrapServers": "引导服务器",
@@ -747,7 +771,48 @@
       "itemsPath": "列表位置",
       "idPath": "条目 ID 位置",
       "connectorInput": "操作输入 (JSON)",
-      "connectorHint": "触发器未见过的每个条目都会以 { item, connection, action } 启动一次运行。首次检查只记录已有条目。"
+      "connectorHint": "触发器未见过的每个条目都会以 { item, connection, action } 启动一次运行。首次检查只记录已有条目。",
+      "brokerUrl": "Broker 地址",
+      "brokerUrlHint": {
+        "mqtt": "mqtt:// 或 mqtts://（TLS）。使用 MQTT 5。",
+        "nats": "nats:// 或 tls://。多个服务器用逗号分隔。"
+      },
+      "qos": "QoS",
+      "qosHint": "QoS 0 可能丢失消息；1 和 2 只在运行启动后才确认。",
+      "clientId": "客户端 ID",
+      "clientIdHint": "触发器离线期间，此会话的消息最多保留 7 天。",
+      "natsStream": "JetStream 流",
+      "natsStreamHint": "核心 NATS（至多一次）留空；指定流后由持久消费者保持位置。",
+      "natsConsumer": "消费者 / 队列组",
+      "natsConsumerHint": "使用 JetStream 时为持久消费者，否则为队列组。",
+      "consumerGroup": "消费者组",
+      "consumerGroupHint": "不存在时在流末尾创建；未确认的消息在重启后会再次读取。",
+      "projectId": "项目 ID",
+      "emulatorUrl": "模拟器 URL",
+      "emulatorUrlHint": "仅用于本地模拟器；Google Cloud 留空。",
+      "container": "容器",
+      "fileSecretHint": {
+        "azureBlob": "保存存储账户连接字符串的项目密钥。",
+        "gcs": "保存服务账号密钥（JSON）的项目密钥。使用模拟器时不需要。"
+      },
+      "dbConnectionSecret": "连接字符串密钥",
+      "dbConnectionSecretHint": "保存 PostgreSQL 连接字符串的项目密钥。用户需要 REPLICATION 属性和表的 SELECT 权限。",
+      "tables": "表",
+      "tablesHint": "每行一个，写成 table 或 schema.table。所有表的行按提交顺序到达。",
+      "operations": "变更",
+      "operationsHint": "不选择则为插入、更新和删除。",
+      "publication": "发布 (publication)",
+      "publicationHint": "留空则为触发器创建一个并与表保持一致。指定的发布必须已存在。",
+      "slot": "复制槽",
+      "slotHint": "留空则自动创建。触发器关闭时槽保持位置；删除触发器会删除它创建的槽。",
+      "madeForYou": "为触发器创建",
+      "subprotocol": "子协议",
+      "subprotocolHint": "服务器需要时通过 Sec-WebSocket-Protocol 发送。",
+      "initialMessages": "连接时发送的消息",
+      "initialMessagesHint": "每次连接后按顺序发送，例如订阅消息。",
+      "reconnectMin": "首次重连等待（秒）",
+      "reconnectMax": "最长重连等待（秒）",
+      "reconnectHint": "断开后等待时间从首次翻倍至最长。"
     },
     "options": {
       "security": {
@@ -791,11 +856,28 @@
         "rabbitmq": "RabbitMQ",
         "kafka": "Kafka",
         "sqs": "Amazon SQS",
-        "serviceBus": "Azure Service Bus"
+        "serviceBus": "Azure Service Bus",
+        "mqtt": "MQTT",
+        "nats": "NATS",
+        "redisStreams": "Redis Streams",
+        "pubsub": "Google Pub/Sub"
       },
       "protocols": {
         "sftp": "SFTP",
-        "s3": "S3 兼容"
+        "s3": "S3 兼容",
+        "azureBlob": "Azure Blob Storage",
+        "gcs": "Google Cloud Storage"
+      },
+      "qos": {
+        "0": "0 – 至多一次",
+        "1": "1 – 至少一次",
+        "2": "2 – 恰好一次"
+      },
+      "operations": {
+        "insert": "插入",
+        "update": "更新",
+        "delete": "删除",
+        "truncate": "Truncate"
       }
     },
     "preset": "发送方",

@@ -42,6 +42,8 @@ public sealed class EventTriggerTester(IServiceScopeFactory scopeFactory,
                 EmailTriggerConfig email => await TestMailAsync(trigger, email, timeout.Token),
                 FileTriggerConfig file => await TestFilesAsync(trigger, file, timeout.Token),
                 QueueTriggerConfig queue => await TestQueueAsync(trigger, queue, timeout.Token),
+                DatabaseTriggerConfig database => await TestQueueAsync(trigger, database, timeout.Token),
+                WebSocketTriggerConfig webSocket => await TestWebSocketAsync(trigger, webSocket, timeout.Token),
                 _ => new WorkflowTriggerTestDto { Message = "A webhook is tried by posting to its address." },
             };
         }
@@ -192,7 +194,22 @@ public sealed class EventTriggerTester(IServiceScopeFactory scopeFactory,
                       files.TakeLast(_sampleSize).Select(f => (JsonNode)source.ToEvent(f)));
     }
 
-    private async Task<WorkflowTriggerTestDto> TestQueueAsync(WorkflowTrigger trigger, QueueTriggerConfig config, CancellationToken cancellationToken)
+    private async Task<WorkflowTriggerTestDto> TestWebSocketAsync(WorkflowTrigger trigger, WebSocketTriggerConfig config, CancellationToken cancellationToken)
+    {
+        await using var consumer = await consumers.CreateAsync(trigger, config, cancellationToken);
+
+        var (description, _) = await consumer.DescribeAsync(_sampleSize, cancellationToken);
+
+        // A WebSocket shows what it sends: the messages of a few seconds.
+        var messages = await consumer.ReceiveAsync(_sampleSize, TimeSpan.FromSeconds(5), cancellationToken);
+        var receivedAt = timeProvider.GetUtcNow().UtcDateTime;
+
+        return Result(config,
+                      $"{description} {messages.Count} message(s) arrived in 5 seconds; no run was started.",
+                      messages.Select(m => (JsonNode)QueueConsumerFactory.ToEvent(m, config, receivedAt)));
+    }
+
+    private async Task<WorkflowTriggerTestDto> TestQueueAsync(WorkflowTrigger trigger, IStreamTriggerConfig config, CancellationToken cancellationToken)
     {
         await using var consumer = await consumers.CreateAsync(trigger, config, cancellationToken);
 
@@ -205,6 +222,6 @@ public sealed class EventTriggerTester(IServiceScopeFactory scopeFactory,
                 ? [QueueConsumerFactory.ToBatchEvent(sample, config, receivedAt)]
                 : sample.Select(m => (JsonNode)QueueConsumerFactory.ToEvent(m, config, receivedAt)).ToList();
 
-        return Result(config, $"{description} No message was taken.", events);
+        return Result((EventTriggerConfig)config, $"{description} {(config is DatabaseTriggerConfig ? "Nothing was made or read." : "No message was taken.")}", events);
     }
 }

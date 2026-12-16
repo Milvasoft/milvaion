@@ -23,6 +23,9 @@ public enum GitItemKind
 
     /// <summary>An exclusion calendar.</summary>
     Calendar,
+
+    /// <summary>A trigger of a workflow.</summary>
+    Trigger,
 }
 
 /// <summary>
@@ -190,6 +193,50 @@ public sealed class GitCalendarSpec
 }
 
 /// <summary>
+/// A trigger of a workflow as kept in the repository (<c>triggers/&lt;name&gt;.json</c>).
+/// </summary>
+/// <remarks>
+/// <para>Secrets are never in the file, only their names: every field of <see cref="Config"/> whose name ends in
+/// <c>Secret</c>, every value of a <c>secretHeaders</c> object, and <see cref="Secret"/> are written as
+/// <c>secret://name</c>, a secret of the project the file is pulled into. A file with anything else there is refused, so
+/// a password typed into the file is not taken as a secret name.</para>
+/// <para>A webhook's token is not kept either: a webhook made by a pull gets a new token, shown on its trigger in the
+/// panel.</para>
+/// </remarks>
+public sealed class GitTriggerSpec
+{
+    /// <summary>Always <c>trigger</c>.</summary>
+    public string Kind { get; set; } = "trigger";
+
+    /// <summary>Id of the trigger.</summary>
+    public Guid Id { get; set; }
+
+    /// <summary>The workflow it starts.</summary>
+    public Guid WorkflowId { get; set; }
+
+    /// <summary>Name.</summary>
+    public string Name { get; set; }
+
+    /// <summary>What starts its runs: webhook, flow, polling, email, queue, file, form, chat, endpoint, database or webSocket.</summary>
+    public WorkflowTriggerKind TriggerKind { get; set; }
+
+    /// <summary>Whether it is on.</summary>
+    public bool IsEnabled { get; set; } = true;
+
+    /// <summary>Runs started (or requests accepted) per minute.</summary>
+    public int RateLimitPerMinute { get; set; } = 60;
+
+    /// <summary>How long a webhook request waits for its run, in seconds.</summary>
+    public int? ResponseTimeoutSeconds { get; set; }
+
+    /// <summary>The secret requests to a webhook or endpoint are signed with, as <c>secret://name</c>.</summary>
+    public string Secret { get; set; }
+
+    /// <summary>Settings of the kind, with secrets as <c>secret://name</c>.</summary>
+    public JsonObject Config { get; set; }
+}
+
+/// <summary>
 /// One item read from the repository or from the project: what it is, its hash and where its file is.
 /// </summary>
 public sealed class GitOpsItem
@@ -212,7 +259,7 @@ public sealed class GitOpsItem
     /// <summary>SHA-256 of its canonical JSON.</summary>
     public string Hash { get; init; }
 
-    /// <summary>The spec: <see cref="GitJobSpec"/>, <see cref="GitWorkflowSpec"/> or <see cref="GitCalendarSpec"/>.</summary>
+    /// <summary>The spec: <see cref="GitJobSpec"/>, <see cref="GitWorkflowSpec"/>, <see cref="GitCalendarSpec"/> or <see cref="GitTriggerSpec"/>.</summary>
     public object Spec { get; init; }
 }
 
@@ -237,6 +284,7 @@ public sealed class GitOpsSnapshot
 /// jobs/&lt;name&gt;.json
 /// workflows/&lt;name&gt;.json
 /// calendars/&lt;name&gt;.json
+/// triggers/&lt;name&gt;.json
 /// </code>
 /// An item is known by the <c>id</c> in its file, not by the file name: renaming a file changes nothing. A file without an
 /// id gets one made from its path, and the next push writes it in. Files are written the same way every time, so a push
@@ -255,6 +303,12 @@ public static partial class GitOpsFormat
 
     /// <summary>Folder of calendars.</summary>
     public const string CalendarsFolder = "calendars";
+
+    /// <summary>Folder of triggers.</summary>
+    public const string TriggersFolder = "triggers";
+
+    /// <summary>How a secret is named in a file: <c>secret://name</c>.</summary>
+    public const string SecretScheme = "secret://";
 
     /// <summary>Version of the format.</summary>
     public const int FormatVersion = 1;
@@ -293,6 +347,7 @@ public static partial class GitOpsFormat
     {
         GitItemKind.Job => JobsFolder,
         GitItemKind.Workflow => WorkflowsFolder,
+        GitItemKind.Trigger => TriggersFolder,
         _ => CalendarsFolder,
     };
 
@@ -367,10 +422,88 @@ public static partial class GitOpsFormat
         Weekdays = [.. (calendar.Weekdays ?? []).Order()],
     };
 
+    /// <summary>The spec of a trigger, with secrets as <c>secret://name</c>.</summary>
+    public static GitTriggerSpec ToSpec(WorkflowTrigger trigger) => new()
+    {
+        Id = trigger.Id,
+        WorkflowId = trigger.WorkflowId,
+        Name = trigger.Name,
+        TriggerKind = trigger.Kind,
+        IsEnabled = trigger.IsEnabled,
+        RateLimitPerMinute = trigger.RateLimitPerMinute,
+        ResponseTimeoutSeconds = trigger.ResponseTimeoutSeconds,
+        Secret = trigger.SecretName == null ? null : SecretScheme + trigger.SecretName,
+        Config = ParseData(trigger.Config) is JsonObject config ? SecretsToReferences(config) : null,
+    };
+
+    /// <summary>
+    /// The settings with the names of their secrets written as <c>secret://name</c>.
+    /// </summary>
+    public static JsonObject SecretsToReferences(JsonObject config) => (JsonObject)MapSecrets(config.DeepClone(), inSecretHeaders: false, name => SecretScheme + name, null);
+
+    /// <summary>
+    /// The settings with <c>secret://name</c> back to the names of the secrets.
+    /// </summary>
+    /// <exception cref="FormatException">A secret field holds something other than a <c>secret://</c> reference.</exception>
+    public static JsonObject ReferencesToSecrets(JsonObject config)
+    {
+        var errors = new List<string>();
+        var result = (JsonObject)MapSecrets(config.DeepClone(), inSecretHeaders: false, value =>
+        {
+            if (!value.StartsWith(SecretScheme, StringComparison.Ordinal) || value.Length == SecretScheme.Length)
+                return null;
+
+            return value[SecretScheme.Length..];
+        }, errors);
+
+        return errors.Count == 0 ? result : throw new FormatException(string.Join(" ", errors));
+    }
+
+    private static JsonNode MapSecrets(JsonNode node, bool inSecretHeaders, Func<string, string> map, List<string> errors, string path = "config")
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                foreach (var (key, child) in obj.ToList())
+                {
+                    var childPath = $"{path}.{key}";
+
+                    if (child is JsonValue value && value.GetValueKind() == JsonValueKind.String
+                        && (inSecretHeaders || key.EndsWith("Secret", StringComparison.Ordinal) && key.Length > "Secret".Length))
+                    {
+                        var mapped = map(value.GetValue<string>());
+
+                        if (mapped == null)
+                            errors?.Add($"{childPath}: Write a secret as secret://name, the name of a secret of the project; never its value.");
+                        else
+                            obj[key] = mapped;
+                    }
+                    else if (child != null)
+                    {
+                        obj[key] = MapSecrets(child.DeepClone(), string.Equals(key, "secretHeaders", StringComparison.Ordinal), map, errors, childPath);
+                    }
+                }
+
+                return obj;
+
+            case JsonArray array:
+                for (var i = 0; i < array.Count; i++)
+                {
+                    if (array[i] != null)
+                        array[i] = MapSecrets(array[i].DeepClone(), false, map, errors, $"{path}[{i}]");
+                }
+
+                return array;
+
+            default:
+                return node;
+        }
+    }
+
     /// <summary>
     /// The items of a project. External jobs belong to the scheduler that reports them and are left out.
     /// </summary>
-    public static GitOpsSnapshot FromProject(IEnumerable<ScheduledJob> jobs, IEnumerable<Workflow> workflows, IEnumerable<ExclusionCalendar> calendars)
+    public static GitOpsSnapshot FromProject(IEnumerable<ScheduledJob> jobs, IEnumerable<Workflow> workflows, IEnumerable<ExclusionCalendar> calendars, IEnumerable<WorkflowTrigger> triggers = null)
     {
         var snapshot = new GitOpsSnapshot();
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -383,6 +516,9 @@ public static partial class GitOpsFormat
 
         foreach (var calendar in calendars.OrderBy(c => c.Name, StringComparer.Ordinal).ThenBy(c => c.Id))
             Add(snapshot, GitItemKind.Calendar, calendar.Id, calendar.Name, ToSpec(calendar), used);
+
+        foreach (var trigger in (triggers ?? []).OrderBy(t => t.Name, StringComparer.Ordinal).ThenBy(t => t.Id))
+            Add(snapshot, GitItemKind.Trigger, trigger.Id, trigger.Name, ToSpec(trigger), used);
 
         return snapshot;
     }
@@ -419,7 +555,7 @@ public static partial class GitOpsFormat
             {
                 ["format"] = "milvaion-gitops",
                 ["version"] = FormatVersion,
-                ["note"] = "Jobs, workflows and calendars of a Milvaion project. Pull applies changes made here; push writes the project's state.",
+                ["note"] = "Jobs, workflows, calendars and triggers of a Milvaion project. Pull applies changes made here; push writes the project's state. Secrets are written as secret://name.",
             }.ToJsonString(Json) + "\n"),
         };
 
@@ -429,7 +565,7 @@ public static partial class GitOpsFormat
     }
 
     /// <summary>
-    /// Reads the files of a repository. Files outside the three folders and files that are not JSON are ignored; files that
+    /// Reads the files of a repository. Files outside the four folders and files that are not JSON are ignored; files that
     /// cannot be read as their kind are reported in <see cref="GitOpsSnapshot.Errors"/>.
     /// </summary>
     public static GitOpsSnapshot Read(IEnumerable<GitOpsFile> files)
@@ -446,6 +582,7 @@ public static partial class GitOpsFormat
                 JobsFolder => GitItemKind.Job,
                 WorkflowsFolder => GitItemKind.Workflow,
                 CalendarsFolder => GitItemKind.Calendar,
+                TriggersFolder => GitItemKind.Trigger,
                 _ => null,
             };
 
@@ -515,6 +652,28 @@ public static partial class GitOpsFormat
                 workflow.TimeZoneId ??= ScheduledJob.DefaultTimeZoneId;
                 name = workflow.Name;
                 spec = workflow;
+                break;
+
+            case GitItemKind.Trigger:
+                var trigger = JsonSerializer.Deserialize<GitTriggerSpec>(content, Json) ?? throw new FormatException("The file is empty.");
+
+                if (string.IsNullOrWhiteSpace(trigger.Name))
+                    throw new FormatException("A trigger needs a name.");
+
+                if (trigger.WorkflowId == Guid.Empty)
+                    throw new FormatException("A trigger needs the workflowId of the workflow it starts.");
+
+                if (trigger.Secret != null && (!trigger.Secret.StartsWith(SecretScheme, StringComparison.Ordinal) || trigger.Secret.Length == SecretScheme.Length))
+                    throw new FormatException("secret: Write the signing secret as secret://name; never its value.");
+
+                // Checked here so a file with a password in it is refused before anything is planned.
+                if (trigger.Config != null)
+                    ReferencesToSecrets(trigger.Config);
+
+                trigger.Kind = "trigger";
+                trigger.Id = id = trigger.Id == Guid.Empty ? IdFromPath(path) : trigger.Id;
+                name = trigger.Name;
+                spec = trigger;
                 break;
 
             default:

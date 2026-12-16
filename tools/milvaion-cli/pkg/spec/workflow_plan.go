@@ -382,6 +382,12 @@ func triggerChanges(old, new WorkflowTriggerSpec) map[string]any {
 	if *old.RateLimitPerMinute != *new.RateLimitPerMinute {
 		out["rateLimitPerMinute"] = *new.RateLimitPerMinute
 	}
+	if old.Kind != new.Kind {
+		out["kind"] = new.Kind
+	}
+	if !reflect.DeepEqual(old.Config, new.Config) {
+		out["config"] = new.Config
+	}
 	return out
 }
 
