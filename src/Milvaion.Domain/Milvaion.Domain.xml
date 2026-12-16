@@ -749,6 +749,32 @@
             Failed attempts in a row; drives the back-off.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.ConcurrencyLimit">
+            <summary>
+            A shared concurrency group of a project, for example <c>erp-api</c> with at most 5 active runs. Jobs and workflows name
+            the group in their concurrency settings; their active runs count against its limit together.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ConcurrencyLimit.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ConcurrencyLimit.Name">
+            <summary>
+            Name the jobs and workflows refer to. Lower case, unique in the project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ConcurrencyLimit.MaxRuns">
+            <summary>
+            Runs of the group that may be active at once.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ConcurrencyLimit.Description">
+            <summary>
+            What the group protects.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.Connector">
             <summary>
             One version of a connector a project imported. The built-in connectors are not stored.
@@ -996,6 +1022,113 @@
         <member name="P:Milvaion.Domain.ContentManagement.ResourceGroup.Contents">
             <summary>
             Navigation property to the contents.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.DurableState">
+            <summary>
+            What the durable code of an occurrence recorded (<c>StepAsync</c>, <c>SleepAsync</c>, <c>WaitForEventAsync</c>), and
+            while it is suspended, what it waits for. Created with the first checkpoint a worker reports.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableState.OccurrenceId">
+            <summary>
+            The occurrence.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableState.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableState.Attempt">
+            <summary>
+            The attempt of a workflow step the state belongs to. A new attempt starts from scratch.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableState.Resume">
+            <summary>
+            How often the occurrence was resumed. Updates of an earlier run are ignored.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableState.SuspendedRun">
+            <summary>
+            The run (<see cref="P:Milvaion.Domain.DurableState.Resume"/>) that suspended, while the occurrence is suspended; null while it runs.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableState.SuspendedUntil">
+            <summary>
+            When to resume the occurrence: its timer, or the deadline of its wait. Set to now when the event arrives.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableState.WaitEvent">
+            <summary>
+            The event the suspended occurrence waits for.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableState.WaitCorrelation">
+            <summary>
+            Only an event with this correlation counts; null takes any.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableState.WaitSeq">
+            <summary>
+            The position of the wait among the checkpoints.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableState.Job">
+            <summary>
+            The job message the worker received, sent again on resume with the checkpoints.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableState.Checkpoints">
+            <summary>
+            The checkpoints, a JSON array of <c>DurableCheckpoint</c> ordered by position.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableState.CreatedAt">
+            <summary>
+            When the first checkpoint arrived.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableState.UpdatedAt">
+            <summary>
+            When the state last changed.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.DurableEventRecord">
+            <summary>
+            An event sent to the project (POST workflows/events), kept a short while: a durable wait that starts just before it
+            arrives, while its worker is still reporting the suspension, still gets it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableEventRecord.Id">
+            <summary>
+            Id.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableEventRecord.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableEventRecord.Name">
+            <summary>
+            The event name.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableEventRecord.Correlation">
+            <summary>
+            The event's correlation, if it has one.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableEventRecord.Payload">
+            <summary>
+            The payload as JSON.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.DurableEventRecord.ReceivedAt">
+            <summary>
+            When the API received it.
             </summary>
         </member>
         <member name="T:Milvaion.Domain.Enums.AiBudgetPeriod">
@@ -1471,6 +1604,23 @@
             Notication related entity types.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.Enums.RateLimitWindow">
+            <summary>
+            The window a rate limit counts in. The window is fixed: it starts at the whole second, minute, hour or day (UTC).
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.RateLimitWindow.Second">
+            <summary>One second.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.RateLimitWindow.Minute">
+            <summary>One minute.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.RateLimitWindow.Hour">
+            <summary>One hour.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.RateLimitWindow.Day">
+            <summary>One day, from midnight UTC.</summary>
+        </member>
         <member name="T:Milvaion.Domain.Enums.RoleScope">
             <summary>
             Where a role applies.
@@ -1539,6 +1689,17 @@
         <member name="F:Milvaion.Domain.Enums.WorkflowTriggerKind.Endpoint">
             <summary>
             An HTTP endpoint of the project, with its own method and path: the request is the input of the run and its result the response.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.WorkflowTriggerKind.Database">
+            <summary>
+            A row of a database table was inserted, updated or deleted: read from the change stream of the database
+            (PostgreSQL logical replication).
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.WorkflowTriggerKind.WebSocket">
+            <summary>
+            A message arrived on a WebSocket of another service that the trigger stays connected to.
             </summary>
         </member>
         <member name="T:Milvaion.Domain.ExclusionCalendar">
@@ -1704,6 +1865,62 @@
         <member name="P:Milvaion.Domain.GitSyncConnection.SyncState">
             <summary>
             Hash of every item (<c>job:&lt;id&gt;</c>, <c>workflow:&lt;id&gt;</c>, <c>calendar:&lt;id&gt;</c>) as it was at the last push or pull.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.HeldDispatch">
+            <summary>
+            A run the execution gate keeps back: its occurrence is Queued and waits for a concurrency slot or a rate limit window.
+            The row holds the job as it was about to be sent (with run-time job data), so the release service can send exactly that.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.HeldDispatch.OccurrenceId">
+            <summary>
+            The occurrence that waits.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.HeldDispatch.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.HeldDispatch.JobId">
+            <summary>
+            The job of the occurrence.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.HeldDispatch.Scope">
+            <summary>
+            The concurrency scope, see <see cref="P:Milvasoft.Milvaion.Sdk.Domain.JobOccurrence.ConcurrencyScope"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.HeldDispatch.GroupScope">
+            <summary>
+            The shared group, see <see cref="P:Milvasoft.Milvaion.Sdk.Domain.JobOccurrence.ConcurrencyGroup"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.HeldDispatch.Policy">
+            <summary>
+            The job's policy when it was held: round-robin runs take turns between keys when released.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.HeldDispatch.Job">
+            <summary>
+            The job as it was about to be sent, as JSON.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.HeldDispatch.Reason">
+            <summary>
+            Why it waits, shown on the occurrence.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.HeldDispatch.ReleaseAfter">
+            <summary>
+            Not looked at again before this time (the end of a rate limit window). Concurrency waits use the hold time.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.HeldDispatch.CreatedAt">
+            <summary>
+            When it was held. Decides the order of release.
             </summary>
         </member>
         <member name="T:Milvaion.Domain.IdentityProvider">
@@ -2625,6 +2842,56 @@
             Navigation property of Permission relation.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.MilvaionApp">
+            <summary>
+            An app: a page built from components (texts, forms, buttons, tables, charts, key/value values, run lists) that start
+            workflows of the project and show their results. Published at <c>/a/{token}</c>; only the hash of the token is kept.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.MilvaionApp.TableName">
+            <summary>Name of the table.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.MilvaionApp.ProjectId">
+            <summary>Id of the owning project.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.MilvaionApp.Name">
+            <summary>Name, unique in the project.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.MilvaionApp.Description">
+            <summary>What the app is for.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.MilvaionApp.Definition">
+            <summary>The components and their settings, as JSON.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.MilvaionApp.Settings">
+            <summary>Who may open it, and from which sites it may be embedded, as JSON.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.MilvaionApp.Access">
+            <summary>Who may open the published app.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.MilvaionApp.IsPublished">
+            <summary>Whether the address answers. An app that is not published is seen only in the dashboard.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.MilvaionApp.TokenHash">
+            <summary>SHA-256 of the token of its address, in hex.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.MilvaionApp.PublishedAt">
+            <summary>When it was last published.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.AppAccess">
+            <summary>
+            Who may open a published app.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.AppAccess.Public">
+            <summary>Anyone with the address.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.AppAccess.SignedIn">
+            <summary>Users signed in to this Milvaion.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.AppAccess.Roles">
+            <summary>Signed-in users with one of the app's roles, in the whole instance or in the app's project.</summary>
+        </member>
         <member name="T:Milvaion.Domain.NotificationChannel">
             <summary>
             A notification channel added in the panel. The channels in the configuration files are not stored here.
@@ -2833,6 +3100,43 @@
         <member name="P:Milvaion.Domain.ProjectSecret.KeyId">
             <summary>
             Short fingerprint of the key that encrypted the value, so a rotated or wrong key is reported clearly.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.RateLimit">
+            <summary>
+            A named rate limit of a project, for example <c>erp-api</c>: at most 600 units a minute. Jobs and workflow steps name
+            the limits they use and how many units a run spends; worker code can spend units too. A per-key limit counts each key
+            value apart, for example 100 a minute per customer.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.RateLimit.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.RateLimit.Name">
+            <summary>
+            Name the jobs, steps and workers refer to. Lower case, unique in the project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.RateLimit.Limit">
+            <summary>
+            Units that may be spent in one window.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.RateLimit.Window">
+            <summary>
+            The window the units are counted in.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.RateLimit.PerKey">
+            <summary>
+            Whether each key value has its own budget. Without it every user of the limit shares one budget and keys are ignored.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.RateLimit.Description">
+            <summary>
+            What the limit protects.
             </summary>
         </member>
         <member name="T:Milvaion.Domain.Role">

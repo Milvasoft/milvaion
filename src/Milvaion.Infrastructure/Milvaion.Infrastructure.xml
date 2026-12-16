@@ -213,7 +213,7 @@
         </member>
         <member name="T:Milvaion.Infrastructure.BackgroundServices.EventTriggerService">
             <summary>
-            Runs the polling, mail, file and queue triggers. Flow triggers need no service: the status tracker and the workflow
+            Runs the polling, mail, file, queue, database and WebSocket triggers. Flow triggers need no service: the status tracker and the workflow
             engine start their runs when a job or workflow ends.
             </summary>
             <remarks>
@@ -227,7 +227,7 @@
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.EventTriggerService.#ctor(Milvaion.Infrastructure.Services.Triggers.EventTriggerStore,Milvaion.Infrastructure.Services.Triggers.EventTriggerChecker,Milvaion.Infrastructure.Services.Triggers.QueueTriggerRunner,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.EventTriggerOptions},System.TimeProvider,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry)">
             <summary>
-            Runs the polling, mail, file and queue triggers. Flow triggers need no service: the status tracker and the workflow
+            Runs the polling, mail, file, queue, database and WebSocket triggers. Flow triggers need no service: the status tracker and the workflow
             engine start their runs when a job or workflow ends.
             </summary>
             <remarks>
@@ -759,6 +759,11 @@
             Consumes job status updates from the message transport and updates JobOccurrence records.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.StatusTrackerService.ReleasesWorker(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus)">
+            <summary>
+            The occurrence no longer holds its worker: it ended, or its durable code suspended it.
+            </summary>
+        </member>
         <member name="P:Milvaion.Infrastructure.BackgroundServices.StatusTrackerService.ServiceName">
             <inheritdoc/>
         </member>
@@ -1119,6 +1124,12 @@
             publishes the steps after the commit.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.LoadConcurrencyGroupsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Threading.CancellationToken)">
+            <summary>
+            Limits of the shared concurrency groups the runs belong to, and how many runs of each group are active outside them:
+            running runs of other workflows and active job runs of the group.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.DetectRunChanges(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.DateTime,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{System.ValueTuple{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition}},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence})">
             <summary>
             Processes a single workflow run in memory: mutates run/step state and populates change lists.
@@ -1233,6 +1244,9 @@
         <member name="P:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.WaitKey.ChildRunId">
             <summary>The run a SubWorkflow step started.</summary>
         </member>
+        <member name="P:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.WaitKey.Inline">
+            <summary>The steps a ForEach or TryCatch holds and runs instead of another workflow.</summary>
+        </member>
         <member name="P:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.WaitKey.Immediate">
             <summary>The outcome of a node that is done as soon as it starts: a ForEach without items.</summary>
         </member>
@@ -1335,6 +1349,12 @@
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GateStartsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},System.Threading.CancellationToken)">
             <summary>
             Runs started in this pass that would go over the limit of their workflow, counted under a lock of the workflow.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.IsBodyRun(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun)">
+            <summary>
+            Whether the run runs the steps a ForEach or TryCatch holds: part of the run that started it, so it does not count
+            against the limits of the workflow.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.SaveStepRunsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess,System.Threading.CancellationToken)">
@@ -1629,6 +1649,12 @@
             <param name="services"></param>
             <param name="configuration"></param>
             <returns></returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddExecutionGate(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
+            <summary>
+            Puts the execution gate (concurrency keys, groups, rate limits) in front of the job publisher of the transport, and
+            starts the service that sends waiting runs. Must come after the transport.
+            </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddJobDispatcher(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
             <summary>
@@ -1926,6 +1952,12 @@
         </member>
         <member name="M:Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext.OnModelCreating(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext.ConfigureExecutionGate(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <summary>
+            Concurrency keys, groups and held runs (P6). The partial indexes cover only active runs that use the gate, so they
+            stay small however long the history grows.
+            </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext.ConfigureProjects(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <summary>
@@ -3443,6 +3475,317 @@
         <member name="M:Milvaion.Infrastructure.Services.DispatcherControlService.RefreshAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Execution.DurableExecutionService">
+            <summary>
+            Keeps the durable state of occurrences in PostgreSQL. Every change of a state happens under its row lock, so the status
+            tracker, the event endpoint and the resume service of several API instances never undo each other.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.DurableExecutionService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Messaging.IJobPublisher,Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            Keeps the durable state of occurrences in PostgreSQL. Every change of a state happens under its row lock, so the status
+            tracker, the event endpoint and the resume service of several API instances never undo each other.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Execution.DurableExecutionService.PublishRetryDelay">
+            <summary>
+            A resume whose message could not be sent is tried again this much later.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.DurableExecutionService.RecordAsync(System.Collections.Generic.IReadOnlyList{Milvasoft.Milvaion.Sdk.Domain.JsonModels.JobStatusUpdateMessage},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.DurableExecutionService.DeliverEventAsync(System.Int32,System.String,System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.DurableExecutionService.ResumeDueAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.DurableExecutionService.CancelAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.DurableExecutionService.GetTimelineAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.DurableExecutionService.CleanupEventsAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.DurableExecutionService.RestoreAsync(System.Collections.Generic.List{System.ValueTuple{System.Guid,Milvaion.Domain.DurableState}},System.DateTime,System.Threading.CancellationToken)">
+            <summary>
+            Puts back the suspension of the occurrences whose resume could not be sent, to try again a little later.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Execution.DurableExecutionOptions">
+            <summary>
+            Settings of durable execution.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Execution.DurableExecutionOptions.SectionKey">
+            <summary>
+            Configuration section.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Execution.DurableExecutionOptions.ResumeIntervalMs">
+            <summary>
+            How often suspended occurrences are looked at, in milliseconds.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Execution.DurableExecutionOptions.BatchSize">
+            <summary>
+            Occurrences resumed in one pass.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Execution.DurableResumeService">
+            <summary>
+            Sends suspended occurrences again when their timer is due, their event arrived or their wait timed out. Several API
+            instances may run it: each pass claims its occurrences with <c>FOR UPDATE SKIP LOCKED</c>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.DurableResumeService.#ctor(Milvaion.Application.Execution.IDurableExecution,Microsoft.Extensions.Options.IOptions{Milvaion.Infrastructure.Services.Execution.DurableExecutionOptions},Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            Sends suspended occurrences again when their timer is due, their event arrived or their wait timed out. Several API
+            instances may run it: each pass claims its occurrences with <c>FOR UPDATE SKIP LOCKED</c>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.DurableResumeService.ExecuteAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Execution.GateResult">
+            <summary>
+            The outcome of the gate for one run.
+            </summary>
+            <param name="Verdict">What to do with the run.</param>
+            <param name="Reason">Why it does not go now; null when it does.</param>
+            <param name="ToCancel">Active runs to cancel before it goes (CancelInProgress).</param>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.GateResult.#ctor(Milvaion.Application.Execution.GateVerdict,System.String,System.Collections.Generic.IReadOnlyList{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence})">
+            <summary>
+            The outcome of the gate for one run.
+            </summary>
+            <param name="Verdict">What to do with the run.</param>
+            <param name="Reason">Why it does not go now; null when it does.</param>
+            <param name="ToCancel">Active runs to cancel before it goes (CancelInProgress).</param>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Execution.GateResult.Verdict">
+            <summary>What to do with the run.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Execution.GateResult.Reason">
+            <summary>Why it does not go now; null when it does.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Execution.GateResult.ToCancel">
+            <summary>Active runs to cancel before it goes (CancelInProgress).</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Execution.GateResult.Sends">
+            <summary>
+            Whether the run is sent to a worker now.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Execution.GateResult.Gone">
+            <summary>
+            The occurrence no longer waits for anything (it was cancelled, or another instance took it).
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Execution.IExecutionGate">
+            <summary>
+            Decides, under a lock of the scope, whether a run of a job that uses concurrency keys, groups or rate limits may go to
+            its worker now. Runs that wait stay Queued with <see cref="P:Milvasoft.Milvaion.Sdk.Domain.JobOccurrence.HoldReason"/> and a <see cref="T:Milvaion.Domain.HeldDispatch"/>
+            row; <see cref="T:Milvaion.Infrastructure.Services.Execution.ExecutionGateReleaseService"/> sends them later.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.IExecutionGate.EnterAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid,System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Decides one run and records the decision on its occurrence.
+            </summary>
+            <param name="job">The job as it is about to be sent (with the run's job data).</param>
+            <param name="occurrenceId">The occurrence of the run. It must be stored already.</param>
+            <param name="fromHold">Whether the run comes from the waiting list. Such a run is claimed: two instances never both send it.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.IExecutionGate.RequeueAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Puts a run back on the waiting list after it was admitted but could not be published.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Execution.ExecutionGate">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.ExecutionGate.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Coordination.IStatsStore,Microsoft.Extensions.Caching.Memory.IMemoryCache,System.Collections.Generic.IEnumerable{Milvaion.Infrastructure.Services.Execution.IRateLimitGate},Microsoft.Extensions.Logging.ILoggerFactory)">
+            <inheritdoc/>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Execution.ExecutionGate.JobJson">
+            <summary>
+            How the job of a waiting run is stored.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.ExecutionGate.EnterAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid,System.Boolean,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.ExecutionGate.RequeueAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.ExecutionGate.ActiveRuns(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Guid)">
+            <summary>
+            Runs that occupy a slot: sent to a worker (Queued without a hold) or running. Workflow steps count once the engine
+            has dispatched them.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.ExecutionGate.Snapshot(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob)">
+            <summary>
+            The job without navigations, as it is stored for a waiting run.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Execution.ExecutionGateOptions">
+            <summary>
+            Settings of the execution gate.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Execution.ExecutionGateOptions.SectionKey">
+            <summary>
+            Configuration section.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Execution.ExecutionGateOptions.ReleaseIntervalMs">
+            <summary>
+            How often waiting runs are looked at, in milliseconds.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Execution.ExecutionGateOptions.BatchSize">
+            <summary>
+            Waiting runs looked at in one pass.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Execution.ExecutionGateReleaseService">
+            <summary>
+            Sends waiting runs when their concurrency slot or rate limit window frees, oldest first (round-robin between keys for
+            <see cref="F:Milvasoft.Milvaion.Sdk.Domain.Enums.ConcurrentExecutionPolicy.GroupRoundRobin"/>). Several API instances may run it: the gate claims each run
+            under the lock of its scope, so a run is never sent twice.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.ExecutionGateReleaseService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Infrastructure.Services.Execution.IExecutionGate,Milvaion.Application.Interfaces.Messaging.IJobPublisher,Microsoft.Extensions.Options.IOptions{Milvaion.Infrastructure.Services.Execution.ExecutionGateOptions},Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            Sends waiting runs when their concurrency slot or rate limit window frees, oldest first (round-robin between keys for
+            <see cref="F:Milvasoft.Milvaion.Sdk.Domain.Enums.ConcurrentExecutionPolicy.GroupRoundRobin"/>). Several API instances may run it: the gate claims each run
+            under the lock of its scope, so a run is never sent twice.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.ExecutionGateReleaseService.ExecuteAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.ExecutionGateReleaseService.ReleaseOnceAsync(System.Threading.CancellationToken)">
+            <summary>
+            One pass over the waiting runs. Returns how many were sent.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Execution.GatedJobPublisher">
+            <summary>
+            Puts the execution gate in front of the message transport. Every path that sends a run to a worker (the dispatcher,
+            manual triggers, workflow steps, retries) goes through <see cref="T:Milvaion.Application.Interfaces.Messaging.IJobPublisher"/>, so all of them honour concurrency
+            keys, groups and rate limits. A job that uses none of them is handed to the transport untouched.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.GatedJobPublisher.#ctor(Milvaion.Application.Interfaces.Messaging.IJobPublisher,Milvaion.Infrastructure.Services.Execution.IExecutionGate,Milvaion.Application.Interfaces.Coordination.IJobCancellationService,Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            Puts the execution gate in front of the message transport. Every path that sends a run to a worker (the dispatcher,
+            manual triggers, workflow steps, retries) goes through <see cref="T:Milvaion.Application.Interfaces.Messaging.IJobPublisher"/>, so all of them honour concurrency
+            keys, groups and rate limits. A job that uses none of them is handed to the transport untouched.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Execution.GatedJobPublisher.Inner">
+            <summary>
+            The transport behind the gate. The release service sends admitted runs through it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.GatedJobPublisher.PublishJobAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+            <remarks>
+            A run that waits, is skipped or is cancelled by the gate counts as handled (true): its occurrence already says what
+            happened, and a dispatch retry would only ask the gate again.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.GatedJobPublisher.PublishBatchAsync(System.Collections.Generic.Dictionary{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.GatedJobPublisher.GetQueueMessageCountAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.GatedJobPublisher.SendAdmittedAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid,Milvaion.Infrastructure.Services.Execution.GateResult,System.Threading.CancellationToken)">
+            <summary>
+            Cancels the runs the gate named and sends the admitted run. A run that cannot be published goes back to waiting.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Execution.IRateLimitGate">
+            <summary>
+            Spends the rate limits of a job. All of them or none: a run that finds one limit full gives back what it took from the others.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.IRateLimitGate.TryConsumeAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Threading.CancellationToken)">
+            <summary>
+            Spends the units of every rate limit the job uses.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Execution.PostgresRateLimitCounters">
+            <summary>
+            Rate limit counters in PostgreSQL, for Milvaion without Redis. One row per counter keeps the units of its current window;
+            a run spends from all of its counters in one transaction, which is rolled back when one of them has no room.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.PostgresRateLimitCounters.#ctor(Npgsql.NpgsqlDataSource)">
+            <summary>
+            Rate limit counters in PostgreSQL, for Milvaion without Redis. One row per counter keeps the units of its current window;
+            a run spends from all of its counters in one transaction, which is rolled back when one of them has no room.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.PostgresRateLimitCounters.TryTakeAsync(System.Collections.Generic.IReadOnlyList{Milvaion.Application.Execution.RateLimitTake},System.DateTime,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.PostgresRateLimitCounters.GetUsageAsync(System.Int32,System.Collections.Generic.IReadOnlyList{System.ValueTuple{System.String,Milvaion.Domain.Enums.RateLimitWindow,System.Boolean}},System.DateTime,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Execution.RateLimitGate">
+            <summary>
+            Spends the rate limits a job names, from the counters of its project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.RateLimitGate.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Execution.IRateLimitCounters,Microsoft.Extensions.Caching.Memory.IMemoryCache,Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            Spends the rate limits a job names, from the counters of its project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.RateLimitGate.TryConsumeAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.RateLimitGate.TryConsumeAsync(System.Int32,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.JsonModels.RateLimitUse},System.String,System.String,System.Threading.CancellationToken,System.Boolean)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.RateLimitGate.Invalidate(System.Int32)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Execution.RedisRateLimitCounters">
+            <summary>
+            Rate limit counters in Redis: one key per counter and window, which expires with its window. A Lua script checks every
+            counter of a run and spends from all of them only when all have room, so a run never spends half of its units.
+            </summary>
+            <remarks>
+            The keys of a project share a hash tag, so the script works on a Redis cluster as long as one run uses limits of its
+            own project, which is always the case.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.RedisRateLimitCounters.#ctor(StackExchange.Redis.IConnectionMultiplexer,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions})">
+            <summary>
+            Rate limit counters in Redis: one key per counter and window, which expires with its window. A Lua script checks every
+            counter of a run and spends from all of them only when all have room, so a run never spends half of its units.
+            </summary>
+            <remarks>
+            The keys of a project share a hash tag, so the script works on a Redis cluster as long as one run uses limits of its
+            own project, which is always the case.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.RedisRateLimitCounters.TryTakeAsync(System.Collections.Generic.IReadOnlyList{Milvaion.Application.Execution.RateLimitTake},System.DateTime,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Execution.RedisRateLimitCounters.GetUsageAsync(System.Int32,System.Collections.Generic.IReadOnlyList{System.ValueTuple{System.String,Milvaion.Domain.Enums.RateLimitWindow,System.Boolean}},System.DateTime,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.ExportService">
             <summary>
             Used to export data. 
@@ -4021,7 +4364,7 @@
             and inside the scope of the project it works on.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitSyncService.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.GitSync.IGitClient,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.Secrets.IProjectSecretProvider,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.GitSync.GitSyncService},System.TimeProvider)">
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitSyncService.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.GitSync.IGitClient,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.Secrets.IProjectSecretProvider,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.GitSync.GitSyncService},System.TimeProvider,Milvaion.Application.Interfaces.Workflows.IEventTriggerResources)">
             <summary>
             Default <see cref="T:Milvaion.Application.GitSync.IGitSyncService"/>. Each operation works in a fresh shallow clone of the branch, deleted afterwards,
             and inside the scope of the project it works on.
@@ -7968,6 +8311,21 @@
             <param name="depth">How many flow triggers led to the event.</param>
             <param name="cancellationToken">Cancellation token.</param>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerResources">
+            <summary>
+            Drops the replication slot and publication a database trigger made for itself, so a deleted trigger does not keep
+            WAL on the database.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerResources.#ctor(Milvaion.Infrastructure.Services.Triggers.EventTriggerSecrets,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.EventTriggerOptions},Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Triggers.EventTriggerResources})">
+            <summary>
+            Drops the replication slot and publication a database trigger made for itself, so a deleted trigger does not keep
+            WAL on the database.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerResources.ReleaseAsync(Milvaion.Domain.WorkflowTrigger,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerSecrets">
             <summary>
             Reads the project secrets an event trigger's settings name. Values are used for the connection only: never logged,
@@ -8176,14 +8534,14 @@
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Triggers.QueueTriggerRunner">
             <summary>
-            Consumes the queue of one queue trigger while this instance holds its lease. A message is acknowledged once its run
+            Consumes the stream of one queue, database or WebSocket trigger while this instance holds its lease. A message is acknowledged once its run
             was created (or its condition was false) and given back when it could not be; so a message is never lost, and a
             message delivered again after a crash starts no second run when the broker gives it an id.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Triggers.QueueTriggerRunner.#ctor(Milvaion.Infrastructure.Services.Triggers.EventTriggerFirer,Milvaion.Infrastructure.Services.Triggers.EventTriggerStore,Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory,System.TimeProvider,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Triggers.QueueTriggerRunner})">
             <summary>
-            Consumes the queue of one queue trigger while this instance holds its lease. A message is acknowledged once its run
+            Consumes the stream of one queue, database or WebSocket trigger while this instance holds its lease. A message is acknowledged once its run
             was created (or its condition was false) and given back when it could not be; so a message is never lost, and a
             message delivered again after a crash starts no second run when the broker gives it an id.
             </summary>
@@ -8195,10 +8553,55 @@
             </summary>
             <returns>Why it stopped, when it stopped by itself; null when it was cancelled.</returns>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.QueueTriggerRunner.ReadConfig(Milvaion.Domain.WorkflowTrigger)">
+            <summary>
+            The settings of a trigger that reads a stream, by its kind.
+            </summary>
+            <exception cref="T:System.FormatException">They cannot be read.</exception>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.QueueTriggerRunner.SavePositionAsync(Milvaion.Domain.WorkflowTrigger,Milvaion.Infrastructure.Services.Triggers.Sources.IQueueTriggerConsumer,System.String,System.String@)">
+            <summary>
+            Keeps the position of a source that has one (the LSN of a database) as the trigger's watermark when it moved.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Triggers.QueueTriggerRunner.BatchKey(System.Collections.Generic.IReadOnlyList{Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage})">
             <summary>
             The key of a batch: the same messages delivered again are the same batch.
             </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.AzureBlobFileSource">
+            <summary>
+            Blobs below a prefix of an Azure Blob Storage container.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.AzureBlobFileSource.#ctor(Azure.Storage.Blobs.BlobContainerClient,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.FileTriggerConfig,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.GlobPattern)">
+            <summary>
+            Blobs below a prefix of an Azure Blob Storage container.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.GcsFileSource">
+            <summary>
+            Objects below a prefix of a Google Cloud Storage bucket.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.GcsFileSource.#ctor(Google.Cloud.Storage.V1.StorageClient,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.FileTriggerConfig,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.GlobPattern)">
+            <summary>
+            Objects below a prefix of a Google Cloud Storage bucket.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.CloudPaths">
+            <summary>
+            Paths and events of object stores.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.CloudPaths.RelativeOf(System.String,System.String)">
+            <summary>The path of a key below the prefix, without a leading slash.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.CloudPaths.Target(System.String,System.String)">
+            <summary>Where a file is moved to.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.CloudPaths.Event(System.String,System.String,Milvaion.Infrastructure.Services.Triggers.Sources.FoundFile)">
+            <summary>The event of an object.</summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.ConnectorPollingSource">
             <summary>
@@ -8525,6 +8928,109 @@
             The last occurrence of the job that ended, as an event, for a test; null when it never ran.
             </summary>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.PostgresChangeConsumer">
+            <summary>
+            Reads the changes of the tables of a <see cref="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.DatabaseTriggerConfig"/> from PostgreSQL's logical replication stream
+            (pgoutput) and hands them out as messages.
+            </summary>
+            <remarks>
+            <para>On the first receive it makes the trigger's publication (or brings its tables and operations up to date) and its
+            replication slot, and starts streaming from the slot. A transaction's changes are handed out once it committed; the
+            slot is told the transaction is done (its end LSN is confirmed) once all of its changes were acknowledged, so a
+            restart goes on after the last transaction whose runs were all created. A change given back is handed out again
+            before the next ones.</para>
+            <para>While nothing is waiting, a non-transactional logical message (PostgreSQL 14 and later) is written now and then;
+            when it comes back through the stream the slot is moved up to it, so a slot whose tables are quiet does not keep the
+            WAL of the rest of a busy database.</para>
+            <para>Ids are <c>commitLsn:index</c>: a transaction streamed again after a restart gives its changes the same ids, so
+            they start no second run.</para>
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.PostgresChangeConsumer.Position">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.PostgresChangeConsumer.CreateAsync(Milvaion.Domain.WorkflowTrigger,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.DatabaseTriggerConfig,System.String,System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Checks that the database can be reached and streams logical changes. Nothing is made yet.
+            </summary>
+            <exception cref="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerException">It cannot, or <c>wal_level</c> is not <c>logical</c>.</exception>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.PostgresChangeConsumer.CheckConnectionStringAsync(System.String,System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            The connection string with Milvaion's application name, once its hosts were checked.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.PostgresChangeConsumer.WalLevelMessage(System.String)">
+            <summary>
+            The message of a server whose <c>wal_level</c> is not <c>logical</c>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.PostgresChangeConsumer.StartAsync(System.Threading.CancellationToken)">
+            <summary>
+            Makes the publication and the slot when they are not there, then starts streaming.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.PostgresChangeConsumer.ReadRowAsync(Npgsql.Replication.PgOutput.Messages.RelationMessage,Npgsql.Replication.PgOutput.ReplicationTuple)">
+            <summary>
+            A row as JSON: numbers, booleans and JSON keep their type, everything else is the text PostgreSQL sends.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.PostgresChangeConsumer.Convert(System.UInt32,System.String)">
+            <summary>
+            The JSON value of a column's text, by its type.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.PostgresChangeConsumer.DropOwnAsync(System.Guid,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.DatabaseTriggerConfig,System.String,System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Drops the slot and the publication the trigger made for itself; slots and publications named in the settings are
+            left alone. A slot that is in use is not dropped.
+            </summary>
+            <returns>What could not be dropped; null when all was.</returns>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.PushBuffer">
+            <summary>
+            Messages a source pushes (MQTT, core NATS, a WebSocket, a database's change stream) waiting to be received, with the
+            messages given back in front of them, in the order they were given back.
+            </summary>
+            <remarks>
+            Writers wait when it is full, so a source that cannot be slowed down otherwise (a replication stream) is slowed
+            down here; <paramref name="dropWhenFull"/> drops new messages instead, for sources that deliver at most once anyway.
+            </remarks>
+            <param name="capacity">Most messages kept.</param>
+            <param name="dropWhenFull">Whether a message that does not fit is dropped instead of waited for.</param>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.PushBuffer.#ctor(System.Int32,System.Boolean)">
+            <summary>
+            Messages a source pushes (MQTT, core NATS, a WebSocket, a database's change stream) waiting to be received, with the
+            messages given back in front of them, in the order they were given back.
+            </summary>
+            <remarks>
+            Writers wait when it is full, so a source that cannot be slowed down otherwise (a replication stream) is slowed
+            down here; <paramref name="dropWhenFull"/> drops new messages instead, for sources that deliver at most once anyway.
+            </remarks>
+            <param name="capacity">Most messages kept.</param>
+            <param name="dropWhenFull">Whether a message that does not fit is dropped instead of waited for.</param>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.PushBuffer.WriteAsync(Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage,System.Threading.CancellationToken)">
+            <summary>
+            Adds a message; waits while the buffer is full, unless it drops.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.PushBuffer.Complete(System.Exception)">
+            <summary>
+            No more messages come; receiving ends with <paramref name="error"/> once the buffer is empty.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.PushBuffer.GiveBack(Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage)">
+            <summary>
+            Gives a message back: it is received again before the others. Messages given back together keep their order.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.PushBuffer.ReceiveAsync(System.Int32,System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Up to <paramref name="max"/> messages; waits at most <paramref name="wait"/> for the first one.
+            </summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage">
             <summary>
             A message a queue trigger received.
@@ -8554,6 +9060,12 @@
         </member>
         <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage.Native">
             <summary>What the broker needs to acknowledge it.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage.Event">
+            <summary>
+            The event of a source that builds its own (a database change); null for a message, whose event is built from its
+            body and headers.
+            </summary>
         </member>
         <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage.Key">
             <summary>
@@ -8587,6 +9099,18 @@
             look at without taking them (only brokers that can).
             </summary>
         </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.IQueueTriggerConsumer.Position">
+            <summary>
+            Where the consumer is in its stream, for a source that keeps a position of its own (the LSN of a database); null
+            for the others. Kept as the trigger's watermark after every acknowledgement.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.IQueueTriggerConsumer.Problem">
+            <summary>
+            What keeps a source that reconnects by itself (a WebSocket) from receiving right now; null when nothing does.
+            Kept as the trigger's last error while it lasts.
+            </summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory">
             <summary>
             Makes the consumer of a queue trigger.
@@ -8597,20 +9121,25 @@
             Makes the consumer of a queue trigger.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory.CreateAsync(Milvaion.Domain.WorkflowTrigger,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.QueueTriggerConfig,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory.CreateAsync(Milvaion.Domain.WorkflowTrigger,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.IStreamTriggerConfig,System.Threading.CancellationToken)">
             <summary>
             Connects.
             </summary>
             <exception cref="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerException">It cannot.</exception>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory.ToEvent(Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.QueueTriggerConfig,System.DateTime)">
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory.ToEvent(Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.IStreamTriggerConfig,System.DateTime)">
             <summary>
             The event of one message.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory.ToBatchEvent(System.Collections.Generic.IReadOnlyList{Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage},Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.QueueTriggerConfig,System.DateTime)">
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory.ToBatchEvent(System.Collections.Generic.IReadOnlyList{Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage},Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.IStreamTriggerConfig,System.DateTime)">
             <summary>
             The event of a batch.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory.Body(System.Byte[],System.String)">
+            <summary>
+            A body as the event holds it: parsed when it is JSON and the format is json, text otherwise.
             </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.RabbitMqConsumer">
@@ -8647,6 +9176,59 @@
         <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ServiceBusConsumer.#ctor(Azure.Messaging.ServiceBus.ServiceBusClient,Azure.Messaging.ServiceBus.ServiceBusReceiver,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.QueueTriggerConfig)">
             <summary>
             Azure Service Bus: messages are locked when received, completed once their run is created and abandoned when given back.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.MqttConsumer">
+            <summary>
+            MQTT (3.1.1 and 5, MQTTnet): a persistent session under the trigger's client id, so messages of QoS 1 and 2 that
+            arrive while the trigger is away are kept by the broker. A message is acknowledged (PUBACK or PUBCOMP) once its run
+            is created; one given back is received again from here, and by the broker after a reconnect when it was not
+            acknowledged. QoS 0 messages are delivered at most once.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.NatsConsumer">
+            <summary>
+            NATS. With a stream: a durable JetStream pull consumer whose messages are acknowledged once their run is created and
+            given back with a NAK. Without one: a core NATS subscription (with a queue group when one is named), at most once.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.RedisStreamConsumer">
+            <summary>
+            Redis Streams: a consumer group (made at the end of the stream when it is not there) read with XREADGROUP. An entry is
+            acknowledged with XACK once its run is created. Entries given back, and entries left pending by an instance that
+            stopped, are read again from the pending list first.
+            </summary>
+            <remarks>
+            The body of an entry with one field is that field's value; of an entry with more, a JSON object of its fields.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.RedisStreamConsumer.#ctor(StackExchange.Redis.ConnectionMultiplexer,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.QueueTriggerConfig,System.String)">
+            <summary>
+            Redis Streams: a consumer group (made at the end of the stream when it is not there) read with XREADGROUP. An entry is
+            acknowledged with XACK once its run is created. Entries given back, and entries left pending by an instance that
+            stopped, are read again from the pending list first.
+            </summary>
+            <remarks>
+            The body of an entry with one field is that field's value; of an entry with more, a JSON object of its fields.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.RedisStreamConsumer.ParseConnection(System.String)">
+            <summary>
+            Connection options from a connection string or a redis:// / rediss:// address.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.PubSubConsumer">
+            <summary>
+            Google Cloud Pub/Sub: synchronous pull from a subscription. A message is acknowledged once its run is created and
+            given back by setting its ack deadline to zero. Messages that are not acknowledged in the subscription's ack deadline
+            come again; their id keeps them from starting a second run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.PubSubConsumer.#ctor(Google.Cloud.PubSub.V1.SubscriberServiceApiClient,Google.Cloud.PubSub.V1.SubscriptionName)">
+            <summary>
+            Google Cloud Pub/Sub: synchronous pull from a subscription. A message is acknowledged once its run is created and
+            given back by setting its ack deadline to zero. Messages that are not acknowledged in the subscription's ack deadline
+            come again; their id keeps them from starting a second run.
             </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.TriggerNetwork">
@@ -8688,6 +9270,41 @@
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.GuardedAwsHttpClientFactory.CreateHttpClient(Amazon.Runtime.IClientConfig)">
             <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.WebSocketConsumer">
+            <summary>
+            Stays connected to the WebSocket of a <see cref="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.WebSocketTriggerConfig"/> and hands out the messages that arrive.
+            When the connection drops it connects again, waiting <see cref="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.WebSocketTriggerConfig.ReconnectMinSeconds"/> at
+            first and twice as long after every failure, up to <see cref="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.WebSocketTriggerConfig.ReconnectMaxSeconds"/>.
+            </summary>
+            <remarks>
+            A WebSocket has no acknowledgements: messages are kept here until their run is created, and a message given back
+            is handed out again first. Messages that arrive while it is not connected are not seen.
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Triggers.Sources.WebSocketConsumer.MaxMessageBytes">
+            <summary>Largest message read; longer ones are cut.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.WebSocketConsumer.Connects">
+            <summary>How many times it connected, the first time included.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.WebSocketConsumer.Problem">
+            <summary>Why the last connection was lost or could not be made; null while it is connected.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.WebSocketConsumer.CreateAsync(Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.WebSocketTriggerConfig,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String},System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Connects once, so settings that cannot work fail at once, then keeps the connection.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.WebSocketConsumer.KeepAsync(System.Net.WebSockets.ClientWebSocket)">
+            <summary>
+            Reads until it is stopped, connecting again whenever the connection is lost.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.WebSocketConsumer.Backoff(System.Int32,System.Int32,System.Int32)">
+            <summary>
+            How long to wait before the <paramref name="failures"/>th reconnect: doubled every time, with a little jitter.
+            </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.UIService">
             <summary>

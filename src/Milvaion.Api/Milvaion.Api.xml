@@ -816,6 +816,28 @@
             Sends one short prompt through a saved connection. The provider may charge for it.
             </summary>
         </member>
+        <member name="T:Milvaion.Api.Controllers.AiDraftsController">
+            <summary>
+            AI drafts of workflows, fixes of failed steps, forms and app pages. A draft is returned for the user to review; nothing
+            is saved here.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiDraftsController.#ctor(MediatR.IMediator)">
+            <summary>
+            AI drafts of workflows, fixes of failed steps, forms and app pages. A draft is returned for the user to review; nothing
+            is saved here.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiDraftsController.PreviewAsync(Milvaion.Application.Features.Ai.Drafting.PreviewAiDraftQuery,System.Threading.CancellationToken)">
+            <summary>
+            Shows what a draft would send, word for word. Sends nothing.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiDraftsController.DraftAsync(Milvaion.Application.Features.Ai.Drafting.DraftWithAiCommand,System.Threading.CancellationToken)">
+            <summary>
+            Sends the previewed text to the picked connection and returns the draft with its problems. The provider may charge for it.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.AiEvalsController">
             <summary>
             AI evaluation endpoints.
@@ -1028,6 +1050,68 @@
         <member name="M:Milvaion.Api.Controllers.ApprovalLinksController.RespondAsLinkAsync(Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommand,System.Threading.CancellationToken)">
             <summary>
             Answers without a sign-in and uses up the link. Refused unless the approval allows it.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Api.Controllers.AppsController">
+            <summary>
+            Apps: pages built from components that start the project's workflows and show their results, published at
+            <c>/a/{token}</c>. An app only starts and reads workflows, so it needs the permissions of workflows.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AppsController.#ctor(MediatR.IMediator,Milvaion.Api.Services.Apps.AppRuntimeService,Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext)">
+            <summary>
+            Apps: pages built from components that start the project's workflows and show their results, published at
+            <c>/a/{token}</c>. An app only starts and reads workflows, so it needs the permissions of workflows.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AppsController.GetAppsAsync(Milvaion.Application.Features.Apps.GetAppListQuery,System.Threading.CancellationToken)">
+            <summary>
+            Lists the apps of the current project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AppsController.GetAppAsync(Milvaion.Application.Features.Apps.GetAppQuery,System.Threading.CancellationToken)">
+            <summary>
+            Gets an app with its page.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AppsController.AddAppAsync(Milvaion.Application.Features.Apps.CreateAppCommand,System.Threading.CancellationToken)">
+            <summary>
+            Creates an app. Its address is answered once; only its hash is kept.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AppsController.UpdateAppAsync(Milvaion.Application.Features.Apps.UpdateAppCommand,System.Threading.CancellationToken)">
+            <summary>
+            Replaces the page and the settings of an app.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AppsController.RotateAppTokenAsync(Milvaion.Application.Features.Apps.RotateAppTokenCommand,System.Threading.CancellationToken)">
+            <summary>
+            Makes a new address for an app; the old one stops answering.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AppsController.DeleteAppAsync(Milvaion.Application.Features.Apps.DeleteAppCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes an app.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AppsController.PreviewDescribeAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            The saved page of an app as its address shows it, for the designer's preview. Works whether or not it is published.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AppsController.PreviewRunAsync(System.Guid,System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)">
+            <summary>
+            Starts the run of a form or a button of an app, from the designer's preview: <c>{ componentId, input }</c>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AppsController.PreviewRunResultAsync(System.Guid,System.Guid,System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)">
+            <summary>
+            The result of a run the preview started: <c>{ componentId }</c>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AppsController.PreviewDataAsync(System.Guid,System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)">
+            <summary>
+            The data of a table, a chart, a key/value value or a run list, from the designer's preview: <c>{ componentId }</c>.
             </summary>
         </member>
         <member name="T:Milvaion.Api.Controllers.AuditForwardersController">
@@ -1368,6 +1452,29 @@
             Imports exported product related data.
             </summary>
             <returns></returns>
+        </member>
+        <member name="T:Milvaion.Api.Controllers.DurableController">
+            <summary>
+            Durable execution: what the durable code of an occurrence recorded (StepAsync, SleepAsync, WaitForEventAsync).
+            </summary>
+            <remarks>
+            Events for waiting jobs go through <c>POST workflows/events</c>; a suspended occurrence is cancelled with
+            <c>POST jobs/occurrences/cancel</c>.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.DurableController.#ctor(MediatR.IMediator)">
+            <summary>
+            Durable execution: what the durable code of an occurrence recorded (StepAsync, SleepAsync, WaitForEventAsync).
+            </summary>
+            <remarks>
+            Events for waiting jobs go through <c>POST workflows/events</c>; a suspended occurrence is cancelled with
+            <c>POST jobs/occurrences/cancel</c>.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.DurableController.GetTimelineAsync(Milvaion.Application.Features.Durable.GetDurableTimelineQuery,System.Threading.CancellationToken)">
+            <summary>
+            The checkpoints of an occurrence and what it waits for. Null data when its code made no durable call.
+            </summary>
         </member>
         <member name="T:Milvaion.Api.Controllers.ExclusionCalendarsController">
             <summary>
@@ -2033,6 +2140,61 @@
             <param name="request"></param>
             <param name="cancellation"></param>
             <returns></returns>
+        </member>
+        <member name="T:Milvaion.Api.Controllers.LimitsController">
+            <summary>
+            Rate limits and concurrency groups of the current project.
+            </summary>
+            <remarks>
+            A rate limit allows a number of units in a fixed window (second, minute, hour or day); jobs and workflow steps name
+            the limits they spend from, and worker code spends units with <c>POST limits/rate/consume</c>. A per-key limit counts
+            each key value apart. A concurrency group caps the active runs of every job and workflow that names it.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.LimitsController.#ctor(MediatR.IMediator)">
+            <summary>
+            Rate limits and concurrency groups of the current project.
+            </summary>
+            <remarks>
+            A rate limit allows a number of units in a fixed window (second, minute, hour or day); jobs and workflow steps name
+            the limits they spend from, and worker code spends units with <c>POST limits/rate/consume</c>. A per-key limit counts
+            each key value apart. A concurrency group caps the active runs of every job and workflow that names it.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.LimitsController.GetLimitsAsync(System.Threading.CancellationToken)">
+            <summary>
+            The rate limits and concurrency groups of the project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.LimitsController.GetUsageAsync(Milvaion.Application.Features.ExecutionLimits.GetExecutionLimitUsageQuery,System.Threading.CancellationToken)">
+            <summary>
+            Units spent in the current windows, and active and waiting runs of each concurrency group.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.LimitsController.SaveRateLimitAsync(Milvaion.Application.Features.ExecutionLimits.SaveRateLimitCommand,System.Threading.CancellationToken)">
+            <summary>
+            Creates a rate limit, or changes the one whose id is given.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.LimitsController.DeleteRateLimitAsync(Milvaion.Application.Features.ExecutionLimits.DeleteRateLimitCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a rate limit.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.LimitsController.ConsumeRateLimitAsync(Milvaion.Application.Features.ExecutionLimits.ConsumeRateLimitCommand,System.Threading.CancellationToken)">
+            <summary>
+            Spends units of a rate limit for worker code. The answer says whether they were spent and, if not, how long to wait.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.LimitsController.SaveConcurrencyLimitAsync(Milvaion.Application.Features.ExecutionLimits.SaveConcurrencyLimitCommand,System.Threading.CancellationToken)">
+            <summary>
+            Creates a concurrency group, or changes the one whose id is given.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.LimitsController.DeleteConcurrencyLimitAsync(Milvaion.Application.Features.ExecutionLimits.DeleteConcurrencyLimitCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a concurrency group.
+            </summary>
         </member>
         <member name="T:Milvaion.Api.Controllers.LookupsController">
             <summary>
@@ -2738,6 +2900,11 @@
             Compares two versions of a workflow, by default the published one with the draft.
             </summary>
         </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.ValidateWorkflowAsync(Milvaion.Application.Features.Workflows.ValidateWorkflow.ValidateWorkflowDefinitionQuery,System.Threading.CancellationToken)">
+            <summary>
+            Checks a workflow with the rules a save applies and returns its problems. Saves nothing.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.Controllers.WorkflowsController.TriggerWorkflowAsync(Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand,System.Threading.CancellationToken)">
             <summary>
             Triggers a workflow run (creates a WorkflowRun and dispatches root steps).
@@ -3129,6 +3296,56 @@
         <member name="P:Milvaion.Api.Mcp.McpPermissionGuard.CallerName">
             <summary>
             Name of the current caller, for logging and for stamping trigger reasons.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Api.Mcp.MilvaionAppTools">
+            <summary>
+            MCP tools covering the apps of the current project: pages of forms, buttons, tables, charts, values and run lists
+            that run workflows and show their results, published at an address of their own.
+            </summary>
+            <remarks>
+            Like the other tools, every tool sends the same MediatR request the REST API uses. Apps use the permissions of
+            workflows, as an app is a page over workflows.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionAppTools.#ctor(MediatR.IMediator,Milvaion.Api.Mcp.McpPermissionGuard)">
+            <summary>
+            MCP tools covering the apps of the current project: pages of forms, buttons, tables, charts, values and run lists
+            that run workflows and show their results, published at an address of their own.
+            </summary>
+            <remarks>
+            Like the other tools, every tool sends the same MediatR request the REST API uses. Apps use the permissions of
+            workflows, as an app is a page over workflows.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionAppTools.ListAppsAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Lists the apps.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionAppTools.GetAppAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Gets an app with its page.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionAppTools.CreateAppAsync(System.String,System.String,System.String,Milvaion.Domain.AppAccess,System.Collections.Generic.List{System.String},System.Collections.Generic.List{System.String},System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Creates an app.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionAppTools.UpdateAppAsync(System.Guid,System.String,System.String,System.String,System.Nullable{Milvaion.Domain.AppAccess},System.Collections.Generic.List{System.String},System.Collections.Generic.List{System.String},System.Nullable{System.Boolean},System.Threading.CancellationToken)">
+            <summary>
+            Changes an app.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionAppTools.RotateAppAddressAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Makes a new address.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionAppTools.DeleteAppAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Deletes an app.
             </summary>
         </member>
         <member name="T:Milvaion.Api.Mcp.MilvaionCalendarTools">
@@ -3763,6 +3980,52 @@
             Plans a pull.
             </summary>
         </member>
+        <member name="T:Milvaion.Api.Mcp.MilvaionLimitTools">
+            <summary>
+            MCP tools covering the rate limits and concurrency groups of the current project.
+            </summary>
+            <remarks>
+            Like the other tools, every tool sends the same MediatR request the REST API uses.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionLimitTools.#ctor(MediatR.IMediator,Milvaion.Api.Mcp.McpPermissionGuard)">
+            <summary>
+            MCP tools covering the rate limits and concurrency groups of the current project.
+            </summary>
+            <remarks>
+            Like the other tools, every tool sends the same MediatR request the REST API uses.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionLimitTools.ListLimitsAsync(System.Threading.CancellationToken)">
+            <summary>
+            Lists the limits.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionLimitTools.GetLimitUsageAsync(System.Nullable{System.Int32},System.Threading.CancellationToken)">
+            <summary>
+            Live usage of the limits.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionLimitTools.SaveRateLimitAsync(System.String,System.Int32,Milvaion.Domain.Enums.RateLimitWindow,System.Boolean,System.String,System.Nullable{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Creates or changes a rate limit.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionLimitTools.DeleteRateLimitAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a rate limit.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionLimitTools.SaveConcurrencyGroupAsync(System.String,System.Int32,System.String,System.Nullable{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Creates or changes a concurrency group.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionLimitTools.DeleteConcurrencyGroupAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a concurrency group.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Mcp.MilvaionOpsTools">
             <summary>
             MCP tools covering workers, workflows and the overall health of the installation.
@@ -3920,6 +4183,12 @@
             <returns>Id of the created workflow.</returns>
             <exception cref="T:ModelContextProtocol.McpException">Thrown when the workflow could not be created.</exception>
         </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.ValidateWorkflowAsync(System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto},System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowEdgeDto},System.String,System.Text.Json.Nodes.JsonObject,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Checks a workflow draft with the rules a save applies. Saves nothing.
+            </summary>
+            <returns>Whether the draft is valid, and its problems.</returns>
+        </member>
         <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.SetWorkflowActiveAsync(System.Guid,System.Boolean,System.Threading.CancellationToken)">
             <summary>
             Pauses or resumes a workflow.
@@ -4054,6 +4323,52 @@
             <summary>
             Enables/disables a single alert type and sets its channels.
             </summary>
+        </member>
+        <member name="T:Milvaion.Api.Mcp.MilvaionTriggerTools">
+            <summary>
+            MCP tools covering workflow triggers: webhooks, flow, polling, mail, queue (RabbitMQ, Kafka, SQS, Service Bus, MQTT,
+            NATS, Redis Streams, Pub/Sub), file (SFTP, S3, Azure Blob, GCS), database changes, WebSockets, forms, chats and endpoints.
+            </summary>
+            <remarks>
+            Every tool sends the same MediatR request the REST API uses, so the settings are checked by the same rules, and the
+            tools need the permissions the API endpoints need.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionTriggerTools.#ctor(MediatR.IMediator,Milvaion.Api.Mcp.McpPermissionGuard)">
+            <summary>
+            MCP tools covering workflow triggers: webhooks, flow, polling, mail, queue (RabbitMQ, Kafka, SQS, Service Bus, MQTT,
+            NATS, Redis Streams, Pub/Sub), file (SFTP, S3, Azure Blob, GCS), database changes, WebSockets, forms, chats and endpoints.
+            </summary>
+            <remarks>
+            Every tool sends the same MediatR request the REST API uses, so the settings are checked by the same rules, and the
+            tools need the permissions the API endpoints need.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionTriggerTools.ListTriggersAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Lists the triggers of a workflow.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionTriggerTools.CreateTriggerAsync(System.Guid,System.String,System.String,System.Text.Json.Nodes.JsonObject,System.String,System.Int32,System.Nullable{System.Int32},System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Creates a trigger.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionTriggerTools.UpdateTriggerAsync(System.Guid,System.String,System.Nullable{System.Boolean},System.Text.Json.Nodes.JsonObject,System.String,System.Nullable{System.Int32},System.Nullable{System.Int32},System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Changes a trigger.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionTriggerTools.DeleteTriggerAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a trigger.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionTriggerTools.ParseKind(System.String)">
+            <summary>
+            The kind named by a text, as the API names it.
+            </summary>
+            <exception cref="T:ModelContextProtocol.McpException">It is not a kind.</exception>
         </member>
         <member name="T:Milvaion.Api.Middlewares.ExceptionMiddleware">
             <summary>
@@ -4907,6 +5222,53 @@
         <member name="M:Milvaion.Api.Migrations._20261212161155_AddAgentMemoryStep.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Milvaion.Api.Migrations._20261216220100_P6aConcurrencyKeys">
+            <summary>
+            P6a: concurrency keys, run limits and shared concurrency groups for jobs and workflows, rate limit uses of jobs, and the
+            waiting list of the execution gate. Every new column is nullable, so existing jobs keep their old behaviour.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261216220100_P6aConcurrencyKeys.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261216220100_P6aConcurrencyKeys.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261216230000_P3AddApps">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261216230000_P3AddApps.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261216230000_P3AddApps.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261216230000_P3AddApps.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261216233000_P6bRateLimits">
+            <summary>
+            P6b: named rate limits of a project, and the table that counts their units when Milvaion runs without Redis.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261216233000_P6bRateLimits.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261216233000_P6bRateLimits.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261217000000_P6cDurableExecution">
+            <summary>
+            P6c: durable execution. The checkpoints and the suspension of an occurrence, and the events kept a short while for
+            waits that start just before them.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261217000000_P6cDurableExecution.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261217000000_P6cDurableExecution.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.
@@ -5047,6 +5409,83 @@
             <summary>
             Returns true when a <c>LastUsedAt</c> write is due for this key, and claims the write window.
             </summary>
+        </member>
+        <member name="T:Milvaion.Api.Services.Apps.AppRuntimeService">
+            <summary>
+            Runs published apps (<c>/a/{token}</c>) and the preview of the app designer. A form or a button of the app starts
+            its workflow; a table, a chart, a key/value value or a run list reads only what the app's components name, so the
+            address never opens more of the project than the page shows.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Apps.AppRuntimeService.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IProjectContext,MediatR.IMediator,Milvaion.Api.Services.Webhooks.WebhookService,Milvaion.Api.Services.Webhooks.WebhookLimiter,Milvaion.Api.Services.Apps.AppRunLimiter,System.TimeProvider)">
+            <summary>
+            Runs published apps (<c>/a/{token}</c>) and the preview of the app designer. A form or a button of the app starts
+            its workflow; a table, a chart, a key/value value or a run list reads only what the app's components name, so the
+            address never opens more of the project than the page shows.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Api.Services.Apps.AppRuntimeService.PublicPath">
+            <summary>Path of the public app endpoints. The token comes in <see cref="F:Milvaion.Api.Services.Apps.AppRuntimeService.TokenHeader"/>.</summary>
+        </member>
+        <member name="F:Milvaion.Api.Services.Apps.AppRuntimeService.TokenHeader">
+            <summary>Header that carries the token of an app.</summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Apps.AppRuntimeService.DescribeAsync(Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
+            <summary>What a published app shows: its page and the input schemas of its forms.</summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Apps.AppRuntimeService.RunAsync(Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
+            <summary>Starts the run of a form or a button of a published app.</summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Apps.AppRuntimeService.RunResultAsync(System.Guid,Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
+            <summary>The result of a run a published app started, waiting a little for it.</summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Apps.AppRuntimeService.DataAsync(Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
+            <summary>The data of a table, a chart, a key/value value or a run list of a published app.</summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Apps.AppRuntimeService.Preflight(Microsoft.AspNetCore.Http.HttpRequest)">
+            <summary>Answers the preflight of an app embedded in another site.</summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Apps.AppRuntimeService.DescribeAsync(Milvaion.Domain.MilvaionApp,System.Threading.CancellationToken)">
+            <summary>The page of an app with the input schemas of its forms.</summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Apps.AppRuntimeService.RunAsync(Milvaion.Domain.MilvaionApp,System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)">
+            <summary>Starts the run of a form (<c>input</c> is the answers) or a button (its own input).</summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Apps.AppRuntimeService.RunResultAsync(Milvaion.Domain.MilvaionApp,System.Guid,System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)">
+            <summary>The result of a run started by a form or a button of the app.</summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Apps.AppRuntimeService.DataAsync(Milvaion.Domain.MilvaionApp,System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)">
+            <summary>The data of a table, a chart, a key/value value or a run list.</summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Apps.AppRuntimeService.CheckAccessAsync(Milvaion.Domain.MilvaionApp,System.Security.Claims.ClaimsPrincipal,System.Threading.CancellationToken)">
+            <summary>
+            Whether the user of the request may open the app: anyone for a public app, a signed-in user for the others, and
+            one with a role of the app (in the instance or in the app's project) for an app by role.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Apps.AppRuntimeService.AllowOrigin(Microsoft.AspNetCore.Http.HttpRequest,Milvaion.Domain.MilvaionApp)">
+            <summary>Lets a site that embeds the app read the answers. An app with allowed origins refuses other sites.</summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Apps.AppRuntimeService.Walk(System.Text.Json.Nodes.JsonNode,System.String)">
+            <summary>
+            A dot path in the data: from the top, or else, for the results of a run (keyed by step), in each result in turn.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Api.Services.Apps.AppRunLimiter">
+            <summary>
+            Runs an app may start in a minute, per app: an address that is passed around cannot flood the workers.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Apps.AppRunLimiter.#ctor(System.TimeProvider)">
+            <summary>
+            Runs an app may start in a minute, per app: an address that is passed around cannot flood the workers.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Api.Services.Apps.AppRunLimiter.RunsPerMinute">
+            <summary>Runs an app may start in a minute.</summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Apps.AppRunLimiter.TryAcquire(System.Guid)">
+            <summary>Counts a run; false when the app has started its share this minute.</summary>
         </member>
         <member name="T:Milvaion.Api.Services.AssistantTools">
             <summary>
@@ -5374,6 +5813,17 @@
         <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.SubmitFormAsync(Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
             <summary>
             Sends a form: its answers are the input of a new run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.FormResultAsync(System.Guid,Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
+            <summary>
+            The result of a form's run that did not end while the form was sent. Waits a little for it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.UploadFormFileAsync(Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
+            <summary>
+            Uploads a file for a file field of a form (multipart, field <c>file</c>, and <c>field</c> with the field's name).
+            Answers its ref, which the form sends as the field's value.
             </summary>
         </member>
         <member name="M:Milvaion.Api.Services.Webhooks.WebhookService.ChatAsync(Microsoft.AspNetCore.Http.HttpRequest,System.Threading.CancellationToken)">
