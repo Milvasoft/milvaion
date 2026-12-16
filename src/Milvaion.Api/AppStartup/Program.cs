@@ -8,6 +8,7 @@ using Milvaion.Api.Middlewares;
 using Microsoft.AspNetCore.Authentication;
 using Milvaion.Api.Migrations;
 using Milvaion.Api.Services.Projects;
+using Milvaion.Api.Services.Apps;
 using Milvaion.Api.Services.Webhooks;
 using Milvaion.Application;
 using Milvaion.Application.Utils.LinkedWithFormatters;
@@ -231,6 +232,14 @@ try
     pages.MapPost("/chat", (HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.ChatAsync(request, cancellation));
     pages.MapPost("/chat/{runId:guid}", (Guid runId, HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.ChatReplyAsync(runId, request, cancellation));
     pages.MapMethods("/{**path}", ["OPTIONS"], (HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.PreflightAsync(request, cancellation));
+
+    // Published apps: the token is in a header. A signed-in user's token is read too, for apps open only to users.
+    var apps = app.MapGroup(AppRuntimeService.PublicPath).AllowAnonymous().RequireRateLimiting(StartupExtensions.WebhookRateLimitPolicy).ExcludeFromDescription();
+    apps.MapPost("/describe", (HttpRequest request, AppRuntimeService runtime, CancellationToken cancellation) => runtime.DescribeAsync(request, cancellation));
+    apps.MapPost("/run", (HttpRequest request, AppRuntimeService runtime, CancellationToken cancellation) => runtime.RunAsync(request, cancellation));
+    apps.MapPost("/run/{runId:guid}", (Guid runId, HttpRequest request, AppRuntimeService runtime, CancellationToken cancellation) => runtime.RunResultAsync(runId, request, cancellation));
+    apps.MapPost("/data", (HttpRequest request, AppRuntimeService runtime, CancellationToken cancellation) => runtime.DataAsync(request, cancellation));
+    apps.MapMethods("/{**path}", ["OPTIONS"], (HttpRequest request, AppRuntimeService runtime) => runtime.Preflight(request));
 
     // Workflows served as endpoints of their project. The OpenAPI document of the current project needs a sign-in.
     app.MapGet(WorkflowEndpoint.BasePath + "/openapi.json", (HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.GetOpenApiAsync(request, cancellation))

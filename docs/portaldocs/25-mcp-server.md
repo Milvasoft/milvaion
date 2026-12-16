@@ -265,6 +265,8 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `get_settings` | Branding, alert rules and the available notification channels | `SystemAdministration.Detail` |
 | `list_projects` | The [projects](41-projects.md) the caller can work in, with its role in each, and the current one | none |
 | `get_current_project` | The project this connection works in | none |
+| `list_apps` | [Apps](57-apps.md): pages of forms, buttons, tables and charts over workflows | `WorkflowManagement.List` |
+| `get_app` | One app with its components and access settings; never its address | `WorkflowManagement.Detail` |
 
 ### Running and pausing
 
@@ -293,6 +295,9 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `create_workflow` | Creates a workflow from steps and edges | `WorkflowManagement.Create` |
 | `update_workflow` | Changes a workflow; steps and edges replace the graph as a unit | `WorkflowManagement.Update` |
 | `update_workflow_step` | Changes one step by its key and publishes it: name, input, config (both merged as a JSON merge patch), retry policy, delay, on/off. The other steps and edges stay as stored, so they are never sent back | `WorkflowManagement.Update` |
+| `create_app` | Creates an app from a page of components; answers its address once | `WorkflowManagement.Create` |
+| `update_app` | Changes an app; the page is replaced whole when given | `WorkflowManagement.Update` |
+| `rotate_app_address` | Makes a new address for an app and stops the old one | `WorkflowManagement.Update` |
 | `update_branding` | Application title and subtitle | `SystemAdministration.Update` |
 | `configure_notification` | Turns an alert type on or off and sets its channels | `SystemAdministration.Update` |
 | `plan_import` | Reads exports of n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET or Temporal (`source`, `files: [{ name, content }]`, optional workers and time zone) and returns the plan: every item as converted, needs attention or unsupported, and the secrets to create. Changes nothing; marked read-only | `ImportManagement.Plan` |
@@ -310,6 +315,7 @@ Credentials in imported files become `{{secret:…}}` references; the tools neve
 | `delete_worker` | Removes a worker registration | `WorkerManagement.Delete` |
 | `delete_workflow` | Deletes a workflow and its run history | `WorkflowManagement.Delete` |
 | `delete_exclusion_calendar` | Deletes a calendar no job uses | `ExclusionCalendarManagement.Delete` |
+| `delete_app` | Deletes an app; its workflows stay | `WorkflowManagement.Delete` |
 
 ### Filtering
 

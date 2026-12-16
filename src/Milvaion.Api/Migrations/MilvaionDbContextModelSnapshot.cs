@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212161155_AddAgentMemoryStep";
+    public override string LastMigrationId => "20261216230000_P3AddApps";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1920,6 +1920,66 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("PermissionId");
 
                 b.ToTable("MilvaionApiKeyPermissionRelations");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.MilvaionApp", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Access")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Definition")
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<bool>("IsPublished")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("PublishedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Settings")
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("TokenHash")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("ProjectId", "Name")
+                    .IsUnique();
+
+                b.ToTable("Apps");
             });
 
         modelBuilder.Entity("Milvaion.Domain.NotificationChannel", b =>
@@ -3998,6 +4058,15 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("MilvaionApiKey");
 
                 b.Navigation("Permission");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.MilvaionApp", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Milvaion.Domain.NotificationChannel", b =>

@@ -1,0 +1,227 @@
+/** Helpers of the app builder: the components of a page, their data and the address of an app. */
+
+import { basePath } from '../../services/runtimeConfig'
+
+export const GRID_COLUMNS = 12
+export const MAX_COMPONENTS = 100
+export const ACCESS_KINDS = ['Public', 'SignedIn', 'Roles']
+export const CHART_TYPES = ['bar', 'line', 'pie']
+export const TEXT_VARIANTS = ['heading', 'body', 'note']
+export const SOURCE_KINDS = ['lastRun', 'component', 'kv']
+
+/** The kinds of components, in the order of the palette. */
+export const COMPONENT_TYPES = [
+  { type: 'text', icon: 'notes', width: 12 },
+  { type: 'form', icon: 'dynamic_form', width: 6 },
+  { type: 'button', icon: 'smart_button', width: 3 },
+  { type: 'table', icon: 'table_chart', width: 12 },
+  { type: 'chart', icon: 'bar_chart', width: 6 },
+  { type: 'kv', icon: 'data_object', width: 3 },
+  { type: 'runs', icon: 'history', width: 6 },
+]
+
+export const typeInfo = (type) => COMPONENT_TYPES.find(c => c.type === type) ?? COMPONENT_TYPES[0]
+
+/** A free id for a new component of a type: text1, text2, ... */
+export function nextId(type, components) {
+  const taken = new Set((components ?? []).map(c => c.id))
+  let n = 1
+
+  while (taken.has(`${type}${n}`)) n++
+
+  return `${type}${n}`
+}
+
+/** A new component of a type with the settings it needs to start. */
+export function newComponent(type, components = []) {
+  const base = { id: nextId(type, components), type, width: typeInfo(type).width }
+
+  switch (type) {
+    case 'text': return { ...base, text: '', variant: 'body' }
+    case 'form': return { ...base, workflowId: null, waitForResult: true }
+    case 'button': return { ...base, workflowId: null, label: '', input: {} }
+    case 'table': return { ...base, source: { kind: 'lastRun', workflowId: null }, columns: [] }
+    case 'chart': return { ...base, source: { kind: 'lastRun', workflowId: null }, chartType: 'bar', xField: '', yFields: [] }
+    case 'kv': return { ...base, namespace: '', key: '' }
+    case 'runs': return { ...base, workflowId: null, limit: 10 }
+    default: return base
+  }
+}
+
+/** The components with one put at a new place (`to` counts in the list without it). */
+export function moveComponent(components, from, to) {
+  if (from < 0 || from >= components.length) return components
+
+  const list = [...components]
+  const [item] = list.splice(from, 1)
+  list.splice(Math.max(0, Math.min(to, list.length)), 0, item)
+
+  return list
+}
+
+/** Adds a component at an index (the end when none). */
+export function insertComponent(components, component, index = components.length) {
+  const list = [...components]
+  list.splice(Math.max(0, Math.min(index, list.length)), 0, component)
+
+  return list
+}
+
+export const updateComponent = (components, id, patch) => components.map(c => (c.id === id ? { ...c, ...patch } : c))
+
+export const removeComponent = (components, id) => components.filter(c => c.id !== id)
+
+export const clampWidth = (width) => {
+  const n = Number(width)
+
+  return Number.isFinite(n) && width !== '' && width !== null ? Math.max(1, Math.min(GRID_COLUMNS, Math.round(n))) : GRID_COLUMNS
+}
+
+/** The components the API keeps: empty texts and lists left out, so the page saves as it was meant. */
+export function cleanComponents(components) {
+  return (components ?? []).map(component => {
+    const clean = {}
+
+    for (const [name, value] of Object.entries(component)) {
+      if (value === '' || value === null || value === undefined) continue
+      if (Array.isArray(value) && value.length === 0) continue
+
+      if (name === 'source' && value && typeof value === 'object') {
+        const source = Object.fromEntries(Object.entries(value).filter(([, v]) => v !== '' && v !== null && v !== undefined))
+        clean.source = source
+        continue
+      }
+
+      clean[name] = value
+    }
+
+    clean.width = clampWidth(component.width)
+
+    return clean
+  })
+}
+
+/** Which workflows the components of a page start, read or list. */
+export function workflowsOf(components) {
+  const ids = new Set()
+
+  for (const c of components ?? []) {
+    if (c.workflowId) ids.add(c.workflowId)
+    if (c.source?.workflowId) ids.add(c.source.workflowId)
+  }
+
+  return [...ids]
+}
+
+/** Problems that keep the page from saving, as translation keys with values; the API checks again. */
+export function pageProblems(components) {
+  const problems = []
+
+  for (const c of components ?? []) {
+    if ((c.type === 'form' || c.type === 'button' || c.type === 'runs') && !c.workflowId) problems.push({ id: c.id, key: 'problems.workflow' })
+    if (c.type === 'text' && !c.text?.trim()) problems.push({ id: c.id, key: 'problems.text' })
+    if (c.type === 'kv' && !c.key?.trim()) problems.push({ id: c.id, key: 'problems.key' })
+
+    if (c.type === 'table' || c.type === 'chart') {
+      if (c.source?.kind === 'lastRun' && !c.source.workflowId) problems.push({ id: c.id, key: 'problems.workflow' })
+      if (c.source?.kind === 'kv' && !c.source.key?.trim()) problems.push({ id: c.id, key: 'problems.key' })
+      if (c.source?.kind === 'component' && !c.source.componentId) problems.push({ id: c.id, key: 'problems.component' })
+    }
+
+    if (c.type === 'chart' && (!c.xField?.trim() || !(c.yFields?.length > 0))) problems.push({ id: c.id, key: 'problems.chart' })
+  }
+
+  return problems
+}
+
+/**
+ * The components to read again after a form or a button ran: the ones showing its result, and the run lists and
+ * latest results of its workflow.
+ */
+export function dependents(components, ran) {
+  return (components ?? []).filter(c => c.id !== ran.id && (
+    (c.source?.kind === 'component' && c.source.componentId === ran.id)
+    || (ran.workflowId && c.type === 'runs' && c.workflowId === ran.workflowId)
+    || (ran.workflowId && c.source?.kind === 'lastRun' && c.source.workflowId === ran.workflowId)
+  ))
+}
+
+/** Whether a component reads its data from the API (the others have none, or get it from the page). */
+export const readsData = (c) => c.type === 'runs' || c.type === 'kv' || ((c.type === 'table' || c.type === 'chart') && c.source?.kind !== 'component')
+
+export const isRunning = (status) => status === 'Pending' || status === 'Running'
+
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+
+/** The rows a list of data makes: an array of objects, an array of values, or one object (its first list, else itself). */
+export function rowsOf(data) {
+  if (Array.isArray(data)) return data.map(item => (isRecord(item) ? item : { value: item }))
+
+  if (isRecord(data)) {
+    const list = Object.values(data).find(Array.isArray)
+
+    return list ? rowsOf(list) : [data]
+  }
+
+  return data === null || data === undefined ? [] : [{ value: data }]
+}
+
+/** A table of data: the columns asked for, else every key of the rows in their first order (at most 30). */
+export function tableOf(data, columns) {
+  const rows = rowsOf(data)
+
+  if (columns?.length > 0) return { columns, rows }
+
+  const keys = []
+
+  for (const row of rows) {
+    for (const key of Object.keys(row)) {
+      if (!keys.includes(key)) keys.push(key)
+      if (keys.length >= 30) break
+    }
+  }
+
+  return { columns: keys, rows }
+}
+
+/** A cell as text: values as they are, objects and lists as JSON. */
+export function cellText(value) {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'object') return JSON.stringify(value)
+
+  return String(value)
+}
+
+/** The points of a chart: the label of each row and its values as numbers (others are 0). */
+export function chartOf(data, xField, yFields) {
+  return rowsOf(data).map(row => {
+    const point = { [xField]: cellText(row[xField]) }
+
+    for (const y of yFields ?? []) {
+      const n = Number(row[y])
+      point[y] = Number.isFinite(n) ? n : 0
+    }
+
+    return point
+  })
+}
+
+/** The full address of an app's page from the path the API answers (/a/{token}). */
+export function appUrl(path, origin = window.location.origin, base = basePath()) {
+  if (!path) return ''
+  if (/^https?:\/\//i.test(path)) return path
+
+  const relative = path.startsWith('/') ? path : `/${path}`
+
+  return `${origin}${relative.startsWith(`${base}/`) ? '' : base}${relative}`
+}
+
+/** An iframe to put the app in another site. */
+export function embedFrame(url, title) {
+  const safe = (text) => String(text ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+
+  return `<iframe src="${safe(`${url}?embed=1`)}" title="${safe(title)}" style="width:100%;min-height:600px;border:0"></iframe>`
+}
+
+/** The roles or the sites typed in one box: one per line or separated by commas. */
+export const splitList = (text) => [...new Set((text ?? '').split(/[\n,]/).map(s => s.trim()).filter(Boolean))]

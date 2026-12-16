@@ -3,6 +3,7 @@
     "dashboard": "Dashboard",
     "jobs": "Jobs",
     "workflows": "Workflows",
+    "apps": "Apps",
     "approvals": "Approvals",
     "executions": "Executions",
     "upcoming": "Upcoming Executions",

@@ -331,6 +331,8 @@ public static partial class StartupExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<WebhookLimiter>();
         services.AddScoped<WebhookService>();
+        services.AddSingleton<Milvaion.Api.Services.Apps.AppRunLimiter>();
+        services.AddScoped<Milvaion.Api.Services.Apps.AppRuntimeService>();
 
         return services.AddRateLimiter(options => options.AddPolicy(WebhookRateLimitPolicy, context => permitPerMinute <= 0
             ? RateLimitPartition.GetNoLimiter("disabled")

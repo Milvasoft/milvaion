@@ -64,6 +64,9 @@ const WorkflowSuccessRateReport = lazy(() => import('./pages/Reports/WorkflowSuc
 // Public pages of a workflow: opened by visitors without an account.
 const PublicForm = lazy(() => import('./pages/PublicPages/PublicForm'))
 const PublicChat = lazy(() => import('./pages/PublicPages/PublicChat'))
+const PublicApp = lazy(() => import('./pages/Apps/PublicApp'))
+const AppList = lazy(() => import('./pages/Apps/AppList'))
+const AppDesigner = lazy(() => import('./pages/Apps/AppDesigner'))
 
 /**
  * Shown while a page chunk is downloading.
@@ -123,6 +126,7 @@ function App() {
           <Route path="/setup" element={<Setup />} />
           <Route path="/f/:token" element={<Suspense fallback={null}><PublicForm /></Suspense>} />
           <Route path="/c/:token" element={<Suspense fallback={null}><PublicChat /></Suspense>} />
+          <Route path="/a/:token" element={<Suspense fallback={null}><PublicApp /></Suspense>} />
 
           <Route
             path="/*"
@@ -147,6 +151,8 @@ function App() {
                       <Route path="/workers/:id" element={<WorkerDetail />} />
                       <Route path="/tags" element={<Tags />} />
                       <Route path="/calendars" element={<CalendarList />} />
+                      <Route path="/apps" element={<AppList />} />
+                      <Route path="/apps/:id" element={<AppDesigner />} />
                       <Route path="/ai-usage" element={<AiUsage />} />
                       <Route path="/ai-evals" element={<AiEvalList />} />
                       <Route path="/ai-evals/:id" element={<AiEvalDataset />} />

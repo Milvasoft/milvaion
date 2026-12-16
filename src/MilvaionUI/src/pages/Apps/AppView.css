@@ -1,0 +1,227 @@
+/* The page of an app: a grid of twelve columns; each component spans its width and drops to a full row on phones. */
+
+.av-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.av-cell {
+  grid-column: span var(--av-span, 12);
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg, 12px);
+  background: var(--bg-card);
+}
+
+.av-cell--text {
+  padding: 0.25rem 0.1rem;
+  border: none;
+  background: transparent;
+}
+
+@media (max-width: 720px) {
+  .av-cell {
+    grid-column: span 12;
+  }
+}
+
+.av-cell-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.av-cell-header h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.av-refresh {
+  display: inline-flex;
+  padding: 0.25rem;
+  border: none;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.av-refresh:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.av-heading {
+  margin: 0;
+  font-size: var(--text-xl, 1.375rem);
+  font-weight: 650;
+}
+
+.av-text,
+.av-note {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.av-note,
+.av-muted {
+  color: var(--text-muted);
+}
+
+.av-muted {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.av-empty {
+  justify-content: center;
+  padding: 3rem 1rem;
+}
+
+.av-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-md, 8px);
+  background: rgba(var(--error-rgb, 239, 68, 68), 0.1);
+  color: var(--error-color);
+}
+
+.av-result {
+  margin-top: 0.75rem;
+}
+
+.av-form-done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.av-button-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.av-confirm p {
+  margin: 0 0 0.6rem;
+}
+
+.av-confirm-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.av-table-scroll {
+  overflow: auto;
+  max-height: 480px;
+}
+
+.av-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.av-table th,
+.av-table td {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--border-color);
+  text-align: start;
+  vertical-align: top;
+}
+
+.av-table th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.av-kv-value {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.av-runs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.av-runs li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.875rem;
+}
+
+.av-run-time {
+  flex: 1;
+}
+
+.av-status {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.av-status--completed {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--success-color);
+}
+
+.av-status--failed,
+.av-status--cancelled {
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--error-color);
+}
+
+.av-status--running,
+.av-status--pending {
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--info-color, #3b82f6);
+}
+
+/* The published page: wider than a form, the page's name above the grid. */
+.av-page .av-shell {
+  width: 100%;
+  max-width: 1200px;
+}
+
+.av-page-header {
+  margin-bottom: 1.5rem;
+}
+
+.av-page-header h1 {
+  margin: 0;
+  font-size: var(--text-2xl, 1.6rem);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.pp-page--embed .av-shell {
+  max-width: none;
+  padding: 1rem;
+}

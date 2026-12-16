@@ -31,7 +31,10 @@ Open the workflow → **Triggers** → **Add trigger**, and pick **Form** or **C
 | Message field | | ✓ | Input field that receives the visitor's message. Default `message`. |
 | Session field | | ✓ | Input field that receives the conversation id. Default `session`. |
 | Reply field | | ✓ | Field of the result read as the answer. Default `text`. |
-| Wait (seconds) | | ✓ | How long a message waits for its reply. Default 60. |
+| Layout | ✓ | | Steps, sections, columns and the order of the fields; file fields and conditional fields. See [Designing the Form](#designing-the-form). |
+| Wait for the result | ✓ | | The page waits for the run and shows its result instead of only the success message. |
+| Result path | ✓ | | With **Wait for the result**: the part of the result to show, as keys joined with dots (`summary.text`). Empty shows the whole result. |
+| Wait (seconds) | ✓ | ✓ | How long a page waits for the run. Default 30 for a form, 60 for a chat. |
 | Allowed sites | ✓ | ✓ | Up to 20 origins (such as `https://example.com`) that may use the page from their own pages. Empty allows any site. |
 | Rate limit | ✓ | ✓ | Runs per minute the link may start. |
 
@@ -55,7 +58,21 @@ The form's fields come from the workflow's **input schema** (workflow settings):
 | `boolean` | Checkbox |
 | `object`, `array` | JSON box |
 
-`required`, length, range and `pattern` rules are checked on the page and again on the server. The submission becomes the run input. A form does not wait for the run: the visitor sees the success message as soon as the run is started.
+`required`, length, range and `pattern` rules are checked on the page and again on the server. The submission becomes the run input. Without a layout every field is shown in one column, in the order of the schema.
+
+By default a form does not wait for the run: the visitor sees the success message as soon as the run is started. Turn on **Wait for the result** to show what the run made: the page waits up to the wait time and shows the result (the **result path** of it, when set) as a text, a list of values or JSON. A run that takes longer keeps going; the visitor is told it is still running.
+
+### Designing the Form
+
+Under the form's settings, **Design** opens the form designer on the right. Its **Design** tab arranges the fields of the input schema, its **Preview** tab shows the form as visitors see it.
+
+- **Steps**: up to 10. A form with more than one step shows a step bar and **Next** and **Back** buttons; each step's fields are checked before the next step opens.
+- **Sections**: each with a title, a description and 1 to 4 **columns**. A field may span several columns.
+- **Field order**: drag fields from the list of unplaced fields into a section, or between sections and steps. Fields left out are not shown; required ones must be placed.
+- **Conditional fields**: **Show when** shows a field only when another field *is* or *is not* a value, *is filled* or *is empty*. A hidden field is not sent, and its `required` rule does not apply.
+- **File fields**: set a `string` field's control to **File** to make it an upload. Choose the accepted types (such as `.pdf,image/*`) and the largest size (1 to 100 MB, 10 by default).
+
+An uploaded file goes into the [file store](./files) before the form is sent; the field's value in the run input is its `milvaion://` reference, which steps read like any other stored file. Uploads are kept for 7 days unless a run keeps them longer, and a form only accepts files uploaded through its own page within the last day.
 
 ## Chat
 
@@ -98,9 +115,12 @@ Put your site's origin in **Allowed sites**: requests from other sites are then 
 - Pages and the widget are rate limited, and each trigger has its own runs-per-minute limit.
 - Every run is a normal run: it shows in **Runs**, with its input, and counts toward AI usage.
 - Visitors never see anything but the reply: no run ids, logs or other steps.
+- File uploads are checked against the field's types and size before they are stored, and a submission may only name files uploaded through the same form.
 
 ## Related Topics
 
 - [Workflows](./workflows): input schema, Agent nodes, other triggers
 - [Knowledge Bases](./knowledge-bases): answers from your documents, conversation memory
 - [Workflow Endpoints](./workflow-endpoints): the same workflow as an HTTP API
+- [Apps](./apps): pages of forms, buttons, tables and charts over several workflows
+- [Files](./files): where uploaded files are kept

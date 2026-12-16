@@ -367,7 +367,7 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
     /// Results of the completed steps no other step follows, by step key: Task steps, and steps the engine runs itself,
     /// such as agents.
     /// </summary>
-    private async Task<JsonObject> GetResultsAsync(Guid runId, CancellationToken cancellationToken)
+    internal async Task<JsonObject> GetResultsAsync(Guid runId, CancellationToken cancellationToken)
     {
         var run = await dbContext.WorkflowRuns.AsNoTracking().Include(r => r.Workflow).Include(r => r.StepOccurrences).FirstAsync(r => r.Id == runId, cancellationToken);
         var definition = WorkflowVersioning.GetRunDefinition(run.Workflow, run);

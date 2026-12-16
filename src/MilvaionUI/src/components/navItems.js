@@ -7,6 +7,7 @@ export const NAV_ITEMS = [
   { to: '/dashboard', icon: 'dashboard', labelKey: 'nav.dashboard' },
   { to: '/jobs', icon: 'work', labelKey: 'nav.jobs' },
   { to: '/workflows', icon: 'account_tree', labelKey: 'nav.workflows' },
+  { to: '/apps', icon: 'dashboard_customize', labelKey: 'nav.apps' },
   { to: '/approvals', icon: 'how_to_reg', labelKey: 'nav.approvals' },
   { to: '/executions', icon: 'assignment', labelKey: 'nav.executions' },
   { to: '/upcoming', icon: 'schedule_send', labelKey: 'nav.upcoming' },

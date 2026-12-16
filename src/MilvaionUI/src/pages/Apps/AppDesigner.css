@@ -1,0 +1,341 @@
+/* The app designer: a palette on the left, the page's grid in the middle, settings in panels on the right. */
+
+.app-designer {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ad-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.ad-back {
+  display: inline-flex;
+  padding: 0.35rem;
+  border-radius: var(--radius-md, 8px);
+  color: var(--text-secondary);
+}
+
+.ad-back:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.ad-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.ad-title h1 {
+  margin: 0;
+  font-size: var(--text-xl, 1.375rem);
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ad-unsaved {
+  color: var(--warning-color);
+  font-size: 0.8rem;
+}
+
+.ad-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.ad-mode {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 8px);
+}
+
+.ad-mode button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.7rem;
+  border: none;
+  border-radius: calc(var(--radius-md, 8px) - 2px);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.ad-mode button.is-active {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.ad-error {
+  margin: 0;
+}
+
+.ad-body {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .ad-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ad-palette {
+  position: sticky;
+  top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg, 12px);
+  background: var(--bg-card);
+}
+
+.ad-palette h2 {
+  margin: 0 0 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ad-palette-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: start;
+  cursor: grab;
+}
+
+.ad-palette-item:hover {
+  border-color: var(--accent-color);
+}
+
+.ad-palette-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+}
+
+.ad-muted {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.ad-canvas {
+  min-height: 420px;
+  padding: 1rem;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-lg, 12px);
+  background: var(--bg-primary);
+}
+
+.ad-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 380px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.ad-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.ad-cell {
+  grid-column: span var(--av-span, 12);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  min-height: 84px;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-card);
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.ad-cell:hover,
+.ad-cell:focus-visible {
+  border-color: var(--accent-color);
+  outline: none;
+}
+
+.ad-cell.is-selected {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb, 107, 163, 190), 0.25);
+}
+
+.ad-cell.has-problem {
+  border-color: var(--warning-color);
+}
+
+.ad-cell.is-drop-target,
+.ad-end.is-drop-target {
+  box-shadow: inset 4px 0 0 var(--accent-color);
+}
+
+.ad-end {
+  grid-column: span 12;
+  min-height: 24px;
+  border-radius: var(--radius-md, 8px);
+}
+
+.ad-cell-head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.ad-grip {
+  cursor: grab;
+  color: var(--text-muted);
+}
+
+.ad-cell-type {
+  flex: 1;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.ad-cell-width {
+  color: var(--text-muted);
+}
+
+.ad-icon-btn {
+  display: inline-flex;
+  padding: 0.15rem;
+  border: none;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.ad-icon-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.ad-cell-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.ad-problem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--warning-color);
+  font-size: 0.75rem;
+}
+
+.ad-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ad-note {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.ad-panel .modal-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ad-id {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.ad-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+  cursor: pointer;
+}
+
+.ad-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.ad-roles .ad-check {
+  margin-bottom: 0.25rem;
+}
+
+.ad-code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.8rem;
+}
+
+.ad-code.is-invalid {
+  border-color: var(--error-color);
+}
+
+.ad-field-error {
+  color: var(--error-color);
+  font-size: 0.75rem;
+}
+
+.ad-remove {
+  margin-inline-end: auto;
+  color: var(--error-color);
+}
+
+.ad-panel .modal-footer {
+  display: flex;
+  gap: 0.5rem;
+}

@@ -85,6 +85,7 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
     public DbSet<KvEntry> KvEntries { get; set; }
     public DbSet<GitSyncConnection> GitSyncConnections { get; set; }
     public DbSet<StoredFile> StoredFiles { get; set; }
+    public DbSet<MilvaionApp> Apps { get; set; }
     public DbSet<IssueTrackerSetting> IssueTrackerSettings { get; set; }
     public DbSet<FailureIssue> FailureIssues { get; set; }
 
@@ -223,6 +224,8 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         modelBuilder.Entity<AiUsage>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<AiBudget>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<KnowledgeBase>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        // An app is only a page over the project's workflows; it goes with the project.
+        modelBuilder.Entity<MilvaionApp>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<KnowledgeDocument>().HasOne<KnowledgeBase>().WithMany().HasForeignKey(e => e.KnowledgeBaseId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<KnowledgeChunk>().HasOne<KnowledgeDocument>().WithMany().HasForeignKey(e => e.DocumentId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AgentMemoryMessage>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
