@@ -146,6 +146,18 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
     public string Error { get; set; }
 
     /// <summary>
+    /// Value of the workflow's concurrency key for this run, set when it starts. Null without a key.
+    /// </summary>
+    [MaxLength(500)]
+    public string ConcurrencyKey { get; set; }
+
+    /// <summary>
+    /// The workflow's shared concurrency group when the run started, <c>{projectId}:{name}</c>. Null for none.
+    /// </summary>
+    [MaxLength(150)]
+    public string ConcurrencyGroup { get; set; }
+
+    /// <summary>
     /// Per-step job data overrides provided at trigger time.
     /// Key is the <see cref="WorkflowStepDefinition.Id"/> (WorkflowStepId), value is JSON job data.
     /// Merged on top of base job data, design-time <see cref="WorkflowStepDefinition.JobDataOverride"/>,

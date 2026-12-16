@@ -86,6 +86,26 @@ public class UpdateScheduledJobCommand : MilvaionBaseDto<Guid>, ICommand<Guid>
     public UpdateProperty<ConcurrentExecutionPolicy> ConcurrentExecutionPolicy { get; set; }
 
     /// <summary>
+    /// Expression that splits runs into concurrency groups. Null for one group.
+    /// </summary>
+    public UpdateProperty<string> ConcurrencyKey { get; set; }
+
+    /// <summary>
+    /// Runs of one key that may be active at once. Null means one.
+    /// </summary>
+    public UpdateProperty<int?> MaxConcurrentRuns { get; set; }
+
+    /// <summary>
+    /// Shared concurrency group of the project. Null for none.
+    /// </summary>
+    public UpdateProperty<string> ConcurrencyGroup { get; set; }
+
+    /// <summary>
+    /// Rate limits each run spends from.
+    /// </summary>
+    public UpdateProperty<List<RateLimitUse>> RateLimits { get; set; }
+
+    /// <summary>
     /// Job-specific zombie timeout in minutes.
     /// If set, occurrences stuck in Queued status longer than this will be marked as Failed.
     /// If null, global ZombieDetector timeout (10 minutes) is used.

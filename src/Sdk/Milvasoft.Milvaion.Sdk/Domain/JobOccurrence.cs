@@ -202,6 +202,26 @@ public class JobOccurrence : CreationAuditableEntity<Guid>, IProjectScoped
     public Guid? ReusedFromOccurrenceId { get; set; }
 
     /// <summary>
+    /// The concurrency scope the run counts against: the job (or workflow) and the value of its concurrency key. Null when
+    /// the job has no concurrency settings beyond the old Skip/Queue policy.
+    /// </summary>
+    [MaxLength(600)]
+    public string ConcurrencyScope { get; set; }
+
+    /// <summary>
+    /// The shared concurrency group the run counts against, <c>{projectId}:{name}</c>. Null for none.
+    /// </summary>
+    [MaxLength(150)]
+    public string ConcurrencyGroup { get; set; }
+
+    /// <summary>
+    /// Why a Queued run has not been sent to a worker yet: it waits for a concurrency slot or a rate limit. Null when it
+    /// was sent (or does not wait). While set the zombie detector leaves the run alone.
+    /// </summary>
+    [MaxLength(300)]
+    public string HoldReason { get; set; }
+
+    /// <summary>
     /// Navigation to the parent workflow run (only set for workflow step occurrences).
     /// </summary>
     public virtual WorkflowRun WorkflowRun { get; set; }

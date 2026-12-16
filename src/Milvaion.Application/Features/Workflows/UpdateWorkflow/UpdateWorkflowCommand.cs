@@ -86,6 +86,16 @@ public record UpdateWorkflowCommand : ICommand<Guid>
     public UpdateProperty<int?> MaxConcurrentRuns { get; set; }
 
     /// <summary>
+    /// Expression that splits runs into concurrency groups. Null for one group.
+    /// </summary>
+    public UpdateProperty<string> ConcurrencyKey { get; set; }
+
+    /// <summary>
+    /// Shared concurrency group of the project. Null for none.
+    /// </summary>
+    public UpdateProperty<string> ConcurrencyGroup { get; set; }
+
+    /// <summary>
     /// A run that has not finished this many seconds after it was due raises an alert. Null means no alert.
     /// </summary>
     public UpdateProperty<int?> DeadlineSeconds { get; set; }

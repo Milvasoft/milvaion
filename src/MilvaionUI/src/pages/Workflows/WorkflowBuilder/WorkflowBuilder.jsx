@@ -76,6 +76,7 @@ import {
 import { Skeleton } from '../../../components/Skeleton'
 import './WorkflowBuilder.css'
 import Select from '../../../components/Select'
+import InfoTip from '../../../components/InfoTip'
 
 const nodeTypes = { flow: FlowNode, note: NoteNode }
 const edgeTypes = { custom: CustomEdge }
@@ -106,6 +107,8 @@ const emptyDoc = {
     timeZoneId: 'UTC',
     overlapPolicy: 0,
     maxConcurrentRuns: '',
+    concurrencyKey: '',
+    concurrencyGroup: '',
     deadlineSeconds: '',
     scheduleInputText: '',
     exposeAsTool: false,
@@ -178,6 +181,7 @@ function applySelection(current, changes) {
  */
 function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOverlay = null, toolbarSlot = null, canvasTop = null }) {
   const { t } = useTranslation('builder')
+  const { t: tx } = useTranslation('executionControl')
   const { id } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -1701,12 +1705,25 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
                 <option value={0}>{t('settings.overlapPolicies.allow')}</option>
                 <option value={1}>{t('settings.overlapPolicies.skip')}</option>
                 <option value={2}>{t('settings.overlapPolicies.queue')}</option>
+                <option value={3}>{tx('policies.groupRoundRobin')}</option>
+                <option value={4}>{tx('policies.cancelInProgress')}</option>
+                <option value={5}>{tx('policies.cancelNewest')}</option>
               </Select>
             </div>
             <div className="wfb-setting-field wfb-setting-field--xs">
               <label title={t('settings.maxConcurrentHint')}>{t('settings.maxConcurrent')}</label>
               <input className="wfb-input" type="number" min={1} value={form.maxConcurrentRuns} placeholder="1" disabled={Number(form.overlapPolicy) === 0}
                 onChange={e => setField('maxConcurrentRuns', e.target.value, true)} aria-label={t('settings.maxConcurrentRuns')} />
+            </div>
+            <div className="wfb-setting-field wfb-setting-field--sm">
+              <label htmlFor="wfbConcurrencyKey"><InfoTip text={tx('concurrency.keyHint', { example: '{{input.customerId}}' })} />{tx('concurrency.key')}</label>
+              <input id="wfbConcurrencyKey" className="wfb-input" type="text" maxLength={500} value={form.concurrencyKey} placeholder="{{input.customerId}}"
+                disabled={Number(form.overlapPolicy) === 0} onChange={e => setField('concurrencyKey', e.target.value, true)} />
+            </div>
+            <div className="wfb-setting-field wfb-setting-field--sm">
+              <label htmlFor="wfbConcurrencyGroup"><InfoTip text={tx('concurrency.groupHint')} />{tx('concurrency.group')}</label>
+              <input id="wfbConcurrencyGroup" className="wfb-input" type="text" maxLength={100} value={form.concurrencyGroup} placeholder={tx('concurrency.groupPlaceholder')}
+                disabled={Number(form.overlapPolicy) === 0} onChange={e => setField('concurrencyGroup', e.target.value, true)} />
             </div>
             <div className="wfb-setting-field wfb-setting-field--xs">
               <label title={t('settings.deadlineHint')}>{t('settings.deadline')}</label>

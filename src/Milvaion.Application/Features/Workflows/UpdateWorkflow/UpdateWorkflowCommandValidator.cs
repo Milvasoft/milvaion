@@ -66,6 +66,10 @@ public sealed class UpdateWorkflowCommandValidator : AbstractValidator<UpdateWor
             .IsInEnum()
             .When(x => x.OverlapPolicy.IsUpdated);
 
+        RuleFor(x => x)
+            .Must(x => Execution.ExecutionControlValidation.CheckConcurrency(x.ConcurrencyKey.IsUpdated ? x.ConcurrencyKey.Value : null, null, x.ConcurrencyGroup.IsUpdated ? x.ConcurrencyGroup.Value : null) is null)
+            .WithMessage(x => Execution.ExecutionControlValidation.CheckConcurrency(x.ConcurrencyKey.IsUpdated ? x.ConcurrencyKey.Value : null, null, x.ConcurrencyGroup.IsUpdated ? x.ConcurrencyGroup.Value : null));
+
         RuleFor(x => x.DeadlineSeconds.Value)
             .GreaterThan(0)
             .When(x => x.DeadlineSeconds.IsUpdated && x.DeadlineSeconds.Value.HasValue)

@@ -239,6 +239,18 @@ public record UpdateScheduledJobCommandHandler(IMilvaionRepositoryBase<Scheduled
         if (request.ConcurrentExecutionPolicy.IsUpdated)
             cacheUpdates["ConcurrentExecutionPolicy"] = ((int)request.ConcurrentExecutionPolicy.Value).ToString();
 
+        if (request.ConcurrencyKey.IsUpdated)
+            cacheUpdates["ConcurrencyKey"] = request.ConcurrencyKey.Value ?? string.Empty;
+
+        if (request.MaxConcurrentRuns.IsUpdated)
+            cacheUpdates["MaxConcurrentRuns"] = request.MaxConcurrentRuns.Value?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+
+        if (request.ConcurrencyGroup.IsUpdated)
+            cacheUpdates["ConcurrencyGroup"] = request.ConcurrencyGroup.Value ?? string.Empty;
+
+        if (request.RateLimits.IsUpdated)
+            cacheUpdates["RateLimits"] = request.RateLimits.Value is { Count: > 0 } limits ? System.Text.Json.JsonSerializer.Serialize(limits) : string.Empty;
+
         if (request.ZombieTimeoutMinutes.IsUpdated)
             cacheUpdates["ZombieTimeoutMinutes"] = request.ZombieTimeoutMinutes.Value?.ToString() ?? string.Empty;
 

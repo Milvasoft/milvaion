@@ -53,6 +53,17 @@ public sealed class UpdateScheduledJobCommandValidator : AbstractValidator<Updat
             .WithMessage(SchedulingValidation.TooManyCalendarsMessage)
             .When(x => x.ExclusionCalendarIds.IsUpdated);
 
+        RuleFor(x => x.ConcurrentExecutionPolicy.Value).IsInEnum().When(x => x.ConcurrentExecutionPolicy.IsUpdated);
+
+        RuleFor(x => x)
+            .Must(x => CheckConcurrency(x) is null)
+            .WithMessage(x => CheckConcurrency(x));
+
+        RuleFor(x => x.RateLimits.Value)
+            .Must(r => Execution.ExecutionControlValidation.CheckRateLimits(r) is null)
+            .WithMessage(x => Execution.ExecutionControlValidation.CheckRateLimits(x.RateLimits.Value))
+            .When(x => x.RateLimits.IsUpdated);
+
         //  Validate JobData is valid JSON if updated
         RuleFor(query => query.JobData.Value)
             .Must(BeValidJson)
@@ -91,4 +102,9 @@ public sealed class UpdateScheduledJobCommandValidator : AbstractValidator<Updat
             return false;
         }
     }
+
+    private static string CheckConcurrency(UpdateScheduledJobCommand x)
+        => Execution.ExecutionControlValidation.CheckConcurrency(x.ConcurrencyKey.IsUpdated ? x.ConcurrencyKey.Value : null,
+                                                                 x.MaxConcurrentRuns.IsUpdated ? x.MaxConcurrentRuns.Value : null,
+                                                                 x.ConcurrencyGroup.IsUpdated ? x.ConcurrencyGroup.Value : null);
 }

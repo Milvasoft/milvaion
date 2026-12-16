@@ -61,6 +61,8 @@ public class GetWorkflowDetailQueryHandler(IMilvaionRepositoryBase<Workflow> wor
             TimeZoneId = workflow.TimeZoneId ?? ScheduledJob.DefaultTimeZoneId,
             OverlapPolicy = workflow.OverlapPolicy,
             MaxConcurrentRuns = workflow.MaxConcurrentRuns,
+            ConcurrencyKey = workflow.ConcurrencyKey,
+            ConcurrencyGroup = workflow.ConcurrencyGroup,
             DeadlineSeconds = workflow.DeadlineSeconds,
             ExposeAsTool = workflow.ExposeAsTool,
             ScheduleInput = workflow.ScheduleInput == null ? null : JsonNode.Parse(workflow.ScheduleInput),

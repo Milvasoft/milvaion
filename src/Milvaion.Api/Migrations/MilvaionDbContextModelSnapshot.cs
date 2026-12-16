@@ -822,6 +822,93 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Connectors");
             });
 
+        modelBuilder.Entity("Milvaion.Domain.ConcurrencyLimit", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<int>("MaxRuns")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId", "Name")
+                    .IsUnique();
+
+                b.ToTable("ConcurrencyLimits");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.HeldDispatch", b =>
+            {
+                b.Property<Guid>("OccurrenceId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("GroupScope")
+                    .HasMaxLength(150)
+                    .HasColumnType("character varying(150)");
+
+                b.Property<string>("Job")
+                    .IsRequired()
+                    .HasColumnType("jsonb");
+
+                b.Property<Guid>("JobId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Policy")
+                    .HasColumnType("integer");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)");
+
+                b.Property<DateTime>("ReleaseAfter")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Scope")
+                    .HasMaxLength(600)
+                    .HasColumnType("character varying(600)");
+
+                b.HasKey("OccurrenceId");
+
+                b.HasIndex("GroupScope");
+
+                b.HasIndex("ReleaseAfter");
+
+                b.HasIndex("Scope");
+
+                b.ToTable("HeldDispatches");
+            });
+
         modelBuilder.Entity("Milvaion.Domain.ConnectorConnection", b =>
             {
                 b.Property<Guid>("Id")
@@ -2850,6 +2937,18 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.JobOccurrence", b =>
             {
+                b.Property<string>("ConcurrencyGroup")
+                    .HasMaxLength(150)
+                    .HasColumnType("character varying(150)");
+
+                b.Property<string>("ConcurrencyScope")
+                    .HasMaxLength(600)
+                    .HasColumnType("character varying(600)");
+
+                b.Property<string>("HoldReason")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)");
+
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
@@ -2953,6 +3052,18 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("JobId");
 
                 b.HasIndex("WorkflowRunId");
+
+                b.HasIndex("ConcurrencyGroup")
+                    .HasDatabaseName("IX_JobOccurrences_ActiveConcurrencyGroup")
+                    .HasFilter("\"ConcurrencyGroup\" IS NOT NULL AND \"Status\" IN (0, 1)");
+
+                NpgsqlIndexBuilderExtensions.IsCreatedConcurrently(b.HasIndex("ConcurrencyGroup"), true);
+
+                b.HasIndex("ConcurrencyScope")
+                    .HasDatabaseName("IX_JobOccurrences_ActiveConcurrencyScope")
+                    .HasFilter("\"ConcurrencyScope\" IS NOT NULL AND \"Status\" IN (0, 1)");
+
+                NpgsqlIndexBuilderExtensions.IsCreatedConcurrently(b.HasIndex("ConcurrencyScope"), true);
 
                 b.ToTable("JobOccurrences");
             });
@@ -3061,6 +3172,20 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.ScheduledJob", b =>
             {
+                b.Property<string>("ConcurrencyGroup")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("ConcurrencyKey")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<int?>("MaxConcurrentRuns")
+                    .HasColumnType("integer");
+
+                b.Property<List<RateLimitUse>>("RateLimits")
+                    .HasColumnType("jsonb");
+
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
@@ -3176,6 +3301,14 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.Workflow", b =>
             {
+                b.Property<string>("ConcurrencyGroup")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("ConcurrencyKey")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
@@ -3350,6 +3483,14 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.WorkflowRun", b =>
             {
+                b.Property<string>("ConcurrencyGroup")
+                    .HasMaxLength(150)
+                    .HasColumnType("character varying(150)");
+
+                b.Property<string>("ConcurrencyKey")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
@@ -3454,6 +3595,12 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("\"ParentRunId\" IS NOT NULL");
 
                 b.HasIndex("WorkflowId");
+
+                b.HasIndex("WorkflowId", "ConcurrencyKey")
+                    .HasDatabaseName("IX_WorkflowRuns_RunningConcurrencyKey")
+                    .HasFilter("\"ConcurrencyKey\" IS NOT NULL AND \"Status\" = 1");
+
+                NpgsqlIndexBuilderExtensions.IsCreatedConcurrently(b.HasIndex("WorkflowId", "ConcurrencyKey"), true);
 
                 b.ToTable("WorkflowRuns");
             });
@@ -3677,6 +3824,15 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.ConcurrencyLimit", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 

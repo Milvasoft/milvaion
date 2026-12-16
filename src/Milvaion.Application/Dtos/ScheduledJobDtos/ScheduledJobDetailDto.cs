@@ -76,6 +76,26 @@ public class ScheduledJobDetailDto : MilvaionBaseDto<Guid>
     public ConcurrentExecutionPolicy ConcurrentExecutionPolicy { get; set; }
 
     /// <summary>
+    /// Concurrency key expression.
+    /// </summary>
+    public string ConcurrencyKey { get; set; }
+
+    /// <summary>
+    /// Runs of one key that may be active at once.
+    /// </summary>
+    public int? MaxConcurrentRuns { get; set; }
+
+    /// <summary>
+    /// Shared concurrency group.
+    /// </summary>
+    public string ConcurrencyGroup { get; set; }
+
+    /// <summary>
+    /// Rate limits each run spends from.
+    /// </summary>
+    public List<RateLimitUse> RateLimits { get; set; }
+
+    /// <summary>
     /// Information about record audit.
     /// </summary>
     public AuditDto<Guid> AuditInfo { get; set; }
@@ -192,6 +212,10 @@ public class ScheduledJobDetailDto : MilvaionBaseDto<Guid>
         CronExpression = r.CronExpression,
         IsActive = r.IsActive,
         ConcurrentExecutionPolicy = r.ConcurrentExecutionPolicy,
+        ConcurrencyKey = r.ConcurrencyKey,
+        MaxConcurrentRuns = r.MaxConcurrentRuns,
+        ConcurrencyGroup = r.ConcurrencyGroup,
+        RateLimits = r.RateLimits,
         AvarageDuration = r.Occurrences.Average(o => o.DurationMs),
         SuccessRate = r.Occurrences.Count == 0 ? 0 : r.Occurrences.Count(o => o.Status == JobOccurrenceStatus.Completed) * 100 / r.Occurrences.Count,
         TotalExecutions = r.Occurrences.Count,

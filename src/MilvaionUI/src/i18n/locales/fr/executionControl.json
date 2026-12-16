@@ -1,0 +1,21 @@
+{
+  "policies": {
+    "allow": "Autoriser",
+    "skip": "Ignorer",
+    "queue": "Mettre en file",
+    "groupRoundRobin": "Mettre en file, à tour de rôle",
+    "cancelInProgress": "Annuler l'exécution en cours",
+    "cancelNewest": "Annuler la nouvelle"
+  },
+  "concurrency": {
+    "key": "Clé de concurrence",
+    "keyHint": "Les exécutions ayant la même clé partagent la limite. Utilisez une expression comme {{example}} pour limiter par client, ou un texte fixe pour limiter toute la tâche. Vide : toute la tâche forme une seule clé.",
+    "maxRuns": "Exécutions max. par clé",
+    "maxRunsHint": "Nombre d'exécutions de même clé pouvant être actives en même temps. Vide : une.",
+    "group": "Groupe de limite",
+    "groupHint": "Une limite nommée partagée par toutes les tâches et tous les workflows qui la citent, définie dans Paramètres > Limites. Ensemble, leurs exécutions ne dépassent jamais la limite du groupe.",
+    "groupPlaceholder": "ex. erp-api",
+    "policy": "Quand la limite est atteinte",
+    "policyHint": "Ignorer abandonne la nouvelle exécution. Mettre en file la retient jusqu'à ce qu'une place se libère. À tour de rôle la retient aussi, mais libère les clés en attente tour à tour pour qu'une clé chargée ne bloque pas les autres. Annuler l'exécution en cours arrête la plus ancienne de la clé et lance la nouvelle. Annuler la nouvelle termine la nouvelle exécution comme annulée."
+  }
+}

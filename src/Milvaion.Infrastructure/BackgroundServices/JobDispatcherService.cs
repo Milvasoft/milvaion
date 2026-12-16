@@ -1116,6 +1116,12 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
     private bool CanDispatchBasedOnConcurrencyPolicy(HashSet<Guid> runningJobIdsSet, ScheduledJob job)
     {
+        // Jobs with a concurrency key, run limit, group or one of the newer policies are decided per key by the execution
+        // gate when they are published (Milvaion.Infrastructure.Services.Execution). The job-wide running flag says nothing
+        // about one key.
+        if (Milvaion.Application.Execution.ConcurrencyRules.UsesConcurrencyGate(job))
+            return true;
+
         // Check ConcurrentExecutionPolicy
         var isRunning = runningJobIdsSet.Contains(job.Id);
 

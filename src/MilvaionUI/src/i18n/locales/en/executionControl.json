@@ -1,0 +1,21 @@
+{
+  "policies": {
+    "allow": "Allow",
+    "skip": "Skip",
+    "queue": "Queue",
+    "groupRoundRobin": "Queue, take turns",
+    "cancelInProgress": "Cancel the running one",
+    "cancelNewest": "Cancel the new one"
+  },
+  "concurrency": {
+    "key": "Concurrency key",
+    "keyHint": "Runs with the same key share the limit. Use an expression such as {{example}} to limit per customer, or a fixed text to limit the whole job. Empty means the whole job is one key.",
+    "maxRuns": "Max runs per key",
+    "maxRunsHint": "How many runs with the same key may be active at once. Empty means one.",
+    "group": "Limit group",
+    "groupHint": "A named limit shared by every job and workflow that names it, set under Settings > Limits. Their runs together never pass the group's limit.",
+    "groupPlaceholder": "e.g. erp-api",
+    "policy": "When the limit is reached",
+    "policyHint": "Skip drops the new run. Queue holds it until a slot frees. Take turns holds it too, but releases waiting keys in turn so one busy key cannot starve the others. Cancel the running one stops the oldest run of the key and starts the new one. Cancel the new one ends the new run as cancelled."
+  }
+}

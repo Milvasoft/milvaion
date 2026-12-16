@@ -150,6 +150,33 @@ public class ScheduledJob : AuditableEntity<Guid>, IProjectScoped
     public ConcurrentExecutionPolicy ConcurrentExecutionPolicy { get; set; } = ConcurrentExecutionPolicy.Skip;
 
     /// <summary>
+    /// Expression that splits the runs of the job into groups, for example <c>{{ input.customerId }}</c>: the concurrency
+    /// policy and <see cref="MaxConcurrentRuns"/> then apply per value instead of per job. <c>input</c> is the job data of
+    /// the run. Null keeps the old behaviour: one group for the whole job.
+    /// </summary>
+    [MaxLength(500)]
+    public string ConcurrencyKey { get; set; }
+
+    /// <summary>
+    /// How many runs of one key (or of the job, without a key) may be active at once. Null means one.
+    /// </summary>
+    public int? MaxConcurrentRuns { get; set; }
+
+    /// <summary>
+    /// Name of a shared concurrency group of the project (for example <c>erp-api</c>, at most 5). Runs of every job and
+    /// workflow in the group count against its limit together. Null for none.
+    /// </summary>
+    [MaxLength(100)]
+    public string ConcurrencyGroup { get; set; }
+
+    /// <summary>
+    /// Rate limits each run spends from before it is sent to a worker. A run that finds a limit spent waits Queued until
+    /// the window frees; retries spend again.
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public List<RateLimitUse> RateLimits { get; set; } = [];
+
+    /// <summary>
     /// Target worker ID that should execute this job.
     /// If specified, dispatcher will send job to this specific worker's routing pattern.
     /// If null, job can be executed by any worker matching the routing pattern.
@@ -314,6 +341,10 @@ public class ScheduledJob : AuditableEntity<Guid>, IProjectScoped
             Priority = s.Priority,
             ExclusionCalendarIds = s.ExclusionCalendarIds,
             ConcurrentExecutionPolicy = s.ConcurrentExecutionPolicy,
+            ConcurrencyKey = s.ConcurrencyKey,
+            MaxConcurrentRuns = s.MaxConcurrentRuns,
+            ConcurrencyGroup = s.ConcurrencyGroup,
+            RateLimits = s.RateLimits,
             WorkerId = s.WorkerId,
             RoutingPattern = s.RoutingPattern,
             ExecuteAt = s.ExecuteAt,
@@ -335,6 +366,10 @@ public class ScheduledJob : AuditableEntity<Guid>, IProjectScoped
             Id = s.Id,
             ProjectId = s.ProjectId,
             ConcurrentExecutionPolicy = s.ConcurrentExecutionPolicy,
+            ConcurrencyKey = s.ConcurrencyKey,
+            MaxConcurrentRuns = s.MaxConcurrentRuns,
+            ConcurrencyGroup = s.ConcurrencyGroup,
+            RateLimits = s.RateLimits,
             WorkerId = s.WorkerId,
             Description = s.Description,
             RoutingPattern = s.RoutingPattern,

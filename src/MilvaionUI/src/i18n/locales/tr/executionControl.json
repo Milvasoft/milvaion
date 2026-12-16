@@ -1,0 +1,21 @@
+{
+  "policies": {
+    "allow": "İzin ver",
+    "skip": "Atla",
+    "queue": "Kuyruğa al",
+    "groupRoundRobin": "Kuyruğa al, sırayla",
+    "cancelInProgress": "Çalışanı iptal et",
+    "cancelNewest": "Yeniyi iptal et"
+  },
+  "concurrency": {
+    "key": "Eşzamanlılık anahtarı",
+    "keyHint": "Aynı anahtara sahip çalışmalar sınırı paylaşır. Müşteri başına sınırlamak için {{example}} gibi bir ifade, tüm görevi sınırlamak için sabit bir metin yazın. Boş bırakılırsa tüm görev tek anahtardır.",
+    "maxRuns": "Anahtar başına en fazla çalışma",
+    "maxRunsHint": "Aynı anahtara sahip kaç çalışmanın aynı anda etkin olabileceği. Boş bırakılırsa bir.",
+    "group": "Sınır grubu",
+    "groupHint": "Adını veren tüm görev ve iş akışlarının paylaştığı adlı bir sınır; Ayarlar > Sınırlar altında tanımlanır. Bunların çalışmaları toplamda grubun sınırını aşmaz.",
+    "groupPlaceholder": "ör. erp-api",
+    "policy": "Sınıra ulaşıldığında",
+    "policyHint": "Atla yeni çalışmayı bırakır. Kuyruğa al, bir yer açılana kadar bekletir. Sırayla da bekletir ama bekleyen anahtarları sırayla bırakır, böylece yoğun bir anahtar diğerlerini aç bırakmaz. Çalışanı iptal et, anahtarın en eski çalışmasını durdurup yenisini başlatır. Yeniyi iptal et, yeni çalışmayı iptal edilmiş olarak bitirir."
+  }
+}

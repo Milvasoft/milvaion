@@ -54,7 +54,8 @@ public record TriggerScheduledJobCommandHandler(IMilvaionRepositoryBase<Schedule
             return Response<Guid>.Error(default, "Job is not active");
 
         // 2. Check for running occurrences using Redis (atomic check for ConcurrentPolicy enforcement)
-        if (!request.Force) // Only check if not force trigger
+        // Keyed policies are decided per key by the execution gate when the run is published.
+        if (!request.Force && !Execution.ConcurrencyRules.UsesConcurrencyGate(job)) // Only check if not force trigger
         {
             // Use Redis for atomic running check (prevents race conditions)
             var isRunning = await _redisScheduler.IsJobRunningAsync(job.Id, cancellationToken);

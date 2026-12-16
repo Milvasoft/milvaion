@@ -37,7 +37,11 @@ internal static class CachedJobFields
         ["CreatorUserName"] = job.CreatorUserName ?? string.Empty,
         ["ExecuteAt"] = job.ExecuteAt.ToString("O"),
         ["IsExternal"] = job.IsExternal.ToString(),
-        ["ExternalJobId"] = job.ExternalJobId ?? string.Empty
+        ["ExternalJobId"] = job.ExternalJobId ?? string.Empty,
+        ["ConcurrencyKey"] = job.ConcurrencyKey ?? string.Empty,
+        ["MaxConcurrentRuns"] = job.MaxConcurrentRuns?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+        ["ConcurrencyGroup"] = job.ConcurrencyGroup ?? string.Empty,
+        ["RateLimits"] = job.RateLimits is { Count: > 0 } ? System.Text.Json.JsonSerializer.Serialize(job.RateLimits) : string.Empty,
     };
 
     /// <summary>
@@ -78,7 +82,26 @@ internal static class CachedJobFields
             MaxCatchUpRuns = dict.TryGetValue("MaxCatchUpRuns", out var maxCatchUpStr) && int.TryParse(maxCatchUpStr, out var maxCatchUp) ? maxCatchUp : ScheduledJob.DefaultMaxCatchUpRuns,
             Priority = dict.TryGetValue("Priority", out var priorityStr) && int.TryParse(priorityStr, out var priority) ? priority : 0,
             ExclusionCalendarIds = ParseGuidList(dict.GetValueOrDefault("ExclusionCalendarIds")),
+            ConcurrencyKey = string.IsNullOrEmpty(dict.GetValueOrDefault("ConcurrencyKey")) ? null : dict["ConcurrencyKey"],
+            MaxConcurrentRuns = dict.TryGetValue("MaxConcurrentRuns", out var maxRunsStr) && int.TryParse(maxRunsStr, NumberStyles.Integer, CultureInfo.InvariantCulture, out var maxRuns) ? maxRuns : null,
+            ConcurrencyGroup = string.IsNullOrEmpty(dict.GetValueOrDefault("ConcurrencyGroup")) ? null : dict["ConcurrencyGroup"],
+            RateLimits = ParseRateLimits(dict.GetValueOrDefault("RateLimits")),
         };
+    }
+
+    private static List<RateLimitUse> ParseRateLimits(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return [];
+
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<RateLimitUse>>(value) ?? [];
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return [];
+        }
     }
 
     /// <summary>

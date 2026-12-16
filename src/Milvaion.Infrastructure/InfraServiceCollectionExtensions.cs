@@ -247,6 +247,7 @@ public static class InfraServiceCollectionExtensions
         services.AddSecretReferences(configuration)
                 .AddCoordination(configuration)
                 .AddMessageTransport(configuration)
+                .AddExecutionGate(configuration)
                 .AddAlerting(configuration)
                 .AddJobDispatcher(configuration)
                 .AddWorkflowEngine(configuration)
@@ -262,6 +263,36 @@ public static class InfraServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Puts the execution gate (concurrency keys, groups, rate limits) in front of the job publisher of the transport, and
+    /// starts the service that sends waiting runs. Must come after the transport.
+    /// </summary>
+    public static IServiceCollection AddExecutionGate(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<Services.Execution.ExecutionGateOptions>().Bind(configuration.GetSection(Services.Execution.ExecutionGateOptions.SectionKey));
+        services.AddMemoryCache();
+        services.AddSingleton<Services.Execution.IExecutionGate, Services.Execution.ExecutionGate>();
+
+        var transport = services.LastOrDefault(d => d.ServiceType == typeof(IJobPublisher));
+
+        if (transport != null)
+        {
+            services.Remove(transport);
+            services.AddSingleton<IJobPublisher>(sp => new Services.Execution.GatedJobPublisher(CreateFromDescriptor<IJobPublisher>(sp, transport),
+                                                                                              sp.GetRequiredService<Services.Execution.IExecutionGate>(),
+                                                                                              sp.GetRequiredService<IJobCancellationService>(),
+                                                                                              sp.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>()));
+        }
+
+        services.AddHostedService<Services.Execution.ExecutionGateReleaseService>();
+
+        return services;
+    }
+
+    private static T CreateFromDescriptor<T>(IServiceProvider sp, ServiceDescriptor descriptor) where T : class
+        => descriptor.ImplementationInstance as T
+           ?? (descriptor.ImplementationFactory != null ? (T)descriptor.ImplementationFactory(sp) : (T)ActivatorUtilities.CreateInstance(sp, descriptor.ImplementationType!));
 
     /// <summary>
     /// Registers job dispatcher background service.

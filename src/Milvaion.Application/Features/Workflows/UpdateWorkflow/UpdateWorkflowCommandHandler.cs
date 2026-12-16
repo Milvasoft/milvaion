@@ -137,7 +137,13 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
         }
 
         if ((request.OverlapPolicy.IsUpdated || request.MaxConcurrentRuns.IsUpdated) && !WorkflowOverlap.IsValid(workflow.OverlapPolicy, workflow.MaxConcurrentRuns))
-            return Response<Guid>.Error(default, "MaxConcurrentRuns must be at least 1, and needs the overlap policy Skip or Queue.");
+            return Response<Guid>.Error(default, "MaxConcurrentRuns must be at least 1, and needs an overlap policy other than Allow.");
+
+        if (request.ConcurrencyKey.IsUpdated)
+            workflow.ConcurrencyKey = string.IsNullOrWhiteSpace(request.ConcurrencyKey.Value) ? null : request.ConcurrencyKey.Value.Trim();
+
+        if (request.ConcurrencyGroup.IsUpdated)
+            workflow.ConcurrencyGroup = string.IsNullOrWhiteSpace(request.ConcurrencyGroup.Value) ? null : request.ConcurrencyGroup.Value.Trim();
 
         if (request.DeadlineSeconds.IsUpdated)
         {

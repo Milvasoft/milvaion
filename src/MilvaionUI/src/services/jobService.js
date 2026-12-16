@@ -59,6 +59,10 @@ export const jobService = {
       maxCatchUpRuns: wrapForUpdate(jobData.maxCatchUpRuns, fieldsToUpdate.includes('maxCatchUpRuns')),
       priority: wrapForUpdate(jobData.priority, fieldsToUpdate.includes('priority')),
       exclusionCalendarIds: wrapForUpdate(jobData.exclusionCalendarIds, fieldsToUpdate.includes('exclusionCalendarIds')),
+      concurrencyKey: wrapForUpdate(jobData.concurrencyKey, fieldsToUpdate.includes('concurrencyKey')),
+      maxConcurrentRuns: wrapForUpdate(jobData.maxConcurrentRuns, fieldsToUpdate.includes('maxConcurrentRuns')),
+      concurrencyGroup: wrapForUpdate(jobData.concurrencyGroup, fieldsToUpdate.includes('concurrencyGroup')),
+      rateLimits: wrapForUpdate(jobData.rateLimits, fieldsToUpdate.includes('rateLimits')),
     }
 
     return api.put('/jobs/job', requestBody)

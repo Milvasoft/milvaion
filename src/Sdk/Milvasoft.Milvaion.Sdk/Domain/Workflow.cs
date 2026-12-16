@@ -99,6 +99,20 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
     public int? MaxConcurrentRuns { get; set; }
 
     /// <summary>
+    /// Expression that splits the runs into groups, for example <c>{{ input.customerId }}</c>: the overlap policy and
+    /// <see cref="MaxConcurrentRuns"/> then apply per value. Null keeps one group for the whole workflow.
+    /// </summary>
+    [MaxLength(500)]
+    public string ConcurrencyKey { get; set; }
+
+    /// <summary>
+    /// Name of a shared concurrency group of the project. Running runs of every workflow and job in the group count
+    /// against its limit together. Null for none.
+    /// </summary>
+    [MaxLength(100)]
+    public string ConcurrencyGroup { get; set; }
+
+    /// <summary>
     /// A run that has not finished this many seconds after it was due raises an alert. Null means no alert.
     /// </summary>
     public int? DeadlineSeconds { get; set; }
@@ -183,6 +197,8 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
             TimeZoneId = w.TimeZoneId,
             OverlapPolicy = w.OverlapPolicy,
             MaxConcurrentRuns = w.MaxConcurrentRuns,
+            ConcurrencyKey = w.ConcurrencyKey,
+            ConcurrencyGroup = w.ConcurrencyGroup,
             DeadlineSeconds = w.DeadlineSeconds,
             ExposeAsTool = w.ExposeAsTool,
             ScheduleInput = w.ScheduleInput,
@@ -211,6 +227,8 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
             TimeZoneId = w.TimeZoneId,
             OverlapPolicy = w.OverlapPolicy,
             MaxConcurrentRuns = w.MaxConcurrentRuns,
+            ConcurrencyKey = w.ConcurrencyKey,
+            ConcurrencyGroup = w.ConcurrencyGroup,
             DeadlineSeconds = w.DeadlineSeconds,
             ExposeAsTool = w.ExposeAsTool,
             ScheduleInput = w.ScheduleInput,

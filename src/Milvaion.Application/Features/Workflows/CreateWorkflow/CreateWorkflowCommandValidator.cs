@@ -45,7 +45,10 @@ public sealed class CreateWorkflowCommandValidator : AbstractValidator<CreateWor
         RuleFor(x => x.OverlapPolicy).IsInEnum();
         RuleFor(x => x.MaxConcurrentRuns)
             .Must((x, max) => WorkflowOverlap.IsValid(x.OverlapPolicy, max))
-            .WithMessage("MaxConcurrentRuns must be at least 1, and needs the overlap policy Skip or Queue.");
+            .WithMessage("MaxConcurrentRuns must be at least 1, and needs an overlap policy other than Allow.");
+        RuleFor(x => x)
+            .Must(x => Execution.ExecutionControlValidation.CheckConcurrency(x.ConcurrencyKey, null, x.ConcurrencyGroup) is null)
+            .WithMessage(x => Execution.ExecutionControlValidation.CheckConcurrency(x.ConcurrencyKey, null, x.ConcurrencyGroup));
         RuleFor(x => x.DeadlineSeconds).GreaterThan(0).When(x => x.DeadlineSeconds.HasValue).WithMessage("DeadlineSeconds must be positive.");
         RuleFor(x => x.InputSchema).Custom((schema, context) =>
         {

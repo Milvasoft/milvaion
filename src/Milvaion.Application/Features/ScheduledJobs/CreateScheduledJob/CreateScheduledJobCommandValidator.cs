@@ -74,6 +74,16 @@ public sealed class CreateScheduledJobCommandValidator : AbstractValidator<Creat
         RuleFor(x => x.ExclusionCalendarIds)
             .Must(ids => ids is null || ids.Count <= SchedulingValidation.MaxCalendarsPerJob)
             .WithMessage(SchedulingValidation.TooManyCalendarsMessage);
+
+        RuleFor(x => x.ConcurrentExecutionPolicy).IsInEnum();
+
+        RuleFor(x => x)
+            .Must(x => Execution.ExecutionControlValidation.CheckConcurrency(x.ConcurrencyKey, x.MaxConcurrentRuns, x.ConcurrencyGroup) is null)
+            .WithMessage(x => Execution.ExecutionControlValidation.CheckConcurrency(x.ConcurrencyKey, x.MaxConcurrentRuns, x.ConcurrencyGroup));
+
+        RuleFor(x => x.RateLimits)
+            .Must(r => Execution.ExecutionControlValidation.CheckRateLimits(r) is null)
+            .WithMessage(x => Execution.ExecutionControlValidation.CheckRateLimits(x.RateLimits));
     }
 
     private static bool BeValidCronExpression(string cronExpression) => CronExpression.TryParse(cronExpression, CronFormat.IncludeSeconds, out _);

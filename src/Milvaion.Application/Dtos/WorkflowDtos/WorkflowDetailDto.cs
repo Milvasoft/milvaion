@@ -76,6 +76,16 @@ public class WorkflowDetailDto : MilvaionBaseDto<Guid>
     public int? MaxConcurrentRuns { get; set; }
 
     /// <summary>
+    /// Concurrency key expression.
+    /// </summary>
+    public string ConcurrencyKey { get; set; }
+
+    /// <summary>
+    /// Shared concurrency group.
+    /// </summary>
+    public string ConcurrencyGroup { get; set; }
+
+    /// <summary>
     /// A run that has not finished this many seconds after it was due raises an alert.
     /// </summary>
     public int? DeadlineSeconds { get; set; }

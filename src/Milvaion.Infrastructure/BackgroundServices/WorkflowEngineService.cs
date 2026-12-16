@@ -63,7 +63,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     // Repairs of a step occurrence's binding or step status. Written without the Completed guard: the occurrences that
     // need them are usually Completed, and these columns are derived from the row's own final status.
     private static readonly List<string> _stepOccurrenceRepairProps = [nameof(JobOccurrence.WorkflowStepId), nameof(JobOccurrence.StepStatus)];
-    private static readonly List<string> _workflowRunUpdateProps = [nameof(WorkflowRun.Status), nameof(WorkflowRun.StartTime), nameof(WorkflowRun.EndTime), nameof(WorkflowRun.DurationMs), nameof(WorkflowRun.Error)];
+    private static readonly List<string> _workflowRunUpdateProps = [nameof(WorkflowRun.Status), nameof(WorkflowRun.StartTime), nameof(WorkflowRun.EndTime), nameof(WorkflowRun.DurationMs), nameof(WorkflowRun.Error), nameof(WorkflowRun.ConcurrencyKey), nameof(WorkflowRun.ConcurrencyGroup)];
     private static readonly List<string> _stepOccurrenceUpdateProps = [nameof(JobOccurrence.StepStatus), nameof(JobOccurrence.StepRetryCount), nameof(JobOccurrence.StepScheduledAt), nameof(JobOccurrence.RetryAfter), nameof(JobOccurrence.StepRetryAfterCount), nameof(JobOccurrence.Exception), nameof(JobOccurrence.Result), nameof(JobOccurrence.Status), nameof(JobOccurrence.EndTime), nameof(JobOccurrence.DurationMs), nameof(JobOccurrence.JobName), nameof(JobOccurrence.JobDisplayName)];
     private static readonly List<string> _stepOccurrenceDispatchProps = [nameof(JobOccurrence.Status), nameof(JobOccurrence.StepStatus), nameof(JobOccurrence.LastHeartbeat), nameof(JobOccurrence.EndTime), nameof(JobOccurrence.DurationMs), nameof(JobOccurrence.JobName), nameof(JobOccurrence.JobDisplayName), nameof(JobOccurrence.ZombieTimeoutMinutes), nameof(JobOccurrence.JobVersion), nameof(JobOccurrence.ExecutionTimeoutSeconds)];
     private static readonly List<string> _stepOccurrenceFailProps = [nameof(JobOccurrence.Status), nameof(JobOccurrence.StepStatus), nameof(JobOccurrence.Exception)];
@@ -476,11 +476,41 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         var workflowIds = activeRuns.Select(r => r.WorkflowId).Distinct().ToList();
         var claimedIds = activeRuns.Select(r => r.Id).ToList();
 
+        // Keyed workflows need the input of runs that have not started yet to know their key.
+        var keyedWorkflows = activeRuns.Where(r => !string.IsNullOrWhiteSpace(r.Workflow?.ConcurrencyKey)).Select(r => r.WorkflowId).Distinct().ToList();
+
         var otherRuns = await dbContext.WorkflowRuns.AsNoTracking()
                                        .Where(r => workflowIds.Contains(r.WorkflowId) && !claimedIds.Contains(r.Id)
                                                    && (r.Status == WorkflowStatus.Running || (r.Status == WorkflowStatus.Pending && (r.ScheduledAt == null || r.ScheduledAt <= now))))
-                                       .Select(r => new WorkflowRun { Id = r.Id, WorkflowId = r.WorkflowId, Status = r.Status, ScheduledAt = r.ScheduledAt, CreatedAt = r.CreatedAt })
+                                       .Select(r => new WorkflowRun
+                                       {
+                                           Id = r.Id,
+                                           ProjectId = r.ProjectId,
+                                           WorkflowId = r.WorkflowId,
+                                           Status = r.Status,
+                                           ScheduledAt = r.ScheduledAt,
+                                           CreatedAt = r.CreatedAt,
+                                           StartTime = r.StartTime,
+                                           ConcurrencyKey = r.ConcurrencyKey,
+                                           ConcurrencyGroup = r.ConcurrencyGroup,
+                                           Input = r.Status == WorkflowStatus.Pending && r.ConcurrencyKey == null && keyedWorkflows.Contains(r.WorkflowId) ? r.Input : null,
+                                       })
                                        .ToListAsync(cancellationToken);
+
+        // The workflow of each run, so the key and the group of runs claimed elsewhere are known too.
+        var workflowsById = activeRuns.Where(r => r.Workflow != null).GroupBy(r => r.WorkflowId).ToDictionary(g => g.Key, g => g.First().Workflow);
+
+        foreach (var other in otherRuns)
+            other.Workflow = workflowsById.GetValueOrDefault(other.WorkflowId);
+
+        // A run takes its key and group when it starts; until then they are worked out from its input.
+        foreach (var run in activeRuns.Where(r => r.Status == WorkflowStatus.Pending && r.Workflow != null))
+        {
+            run.ConcurrencyKey ??= WorkflowOverlap.KeyOf(run);
+            run.ConcurrencyGroup ??= WorkflowOverlap.GroupOf(run);
+        }
+
+        var (groupLimits, groupActiveElsewhere) = await LoadConcurrencyGroupsAsync(dbContext, activeRuns.Concat(otherRuns), cancellationToken);
 
         // Process all runs in memory — collect all changes without touching the DB
         var runsToUpdate = new List<WorkflowRun>();
@@ -489,7 +519,13 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         var runningOccurrencesToCancel = new List<JobOccurrence>();
         var repairedOccurrences = new List<JobOccurrence>();
 
-        var (waitingRuns, skippedRuns) = WorkflowOverlap.Decide(activeRuns.Concat(otherRuns));
+        var overlap = WorkflowOverlap.Decide(activeRuns.Concat(otherRuns), groupLimits, groupActiveElsewhere);
+        var (waitingRuns, skippedRuns) = overlap;
+
+        // CancelInProgress: older runs of the same key make room. Runs of this pass are cancelled in it; runs claimed
+        // elsewhere through the cancel command, after the pass.
+        var claimed = activeRuns.Select(r => r.Id).ToHashSet();
+        var keyCancellations = overlap.CancelRunning.Where(id => !claimed.Contains(id)).ToList();
         var passes = new Dictionary<Guid, RunPass>();
 
         // A run started by a step ends with the run of that step.
@@ -512,6 +548,12 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             // Waits for another run of the workflow to finish.
             if (waitingRuns.Contains(run.Id))
                 continue;
+
+            if (overlap.CancelRunning.Contains(run.Id))
+            {
+                CancelRun(run, now, "Cancelled: a newer run with the same concurrency key started (policy CancelInProgress).", runsToUpdate, occurrencesToUpdate, runningOccurrencesToCancel);
+                continue;
+            }
 
             if (skippedRuns.Contains(run.Id))
             {
@@ -835,6 +877,77 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             }
         }
 
+        // CancelInProgress for runs another engine instance holds: the cancel command stops them the way a user would.
+        if (keyCancellations.Count > 0)
+        {
+            var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+
+            foreach (var runId in keyCancellations)
+            {
+                try
+                {
+                    await mediator.Send(new Application.Features.Workflows.CancelWorkflow.CancelWorkflowCommand
+                    {
+                        WorkflowRunId = runId,
+                        Reason = "Cancelled: a newer run with the same concurrency key started (policy CancelInProgress).",
+                    }, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Warning(ex, "Failed to cancel workflow run {RunId} for CancelInProgress", runId);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Limits of the shared concurrency groups the runs belong to, and how many runs of each group are active outside them:
+    /// running runs of other workflows and active job runs of the group.
+    /// </summary>
+    private static async Task<(Dictionary<string, int> Limits, Dictionary<string, int> ActiveElsewhere)> LoadConcurrencyGroupsAsync(MilvaionDbContext dbContext, IEnumerable<WorkflowRun> runs, CancellationToken cancellationToken)
+    {
+        var all = runs.ToList();
+        var groups = all.Select(WorkflowOverlap.GroupOf).Where(g => g != null).Distinct().ToList();
+
+        if (groups.Count == 0)
+            return ([], []);
+
+        var names = groups.Select(g => (ProjectId: int.Parse(g[..g.IndexOf(':')], System.Globalization.CultureInfo.InvariantCulture), Name: g[(g.IndexOf(':') + 1)..])).ToList();
+        var projectIds = names.Select(n => n.ProjectId).Distinct().ToList();
+        var plainNames = names.Select(n => n.Name).Distinct().ToList();
+
+        var limits = (await dbContext.ConcurrencyLimits.IgnoreQueryFilters().AsNoTracking()
+                                     .Where(l => projectIds.Contains(l.ProjectId) && plainNames.Contains(l.Name))
+                                     .Select(l => new { l.ProjectId, l.Name, l.MaxRuns })
+                                     .ToListAsync(cancellationToken))
+                     .ToDictionary(l => Application.Execution.ConcurrencyRules.GroupScope(l.ProjectId, l.Name), l => l.MaxRuns);
+
+        if (limits.Count == 0)
+            return ([], []);
+
+        var known = all.Select(r => r.Id).ToList();
+        var limited = limits.Keys.ToList();
+
+        var otherWorkflowRuns = await dbContext.WorkflowRuns.IgnoreQueryFilters().AsNoTracking()
+                                               .Where(r => r.Status == WorkflowStatus.Running && r.ConcurrencyGroup != null && limited.Contains(r.ConcurrencyGroup) && !known.Contains(r.Id))
+                                               .GroupBy(r => r.ConcurrencyGroup)
+                                               .Select(g => new { g.Key, Count = g.Count() })
+                                               .ToListAsync(cancellationToken);
+
+        var jobRuns = await dbContext.JobOccurrences.IgnoreQueryFilters().AsNoTracking()
+                                     .Where(o => o.ConcurrencyGroup != null && limited.Contains(o.ConcurrencyGroup)
+                                              && (o.Status == JobOccurrenceStatus.Running || (o.Status == JobOccurrenceStatus.Queued && o.HoldReason == null))
+                                              && (o.WorkflowRunId == null || o.StepStatus == WorkflowStepStatus.Running))
+                                     .GroupBy(o => o.ConcurrencyGroup)
+                                     .Select(g => new { g.Key, Count = g.Count() })
+                                     .ToListAsync(cancellationToken);
+
+        var elsewhere = new Dictionary<string, int>();
+
+        foreach (var item in otherWorkflowRuns.Concat(jobRuns))
+            elsewhere[item.Key] = elsewhere.GetValueOrDefault(item.Key) + item.Count;
+
+        return (limits, elsewhere);
     }
 
     /// <summary>
@@ -2070,23 +2183,31 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         var gated = new HashSet<Guid>();
 
         // Workflows in the order of their ids: two passes that start runs of the same workflows take their locks in one order.
-        foreach (var group in runs.Where(r => passes.GetValueOrDefault(r.Id)?.Started == true && r.Status == WorkflowStatus.Running).GroupBy(r => r.WorkflowId).OrderBy(g => g.Key))
+        // A keyed workflow is counted per key value (P6): a key only competes with runs of the same key.
+        foreach (var group in runs.Where(r => passes.GetValueOrDefault(r.Id)?.Started == true && r.Status == WorkflowStatus.Running).GroupBy(r => (r.WorkflowId, Key: KeyedValue(r))).OrderBy(g => g.Key.WorkflowId).ThenBy(g => g.Key.Key, StringComparer.Ordinal))
         {
-            if (WorkflowOverlap.GetLimit(group.First().Workflow) is not int limit)
+            // CancelInProgress made room by cancelling older runs of the key in this pass already.
+            if (WorkflowOverlap.GetLimit(group.First().Workflow) is not int limit || group.First().Workflow.OverlapPolicy == WorkflowOverlapPolicy.CancelInProgress)
                 continue;
 
             var starting = group.Select(r => r.Id).ToArray();
-            var key = group.Key.ToString();
+            var workflowId = group.Key.WorkflowId;
+            var keyValue = group.Key.Key;
+            var key = keyValue == null ? workflowId.ToString() : $"{workflowId}:{keyValue}";
 
             await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken);
 
-            var running = await dbContext.Database.SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM "WorkflowRuns" WHERE "WorkflowId" = {group.Key} AND "Status" = 1 AND "Id" <> ALL({starting})""").SingleAsync(cancellationToken);
+            var running = keyValue == null
+                ? await dbContext.Database.SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM "WorkflowRuns" WHERE "WorkflowId" = {workflowId} AND "Status" = 1 AND "Id" <> ALL({starting})""").SingleAsync(cancellationToken)
+                : await dbContext.Database.SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM "WorkflowRuns" WHERE "WorkflowId" = {workflowId} AND "ConcurrencyKey" = {keyValue} AND "Status" = 1 AND "Id" <> ALL({starting})""").SingleAsync(cancellationToken);
 
             foreach (var run in group.OrderBy(r => r.ScheduledAt ?? r.CreatedAt).ThenBy(r => r.Id).Skip(Math.Max(0, limit - running)))
                 gated.Add(run.Id);
         }
 
         return gated;
+
+        static string KeyedValue(WorkflowRun run) => string.IsNullOrWhiteSpace(run.Workflow?.ConcurrencyKey) ? null : run.ConcurrencyKey;
     }
 
     /// <summary>

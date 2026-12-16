@@ -57,16 +57,19 @@ public class ConcurrentExecutionPolicyTests
         // Assert
         ((int)ConcurrentExecutionPolicy.Skip).Should().Be(0);
         ((int)ConcurrentExecutionPolicy.Queue).Should().Be(1);
+        ((int)ConcurrentExecutionPolicy.GroupRoundRobin).Should().Be(2);
+        ((int)ConcurrentExecutionPolicy.CancelInProgress).Should().Be(3);
+        ((int)ConcurrentExecutionPolicy.CancelNewest).Should().Be(4);
     }
 
     [Fact]
-    public void ConcurrentExecutionPolicy_ShouldHaveTwoValues()
+    public void ConcurrentExecutionPolicy_ShouldHaveFiveValues()
     {
         // Act
         var values = Enum.GetValues<ConcurrentExecutionPolicy>();
 
         // Assert
-        values.Should().HaveCount(2);
+        values.Should().HaveCount(5);
     }
 }
 

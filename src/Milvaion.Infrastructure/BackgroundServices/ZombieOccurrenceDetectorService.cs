@@ -318,6 +318,8 @@ public class ZombieOccurrenceDetectorService(IServiceProvider serviceProvider,
         var queuedOccurrences = await dbContext.JobOccurrences.AsNoTracking()
                                                .Where(o => o.Status == JobOccurrenceStatus.Queued
                                                         && o.NextDispatchRetryAt == null
+                                                        // Waiting for a concurrency slot or a rate limit: not sent yet, so not lost either.
+                                                        && o.HoldReason == null
                                                         && (o.WorkflowRunId == null || (o.StepStatus != WorkflowStepStatus.Pending && o.StepStatus != WorkflowStepStatus.Delayed))
                                                         && (o.LastHeartbeat ?? o.CreatedAt).AddMinutes(o.ZombieTimeoutMinutes ?? defaultTimeout) < now)
                                                .OrderBy(o => o.CreatedAt)

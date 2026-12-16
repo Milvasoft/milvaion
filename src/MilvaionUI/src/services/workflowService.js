@@ -27,6 +27,8 @@ const buildUpdatePayload = (workflowId, workflowData) => {
     'timeZoneId',
     'overlapPolicy',
     'maxConcurrentRuns',
+    'concurrencyKey',
+    'concurrencyGroup',
     'deadlineSeconds',
     'scheduleInput',
     'exposeAsTool'

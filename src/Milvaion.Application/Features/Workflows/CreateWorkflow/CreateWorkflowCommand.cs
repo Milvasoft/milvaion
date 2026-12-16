@@ -70,6 +70,16 @@ public record CreateWorkflowCommand : ICommand<Guid>
     public int? MaxConcurrentRuns { get; set; }
 
     /// <summary>
+    /// Expression that splits runs into concurrency groups, for example <c>{{ input.customerId }}</c>. Null for one group.
+    /// </summary>
+    public string ConcurrencyKey { get; set; }
+
+    /// <summary>
+    /// Shared concurrency group of the project. Null for none.
+    /// </summary>
+    public string ConcurrencyGroup { get; set; }
+
+    /// <summary>
     /// A run that has not finished this many seconds after it was due raises an alert.
     /// </summary>
     public int? DeadlineSeconds { get; set; }

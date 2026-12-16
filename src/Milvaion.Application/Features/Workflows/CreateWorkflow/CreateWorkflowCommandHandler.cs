@@ -64,6 +64,8 @@ public record CreateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
             TimeZoneId = string.IsNullOrWhiteSpace(request.TimeZoneId) ? ScheduledJob.DefaultTimeZoneId : request.TimeZoneId,
             OverlapPolicy = request.OverlapPolicy,
             MaxConcurrentRuns = request.MaxConcurrentRuns,
+            ConcurrencyKey = string.IsNullOrWhiteSpace(request.ConcurrencyKey) ? null : request.ConcurrencyKey.Trim(),
+            ConcurrencyGroup = string.IsNullOrWhiteSpace(request.ConcurrencyGroup) ? null : request.ConcurrencyGroup.Trim(),
             DeadlineSeconds = request.DeadlineSeconds,
             ExposeAsTool = request.ExposeAsTool,
             ScheduleInput = request.ScheduleInput?.ToJsonString(),

@@ -81,6 +81,26 @@ public record CreateScheduledJobCommand : ICommand<Guid>
     public ConcurrentExecutionPolicy ConcurrentExecutionPolicy { get; set; } = ConcurrentExecutionPolicy.Skip;
 
     /// <summary>
+    /// Expression that splits runs into concurrency groups, for example <c>{{ input.customerId }}</c>. Null for one group.
+    /// </summary>
+    public string ConcurrencyKey { get; set; }
+
+    /// <summary>
+    /// Runs of one key that may be active at once. Null means one.
+    /// </summary>
+    public int? MaxConcurrentRuns { get; set; }
+
+    /// <summary>
+    /// Shared concurrency group of the project. Null for none.
+    /// </summary>
+    public string ConcurrencyGroup { get; set; }
+
+    /// <summary>
+    /// Rate limits each run spends from.
+    /// </summary>
+    public List<RateLimitUse> RateLimits { get; set; } = [];
+
+    /// <summary>
     /// Target worker ID that should execute this job.
     /// If not specified, job can be executed by any compatible worker.
     /// </summary>

@@ -90,6 +90,7 @@ function generateExampleFromSchema(schema) {
 
 import PropTypes from 'prop-types'
 import Select from '../../components/Select'
+import InfoTip from '../../components/InfoTip'
 
 function SchemaViewer({ schema }) {
   const { t } = useTranslation('jobs')
@@ -158,6 +159,7 @@ SchemaViewer.propTypes = {
 
 function JobForm() {
   const { t } = useTranslation('jobs')
+  const { t: tx } = useTranslation('executionControl')
   const { id } = useParams()
   const navigate = useNavigate()
   const isEditMode = !!id
@@ -171,7 +173,11 @@ function JobForm() {
     description: '',
     jobData: '{}',
     isActive: true,
-    concurrentExecutionPolicy: 0, // 0=Skip, 1=Queue
+    concurrentExecutionPolicy: 0, // 0=Skip, 1=Queue, 2=GroupRoundRobin, 3=CancelInProgress, 4=CancelNewest
+    concurrencyKey: '',
+    maxConcurrentRuns: '',
+    concurrencyGroup: '',
+    rateLimits: [],
     tags: [], // Tag array
     zombieTimeoutMinutes: '',
     executionTimeoutSeconds: '',
@@ -290,6 +296,10 @@ function JobForm() {
         jobData: data.jobData ? JSON.stringify(JSON.parse(data.jobData), null, 2) : '{}',
         isActive: data.isActive,
         concurrentExecutionPolicy: data.concurrentExecutionPolicy ?? 0,
+        concurrencyKey: data.concurrencyKey || '',
+        maxConcurrentRuns: data.maxConcurrentRuns ?? '',
+        concurrencyGroup: data.concurrencyGroup || '',
+        rateLimits: data.rateLimits || [],
         tags: data.tags ? data.tags.split(',').map(tag => tag.trim()).filter(tag => tag) : [], // Split by comma
         zombieTimeoutMinutes: data.zombieTimeoutMinutes || '',
         executionTimeoutSeconds: data.executionTimeoutSeconds || '',
@@ -443,6 +453,10 @@ function JobForm() {
         jobData: formData.jobData,
         isActive: formData.isActive,
         concurrentExecutionPolicy: parseInt(formData.concurrentExecutionPolicy),
+        concurrencyKey: formData.concurrencyKey.trim() || null,
+        maxConcurrentRuns: formData.maxConcurrentRuns === '' ? null : parseInt(formData.maxConcurrentRuns),
+        concurrencyGroup: formData.concurrencyGroup.trim() || null,
+        rateLimits: (formData.rateLimits || []).filter(r => r.name?.trim()),
         tags: formData.tags.join(','), // Join tags with comma
         zombieTimeoutMinutes: formData.zombieTimeoutMinutes ? parseInt(formData.zombieTimeoutMinutes) : null,
         executionTimeoutSeconds: formData.executionTimeoutSeconds ? parseInt(formData.executionTimeoutSeconds) : null,
@@ -1026,8 +1040,60 @@ function JobForm() {
                     <option value={1}>
                       ⏳ {t('policy.queue')}
                     </option>
+                    <option value={2}>{tx('policies.groupRoundRobin')}</option>
+                    <option value={3}>{tx('policies.cancelInProgress')}</option>
+                    <option value={4}>{tx('policies.cancelNewest')}</option>
                   </Select>
                   <small>{t('form.hints.concurrency')}</small>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="concurrencyKey">
+                    <InfoTip text={tx('concurrency.keyHint', { example: '{{input.customerId}}' })} />{tx('concurrency.key')}
+                  </label>
+                  <input
+                    type="text"
+                    id="concurrencyKey"
+                    name="concurrencyKey"
+                    value={formData.concurrencyKey}
+                    onChange={handleChange}
+                    maxLength={500}
+                    placeholder="{{input.customerId}}"
+                    disabled={isExternalJob}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="maxConcurrentRuns">
+                    <InfoTip text={tx('concurrency.maxRunsHint')} />{tx('concurrency.maxRuns')}
+                  </label>
+                  <input
+                    type="number"
+                    id="maxConcurrentRuns"
+                    name="maxConcurrentRuns"
+                    value={formData.maxConcurrentRuns}
+                    onChange={handleChange}
+                    min="1"
+                    max="10000"
+                    placeholder="1"
+                    disabled={isExternalJob}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="concurrencyGroup">
+                    <InfoTip text={tx('concurrency.groupHint')} />{tx('concurrency.group')}
+                  </label>
+                  <input
+                    type="text"
+                    id="concurrencyGroup"
+                    name="concurrencyGroup"
+                    value={formData.concurrencyGroup}
+                    onChange={handleChange}
+                    maxLength={100}
+                    placeholder={tx('concurrency.groupPlaceholder')}
+                    disabled={isExternalJob}
+                  />
                 </div>
 
                 <div className="form-group">
