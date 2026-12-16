@@ -33,6 +33,7 @@ const SECTION_PAGES = {
   projects: lazy(() => import('../Projects/ProjectList')),
   import: lazy(() => import('../Import/ImportPage')),
   'kv-store': lazy(() => import('../KeyValue/KvList')),
+  limits: lazy(() => import('../Limits/LimitList')),
   'git-sync': lazy(() => import('../GitSync/GitSyncPage')),
 }
 

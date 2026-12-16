@@ -17,5 +17,87 @@
     "groupPlaceholder": "e.g. erp-api",
     "policy": "When the limit is reached",
     "policyHint": "Skip drops the new run. Queue holds it until a slot frees. Take turns holds it too, but releases waiting keys in turn so one busy key cannot starve the others. Cancel the running one stops the oldest run of the key and starts the new one. Cancel the new one ends the new run as cancelled."
+  },
+  "limits": {
+    "title": "Limits",
+    "createRate": "New rate limit",
+    "createGroup": "New concurrency group",
+    "waitingRuns": "{{n}} run(s) are waiting for a limit right now.",
+    "rateTitle": "Rate limits",
+    "rateHint": "A rate limit allows a number of units in a fixed window. Jobs and workflow steps name the limits they spend from; a run that finds a limit full waits for the next window. Worker code can spend units too.",
+    "groupTitle": "Concurrency groups",
+    "groupHint": "A concurrency group caps the active runs of every job and workflow that names it. Use it for a database or an API that many jobs share.",
+    "live": "Live",
+    "rateEmpty": "No rate limits yet. Add one, then name it in a job's settings.",
+    "groupEmpty": "No concurrency groups yet.",
+    "columns": {
+      "name": "Name",
+      "limit": "Limit",
+      "thisWindow": "Used this window",
+      "usedBy": "Used by",
+      "slots": "Active runs",
+      "waiting": "Waiting"
+    },
+    "perWindow": "{{limit}} per {{window}}",
+    "perKeyBadge": "per key",
+    "keysActive": "{{n}} key(s) in use",
+    "emptyKey": "(empty)",
+    "jobCount": "{{n}} job(s)",
+    "userCount": "{{n}} job(s) or workflow(s)",
+    "activeOf": "{{active}} / {{max}}",
+    "windows": {
+      "second": "second",
+      "minute": "minute",
+      "hour": "hour",
+      "day": "day"
+    },
+    "form": {
+      "createRate": "New rate limit",
+      "editRate": "Edit rate limit",
+      "createGroup": "New concurrency group",
+      "editGroup": "Edit concurrency group",
+      "nameHint": "Lower case letters, digits, '.', '_' or '-'. Jobs, workflows and workers refer to the limit by this name.",
+      "limit": "Units per window",
+      "limitHint": "How many units may be spent in one window. A run spends the units its job names, 1 by default; a retry spends again.",
+      "window": "Window",
+      "windowHint": "The window is fixed: it starts at the whole second, minute, hour or day (UTC), and a full limit frees when the next one starts.",
+      "perKey": "Count each key apart",
+      "perKeyHint": "Each key value has its own budget, for example 100 a minute per customer. Jobs give the key as an expression such as {{example}}.",
+      "maxRuns": "Active runs at once",
+      "maxRunsHint": "Runs of all jobs and workflows in the group that may be active at the same time. Others wait in the queue.",
+      "rateUse": "Name the limit under Rate limits in a job's settings, or spend units from worker code with context.RateLimits.",
+      "groupUse": "Name the group under Limit group in the settings of a job or workflow."
+    },
+    "validation": {
+      "name": "Use lower case letters, digits, '.', '_' or '-', starting with a letter or digit.",
+      "limit": "The limit must be a whole number from 1 to 100,000,000.",
+      "maxRuns": "Active runs must be a whole number from 1 to 10,000."
+    },
+    "errors": {
+      "load": "The limits could not be loaded.",
+      "save": "The limit could not be saved.",
+      "delete": "The limit could not be deleted."
+    },
+    "toast": {
+      "created": "Limit created.",
+      "updated": "Limit saved.",
+      "deleted": "Limit deleted."
+    },
+    "delete": {
+      "title": "Delete limit",
+      "rateMessage": "Delete the rate limit '{{name}}'? Jobs that name it will run without it.",
+      "groupMessage": "Delete the concurrency group '{{name}}'? Jobs and workflows that name it will be limited by their own keys only."
+    }
+  },
+  "rateUses": {
+    "title": "Rate limits",
+    "hint": "Rate limits this job spends from each time it runs, retries included. A run that finds a limit full waits for its next window. Define limits under Settings > Limits.",
+    "limit": "Limit",
+    "key": "Key expression",
+    "units": "Units",
+    "noKey": "not per key",
+    "remove": "Remove",
+    "add": "Add rate limit",
+    "unknown": "There is no rate limit named '{{name}}'; it will not be applied."
   }
 }

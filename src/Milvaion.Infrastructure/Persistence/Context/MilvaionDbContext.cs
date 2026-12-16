@@ -91,6 +91,8 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
 
     public DbSet<ConcurrencyLimit> ConcurrencyLimits { get; set; }
     public DbSet<HeldDispatch> HeldDispatches { get; set; }
+    public DbSet<RateLimit> RateLimits { get; set; }
+
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 
     /// <summary>
@@ -197,6 +199,8 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         modelBuilder.Entity<ConcurrencyLimit>().Property(x => x.Id).ValueGeneratedNever();
         modelBuilder.Entity<ConcurrencyLimit>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<HeldDispatch>().Property(x => x.OccurrenceId).ValueGeneratedNever();
+        modelBuilder.Entity<RateLimit>().Property(x => x.Id).ValueGeneratedNever();
+        modelBuilder.Entity<RateLimit>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<JobOccurrence>().HasIndex(o => o.ConcurrencyScope).HasDatabaseName("IX_JobOccurrences_ActiveConcurrencyScope").HasFilter("\"ConcurrencyScope\" IS NOT NULL AND \"Status\" IN (0, 1)").IsCreatedConcurrently();
         modelBuilder.Entity<JobOccurrence>().HasIndex(o => o.ConcurrencyGroup).HasDatabaseName("IX_JobOccurrences_ActiveConcurrencyGroup").HasFilter("\"ConcurrencyGroup\" IS NOT NULL AND \"Status\" IN (0, 1)").IsCreatedConcurrently();
         modelBuilder.Entity<WorkflowRun>().HasIndex(r => new { r.WorkflowId, r.ConcurrencyKey }).HasDatabaseName("IX_WorkflowRuns_RunningConcurrencyKey").HasFilter("\"ConcurrencyKey\" IS NOT NULL AND \"Status\" = 1").IsCreatedConcurrently();

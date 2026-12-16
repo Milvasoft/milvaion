@@ -92,6 +92,10 @@
     "jira": {
       "label": "Jira",
       "description": "为失败执行创建 Jira 问题并再次关闭。按项目开启或关闭。"
+    },
+    "limits": {
+      "label": "限制",
+      "description": "作业和工作流消耗的速率限制与共享并发组，以及实时使用情况。"
     }
   },
   "alertRules": {

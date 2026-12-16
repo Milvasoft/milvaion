@@ -274,6 +274,16 @@ public static class InfraServiceCollectionExtensions
         services.AddMemoryCache();
         services.AddSingleton<Services.Execution.IExecutionGate, Services.Execution.ExecutionGate>();
 
+        // Rate limit units are counted where the other coordination state lives: Redis, or PostgreSQL without it.
+        if (GetCoordinationType(configuration) == CoordinationType.Postgres)
+            services.AddSingleton<Application.Execution.IRateLimitCounters, Services.Execution.PostgresRateLimitCounters>();
+        else
+            services.AddSingleton<Application.Execution.IRateLimitCounters, Services.Execution.RedisRateLimitCounters>();
+
+        services.AddSingleton<Services.Execution.RateLimitGate>();
+        services.AddSingleton<Services.Execution.IRateLimitGate>(sp => sp.GetRequiredService<Services.Execution.RateLimitGate>());
+        services.AddSingleton<Application.Execution.IRateLimitSpender>(sp => sp.GetRequiredService<Services.Execution.RateLimitGate>());
+
         var transport = services.LastOrDefault(d => d.ServiceType == typeof(IJobPublisher));
 
         if (transport != null)

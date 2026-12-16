@@ -17,5 +17,87 @@
     "groupPlaceholder": "ör. erp-api",
     "policy": "Sınıra ulaşıldığında",
     "policyHint": "Atla yeni çalışmayı bırakır. Kuyruğa al, bir yer açılana kadar bekletir. Sırayla da bekletir ama bekleyen anahtarları sırayla bırakır, böylece yoğun bir anahtar diğerlerini aç bırakmaz. Çalışanı iptal et, anahtarın en eski çalışmasını durdurup yenisini başlatır. Yeniyi iptal et, yeni çalışmayı iptal edilmiş olarak bitirir."
+  },
+  "limits": {
+    "title": "Sınırlar",
+    "createRate": "Yeni hız sınırı",
+    "createGroup": "Yeni eşzamanlılık grubu",
+    "waitingRuns": "Şu anda {{n}} çalışma bir sınırı bekliyor.",
+    "rateTitle": "Hız sınırları",
+    "rateHint": "Hız sınırı, sabit bir pencerede belirli sayıda birime izin verir. Görevler ve iş akışı adımları harcayacakları sınırları adlarıyla belirtir; sınırı dolu bulan çalışma bir sonraki pencereyi bekler. Worker kodu da birim harcayabilir.",
+    "groupTitle": "Eşzamanlılık grupları",
+    "groupHint": "Eşzamanlılık grubu, adını veren tüm görev ve iş akışlarının etkin çalışmalarını sınırlar. Birçok görevin paylaştığı bir veritabanı ya da API için kullanın.",
+    "live": "Canlı",
+    "rateEmpty": "Henüz hız sınırı yok. Bir tane ekleyip bir görevin ayarlarında adını verin.",
+    "groupEmpty": "Henüz eşzamanlılık grubu yok.",
+    "columns": {
+      "name": "Ad",
+      "limit": "Sınır",
+      "thisWindow": "Bu pencerede kullanılan",
+      "usedBy": "Kullananlar",
+      "slots": "Etkin çalışmalar",
+      "waiting": "Bekleyen"
+    },
+    "perWindow": "{{window}} başına {{limit}}",
+    "perKeyBadge": "anahtar başına",
+    "keysActive": "{{n}} anahtar kullanımda",
+    "emptyKey": "(boş)",
+    "jobCount": "{{n}} görev",
+    "userCount": "{{n}} görev veya iş akışı",
+    "activeOf": "{{active}} / {{max}}",
+    "windows": {
+      "second": "saniye",
+      "minute": "dakika",
+      "hour": "saat",
+      "day": "gün"
+    },
+    "form": {
+      "createRate": "Yeni hız sınırı",
+      "editRate": "Hız sınırını düzenle",
+      "createGroup": "Yeni eşzamanlılık grubu",
+      "editGroup": "Eşzamanlılık grubunu düzenle",
+      "nameHint": "Küçük harf, rakam, '.', '_' veya '-'. Görevler, iş akışları ve worker'lar sınıra bu adla başvurur.",
+      "limit": "Pencere başına birim",
+      "limitHint": "Bir pencerede harcanabilecek birim sayısı. Her çalışma görevinin belirttiği birimi harcar, varsayılan 1; yeniden deneme yeniden harcar.",
+      "window": "Pencere",
+      "windowHint": "Pencere sabittir: tam saniye, dakika, saat veya günde (UTC) başlar; dolu bir sınır bir sonraki pencerede boşalır.",
+      "perKey": "Her anahtarı ayrı say",
+      "perKeyHint": "Her anahtar değerinin kendi bütçesi olur, örneğin müşteri başına dakikada 100. Görevler anahtarı {{example}} gibi bir ifadeyle verir.",
+      "maxRuns": "Aynı anda etkin çalışma",
+      "maxRunsHint": "Gruptaki tüm görev ve iş akışlarının aynı anda etkin olabilecek çalışma sayısı. Diğerleri kuyrukta bekler.",
+      "rateUse": "Sınırın adını bir görevin ayarlarında Hız sınırları altında verin ya da worker kodundan context.RateLimits ile birim harcayın.",
+      "groupUse": "Grubun adını bir görevin veya iş akışının ayarlarında Sınır grubu altında verin."
+    },
+    "validation": {
+      "name": "Harf veya rakamla başlayan küçük harf, rakam, '.', '_' veya '-' kullanın.",
+      "limit": "Sınır 1 ile 100.000.000 arasında bir tam sayı olmalı.",
+      "maxRuns": "Etkin çalışma 1 ile 10.000 arasında bir tam sayı olmalı."
+    },
+    "errors": {
+      "load": "Sınırlar yüklenemedi.",
+      "save": "Sınır kaydedilemedi.",
+      "delete": "Sınır silinemedi."
+    },
+    "toast": {
+      "created": "Sınır oluşturuldu.",
+      "updated": "Sınır kaydedildi.",
+      "deleted": "Sınır silindi."
+    },
+    "delete": {
+      "title": "Sınırı sil",
+      "rateMessage": "'{{name}}' hız sınırı silinsin mi? Adını veren görevler sınırsız çalışır.",
+      "groupMessage": "'{{name}}' eşzamanlılık grubu silinsin mi? Adını veren görev ve iş akışları yalnızca kendi anahtarlarıyla sınırlanır."
+    }
+  },
+  "rateUses": {
+    "title": "Hız sınırları",
+    "hint": "Bu görevin her çalıştığında (yeniden denemeler dahil) harcadığı hız sınırları. Sınırı dolu bulan çalışma bir sonraki pencereyi bekler. Sınırları Ayarlar > Sınırlar altında tanımlayın.",
+    "limit": "Sınır",
+    "key": "Anahtar ifadesi",
+    "units": "Birim",
+    "noKey": "anahtar başına değil",
+    "remove": "Kaldır",
+    "add": "Hız sınırı ekle",
+    "unknown": "'{{name}}' adında bir hız sınırı yok; uygulanmayacak."
   }
 }

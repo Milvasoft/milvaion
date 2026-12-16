@@ -66,6 +66,11 @@ export const SETTINGS_GROUPS = [
         icon: 'tune',
         permission: 'SystemAdministration.List',
       },
+      {
+        id: 'limits',
+        icon: 'speed',
+        permission: 'ExecutionLimitManagement.List',
+      },
     ],
   }),
   group({

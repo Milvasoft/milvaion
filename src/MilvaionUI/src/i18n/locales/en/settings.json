@@ -92,6 +92,10 @@
     "jira": {
       "label": "Jira",
       "description": "Open Jira issues for failed executions and close them again. Switch it on per project."
+    },
+    "limits": {
+      "label": "Limits",
+      "description": "Rate limits and shared concurrency groups that jobs and workflows spend from, with live usage."
     }
   },
   "alertRules": {

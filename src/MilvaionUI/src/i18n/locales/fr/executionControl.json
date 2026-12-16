@@ -17,5 +17,87 @@
     "groupPlaceholder": "ex. erp-api",
     "policy": "Quand la limite est atteinte",
     "policyHint": "Ignorer abandonne la nouvelle exécution. Mettre en file la retient jusqu'à ce qu'une place se libère. À tour de rôle la retient aussi, mais libère les clés en attente tour à tour pour qu'une clé chargée ne bloque pas les autres. Annuler l'exécution en cours arrête la plus ancienne de la clé et lance la nouvelle. Annuler la nouvelle termine la nouvelle exécution comme annulée."
+  },
+  "limits": {
+    "title": "Limites",
+    "createRate": "Nouvelle limite de débit",
+    "createGroup": "Nouveau groupe de concurrence",
+    "waitingRuns": "{{n}} exécution(s) attendent une limite en ce moment.",
+    "rateTitle": "Limites de débit",
+    "rateHint": "Une limite de débit autorise un nombre d'unités dans une fenêtre fixe. Les tâches et les étapes de workflow nomment les limites qu'elles consomment ; une exécution qui trouve une limite pleine attend la fenêtre suivante. Le code des workers peut aussi consommer des unités.",
+    "groupTitle": "Groupes de concurrence",
+    "groupHint": "Un groupe de concurrence plafonne les exécutions actives de toutes les tâches et de tous les workflows qui le nomment. Utilisez-le pour une base de données ou une API partagée.",
+    "live": "En direct",
+    "rateEmpty": "Aucune limite de débit. Ajoutez-en une, puis nommez-la dans les paramètres d'une tâche.",
+    "groupEmpty": "Aucun groupe de concurrence.",
+    "columns": {
+      "name": "Nom",
+      "limit": "Limite",
+      "thisWindow": "Utilisé dans cette fenêtre",
+      "usedBy": "Utilisé par",
+      "slots": "Exécutions actives",
+      "waiting": "En attente"
+    },
+    "perWindow": "{{limit}} par {{window}}",
+    "perKeyBadge": "par clé",
+    "keysActive": "{{n}} clé(s) utilisée(s)",
+    "emptyKey": "(vide)",
+    "jobCount": "{{n}} tâche(s)",
+    "userCount": "{{n}} tâche(s) ou workflow(s)",
+    "activeOf": "{{active}} / {{max}}",
+    "windows": {
+      "second": "seconde",
+      "minute": "minute",
+      "hour": "heure",
+      "day": "jour"
+    },
+    "form": {
+      "createRate": "Nouvelle limite de débit",
+      "editRate": "Modifier la limite de débit",
+      "createGroup": "Nouveau groupe de concurrence",
+      "editGroup": "Modifier le groupe de concurrence",
+      "nameHint": "Lettres minuscules, chiffres, '.', '_' ou '-'. Tâches, workflows et workers désignent la limite par ce nom.",
+      "limit": "Unités par fenêtre",
+      "limitHint": "Nombre d'unités consommables dans une fenêtre. Une exécution consomme les unités indiquées par sa tâche, 1 par défaut ; une nouvelle tentative consomme à nouveau.",
+      "window": "Fenêtre",
+      "windowHint": "La fenêtre est fixe : elle commence à la seconde, minute, heure ou au jour entier (UTC), et une limite pleine se libère au début de la suivante.",
+      "perKey": "Compter chaque clé séparément",
+      "perKeyHint": "Chaque valeur de clé a son propre budget, par exemple 100 par minute et par client. Les tâches donnent la clé par une expression comme {{example}}.",
+      "maxRuns": "Exécutions actives simultanées",
+      "maxRunsHint": "Exécutions de toutes les tâches et de tous les workflows du groupe pouvant être actives en même temps. Les autres attendent dans la file.",
+      "rateUse": "Nommez la limite sous Limites de débit dans les paramètres d'une tâche, ou consommez des unités depuis le code du worker avec context.RateLimits.",
+      "groupUse": "Nommez le groupe sous Groupe de limite dans les paramètres d'une tâche ou d'un workflow."
+    },
+    "validation": {
+      "name": "Utilisez des lettres minuscules, chiffres, '.', '_' ou '-', en commençant par une lettre ou un chiffre.",
+      "limit": "La limite doit être un nombre entier de 1 à 100 000 000.",
+      "maxRuns": "Les exécutions actives doivent être un nombre entier de 1 à 10 000."
+    },
+    "errors": {
+      "load": "Impossible de charger les limites.",
+      "save": "Impossible d'enregistrer la limite.",
+      "delete": "Impossible de supprimer la limite."
+    },
+    "toast": {
+      "created": "Limite créée.",
+      "updated": "Limite enregistrée.",
+      "deleted": "Limite supprimée."
+    },
+    "delete": {
+      "title": "Supprimer la limite",
+      "rateMessage": "Supprimer la limite de débit '{{name}}' ? Les tâches qui la nomment s'exécuteront sans elle.",
+      "groupMessage": "Supprimer le groupe de concurrence '{{name}}' ? Les tâches et workflows qui le nomment ne seront limités que par leurs propres clés."
+    }
+  },
+  "rateUses": {
+    "title": "Limites de débit",
+    "hint": "Limites de débit consommées par cette tâche à chaque exécution, nouvelles tentatives comprises. Une exécution qui trouve une limite pleine attend sa fenêtre suivante. Définissez les limites dans Paramètres > Limites.",
+    "limit": "Limite",
+    "key": "Expression de clé",
+    "units": "Unités",
+    "noKey": "pas par clé",
+    "remove": "Retirer",
+    "add": "Ajouter une limite de débit",
+    "unknown": "Aucune limite de débit nommée '{{name}}' ; elle ne sera pas appliquée."
   }
 }

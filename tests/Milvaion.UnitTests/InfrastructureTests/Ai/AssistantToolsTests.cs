@@ -49,7 +49,8 @@ public class AssistantToolsTests
             "list_exclusion_calendars", "list_failures", "list_jobs", "list_notifications", "list_occurrences", "list_permissions", "list_reports", "list_tags", "list_workers", "list_workflow_runs",
             "list_workflows", "search_logs", "summarize_logs", "list_projects", "get_current_project", "plan_import",
             "list_apps", "get_app",
-            "list_kv_entries", "get_kv_entry", "get_git_sync_status", "plan_git_pull"
+            "list_kv_entries", "get_kv_entry", "get_git_sync_status", "plan_git_pull",
+            "list_limits", "get_limit_usage"
         ]);
 
     [Fact]

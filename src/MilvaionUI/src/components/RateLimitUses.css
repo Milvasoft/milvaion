@@ -1,0 +1,45 @@
+.rl-uses {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.rl-use {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(140px, 1.4fr) 80px 32px;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.rl-use input {
+  min-width: 0;
+}
+
+.rl-use-remove,
+.rl-use-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.rl-use-remove {
+  height: 32px;
+}
+
+.rl-use-add {
+  align-self: flex-start;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.rl-use-warning {
+  grid-column: 1 / -1;
+  color: #d97706;
+  font-size: 0.8125rem;
+}

@@ -92,6 +92,10 @@
     "jira": {
       "label": "Jira",
       "description": "Ouvrez des tickets Jira pour les exécutions en échec et refermez-les. Activez-le par projet."
+    },
+    "limits": {
+      "label": "Limites",
+      "description": "Limites de débit et groupes de concurrence partagés utilisés par les tâches et workflows, avec l'utilisation en direct."
     }
   },
   "alertRules": {

@@ -532,6 +532,23 @@ public static partial class PermissionCatalog
         public const string Delete = "KvStoreManagement.Delete";
     }
 
+    [Description("Execution Limit Management")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class ExecutionLimitManagement
+    {
+        [Description("See the rate limits and concurrency groups of the project and how much of them is in use.")]
+        public const string List = "ExecutionLimitManagement.List";
+
+        [Description("Create and change rate limits and concurrency groups.")]
+        public const string Update = "ExecutionLimitManagement.Update";
+
+        [Description("Delete rate limits and concurrency groups.")]
+        public const string Delete = "ExecutionLimitManagement.Delete";
+
+        [Description("Spend rate limit units from worker code (the API key of a worker).")]
+        public const string Consume = "ExecutionLimitManagement.Consume";
+    }
+
     [Description("Git Sync Management")]
     [PermissionScope(PermissionScopeKind.Project)]
     public static class GitSyncManagement

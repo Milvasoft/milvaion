@@ -92,6 +92,10 @@
     "jira": {
       "label": "Jira",
       "description": "Hatalı çalıştırmalar için Jira issue'su açın ve tekrar kapatın. Proje bazında açıp kapatın."
+    },
+    "limits": {
+      "label": "Sınırlar",
+      "description": "Görev ve iş akışlarının harcadığı hız sınırları ve ortak eşzamanlılık grupları, canlı kullanımıyla."
     }
   },
   "alertRules": {

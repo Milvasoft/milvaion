@@ -22,6 +22,7 @@ export const PROJECT_PERMISSION_GROUPS = new Set([
   'ProjectMemberManagement',
   'ImportManagement',
   'KvStoreManagement',
+  'ExecutionLimitManagement',
   'GitSyncManagement',
 ])
 

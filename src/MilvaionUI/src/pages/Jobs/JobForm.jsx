@@ -91,6 +91,7 @@ function generateExampleFromSchema(schema) {
 import PropTypes from 'prop-types'
 import Select from '../../components/Select'
 import InfoTip from '../../components/InfoTip'
+import RateLimitUses from '../../components/RateLimitUses'
 
 function SchemaViewer({ schema }) {
   const { t } = useTranslation('jobs')
@@ -456,7 +457,7 @@ function JobForm() {
         concurrencyKey: formData.concurrencyKey.trim() || null,
         maxConcurrentRuns: formData.maxConcurrentRuns === '' ? null : parseInt(formData.maxConcurrentRuns),
         concurrencyGroup: formData.concurrencyGroup.trim() || null,
-        rateLimits: (formData.rateLimits || []).filter(r => r.name?.trim()),
+        rateLimits: (formData.rateLimits || []).filter(r => r.name?.trim()).map(r => ({ name: r.name.trim().toLowerCase(), key: r.key?.trim() || null, units: r.units || 1 })),
         tags: formData.tags.join(','), // Join tags with comma
         zombieTimeoutMinutes: formData.zombieTimeoutMinutes ? parseInt(formData.zombieTimeoutMinutes) : null,
         executionTimeoutSeconds: formData.executionTimeoutSeconds ? parseInt(formData.executionTimeoutSeconds) : null,
@@ -1092,6 +1093,17 @@ function JobForm() {
                     onChange={handleChange}
                     maxLength={100}
                     placeholder={tx('concurrency.groupPlaceholder')}
+                    disabled={isExternalJob}
+                  />
+                </div>
+
+                <div className="form-group jf-span">
+                  <label>
+                    <InfoTip text={tx('rateUses.hint')} />{tx('rateUses.title')}
+                  </label>
+                  <RateLimitUses
+                    value={formData.rateLimits}
+                    onChange={uses => setFormData(prev => ({ ...prev, rateLimits: uses }))}
                     disabled={isExternalJob}
                   />
                 </div>
