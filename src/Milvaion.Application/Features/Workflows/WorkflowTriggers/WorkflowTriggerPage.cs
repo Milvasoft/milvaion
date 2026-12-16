@@ -14,6 +14,9 @@ public sealed partial class WorkflowTriggerPage
     /// <summary>Longest a chat waits for the reply when no timeout is set, in seconds.</summary>
     public const int DefaultChatTimeoutSeconds = 60;
 
+    /// <summary>Longest a form that shows its result waits for it when no timeout is set, in seconds; the page asks again after.</summary>
+    public const int DefaultFormTimeoutSeconds = 30;
+
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -49,6 +52,15 @@ public sealed partial class WorkflowTriggerPage
 
     /// <summary>Sites that may embed the page in a frame, such as https://example.com. Empty: any site.</summary>
     public List<string> AllowedOrigins { get; set; } = [];
+
+    /// <summary>Form: steps, sections, columns and the order of the fields. Null: one field a row, in the schema's order.</summary>
+    public FormLayout Layout { get; set; }
+
+    /// <summary>Form: waits for the run to end and shows its result instead of the success message.</summary>
+    public bool? WaitForResult { get; set; }
+
+    /// <summary>Form: dot path in the results of the run to show, such as <c>summary.text</c>. Null shows every result.</summary>
+    public string ResultPath { get; set; }
 
     /// <summary>The field the message goes in.</summary>
     [JsonIgnore]
@@ -120,13 +132,26 @@ public sealed partial class WorkflowTriggerPage
         if (page.AllowedOrigins.Count > 20 || page.AllowedOrigins.Any(o => !OriginRegex().IsMatch(o)))
             errors.Add("allowedOrigins: At most 20 origins such as https://example.com, without a path.");
 
+        page.ResultPath = Clean(page.ResultPath);
+
+        if (page.ResultPath != null && !ResultPathRegex().IsMatch(page.ResultPath))
+            errors.Add("resultPath: Use keys of letters, digits, '_' and '-' joined with dots, at most 200 characters.");
+
+        if (page.WaitForResult != true)
+            page.WaitForResult = null;
+
         if (kind != WorkflowTriggerKind.Chat)
         {
             page.Welcome = page.Placeholder = page.MessageField = page.SessionField = page.ReplyField = null;
+
+            if (page.Layout != null)
+                page.Layout = FormLayout.Check(page.Layout, errors);
         }
         else
         {
-            page.SubmitLabel = page.SuccessMessage = null;
+            page.SubmitLabel = page.SuccessMessage = page.ResultPath = null;
+            page.Layout = null;
+            page.WaitForResult = null;
         }
 
         return errors.Count == 0 ? page : null;
@@ -158,6 +183,94 @@ public sealed partial class WorkflowTriggerPage
         return null;
     }
 
+    /// <summary>
+    /// The answers of a form as the run takes them: fields its conditions hide are dropped, so a run never sees a value
+    /// the visitor could not see. Returns the refs of the uploaded files the answers name, or an error.
+    /// </summary>
+    public (List<string> FileRefs, string Error) PrepareAnswers(JsonObject answers)
+    {
+        var refs = new List<string>();
+
+        if (Layout == null)
+            return (refs, null);
+
+        foreach (var field in Layout.AllFields().ToList())
+        {
+            if (field.ShowWhen != null && !field.ShowWhen.IsMet(answers))
+            {
+                answers.Remove(field.Name);
+                continue;
+            }
+
+            if (!field.IsFile || !answers.TryGetPropertyValue(field.Name, out var value) || value is null)
+                continue;
+
+            if (value is not JsonValue text || !text.TryGetValue<string>(out var fileRef) || !fileRef.StartsWith("milvaion://", StringComparison.Ordinal))
+                return (null, $"{field.Name}: Upload the file with the form.");
+
+            refs.Add(fileRef);
+        }
+
+        return (refs, null);
+    }
+
+    /// <summary>
+    /// The result a form shows: <see cref="ResultPath"/> read from the results by step key (<c>summarize.text</c>), or
+    /// else from each result in turn (<c>text</c>); all the results when there is no path.
+    /// </summary>
+    public JsonNode ReadResult(JsonObject results)
+    {
+        if (ResultPath == null)
+            return results?.DeepClone();
+
+        var parts = ResultPath.Split('.');
+
+        var found = Walk(results, parts);
+
+        if (found == null)
+        {
+            foreach (var (_, result) in results ?? [])
+            {
+                found = Walk(result, parts);
+
+                if (found != null)
+                    break;
+            }
+        }
+
+        return found?.DeepClone();
+    }
+
+    private static JsonNode Walk(JsonNode node, string[] parts)
+    {
+        foreach (var part in parts)
+            node = node is JsonObject obj && obj.TryGetPropertyValue(part, out var next) ? next : null;
+
+        return node;
+    }
+
+    /// <summary>
+    /// Whether a file matches an HTML accept list (<c>.pdf,image/*,text/csv</c>). An empty list takes any file.
+    /// </summary>
+    public static bool IsAccepted(string accept, string fileName, string contentType)
+    {
+        if (string.IsNullOrWhiteSpace(accept))
+            return true;
+
+        var extension = Path.GetExtension(fileName ?? string.Empty).ToLowerInvariant();
+        var type = (contentType ?? string.Empty).Split(';')[0].Trim().ToLowerInvariant();
+
+        foreach (var item in accept.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(a => a.ToLowerInvariant()))
+        {
+            if (item.StartsWith('.') ? extension == item
+                : item.EndsWith("/*", StringComparison.Ordinal) ? type.StartsWith(item[..^1], StringComparison.Ordinal)
+                : type == item)
+                return true;
+        }
+
+        return false;
+    }
+
     private static string Clean(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static void Check(List<string> errors, string value, string name, int max)
@@ -168,6 +281,9 @@ public sealed partial class WorkflowTriggerPage
 
     [GeneratedRegex("^[A-Za-z0-9_-]{1,64}$")]
     private static partial Regex FieldRegex();
+
+    [GeneratedRegex(@"^[A-Za-z0-9_-]{1,64}(\.[A-Za-z0-9_-]{1,64}){0,9}$")]
+    private static partial Regex ResultPathRegex();
 
     [GeneratedRegex(@"^https?://[a-z0-9.-]+(:\d{1,5})?$")]
     private static partial Regex OriginRegex();

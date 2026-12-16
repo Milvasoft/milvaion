@@ -226,6 +226,8 @@ try
     var pages = app.MapGroup(WebhookService.PagesPath).AllowAnonymous().RequireRateLimiting(StartupExtensions.WebhookRateLimitPolicy).ExcludeFromDescription();
     pages.MapPost("/describe", (HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.DescribePageAsync(request, cancellation));
     pages.MapPost("/form", (HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.SubmitFormAsync(request, cancellation));
+    pages.MapPost("/form/{runId:guid}", (Guid runId, HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.FormResultAsync(runId, request, cancellation));
+    pages.MapPost("/upload", (HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.UploadFormFileAsync(request, cancellation)).DisableAntiforgery();
     pages.MapPost("/chat", (HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.ChatAsync(request, cancellation));
     pages.MapPost("/chat/{runId:guid}", (Guid runId, HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.ChatReplyAsync(runId, request, cancellation));
     pages.MapMethods("/{**path}", ["OPTIONS"], (HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.PreflightAsync(request, cancellation));

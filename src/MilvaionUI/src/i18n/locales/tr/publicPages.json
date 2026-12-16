@@ -4,7 +4,19 @@
     "sending": "Gönderiliyor…",
     "thanks": "Teşekkürler, cevaplarınız alındı.",
     "again": "Yeni bir cevap gönder",
-    "noFields": "Bu formda alan yok; olduğu gibi gönderebilirsiniz."
+    "noFields": "Bu formda alan yok; olduğu gibi gönderebilirsiniz.",
+    "next": "İleri",
+    "back": "Geri",
+    "steps": "Adımlar",
+    "step": "Adım {{number}}",
+    "chooseFile": "Dosya seç",
+    "uploading": "Yükleniyor…",
+    "removeFile": "Dosyayı kaldır",
+    "fileLimit": "En fazla {{max}} MB",
+    "fileTooLarge": "Dosya {{max}} MB'tan büyük.",
+    "fileType": "Bu türde dosya kabul edilmiyor.",
+    "failed": "Yanıtlarınız alındı ama işlenemedi.",
+    "stillRunning": "Yanıtlarınız alındı. Sonuç henüz hazır değil; kısa süre içinde işlenecek."
   },
   "chat": {
     "placeholder": "Bir mesaj yazın…",

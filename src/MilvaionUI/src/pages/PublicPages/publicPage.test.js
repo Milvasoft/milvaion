@@ -142,3 +142,75 @@ describe('the public page endpoints', () => {
     expect(pageErrorMessage(500, null)).toMatch(/went wrong/)
   })
 })
+
+describe('form layout', async () => {
+  const { arrangeFields, conditionMet, visibility, answersFromValues, fieldsFromSchema, initialValues, fileAccepted, describeResult } = await import('./publicPage')
+
+  const schema = {
+    properties: {
+      kind: { type: 'string', enum: ['person', 'business'] },
+      company: { type: 'string' },
+      size: { type: 'integer' },
+      cv: { type: 'string' },
+      note: { type: 'string' },
+    },
+    required: ['company', 'cv'],
+  }
+
+  const layout = {
+    steps: [
+      { title: 'Who', sections: [{ columns: 2, fields: [{ name: 'kind' }, { name: 'company', span: 2, showWhen: { field: 'kind', op: 'equals', value: 'business' } }, { name: 'size', showWhen: { field: 'company', op: 'filled' } }] }] },
+      { title: 'Files', sections: [{ columns: 1, fields: [{ name: 'cv', control: 'file', accept: '.pdf' }, { name: 'missing' }] }] },
+    ],
+  }
+
+  it('places the fields and adds the rest to the last step', () => {
+    const steps = arrangeFields(fieldsFromSchema(schema), layout)
+
+    expect(steps).toHaveLength(2)
+    expect(steps[0].sections[0].fields.map(f => [f.name, f.span])).toEqual([['kind', 1], ['company', 2], ['size', 1]])
+    expect(steps[1].sections.map(s => s.fields.map(f => f.name))).toEqual([['cv'], ['note']])
+    expect(steps[1].sections[0].fields[0]).toMatchObject({ control: 'file', accept: '.pdf', maxSizeMb: 10 })
+  })
+
+  it('without a layout shows one step', () => {
+    expect(arrangeFields(fieldsFromSchema(schema), null)).toHaveLength(1)
+  })
+
+  it('compares answers as the API does', () => {
+    expect(conditionMet({ op: 'equals', value: '3' }, 3)).toBe(true)
+    expect(conditionMet({ op: 'notEquals', value: 'a' }, 'b')).toBe(true)
+    expect(conditionMet({ op: 'notequals', value: 'a' }, 'a')).toBe(false)
+    expect(conditionMet({ op: 'filled' }, false)).toBe(true)
+    expect(conditionMet({ op: 'empty' }, '')).toBe(true)
+    expect(conditionMet({ op: 'equals', value: 'true' }, true)).toBe(true)
+  })
+
+  it('hides a chain of conditions and skips hidden required fields', () => {
+    const fields = arrangeFields(fieldsFromSchema(schema), layout).flatMap(s => s.sections.flatMap(x => x.fields))
+    const values = { ...initialValues(fields), company: 'Acme', kind: '0' }
+    const isVisible = visibility(fields, values)
+
+    expect(isVisible(fields.find(f => f.name === 'company'))).toBe(false)
+    expect(isVisible(fields.find(f => f.name === 'size'))).toBe(false)
+
+    const answers = answersFromValues(fields, { ...values, cv: { ref: 'milvaion://p/uploads/1/cv.pdf', name: 'cv.pdf' } }, isVisible)
+
+    expect(answers.value).toEqual({ kind: 'person', cv: 'milvaion://p/uploads/1/cv.pdf' })
+    expect(answersFromValues(fields, values, isVisible).field).toBe('cv')
+  })
+
+  it('checks file types', () => {
+    expect(fileAccepted('.pdf,image/*', { name: 'a.PDF', type: 'application/pdf' })).toBe(true)
+    expect(fileAccepted('image/*', { name: 'a.png', type: 'image/png' })).toBe(true)
+    expect(fileAccepted('.pdf', { name: 'a.txt', type: 'text/plain' })).toBe(false)
+    expect(fileAccepted('', { name: 'a.txt' })).toBe(true)
+  })
+
+  it('describes results', () => {
+    expect(describeResult({ summarize: 'done' })).toEqual({ kind: 'text', text: 'done' })
+    expect(describeResult({ step: { a: 1, b: 'x' } })).toEqual({ kind: 'pairs', pairs: [['a', '1'], ['b', 'x']] })
+    expect(describeResult([1, 2]).kind).toBe('json')
+    expect(describeResult(null)).toBeNull()
+  })
+})

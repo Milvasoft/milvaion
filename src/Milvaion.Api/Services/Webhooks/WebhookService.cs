@@ -4,11 +4,14 @@ using Microsoft.Extensions.Options;
 using Milvaion.Application.Features.Workflows;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Features.Workflows.WorkflowTriggers;
+using Milvaion.Application.Dtos.FileDtos;
 using Milvaion.Application.Interfaces;
+using Milvaion.Application.Interfaces.Files;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Infrastructure.Persistence.Context;
 using Milvaion.Domain.Enums;
 using Milvasoft.Milvaion.Sdk.Domain.Enums;
+using Milvasoft.Milvaion.Sdk.Utils;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -688,6 +691,9 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
             successMessage = page.SuccessMessage,
             welcome = page.Welcome,
             placeholder = page.Placeholder,
+            layout = page.Layout,
+            waitForResult = page.WaitForResult == true,
+            filesEnabled = trigger.Kind == WorkflowTriggerKind.Form && page.Layout?.AllFields().Any(f => f.IsFile) == true && request.HttpContext.RequestServices.GetService<IFileService>()?.Enabled == true,
             schema,
         });
     }
@@ -707,12 +713,176 @@ public sealed class WebhookService(MilvaionDbContext dbContext,
         if (input == null)
             return inputError;
 
+        var page = WorkflowTriggerPage.Read(trigger.Config);
+        var (fileRefs, answerError) = page.PrepareAnswers(input);
+
+        if (fileRefs == null)
+            return Error(StatusCodes.Status400BadRequest, answerError);
+
+        List<Guid> fileIds;
+
+        using (projectContext.EnterProjectScope(trigger.ProjectId))
+        {
+            // Only files this form uploaded and no run has used yet: a visitor cannot hand a run another file of the project.
+            var since = timeProvider.GetUtcNow().UtcDateTime.AddDays(-1);
+            var files = fileRefs.Count == 0 ? [] : await dbContext.StoredFiles.AsNoTracking()
+                                                                    .Where(f => fileRefs.Contains(f.Ref) && f.Scope == MilvaionFileRef.UploadScope && f.CreatorUserName == null && f.WorkerId == null && f.WorkflowRunId == null && f.OccurrenceId == null && f.CreationDate >= since)
+                                                                    .Select(f => f.Id)
+                                                                    .ToListAsync(cancellationToken);
+
+            if (files.Count != fileRefs.Distinct().Count())
+                return Error(StatusCodes.Status400BadRequest, "A file of the form was not found. Upload it again.");
+
+            fileIds = files;
+        }
+
         var (runId, startError) = await StartAsync(trigger, input, $"Form '{trigger.Name}'", cancellationToken);
 
         if (runId == null)
             return startError;
 
-        return Results.Json(new { ok = true, message = WorkflowTriggerPage.Read(trigger.Config).SuccessMessage });
+        if (fileIds.Count > 0)
+        {
+            using var scope = projectContext.EnterProjectScope(trigger.ProjectId);
+
+            await dbContext.StoredFiles.Where(f => fileIds.Contains(f.Id)).ExecuteUpdateAsync(s => s.SetProperty(f => f.WorkflowRunId, runId), CancellationToken.None);
+        }
+
+        if (page.WaitForResult == true)
+            return await FormResultAsync(trigger, page, runId.Value, trigger.ResponseTimeoutSeconds ?? WorkflowTriggerPage.DefaultFormTimeoutSeconds, cancellationToken);
+
+        return Results.Json(new { ok = true, message = page.SuccessMessage });
+    }
+
+    /// <summary>
+    /// The result of a form's run that did not end while the form was sent. Waits a little for it.
+    /// </summary>
+    public async Task<IResult> FormResultAsync(Guid runId, HttpRequest request, CancellationToken cancellationToken)
+    {
+        var (trigger, error) = await FindPageAsync(request, WorkflowTriggerKind.Form, cancellationToken);
+
+        if (trigger == null)
+            return error;
+
+        var page = WorkflowTriggerPage.Read(trigger.Config);
+
+        if (page.WaitForResult != true)
+            return Error(StatusCodes.Status404NotFound, "Not found.");
+
+        using var scope = projectContext.EnterProjectScope(trigger.ProjectId);
+
+        if (!await dbContext.WorkflowRuns.AsNoTracking().AnyAsync(r => r.Id == runId && r.TriggerId == trigger.Id, cancellationToken))
+            return Error(StatusCodes.Status404NotFound, "Not found.");
+
+        return await FormResultAsync(trigger, page, runId, 20, cancellationToken);
+    }
+
+    /// <summary>
+    /// Uploads a file for a file field of a form (multipart, field <c>file</c>, and <c>field</c> with the field's name).
+    /// Answers its ref, which the form sends as the field's value.
+    /// </summary>
+    public async Task<IResult> UploadFormFileAsync(HttpRequest request, CancellationToken cancellationToken)
+    {
+        var (trigger, error) = await FindPageAsync(request, WorkflowTriggerKind.Form, cancellationToken);
+
+        if (trigger == null)
+            return error;
+
+        var files = request.HttpContext.RequestServices.GetService<IFileService>();
+
+        if (files?.Enabled != true)
+            return Error(StatusCodes.Status503ServiceUnavailable, "Files cannot be uploaded on this server.");
+
+        if (!request.HasFormContentType)
+            return Error(StatusCodes.Status415UnsupportedMediaType, "Send the file as multipart/form-data.");
+
+        var page = WorkflowTriggerPage.Read(trigger.Config);
+        var largest = page.Layout?.AllFields().Where(f => f.IsFile).Select(f => f.MaxFileBytes).DefaultIfEmpty(0).Max() ?? 0;
+
+        if (largest == 0)
+            return Error(StatusCodes.Status400BadRequest, "This form takes no files.");
+
+        // The form's own limit, with room for the multipart framing; the server's default would allow far more.
+        if (request.HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size)
+            size.MaxRequestBodySize = largest + 64 * 1024;
+
+        if (request.ContentLength > largest + 64 * 1024)
+            return Error(StatusCodes.Status413PayloadTooLarge, "The file is too large.");
+
+        IFormCollection form;
+
+        try
+        {
+            form = await request.ReadFormAsync(new Microsoft.AspNetCore.Http.Features.FormOptions { MultipartBodyLengthLimit = largest + 64 * 1024, ValueCountLimit = 10 }, cancellationToken);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or BadHttpRequestException or IOException)
+        {
+            return Error(StatusCodes.Status413PayloadTooLarge, "The file is too large.");
+        }
+
+        var field = page.Layout.Find(form["field"].ToString());
+        var file = form.Files.GetFile("file");
+
+        if (field?.IsFile != true)
+            return Error(StatusCodes.Status400BadRequest, "Name a file field of the form.");
+
+        if (file == null || file.Length == 0)
+            return Error(StatusCodes.Status400BadRequest, "Send the file in a field named 'file'.");
+
+        if (file.Length > field.MaxFileBytes)
+            return Error(StatusCodes.Status413PayloadTooLarge, $"The file is larger than {field.MaxFileBytes / 1024 / 1024} MB.");
+
+        if (!WorkflowTriggerPage.IsAccepted(field.Accept, file.FileName, file.ContentType))
+            return Error(StatusCodes.Status415UnsupportedMediaType, "This type of file is not taken here.");
+
+        using var scope = projectContext.EnterProjectScope(trigger.ProjectId);
+
+        if (!limiter.TryAcquire(trigger))
+            return Error(StatusCodes.Status429TooManyRequests, "Too many requests.");
+
+        await using var content = file.OpenReadStream();
+
+        var stored = await files.UploadAsync(content, file.FileName, file.ContentType, new FileUploadTarget { RetentionDays = 7 }, cancellationToken);
+
+        if (!stored.IsSuccess || stored.Data == null)
+            return Error(StatusCodes.Status422UnprocessableEntity, stored.Messages?.FirstOrDefault()?.Message ?? "The file could not be stored.");
+
+        return Results.Json(new { @ref = stored.Data.Ref, name = stored.Data.Name, size = stored.Data.Size });
+    }
+
+    private async Task<IResult> FormResultAsync(WorkflowTrigger trigger, WorkflowTriggerPage page, Guid runId, int timeoutSeconds, CancellationToken cancellationToken)
+    {
+        using var scope = projectContext.EnterProjectScope(trigger.ProjectId);
+
+        if (!await limiter.Waiting.WaitAsync(TimeSpan.Zero, cancellationToken))
+            return Results.Json(new { ok = true, runId, status = WorkflowStatus.Pending.ToString() }, statusCode: StatusCodes.Status202Accepted);
+
+        try
+        {
+            var until = timeProvider.GetUtcNow().AddSeconds(timeoutSeconds);
+
+            while (true)
+            {
+                var status = await dbContext.WorkflowRuns.AsNoTracking().Where(r => r.Id == runId).Select(r => r.Status).FirstAsync(cancellationToken);
+
+                if (status is not (WorkflowStatus.Pending or WorkflowStatus.Running))
+                {
+                    if (status != WorkflowStatus.Completed)
+                        return Results.Json(new { ok = false, runId, status = status.ToString(), error = "The form was received, but its processing failed." });
+
+                    return Results.Json(new { ok = true, runId, status = status.ToString(), message = page.SuccessMessage, result = page.ReadResult(await GetResultsAsync(runId, cancellationToken)) });
+                }
+
+                if (timeProvider.GetUtcNow() >= until)
+                    return Results.Json(new { ok = true, runId, status = status.ToString() }, statusCode: StatusCodes.Status202Accepted);
+
+                await Task.Delay(_fastPollInterval, timeProvider, cancellationToken);
+            }
+        }
+        finally
+        {
+            limiter.Waiting.Release();
+        }
     }
 
     /// <summary>

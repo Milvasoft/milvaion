@@ -4,7 +4,19 @@
     "sending": "正在提交…",
     "thanks": "谢谢，我们已收到您的答案。",
     "again": "再提交一份",
-    "noFields": "此表单没有字段，可直接提交。"
+    "noFields": "此表单没有字段，可直接提交。",
+    "next": "下一步",
+    "back": "上一步",
+    "steps": "步骤",
+    "step": "第 {{number}} 步",
+    "chooseFile": "选择文件",
+    "uploading": "上传中…",
+    "removeFile": "移除文件",
+    "fileLimit": "最大 {{max}} MB",
+    "fileTooLarge": "文件超过 {{max}} MB。",
+    "fileType": "此处不接受此类文件。",
+    "failed": "已收到您的回答，但无法处理。",
+    "stillRunning": "已收到您的回答。结果尚未就绪，将很快处理。"
   },
   "chat": {
     "placeholder": "输入消息…",

@@ -4,7 +4,19 @@
     "sending": "Sending…",
     "thanks": "Thank you, your answers were received.",
     "again": "Send another answer",
-    "noFields": "This form has no fields; it can be sent as it is."
+    "noFields": "This form has no fields; it can be sent as it is.",
+    "next": "Next",
+    "back": "Back",
+    "steps": "Steps",
+    "step": "Step {{number}}",
+    "chooseFile": "Choose a file",
+    "uploading": "Uploading…",
+    "removeFile": "Remove the file",
+    "fileLimit": "Up to {{max}} MB",
+    "fileTooLarge": "The file is larger than {{max}} MB.",
+    "fileType": "This type of file is not taken here.",
+    "failed": "Your answers were received, but they could not be processed.",
+    "stillRunning": "Your answers were received. The result is not ready yet; it will be processed shortly."
   },
   "chat": {
     "placeholder": "Write a message…",

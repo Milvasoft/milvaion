@@ -1,147 +1,65 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import PropTypes from 'prop-types'
 import { useLocation, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
-import InfoTip from '../../components/InfoTip'
 import publicPageService from '../../services/publicPageService'
-import { answersFromValues, fieldsFromSchema, initialValues, isEmbed, pageErrorMessage } from './publicPage'
+import { isEmbed, pageErrorMessage } from './publicPage'
+import { LaidOutForm, ResultView } from './FormRenderer'
 import usePublicPage from './usePublicPage'
 import './PublicPages.css'
-
-/** One field of the form, drawn from its schema property. */
-function FormField({ field, value, onChange, invalid }) {
-  const id = `pp-field-${field.name}`
-  const common = { id, name: field.name, 'aria-invalid': invalid || undefined, required: field.required }
-
-  if (field.control === 'checkbox') {
-    return (
-      <label className="pp-check" htmlFor={id}>
-        <input {...common} type="checkbox" checked={value === true} onChange={e => onChange(e.target.checked)} />
-        <span><InfoTip text={field.description} />{field.label}{field.required && <span className="pp-required" aria-hidden="true"> *</span>}</span>
-      </label>
-    )
-  }
-
-  let control
-
-  if (field.control === 'select') {
-    control = (
-      <select {...common} className="pp-input" value={value} onChange={e => onChange(e.target.value)}>
-        <option value="">—</option>
-        {field.options.map((option, index) => <option key={index} value={String(index)}>{String(option)}</option>)}
-      </select>
-    )
-  } else if (field.control === 'textarea' || field.control === 'json') {
-    control = (
-      <textarea
-        {...common}
-        className={'pp-input pp-textarea' + (field.control === 'json' ? ' pp-mono' : '')}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        rows={field.control === 'json' ? 6 : 4}
-        maxLength={field.maxLength}
-        placeholder={field.control === 'json' ? (field.type === 'array' ? '[ ]' : '{ }') : field.placeholder}
-      />
-    )
-  } else if (field.control === 'number') {
-    control = (
-      <input
-        {...common}
-        className="pp-input"
-        type="number"
-        inputMode={field.type === 'integer' ? 'numeric' : 'decimal'}
-        step={field.type === 'integer' ? 1 : 'any'}
-        min={field.minimum}
-        max={field.maximum}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        placeholder={field.placeholder}
-      />
-    )
-  } else {
-    control = (
-      <input
-        {...common}
-        className="pp-input"
-        type={field.inputType}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        maxLength={field.maxLength}
-        placeholder={field.placeholder}
-        autoComplete="off"
-      />
-    )
-  }
-
-  return (
-    <div className="pp-field">
-      <label className="pp-label" htmlFor={id}>
-        <InfoTip text={field.description} />{field.label}{field.required && <span className="pp-required" aria-hidden="true"> *</span>}
-      </label>
-      {control}
-    </div>
-  )
-}
 
 /** The form itself, once the page is known. */
 function FormBody({ token, page }) {
   const { t } = useTranslation('publicPages')
-  const fields = useMemo(() => fieldsFromSchema(page.schema), [page.schema])
-  const [values, setValues] = useState(() => initialValues(fields))
-  const [error, setError] = useState(null)
-  const [sending, setSending] = useState(false)
   const [done, setDone] = useState(null)
+  const [round, setRound] = useState(0)
 
-  const set = (name, value) => setValues(prev => ({ ...prev, [name]: value }))
+  const upload = async (field, file) => {
+    const { ok, status, data } = await publicPageService.uploadFile(token, field, file)
 
-  const submit = async (event) => {
-    event.preventDefault()
+    if (!ok) return { error: pageErrorMessage(status, data) }
 
-    const answers = answersFromValues(fields, values)
+    return { ref: data.ref, name: data.name, size: data.size }
+  }
 
-    if (answers.error) return setError({ message: answers.error, field: answers.field })
+  const submit = async (answers) => {
+    const { ok, status, data } = await publicPageService.submitForm(token, answers)
 
-    setSending(true)
-    setError(null)
-    try {
-      const { ok, status, data } = await publicPageService.submitForm(token, answers.value)
+    if (!ok) return { error: pageErrorMessage(status, data) }
+    if (data?.ok === false) return { error: data.error || t('form.failed') }
 
-      if (!ok) return setError({ message: pageErrorMessage(status, data) })
+    // Still running after the page gave up waiting: the answers were received.
+    const pending = status === 202
 
-      setDone(data?.message || page.successMessage || t('form.thanks'))
-    } finally {
-      setSending(false)
-    }
+    setDone({
+      message: data?.message || page.successMessage || (page.waitForResult && !pending ? '' : t('form.thanks')),
+      result: page.waitForResult && !pending ? data?.result : undefined,
+      pending: page.waitForResult && pending,
+    })
   }
 
   const again = () => {
-    setValues(initialValues(fields))
     setDone(null)
+    setRound(r => r + 1)
   }
 
   if (done) {
     return (
       <div className="pp-done" role="status">
-        <Icon name="check_circle" size={44} className="pp-done-icon" />
-        <p className="pp-done-text">{done}</p>
+        <Icon name={done.pending ? 'hourglass_top' : 'check_circle'} size={44} className="pp-done-icon" />
+        {done.message && <p className="pp-done-text">{done.message}</p>}
+        {done.pending && <p className="pp-muted">{t('form.stillRunning')}</p>}
+        {done.result !== undefined && <div className="pp-result"><ResultView result={done.result} /></div>}
         <button type="button" className="pp-button pp-button--ghost" onClick={again}>{t('form.again')}</button>
       </div>
     )
   }
 
-  return (
-    <form className="pp-form" onSubmit={submit} noValidate>
-      {fields.length === 0 && <p className="pp-muted">{t('form.noFields')}</p>}
-      {fields.map(field => (
-        <FormField key={field.name} field={field} value={values[field.name]} onChange={value => set(field.name, value)} invalid={error?.field === field.name} />
-      ))}
-      {error && <div className="pp-error" role="alert"><Icon name="error" size={16} /> {error.message}</div>}
-      <button type="submit" className="pp-button" disabled={sending}>
-        {sending ? t('form.sending') : page.submitLabel || t('form.submit')}
-      </button>
-    </form>
-  )
+  return <LaidOutForm key={round} schema={page.schema} layout={page.layout} submitLabel={page.submitLabel} onSubmit={submit} upload={upload} />
 }
+
+FormBody.propTypes = { token: PropTypes.string.isRequired, page: PropTypes.object.isRequired }
 
 /** A public form (/f/{token}): anyone with the address fills it in, and the answers start a run of the workflow. */
 export default function PublicForm() {
@@ -153,7 +71,7 @@ export default function PublicForm() {
 
   return (
     <div className={'pp-page' + (embed ? ' pp-page--embed' : '')}>
-      <main className="pp-card">
+      <main className={'pp-card' + (page?.layout?.steps?.some(st => st?.sections?.some(sec => Number(sec?.columns) > 1)) ? ' pp-card--wide' : '')}>
         {loading && <p className="pp-muted">{t('common:state.loading')}</p>}
         {!loading && error && (
           <div className="pp-unavailable" role="alert">

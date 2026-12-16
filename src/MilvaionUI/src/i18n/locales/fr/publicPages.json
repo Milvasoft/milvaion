@@ -4,7 +4,19 @@
     "sending": "Envoi…",
     "thanks": "Merci, vos réponses ont été reçues.",
     "again": "Envoyer une autre réponse",
-    "noFields": "Ce formulaire n'a pas de champ ; il peut être envoyé tel quel."
+    "noFields": "Ce formulaire n'a pas de champ ; il peut être envoyé tel quel.",
+    "next": "Suivant",
+    "back": "Retour",
+    "steps": "Étapes",
+    "step": "Étape {{number}}",
+    "chooseFile": "Choisir un fichier",
+    "uploading": "Envoi…",
+    "removeFile": "Retirer le fichier",
+    "fileLimit": "Jusqu'à {{max}} Mo",
+    "fileTooLarge": "Le fichier dépasse {{max}} Mo.",
+    "fileType": "Ce type de fichier n'est pas accepté ici.",
+    "failed": "Vos réponses ont été reçues, mais elles n'ont pas pu être traitées.",
+    "stillRunning": "Vos réponses ont été reçues. Le résultat n'est pas encore prêt ; il sera traité sous peu."
   },
   "chat": {
     "placeholder": "Écrivez un message…",

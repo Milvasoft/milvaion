@@ -2,6 +2,7 @@
 
 import { t } from '../../i18n'
 import { basePath, configuredApiUrl } from '../../services/runtimeConfig'
+import { CONDITION_OPS, cleanLayout } from './formLayout'
 
 export const PAGE_KINDS = ['Form', 'Chat']
 
@@ -18,6 +19,7 @@ export const PAGE_TEXTS = {
 export const CHAT_FIELDS = { messageField: 'message', sessionField: 'session', replyField: 'text' }
 
 const FIELD_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
+const RESULT_PATH_PATTERN = /^[A-Za-z0-9_-]{1,64}(\.[A-Za-z0-9_-]{1,64}){0,9}$/
 const ORIGIN_PATTERN = /^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/
 const MAX_ORIGINS = 20
 
@@ -40,7 +42,33 @@ export function defaultPageForm(kind) {
     sessionField: '',
     replyField: '',
     allowedOrigins: '',
+    // Form: steps, sections and columns; null shows one field a row.
+    layout: null,
+    waitForResult: false,
+    resultPath: '',
   }
+}
+
+/** The layout as it was saved, with the comparisons named as the designer names them. */
+function layoutFromConfig(layout) {
+  if (!layout?.steps?.length) return null
+
+  const copy = JSON.parse(JSON.stringify(layout))
+
+  for (const step of copy.steps) {
+    step.sections = step.sections ?? []
+
+    for (const section of step.sections) {
+      section.fields = section.fields ?? []
+
+      for (const field of section.fields) {
+        if (field.showWhen) field.showWhen.op = CONDITION_OPS.find(op => op.toLowerCase() === String(field.showWhen.op ?? '').toLowerCase()) ?? 'equals'
+        if (field.showWhen && field.showWhen.value !== undefined && field.showWhen.value !== null && typeof field.showWhen.value !== 'string') field.showWhen.value = JSON.stringify(field.showWhen.value)
+      }
+    }
+  }
+
+  return copy
 }
 
 const toText = (value) => (value === null || value === undefined ? '' : String(value))
@@ -61,6 +89,12 @@ export function pageFormFromTrigger(trigger) {
 
   form.allowedOrigins = (config.allowedOrigins ?? []).join('\n')
 
+  if (trigger.kind === 'Form') {
+    form.layout = layoutFromConfig(config.layout)
+    form.waitForResult = config.waitForResult === true
+    form.resultPath = toText(config.resultPath)
+  }
+
   return form
 }
 
@@ -70,6 +104,7 @@ export function parseOrigins(text) {
 }
 
 const fail = (key, values) => ({ error: t(`workflows:triggers.errors.${key}`, values) })
+const designerFail = (key, values) => ({ error: t(`formDesigner:errors.${key}`, values) })
 
 /**
  * The trigger as the API takes it, or `{ error }`:
@@ -85,8 +120,9 @@ export function pageTriggerPayload(form) {
 
   if (!(Number.isInteger(rate) && rate >= 1 && rate <= 10000)) return fail('rate')
 
-  // Only a chat waits for its run; a form answers once the run has started.
-  const waitText = form.kind === 'Chat' ? toText(form.responseTimeoutSeconds).trim() : ''
+  // A chat waits for its run, and a form that shows its result; other forms answer once the run has started.
+  const waits = form.kind === 'Chat' || (form.kind === 'Form' && form.waitForResult === true)
+  const waitText = waits ? toText(form.responseTimeoutSeconds).trim() : ''
   const wait = waitText === '' ? null : Number(waitText)
 
   if (wait !== null && !(Number.isInteger(wait) && wait >= 1 && wait <= 60)) return fail('wait')
@@ -124,6 +160,22 @@ export function pageConfigFromForm(form) {
     }
 
     if ((config.messageField ?? CHAT_FIELDS.messageField) === (config.sessionField ?? CHAT_FIELDS.sessionField)) return fail('sameFields')
+  }
+
+  if (form.kind === 'Form') {
+    const layout = cleanLayout(form.layout)
+
+    if (layout.error) return designerFail(layout.error, layout.values)
+    if (layout.value) config.layout = layout.value
+
+    if (form.waitForResult === true) {
+      config.waitForResult = true
+
+      const path = toText(form.resultPath).trim()
+
+      if (path && !RESULT_PATH_PATTERN.test(path)) return designerFail('resultPath')
+      if (path) config.resultPath = path
+    }
   }
 
   const origins = parseOrigins(form.allowedOrigins)

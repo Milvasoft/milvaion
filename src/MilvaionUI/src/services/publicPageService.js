@@ -53,8 +53,56 @@ const publicPageService = {
   /** What the page shows: `{ kind, title, description, submitLabel, successMessage, welcome, placeholder, schema }`. */
   describe: (token, signal) => post(token, '/describe', {}, signal),
 
-  /** Sends the answers of a form; they are the input of a new run. */
-  submitForm: (token, answers) => post(token, '/form', answers),
+  /**
+   * Sends the answers of a form; they are the input of a new run. A form that shows its result waits for it: the API
+   * answers 202 while the run is not done, and the result is asked for again.
+   * @returns {{ status, ok, data }} with data `{ ok, message, runId, status, result, error }`.
+   */
+  submitForm: async (token, answers, signal) => {
+    let result = await post(token, '/form', answers, signal)
+    const until = Date.now() + CHAT_GIVE_UP_MS
+
+    while (result.status === 202 && result.data?.runId && Date.now() < until) {
+      await wait(1000, signal)
+      result = await post(token, `/form/${encodeURIComponent(result.data.runId)}`, {}, signal)
+    }
+
+    return result
+  },
+
+  /**
+   * Uploads the file of a form's file field. Answers `{ status, ok, data }` with data `{ ref, name, size }`; the ref is
+   * the field's answer.
+   */
+  uploadFile: async (token, field, file, signal) => {
+    const body = new FormData()
+
+    body.append('field', field)
+    body.append('file', file)
+
+    try {
+      const response = await fetch(pagesEndpoint(apiBase(), '/upload'), {
+        method: 'POST',
+        headers: { 'Accept-Language': apiLanguage(), [PAGE_TOKEN_HEADER]: token },
+        body,
+        signal,
+      })
+
+      let data = null
+
+      try {
+        data = await response.json()
+      } catch {
+        // No body, or not JSON.
+      }
+
+      return { status: response.status, ok: response.ok, data }
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error
+
+      return { status: 0, ok: false, data: null }
+    }
+  },
 
   /**
    * Sends a chat message and waits for its reply. The API answers 202 while the run is not done; the reply is then

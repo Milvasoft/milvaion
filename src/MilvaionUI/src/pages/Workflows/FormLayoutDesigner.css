@@ -1,0 +1,312 @@
+/* Layout designer of a form trigger: a wide panel from the right over the trigger's own panel. */
+
+.fld-overlay {
+  z-index: 1100;
+}
+
+.fld-panel .modal-header {
+  gap: 1rem;
+}
+
+.fld-tabs {
+  display: inline-flex;
+  margin-inline-start: auto;
+  padding: 3px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-secondary);
+}
+
+.fld-tab {
+  padding: 0.3rem 0.8rem;
+  border: none;
+  border-radius: calc(var(--radius-md, 8px) - 2px);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-sm, 0.875rem);
+  cursor: pointer;
+}
+
+.fld-tab.is-active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.fld-design {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .fld-design {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fld-palette {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.fld-palette h3 {
+  margin: 0;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.fld-palette ul,
+.fld-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fld-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.4rem 0.35rem 0.5rem;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-card);
+  cursor: grab;
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.fld-chip span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fld-handle {
+  color: var(--text-muted);
+  cursor: grab;
+  flex: none;
+}
+
+.fld-muted,
+.fld-drop-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.fld-drop-hint {
+  padding: 0.75rem;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md, 8px);
+  text-align: center;
+}
+
+.fld-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.fld-steps > .dtl-btn {
+  align-self: flex-start;
+}
+
+.fld-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg, 12px);
+  background: var(--bg-secondary);
+}
+
+.fld-step > .dtl-btn {
+  align-self: flex-start;
+}
+
+.fld-step-head,
+.fld-section-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.fld-step-head .form-input,
+.fld-section-head > .form-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.fld-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--accent-color);
+  color: var(--accent-contrast);
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 600;
+}
+
+.fld-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-card);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fld-section.is-over {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(107, 163, 190, 0.25);
+}
+
+.fld-section-head .fld-prop {
+  flex-direction: row;
+  align-items: center;
+}
+
+.fld-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-primary);
+  cursor: grab;
+}
+
+.fld-field.is-over {
+  border-top: 3px solid var(--accent-color);
+}
+
+.fld-field-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.fld-field-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fld-field-key {
+  color: var(--text-muted);
+  font-size: var(--text-xs, 0.75rem);
+}
+
+.fld-missing {
+  color: var(--warning-color, #f59e0b);
+  font-size: var(--text-xs, 0.75rem);
+}
+
+.fld-field-head .fld-icon-btn {
+  margin-inline-start: auto;
+}
+
+.fld-field-props {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  cursor: default;
+}
+
+.fld-prop {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--text-secondary);
+}
+
+.fld-prop > span {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.fld-prop .form-input {
+  min-width: 6.5rem;
+  padding-block: 0.35rem;
+  font-size: var(--text-sm, 0.85rem);
+}
+
+.fld-prop--grow {
+  flex: 1;
+  min-width: 10rem;
+}
+
+.fld-narrow {
+  width: 6.5rem;
+}
+
+.fld-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0.3rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 6px);
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.fld-icon-btn:hover:not(:disabled) {
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+.fld-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.fld-preview {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.fld-spacer {
+  flex: 1;
+}
+
+/* The layout row in the trigger's own settings. */
+.fld-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-secondary);
+}
+
+.fld-summary-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm, 0.875rem);
+}
