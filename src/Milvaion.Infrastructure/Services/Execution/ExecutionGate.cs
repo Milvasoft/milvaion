@@ -89,149 +89,167 @@ public sealed class ExecutionGate(IServiceScopeFactory scopeFactory,
         var groupName = ConcurrencyRules.GroupScope(job.ProjectId, job.ConcurrencyGroup);
         var groupLimit = groupName == null ? null : await GetGroupLimitAsync(db, job.ProjectId, job.ConcurrencyGroup, cancellationToken);
 
-        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+        // The retrying strategy of PostgreSQL refuses a transaction started outside it, so the whole decision runs inside it.
+        var committed = false;
+        var finalVerdict = GateVerdict.Admit;
+        List<JobOccurrence> finalVictims = null;
 
-        // Locks in one order, so two runs that share a scope and a group never wait for each other the other way round.
-        foreach (var lockName in new[] { scopeName, groupName }.Where(n => n != null).Distinct().Order(StringComparer.Ordinal))
-            await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"gate:" + lockName}, 0))", cancellationToken);
-
-        var occurrence = await db.JobOccurrences.IgnoreQueryFilters().FirstOrDefaultAsync(o => o.Id == occurrenceId, cancellationToken);
-
-        if (occurrence == null || occurrence.Status != JobOccurrenceStatus.Queued)
+        var result = await db.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
         {
-            // Cancelled while it waited, or deleted: nothing to send, and its waiting row goes.
-            if (fromHold)
-                await db.HeldDispatches.Where(h => h.OccurrenceId == occurrenceId).ExecuteDeleteAsync(cancellationToken);
+            db.ChangeTracker.Clear();
+            committed = false;
 
-            await tx.CommitAsync(cancellationToken);
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
 
-            return new GateResult(GateVerdict.Cancel, "The run is no longer queued.") { Gone = true };
-        }
+            // Locks in one order, so two runs that share a scope and a group never wait for each other the other way round.
+            foreach (var lockName in new[] { scopeName, groupName }.Where(n => n != null).Distinct().Order(StringComparer.Ordinal))
+                await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"gate:" + lockName}, 0))", ct);
 
-        if (fromHold && !await db.HeldDispatches.AnyAsync(h => h.OccurrenceId == occurrenceId, cancellationToken))
-        {
-            await tx.CommitAsync(cancellationToken);
-            return new GateResult(GateVerdict.Cancel, "Another instance released the run.") { Gone = true };
-        }
+            var occurrence = await db.JobOccurrences.IgnoreQueryFilters().AsTracking().FirstOrDefaultAsync(o => o.Id == occurrenceId, ct);
 
-        var now = DateTime.UtcNow;
-        var verdict = GateVerdict.Admit;
-        string reason = null;
-        List<JobOccurrence> victims = null;
-
-        if (usesConcurrency)
-        {
-            var scopeLimit = Math.Max(1, job.MaxConcurrentRuns ?? 1);
-            var activeInScope = await ActiveRuns(db, occurrenceId).CountAsync(o => o.ConcurrencyScope == scopeName, cancellationToken);
-            var activeInGroup = groupName == null ? 0
-                : await ActiveRuns(db, occurrenceId).CountAsync(o => o.ConcurrencyGroup == groupName, cancellationToken)
-                  + await db.WorkflowRuns.IgnoreQueryFilters().CountAsync(r => r.ConcurrencyGroup == groupName && r.Status == WorkflowStatus.Running, cancellationToken);
-
-            // A new run does not overtake runs that already wait for the same scope or group.
-            var waitingAhead = !fromHold && await db.HeldDispatches.AnyAsync(h => h.OccurrenceId != occurrenceId && (h.Scope == scopeName || (groupName != null && h.GroupScope == groupName)), cancellationToken);
-
-            verdict = ConcurrencyRules.Decide(job.ConcurrentExecutionPolicy, activeInScope, scopeLimit, activeInGroup, groupLimit, waitingAhead);
-
-            reason = verdict switch
+            if (occurrence == null || occurrence.Status != JobOccurrenceStatus.Queued)
             {
-                GateVerdict.Hold when groupLimit is int g && activeInGroup >= g => $"Waiting for a slot in concurrency group '{job.ConcurrencyGroup}' ({activeInGroup}/{g} active).",
-                GateVerdict.Hold when waitingAhead && activeInScope < scopeLimit => "Waiting behind older runs of the same concurrency key.",
-                GateVerdict.Hold => $"Waiting for a concurrency slot{KeyText(keyValue)} ({activeInScope}/{scopeLimit} active).",
-                GateVerdict.Skip => $"Skipped: {activeInScope} run(s){KeyText(keyValue)} already active (limit {scopeLimit}, policy Skip).",
-                GateVerdict.Cancel => $"Cancelled: {activeInScope} run(s){KeyText(keyValue)} already active (limit {scopeLimit}, policy CancelNewest).",
-                _ => null,
-            };
-
-            if (verdict == GateVerdict.AdmitAndCancelOldest)
-            {
-                var excess = activeInScope - scopeLimit + 1;
-
-                victims = excess <= 0 ? [] : await ActiveRuns(db, occurrenceId).Where(o => o.ConcurrencyScope == scopeName)
-                                                                                .OrderBy(o => o.CreatedAt)
-                                                                                .Take(excess)
-                                                                                .ToListAsync(cancellationToken);
-
-                if (victims.Count == 0)
-                    verdict = GateVerdict.Admit;
-            }
-        }
-
-        // Rate limits are spent only by a run that is going now; a retry spends again, since it calls the API again.
-        if (verdict is GateVerdict.Admit or GateVerdict.AdmitAndCancelOldest && _rateLimits != null && job.RateLimits is { Count: > 0 })
-        {
-            var rate = await _rateLimits.TryConsumeAsync(job, cancellationToken);
-
-            if (!rate.Allowed)
-            {
-                verdict = GateVerdict.Hold;
-                victims = null;
-                reason = rate.Reason;
-                now = DateTime.UtcNow;
-
-                occurrence.ConcurrencyScope = scopeName;
-                occurrence.ConcurrencyGroup = groupName;
-
-                await HoldAsync(db, job, occurrence, scopeName, groupName, reason, rate.RetryAt ?? now.AddSeconds(1), fromHold, cancellationToken);
-                await tx.CommitAsync(cancellationToken);
-
-                return new GateResult(GateVerdict.Hold, reason);
-            }
-        }
-
-        occurrence.ConcurrencyScope = scopeName;
-        occurrence.ConcurrencyGroup = groupName;
-
-        switch (verdict)
-        {
-            case GateVerdict.Admit:
-            case GateVerdict.AdmitAndCancelOldest:
-                var wasHeld = occurrence.HoldReason != null;
-
-                occurrence.HoldReason = null;
-
+                // Cancelled while it waited, or deleted: nothing to send, and its waiting row goes.
                 if (fromHold)
-                    await db.HeldDispatches.Where(h => h.OccurrenceId == occurrenceId).ExecuteDeleteAsync(cancellationToken);
+                    await db.HeldDispatches.Where(h => h.OccurrenceId == occurrenceId).ExecuteDeleteAsync(ct);
 
-                if (wasHeld)
-                    db.JobOccurrenceLogs.Add(NewLog(occurrence, now, "Information", "Released: the run goes to its worker now."));
+                await tx.CommitAsync(ct);
 
-                if (victims is { Count: > 0 })
+                return new GateResult(GateVerdict.Cancel, "The run is no longer queued.") { Gone = true };
+            }
+
+            if (fromHold && !await db.HeldDispatches.AnyAsync(h => h.OccurrenceId == occurrenceId, ct))
+            {
+                await tx.CommitAsync(ct);
+                return new GateResult(GateVerdict.Cancel, "Another instance released the run.") { Gone = true };
+            }
+
+            var now = DateTime.UtcNow;
+            var verdict = GateVerdict.Admit;
+            string reason = null;
+            List<JobOccurrence> victims = null;
+
+            if (usesConcurrency)
+            {
+                var scopeLimit = Math.Max(1, job.MaxConcurrentRuns ?? 1);
+                var activeInScope = await ActiveRuns(db, occurrenceId).CountAsync(o => o.ConcurrencyScope == scopeName, ct);
+                var activeInGroup = groupName == null ? 0
+                    : await ActiveRuns(db, occurrenceId).CountAsync(o => o.ConcurrencyGroup == groupName, ct)
+                      + await db.WorkflowRuns.IgnoreQueryFilters().CountAsync(r => r.ConcurrencyGroup == groupName && r.Status == WorkflowStatus.Running, ct);
+
+                // A new run does not overtake runs that already wait for the same scope or group.
+                var waitingAhead = !fromHold && await db.HeldDispatches.AnyAsync(h => h.OccurrenceId != occurrenceId && (h.Scope == scopeName || (groupName != null && h.GroupScope == groupName)), ct);
+
+                verdict = ConcurrencyRules.Decide(job.ConcurrentExecutionPolicy, activeInScope, scopeLimit, activeInGroup, groupLimit, waitingAhead);
+
+                reason = verdict switch
                 {
-                    db.JobOccurrenceLogs.Add(NewLog(occurrence, now, "Information", $"Cancelling {victims.Count} older run(s) of the same concurrency key (policy CancelInProgress)."));
+                    GateVerdict.Hold when groupLimit is int g && activeInGroup >= g => $"Waiting for a slot in concurrency group '{job.ConcurrencyGroup}' ({activeInGroup}/{g} active).",
+                    GateVerdict.Hold when waitingAhead && activeInScope < scopeLimit => "Waiting behind older runs of the same concurrency key.",
+                    GateVerdict.Hold => $"Waiting for a concurrency slot{KeyText(keyValue)} ({activeInScope}/{scopeLimit} active).",
+                    GateVerdict.Skip => $"Skipped: {activeInScope} run(s){KeyText(keyValue)} already active (limit {scopeLimit}, policy Skip).",
+                    GateVerdict.Cancel => $"Cancelled: {activeInScope} run(s){KeyText(keyValue)} already active (limit {scopeLimit}, policy CancelNewest).",
+                    _ => null,
+                };
 
-                    foreach (var victim in victims.Where(v => v.Status == JobOccurrenceStatus.Queued))
-                        Finish(db, victim, JobOccurrenceStatus.Cancelled, $"Cancelled: a newer run of the same concurrency key started ({occurrence.Id}).", now);
+                if (verdict == GateVerdict.AdmitAndCancelOldest)
+                {
+                    var excess = activeInScope - scopeLimit + 1;
+
+                    victims = excess <= 0 ? [] : await ActiveRuns(db, occurrenceId).AsTracking().Where(o => o.ConcurrencyScope == scopeName)
+                                                                                    .OrderBy(o => o.CreatedAt)
+                                                                                    .Take(excess)
+                                                                                    .ToListAsync(ct);
+
+                    if (victims.Count == 0)
+                        verdict = GateVerdict.Admit;
                 }
+            }
 
-                break;
+            // Rate limits are spent only by a run that is going now; a retry spends again, since it calls the API again.
+            if (verdict is GateVerdict.Admit or GateVerdict.AdmitAndCancelOldest && _rateLimits != null && job.RateLimits is { Count: > 0 })
+            {
+                var rate = await _rateLimits.TryConsumeAsync(job, ct);
 
-            case GateVerdict.Hold:
-                await HoldAsync(db, job, occurrence, scopeName, groupName, reason, now, fromHold, cancellationToken);
-                break;
+                if (!rate.Allowed)
+                {
+                    verdict = GateVerdict.Hold;
+                    victims = null;
+                    reason = rate.Reason;
+                    now = DateTime.UtcNow;
 
-            case GateVerdict.Skip:
-                Finish(db, occurrence, JobOccurrenceStatus.Skipped, reason, now);
+                    occurrence.ConcurrencyScope = scopeName;
+                    occurrence.ConcurrencyGroup = groupName;
 
-                if (fromHold)
-                    await db.HeldDispatches.Where(h => h.OccurrenceId == occurrenceId).ExecuteDeleteAsync(cancellationToken);
+                    await HoldAsync(db, job, occurrence, scopeName, groupName, reason, rate.RetryAt ?? now.AddSeconds(1), fromHold, ct);
+                    await tx.CommitAsync(ct);
 
-                break;
+                    return new GateResult(GateVerdict.Hold, reason);
+                }
+            }
 
-            case GateVerdict.Cancel:
-                Finish(db, occurrence, JobOccurrenceStatus.Cancelled, reason, now);
+            occurrence.ConcurrencyScope = scopeName;
+            occurrence.ConcurrencyGroup = groupName;
 
-                if (fromHold)
-                    await db.HeldDispatches.Where(h => h.OccurrenceId == occurrenceId).ExecuteDeleteAsync(cancellationToken);
+            switch (verdict)
+            {
+                case GateVerdict.Admit:
+                case GateVerdict.AdmitAndCancelOldest:
+                    var wasHeld = occurrence.HoldReason != null;
 
-                break;
-        }
+                    occurrence.HoldReason = null;
 
-        await db.SaveChangesAsync(cancellationToken);
-        await tx.CommitAsync(cancellationToken);
+                    if (fromHold)
+                        await db.HeldDispatches.Where(h => h.OccurrenceId == occurrenceId).ExecuteDeleteAsync(ct);
 
-        await MoveCountersAsync(verdict, victims);
+                    if (wasHeld)
+                        db.JobOccurrenceLogs.Add(NewLog(occurrence, now, "Information", "Released: the run goes to its worker now."));
 
-        return new GateResult(verdict, reason, victims?.Where(v => v.Status == JobOccurrenceStatus.Running).ToList());
+                    if (victims is { Count: > 0 })
+                    {
+                        db.JobOccurrenceLogs.Add(NewLog(occurrence, now, "Information", $"Cancelling {victims.Count} older run(s) of the same concurrency key (policy CancelInProgress)."));
+
+                        foreach (var victim in victims.Where(v => v.Status == JobOccurrenceStatus.Queued))
+                            Finish(db, victim, JobOccurrenceStatus.Cancelled, $"Cancelled: a newer run of the same concurrency key started ({occurrence.Id}).", now);
+                    }
+
+                    break;
+
+                case GateVerdict.Hold:
+                    await HoldAsync(db, job, occurrence, scopeName, groupName, reason, now, fromHold, ct);
+                    break;
+
+                case GateVerdict.Skip:
+                    Finish(db, occurrence, JobOccurrenceStatus.Skipped, reason, now);
+
+                    if (fromHold)
+                        await db.HeldDispatches.Where(h => h.OccurrenceId == occurrenceId).ExecuteDeleteAsync(ct);
+
+                    break;
+
+                case GateVerdict.Cancel:
+                    Finish(db, occurrence, JobOccurrenceStatus.Cancelled, reason, now);
+
+                    if (fromHold)
+                        await db.HeldDispatches.Where(h => h.OccurrenceId == occurrenceId).ExecuteDeleteAsync(ct);
+
+                    break;
+            }
+
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+
+            committed = true;
+            finalVerdict = verdict;
+            finalVictims = victims;
+
+            return new GateResult(verdict, reason, victims?.Where(v => v.Status == JobOccurrenceStatus.Running).ToList());
+        }, cancellationToken);
+
+        if (committed)
+            await MoveCountersAsync(finalVerdict, finalVictims);
+
+        return result;
     }
 
     /// <inheritdoc/>
@@ -240,7 +258,7 @@ public sealed class ExecutionGate(IServiceScopeFactory scopeFactory,
         await using var scope = _scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
 
-        var occurrence = await db.JobOccurrences.IgnoreQueryFilters().FirstOrDefaultAsync(o => o.Id == occurrenceId && o.Status == JobOccurrenceStatus.Queued, cancellationToken);
+        var occurrence = await db.JobOccurrences.IgnoreQueryFilters().AsTracking().FirstOrDefaultAsync(o => o.Id == occurrenceId && o.Status == JobOccurrenceStatus.Queued, cancellationToken);
 
         if (occurrence == null)
             return;
@@ -265,7 +283,7 @@ public sealed class ExecutionGate(IServiceScopeFactory scopeFactory,
 
         occurrence.HoldReason = Truncate(reason, 300);
 
-        var held = await db.HeldDispatches.FirstOrDefaultAsync(h => h.OccurrenceId == occurrence.Id, cancellationToken);
+        var held = await db.HeldDispatches.AsTracking().FirstOrDefaultAsync(h => h.OccurrenceId == occurrence.Id, cancellationToken);
 
         if (held == null)
         {
