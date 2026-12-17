@@ -43,6 +43,8 @@ Your messages and the results of the tools it uses go to the AI connection you c
 
 Conversations are stored per user and project. Nobody else can read, continue or delete yours. Deleting one removes everything in it; usage records stay. They are deleted with the user account.
 
+**Tools.** The model starts with the tools that read jobs, workflows, runs, failures, workers and logs, plus `find_tools`, which names every other tool and loads the ones it needs (creating and changing things, triggers, apps, key-value entries, limits, reports, workflows exposed as tools). A loaded tool stays for the rest of the conversation. Sending only these keeps every call smaller and helps smaller models choose the right tool. With `ToolCatalog` off, every tool is sent on every call.
+
 **Long conversations.** Once a conversation grows past about 100,000 tokens, the assistant summarizes its earlier messages in one extra model call and reads the summary in their place; the newest four messages of yours and everything after them stay as they were. You still see every message, and a note says when this happened. Between two summaries the start of the conversation does not change, so the provider can answer it from its [prompt cache](./35-ai-worker.md#prompt-cache).
 
 Every model call counts as usage and is subject to [budgets](./35-ai-worker.md#budgets). **Stop** ends the current answer; what was written so far stays, and the provider may charge for it. A tool you confirmed that is already running is not interrupted.
@@ -58,6 +60,7 @@ The panel appears for users with `AiAssistantManagement.Use`. API keys cannot us
 | `MaxConversationTokens` | 2000000 | Tokens a conversation may use in all its model calls; input read from the prompt cache counts a tenth |
 | `CompactAtTokens` | 100000 | Size past which earlier messages are summarized |
 | `KeepTurnsOnCompaction` | 4 | Messages of yours that stay as they are when summarizing |
+| `ToolCatalog` | true | Start with a core set of tools and load the rest with `find_tools` |
 | `MaxMessageLength` | 8000 | Characters per message |
 | `MaxToolResultLength` | 20000 | Characters of a tool result given to the model |
 | `MaxToolCallsPerTurn` | 10 | Tool calls per model call |

@@ -301,6 +301,10 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<string>("LoadedTools")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)");
+
                 b.Property<int>("ProjectId")
                     .HasColumnType("integer");
 

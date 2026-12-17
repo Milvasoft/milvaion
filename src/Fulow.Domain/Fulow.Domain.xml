@@ -263,6 +263,12 @@
             provider signed in earlier turns is sent back with them, which keeps the whole conversation in the prompt cache.
             </summary>
         </member>
+        <member name="P:Fulow.Domain.AiConversation.LoadedTools">
+            <summary>
+            Tools the model found or called besides the core set, comma separated. They stay available for the rest of the
+            conversation.
+            </summary>
+        </member>
         <member name="T:Fulow.Domain.AiConversationMessage">
             <summary>
             One message of a conversation.

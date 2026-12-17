@@ -243,7 +243,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
                 await run.Events.WriteAsync(new AssistantEventDto { Type = "tool", Call = ToDto(call) }, cancellationToken);
 
-                var result = await InvokeAsync(call, cancellationToken);
+                var result = call.ToolName == AssistantToolCatalog.FindTool ? await FindToolsAsync(run, call, cancellationToken) : await InvokeAsync(call, cancellationToken);
 
                 call.Status = result.IsError ? AiToolCallStatus.Failed : AiToolCallStatus.Done;
                 call.Result = result.Content;
@@ -290,7 +290,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             // fixed order, earlier messages as stored), so the provider can answer it from its prompt cache.
             SystemPrompt = systemPrompt,
             Messages = await BuildMessagesAsync(run, cancellationToken),
-            Tools = [.. _tools.Values.OrderBy(t => t.Name, StringComparer.Ordinal).Select(t => new AiToolDefinition(t.Name, t.Description, t.InputSchema))],
+            Tools = [.. ToolsFor(run).Select(t => new AiToolDefinition(t.Name, t.Description, t.InputSchema))],
             MaxTokens = _options.MaxOutputTokens,
             CacheKey = run.Conversation.Id.ToString("N"),
             StableSystemPrompt = stable,
@@ -396,7 +396,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         var size = AssistantCompaction.Tokens(summary?.Text)
                    + stored.Sum(m => AssistantCompaction.Tokens(m.Text) + calls[m.Id].Sum(c => AssistantCompaction.Tokens(c.Arguments) + AssistantCompaction.Tokens(c.Result)))
-                   + _tools.Values.Sum(t => AssistantCompaction.Tokens(t.Description) + AssistantCompaction.Tokens(t.InputSchema));
+                   + ToolsFor(run).Sum(t => AssistantCompaction.Tokens(t.Description) + AssistantCompaction.Tokens(t.InputSchema));
 
         if (size < _options.CompactAtTokens)
             return;
@@ -494,7 +494,51 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         await run.Db.SaveChangesAsync(cancellationToken);
 
+        // A tool the model called by name without finding it first is there from now on, with its schema.
+        await LoadToolsAsync(run, calls.Where(c => c.Result == null).Select(c => c.ToolName), cancellationToken);
+
         return calls;
+    }
+
+    /// <summary>The tools of a model call: all of them, or the core set, what the conversation loaded and find_tools.</summary>
+    private List<AssistantTool> ToolsFor(Run run)
+    {
+        var all = _tools.Values.Where(t => t.Name != AssistantToolCatalog.FindTool).ToList();
+
+        return _options.ToolCatalog
+            ? AssistantToolCatalog.ForCall(all, AssistantToolCatalog.Split(run.Conversation.LoadedTools))
+            : [.. all.OrderBy(t => t.Name, StringComparer.Ordinal)];
+    }
+
+    private async Task<AssistantToolResult> FindToolsAsync(Run run, AiToolCall call, CancellationToken cancellationToken)
+    {
+        var all = _tools.Values.Where(t => t.Name != AssistantToolCatalog.FindTool).ToList();
+        var (names, query) = AssistantToolCatalog.ReadArguments(call.Arguments);
+        var found = AssistantToolCatalog.Search(all, names, query);
+
+        await LoadToolsAsync(run, found.Select(t => t.Name), cancellationToken);
+
+        return new AssistantToolResult(AssistantToolCatalog.Describe(found, AssistantToolCatalog.Missing(all, names)), false);
+    }
+
+    private async Task LoadToolsAsync(Run run, IEnumerable<string> names, CancellationToken cancellationToken)
+    {
+        if (!_options.ToolCatalog)
+            return;
+
+        var loaded = AssistantToolCatalog.Split(run.Conversation.LoadedTools);
+        var added = names.Where(n => _tools.ContainsKey(n) && n != AssistantToolCatalog.FindTool && !AssistantToolCatalog.Core.Contains(n) && !loaded.Contains(n))
+                         .Distinct(StringComparer.Ordinal)
+                         .Take(Math.Max(0, AssistantToolCatalog.MaxLoaded - loaded.Count))
+                         .ToList();
+
+        if (added.Count == 0)
+            return;
+
+        var stored = AssistantToolCatalog.Join([.. loaded, .. added]);
+
+        run.Conversation.LoadedTools = stored;
+        await run.Db.AiConversations.Where(c => c.Id == run.Conversation.Id).ExecuteUpdateAsync(s => s.SetProperty(c => c.LoadedTools, stored), cancellationToken);
     }
 
     private async Task<AssistantToolResult> InvokeAsync(AiToolCall call, CancellationToken cancellationToken)
@@ -734,7 +778,8 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             if (projectContext.Kind != ProjectScopeKind.Resolved)
                 throw new AssistantException("Select a project first.");
 
-            _tools = (await tools.ListAsync(cancellationToken)).ToDictionary(t => t.Name, StringComparer.Ordinal);
+            _tools = (await tools.ListAsync(cancellationToken)).Where(t => t.Name != AssistantToolCatalog.FindTool).ToDictionary(t => t.Name, StringComparer.Ordinal);
+            _tools[AssistantToolCatalog.FindTool] = AssistantToolCatalog.Finder(_tools.Values.Where(t => !AssistantToolCatalog.Core.Contains(t.Name)));
 
             await work(new Run { Db = Db(scope), Events = events }, cancellationToken);
         }

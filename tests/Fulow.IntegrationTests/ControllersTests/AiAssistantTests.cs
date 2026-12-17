@@ -108,7 +108,10 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         result.Role.Should().Be(AiMessageRole.Tool);
         result.ToolResults.Single().Content.Should().Contain("Invoices").And.Contain("{{secret:db:assistant-key}}").And.NotContain(_secretValue);
 
-        seen[0].Tools.Select(t => t.Name).Should().Contain(["get_job", "delete_job"]);
+        // The core set is sent; the rest is named by find_tools and loaded when needed.
+        seen[0].Tools.Select(t => t.Name).Should().Contain(["get_job", "find_tools"]).And.NotContain("delete_job");
+        seen[0].Tools.Single(t => t.Name == "find_tools").Description.Should().Contain("delete_job");
+        seen[1].Tools.Select(t => t.Name).Should().NotContain("delete_job", "nothing loaded it");
         (await GetDbContext().AiUsages.CountAsync(u => u.Operation == "assistant" && u.UserName == "ada")).Should().Be(2);
     }
 
@@ -794,13 +797,35 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         var seen = Script(_ => ToolCall(name, new { month = "2026-05" }), _ => Text("Started."));
         var events = await SendAsync(wil, "close May");
 
-        seen[0].Tools.Should().Contain(t => t.Name == name && t.InputSchema.Contains("month"));
+        // Called by name, the workflow's tool runs (after the confirmation) and is sent with its schema from then on.
+        seen[0].Tools.Single(t => t.Name == "find_tools").Description.Should().Contain(name);
         events.Single(e => e.Type == "confirm").Call.Tool.Should().Be(name);
         (await GetDbContext().WorkflowRuns.AnyAsync()).Should().BeFalse();
 
         await DecideAsync(wil, events, approve: true);
 
         (await GetDbContext().WorkflowRuns.AsNoTracking().SingleAsync()).WorkflowId.Should().Be(workflow.Id);
+        seen[1].Tools.Should().Contain(t => t.Name == name && t.InputSchema.Contains("month"));
+    }
+
+    [Fact]
+    public async Task FindTools_ShouldLoadTheToolsForTheRestOfTheConversation()
+    {
+        await SeedUserAsync("fin", 610, PermissionCatalog.AiAssistantManagement.Use, PermissionCatalog.ScheduledJobManagement.List);
+        var fin = await _factory.CreateClient().LoginAsync("fin");
+
+        var seen = Script(_ => ToolCall("find_tools", new { names = new[] { "delete_job" }, query = "holidays" }), _ => Text("Loaded."), _ => Text("Still here."));
+
+        var events = await SendAsync(fin, "I may delete a job");
+        var conversationId = events[0].ConversationId!.Value;
+
+        events.Single(e => e.Type == "tool" && e.Call.Status == (int)AiToolCallStatus.Done).Call.Tool.Should().Be("find_tools");
+        seen[1].Messages.Last().ToolResults.Single().Content.Should().Contain("delete_job (runs after the user confirms)").And.Contain("list_exclusion_calendars");
+        seen[1].Tools.Select(t => t.Name).Should().Contain(["delete_job", "list_exclusion_calendars"]);
+
+        await SendAsync(fin, "and now?", conversationId);
+
+        seen[2].Tools.Select(t => t.Name).Should().Contain("delete_job", "loaded tools stay in the conversation");
     }
 
     #endregion

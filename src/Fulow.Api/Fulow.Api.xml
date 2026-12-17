@@ -5306,7 +5306,8 @@
         </member>
         <member name="T:Fulow.Api.Migrations._20261217210000_AiConversationSummary">
             <summary>
-            Conversation summaries of the assistant: a summary message names the last message it covers.
+            Long conversations of the assistant: a summary message names the last message it covers, and a conversation keeps the
+            tools the model loaded.
             </summary>
         </member>
         <member name="M:Fulow.Api.Migrations._20261217210000_AiConversationSummary.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">

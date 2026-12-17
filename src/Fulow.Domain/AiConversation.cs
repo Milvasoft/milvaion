@@ -62,6 +62,13 @@ public class AiConversation : BaseEntity<Guid>, IProjectScoped
     /// </summary>
     [MaxLength(64)]
     public string PromptHash { get; set; }
+
+    /// <summary>
+    /// Tools the model found or called besides the core set, comma separated. They stay available for the rest of the
+    /// conversation.
+    /// </summary>
+    [MaxLength(4000)]
+    public string LoadedTools { get; set; }
 }
 
 /// <summary>

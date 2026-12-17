@@ -37,6 +37,12 @@ public class AssistantOptions
     public int KeepTurnsOnCompaction { get; set; } = 4;
 
     /// <summary>
+    /// Whether the model starts with a core set of tools and finds the rest with find_tools. Off: every tool on every call,
+    /// which costs more input and suits only models that choose well among many tools.
+    /// </summary>
+    public bool ToolCatalog { get; set; } = true;
+
+    /// <summary>
     /// Length of a message of the user.
     /// </summary>
     public int MaxMessageLength { get; set; } = 8_000;

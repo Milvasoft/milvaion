@@ -10960,6 +10960,65 @@
             Binds a call to its tool, arguments, conversation, user and project.
             </summary>
         </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog">
+            <summary>
+            Which tools the model gets. Sending all of them on every call costs input and makes small models choose worse, so the
+            model starts with a core set and <see cref="F:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.FindTool"/>, whose description names every other tool. A tool it finds, or
+            calls by name, stays available for the rest of the conversation.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.FindTool">
+            <summary>Name of the tool that finds and loads the others.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.MaxFound">
+            <summary>Most tools one search loads.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.MaxLoaded">
+            <summary>Most tools a conversation can have loaded besides the core set.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.Core">
+            <summary>
+            Tools every conversation has: reading the common things and finding out what went wrong. Everything that changes
+            something is found first.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.Finder(System.Collections.Generic.IEnumerable{Fulow.Application.Interfaces.Ai.AssistantTool})">
+            <summary>
+            The tool that finds the others. Its description names all of them, so the model knows what exists without their
+            schemas.
+            </summary>
+            <param name="others">Tools that are not in the core set.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.ForCall(System.Collections.Generic.IReadOnlyCollection{Fulow.Application.Interfaces.Ai.AssistantTool},System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            The tools of a model call: the core set, what the conversation has loaded and <see cref="F:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.FindTool"/>, ordered by
+            name so the same set is always sent the same way.
+            </summary>
+            <param name="all">Every tool there is.</param>
+            <param name="loaded">Names the conversation has loaded.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.Search(System.Collections.Generic.IReadOnlyCollection{Fulow.Application.Interfaces.Ai.AssistantTool},System.Collections.Generic.IEnumerable{System.String},System.String,System.Int32)">
+            <summary>
+            Finds tools by exact name or by the words of a query, best first.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.Describe(System.Collections.Generic.IReadOnlyList{Fulow.Application.Interfaces.Ai.AssistantTool},System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            What <see cref="F:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.FindTool"/> answers: each tool found with what it does and its arguments.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.Missing(System.Collections.Generic.IReadOnlyCollection{Fulow.Application.Interfaces.Ai.AssistantTool},System.Collections.Generic.IEnumerable{System.String})">
+            <summary>The names of a <see cref="F:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.FindTool"/> call's arguments that are not tools.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.ReadArguments(System.String)">
+            <summary>Reads the arguments of a <see cref="F:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.FindTool"/> call.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.Join(System.Collections.Generic.IEnumerable{System.String})">
+            <summary>Stored form of the loaded tools of a conversation.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.Split(System.String)">
+            <summary>Loaded tools from their stored form.</summary>
+        </member>
         <member name="T:Fulow.Application.Features.Ai.Budgets.AiBudgetFields">
             <summary>
             The fields of a budget.
@@ -32955,6 +33014,12 @@
         <member name="P:Fulow.Application.Utils.Models.Options.AssistantOptions.KeepTurnsOnCompaction">
             <summary>
             Messages of the user (with everything after each) that stay as they are when a conversation is summarized.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Utils.Models.Options.AssistantOptions.ToolCatalog">
+            <summary>
+            Whether the model starts with a core set of tools and finds the rest with find_tools. Off: every tool on every call,
+            which costs more input and suits only models that choose well among many tools.
             </summary>
         </member>
         <member name="P:Fulow.Application.Utils.Models.Options.AssistantOptions.MaxMessageLength">
