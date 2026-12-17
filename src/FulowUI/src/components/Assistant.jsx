@@ -153,7 +153,9 @@ function Assistant() {
   const apply = useCallback((event) => {
     if (event.type === 'conversation') setConversationId(event.conversationId)
     else if (event.type === 'error') setError(event.text)
-    else if (event.type === 'done') setNote(DONE_NOTES[event.reason] ? t(DONE_NOTES[event.reason]) : '')
+    // A note of this turn (the conversation was summarized) stays unless the end of the turn has one of its own.
+    else if (event.type === 'done') setNote(note => (DONE_NOTES[event.reason] ? t(DONE_NOTES[event.reason]) : note))
+    else if (event.type === 'summary') setNote(t('doneNotes.summarized'))
     else if (event.type === 'text') {
       setMessages(list => {
         const last = list[list.length - 1]

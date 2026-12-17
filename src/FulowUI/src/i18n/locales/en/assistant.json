@@ -29,7 +29,8 @@
   "send": "Send",
   "doneNotes": {
     "maxTokens": "The answer was cut off at the token limit.",
-    "turns": "The assistant reached its limit of steps. Write to let it go on."
+    "turns": "The assistant reached its limit of steps. Write to let it go on.",
+    "summarized": "This conversation got long: its earlier messages were summarized for the assistant. You still see them all."
   },
   "toolStatus": {
     "queued": "<b>{{tool}}</b> queued",

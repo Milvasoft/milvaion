@@ -21,9 +21,20 @@ public class AssistantOptions
     public int MaxOutputTokens { get; set; } = 8192;
 
     /// <summary>
-    /// Tokens, in and out, a conversation may use altogether.
+    /// Tokens, in and out, a conversation may use altogether: a safety limit on what one conversation can spend. Input read
+    /// from the prompt cache counts a tenth, as it costs about that.
     /// </summary>
-    public long MaxConversationTokens { get; set; } = 400_000;
+    public long MaxConversationTokens { get; set; } = 2_000_000;
+
+    /// <summary>
+    /// Size, in tokens, past which the older turns of a conversation are summarized before the next model call.
+    /// </summary>
+    public int CompactAtTokens { get; set; } = 100_000;
+
+    /// <summary>
+    /// Messages of the user (with everything after each) that stay as they are when a conversation is summarized.
+    /// </summary>
+    public int KeepTurnsOnCompaction { get; set; } = 4;
 
     /// <summary>
     /// Length of a message of the user.

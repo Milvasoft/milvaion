@@ -49,6 +49,10 @@
       "otherModelsPlaceholder": "Her satıra bir tane",
       "inputPrice": "Milyon girdi token'ı başına fiyat",
       "outputPrice": "Milyon çıktı token'ı başına fiyat",
+      "cacheReadPrice": "Önbellekten okuma fiyatı (milyon token)",
+      "cacheReadPriceHint": "Sağlayıcının prompt önbelleğinden okuduğu girdi token'ları. Boşsa: Anthropic için girdi fiyatının onda biri, diğerleri için girdi fiyatı.",
+      "cacheWritePrice": "Önbelleğe yazma fiyatı (milyon token)",
+      "cacheWritePriceHint": "Sağlayıcının prompt önbelleğine yazdığı girdi token'ları. Boşsa: Anthropic için girdi fiyatının 1,25 katı, diğerleri için girdi fiyatı.",
       "enabledHint": "Devre dışı bir bağlantıyı kullanan işler bir worker'a gönderilmeden başarısız olur."
     },
     "validation": {
@@ -219,13 +223,16 @@
       "calls": "Çağrılar",
       "unknownCostCalls": "Maliyeti bilinmeyen çağrılar",
       "inputTokens": "Girdi token'ları",
-      "outputTokens": "Çıktı token'ları"
+      "outputTokens": "Çıktı token'ları",
+      "cachedTokens": "Önbellekten",
+      "cacheSaving": "Önbellek tasarrufu"
     },
     "budgetsLink": "Harcama sınırları <navlink>Ayarlar → AI bütçeleri</navlink> altında belirlenir.",
     "pricesLink": "Maliyet, her bağlantıya girilen milyon token fiyatlarından hesaplanır; fiyatı girilmemiş bir bağlantının çağrıları bilinmiyor sayılır. Fiyatları <navlink>Ayarlar → AI bağlantıları</navlink> altında girin.",
     "columns": {
       "calls": "Çağrılar",
       "inputTokens": "Girdi token'ları",
+      "cachedTokens": "Önbellekten",
       "outputTokens": "Çıktı token'ları",
       "cost": "Maliyet"
     },
@@ -240,7 +247,9 @@
     "deletedWorkflow": "Silinmiş iş akışı",
     "errors": {
       "load": "AI kullanımı yüklenemedi"
-    }
+    },
+    "cachedHint": "Sağlayıcının prompt önbelleğinden okuduğu girdi token'ları ve tüm girdideki payı. Diğerlerinden çok daha ucuzdur.",
+    "savingHint": "Prompt önbelleğinin, her token için tam girdi fiyatı ödemeye göre sağladığı tasarruf; bağlantının önbellek fiyatlarıyla hesaplanır."
   },
   "budgets": {
     "title": "AI bütçeleri",

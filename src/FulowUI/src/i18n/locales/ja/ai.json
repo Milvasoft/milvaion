@@ -49,6 +49,10 @@
       "otherModelsPlaceholder": "1 行に 1 つ",
       "inputPrice": "入力 100 万トークンあたりの価格",
       "outputPrice": "出力 100 万トークンあたりの価格",
+      "cacheReadPrice": "キャッシュ読み取り価格（100万トークンあたり）",
+      "cacheReadPriceHint": "プロバイダーがプロンプトキャッシュから返した入力トークン。空欄の場合、Anthropic は入力価格の 10 分の 1、その他は入力価格。",
+      "cacheWritePrice": "キャッシュ書き込み価格（100万トークンあたり）",
+      "cacheWritePriceHint": "プロバイダーがプロンプトキャッシュに保存した入力トークン。空欄の場合、Anthropic は入力価格の 1.25 倍、その他は入力価格。",
       "enabledHint": "無効な接続を使うジョブは、ワーカーに送信される前に失敗します。"
     },
     "validation": {
@@ -217,13 +221,16 @@
       "calls": "呼び出し",
       "unknownCostCalls": "コスト不明の呼び出し",
       "inputTokens": "入力トークン",
-      "outputTokens": "出力トークン"
+      "outputTokens": "出力トークン",
+      "cachedTokens": "キャッシュから",
+      "cacheSaving": "キャッシュによる節約"
     },
     "budgetsLink": "支出の上限は <navlink>設定 → AI 予算</navlink> で設定します。",
     "pricesLink": "コストは各接続に設定した 100 万トークンあたりの価格から計算されます。価格のない接続の呼び出しは不明として数えられます。<navlink>設定 → AI 接続</navlink> で設定してください。",
     "columns": {
       "calls": "呼び出し",
       "inputTokens": "入力トークン",
+      "cachedTokens": "キャッシュから",
       "outputTokens": "出力トークン",
       "cost": "コスト"
     },
@@ -238,7 +245,9 @@
     "deletedWorkflow": "削除されたワークフロー",
     "errors": {
       "load": "AI 使用量を読み込めませんでした"
-    }
+    },
+    "cachedHint": "プロバイダーがプロンプトキャッシュから返した入力トークンと、全入力に占める割合。通常よりずっと安価です。",
+    "savingHint": "すべてのトークンに通常の入力価格を払った場合と比べた、プロンプトキャッシュによる節約額（接続のキャッシュ価格で計算）。"
   },
   "budgets": {
     "title": "AI 予算",

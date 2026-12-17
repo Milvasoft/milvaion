@@ -29,7 +29,8 @@
   "send": "Envoyer",
   "doneNotes": {
     "maxTokens": "La réponse a été coupée à la limite de jetons.",
-    "turns": "L'assistant a atteint sa limite d'étapes. Écrivez pour qu'il poursuive."
+    "turns": "L'assistant a atteint sa limite d'étapes. Écrivez pour qu'il poursuive.",
+    "summarized": "Cette conversation est devenue longue : ses messages précédents ont été résumés pour l'assistant. Vous les voyez toujours tous."
   },
   "toolStatus": {
     "queued": "<b>{{tool}}</b> en file d'attente",

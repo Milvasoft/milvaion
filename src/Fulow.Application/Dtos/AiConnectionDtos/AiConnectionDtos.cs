@@ -56,6 +56,16 @@ public class AiConnectionListDto : FulowBaseDto<Guid>
     public decimal? OutputPricePerMillion { get; set; }
 
     /// <summary>
+    /// Price of a million input tokens read from the prompt cache; Anthropic's share or the input price when empty.
+    /// </summary>
+    public decimal? CachedInputPricePerMillion { get; set; }
+
+    /// <summary>
+    /// Price of a million input tokens written to the prompt cache; Anthropic's share or the input price when empty.
+    /// </summary>
+    public decimal? CacheWritePricePerMillion { get; set; }
+
+    /// <summary>
     /// Whether the connection can be used.
     /// </summary>
     public bool IsEnabled { get; set; }
@@ -87,6 +97,8 @@ public class AiConnectionListDto : FulowBaseDto<Guid>
         SecretName = c.SecretName,
         InputPricePerMillion = c.InputPricePerMillion,
         OutputPricePerMillion = c.OutputPricePerMillion,
+        CachedInputPricePerMillion = c.CachedInputPricePerMillion,
+        CacheWritePricePerMillion = c.CacheWritePricePerMillion,
         IsEnabled = c.IsEnabled,
         AllowPrivateAddress = c.AllowPrivateAddress,
         AuditInfo = new AuditDto<Guid>(c)

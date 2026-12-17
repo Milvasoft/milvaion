@@ -75,6 +75,16 @@ public class AiUsage : BaseEntity<Guid>, IProjectScoped
     public long? OutputTokens { get; set; }
 
     /// <summary>
+    /// Input tokens read from the prompt cache, part of <see cref="InputTokens"/>. Null when the provider did not say.
+    /// </summary>
+    public long? CacheReadTokens { get; set; }
+
+    /// <summary>
+    /// Input tokens written to the prompt cache, part of <see cref="InputTokens"/>. Null when the provider did not say.
+    /// </summary>
+    public long? CacheWriteTokens { get; set; }
+
+    /// <summary>
     /// Price of a million input tokens the cost was computed with.
     /// </summary>
     [Precision(18, 6)]
@@ -85,6 +95,18 @@ public class AiUsage : BaseEntity<Guid>, IProjectScoped
     /// </summary>
     [Precision(18, 6)]
     public decimal? OutputPricePerMillion { get; set; }
+
+    /// <summary>
+    /// Price of a million tokens read from the prompt cache the cost was computed with; the input price when null.
+    /// </summary>
+    [Precision(18, 6)]
+    public decimal? CacheReadPricePerMillion { get; set; }
+
+    /// <summary>
+    /// Price of a million tokens written to the prompt cache the cost was computed with; the input price when null.
+    /// </summary>
+    [Precision(18, 6)]
+    public decimal? CacheWritePricePerMillion { get; set; }
 
     /// <summary>
     /// Cost of the call. Null means unknown, which is not the same as zero.

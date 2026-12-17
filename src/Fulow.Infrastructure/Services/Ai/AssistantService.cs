@@ -16,6 +16,7 @@ using Milvasoft.Core.Abstractions;
 using Milvasoft.Fulow.Sdk.Utils;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -74,7 +75,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             Id = conversation.Id,
             Title = conversation.Title,
             UpdatedAt = conversation.UpdatedAt,
-            Messages = [.. messages.Where(m => m.Role != AiConversationRole.Tool).Select(m => new AssistantMessageDto { Role = m.Role, Text = m.Text, ToolCalls = [.. calls[m.Id].Select(ToDto)] })]
+            Messages = [.. messages.Where(m => m.Role is AiConversationRole.User or AiConversationRole.Assistant).Select(m => new AssistantMessageDto { Role = m.Role, Text = m.Text, ToolCalls = [.. calls[m.Id].Select(ToDto)] })]
         };
     }
 
@@ -131,7 +132,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
                 throw new AssistantException($"This conversation reached its size limit ({_options.MaxConversationTokens:N0} tokens, counted on every model call). This is a limit per conversation, not the AI budget; start a new conversation to go on. The limit is set by {AssistantOptions.SectionKey}:MaxConversationTokens.");
 
             await CloseOpenCallsAsync(run, cancellationToken);
-            await AddMessageAsync(run, AiConversationRole.User, text, null, cancellationToken);
+            await AddMessageAsync(run, AiConversationRole.User, text, null, cancellationToken, run.Page);
             await ContinueAsync(run, cancellationToken);
         }, cancellationToken);
     }
@@ -217,6 +218,8 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             if (run.Conversation.UsedTokens >= _options.MaxConversationTokens)
                 throw new AssistantException($"This conversation reached its size limit ({_options.MaxConversationTokens:N0} tokens, counted on every model call). This is a limit per conversation, not the AI budget; start a new conversation to go on. The limit is set by {AssistantOptions.SectionKey}:MaxConversationTokens.");
 
+            await CompactIfNeededAsync(run, cancellationToken);
+
             var completion = await AskAsync(run, cancellationToken);
             var cutOff = completion.StopReason == "max_tokens";
 
@@ -270,12 +273,27 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
     private async Task<AiCompletion> AskAsync(Run run, CancellationToken cancellationToken)
     {
+        var systemPrompt = AssistantPrompt.Build(UserName, projectContext.ProjectSlug);
+        var promptHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{run.Connection.Id}\n{run.Connection.DefaultModel}\n{systemPrompt}")));
+        var stable = run.Conversation.PromptHash == promptHash;
+
+        if (!stable)
+        {
+            // Reasoning of earlier turns was signed for other instructions or another model: this call goes without it.
+            run.Conversation.PromptHash = promptHash;
+            await run.Db.AiConversations.Where(c => c.Id == run.Conversation.Id).ExecuteUpdateAsync(s => s.SetProperty(c => c.PromptHash, promptHash), cancellationToken);
+        }
+
         var request = new AiCompletionRequest
         {
-            SystemPrompt = AssistantPrompt.Build(UserName, projectContext.ProjectSlug, DateTime.UtcNow, run.Page),
+            // Everything up to the newest message reads the same in every call of the conversation (instructions, tools in a
+            // fixed order, earlier messages as stored), so the provider can answer it from its prompt cache.
+            SystemPrompt = systemPrompt,
             Messages = await BuildMessagesAsync(run, cancellationToken),
-            Tools = [.. _tools.Values.Select(t => new AiToolDefinition(t.Name, t.Description, t.InputSchema))],
-            MaxTokens = _options.MaxOutputTokens
+            Tools = [.. _tools.Values.OrderBy(t => t.Name, StringComparer.Ordinal).Select(t => new AiToolDefinition(t.Name, t.Description, t.InputSchema))],
+            MaxTokens = _options.MaxOutputTokens,
+            CacheKey = run.Conversation.Id.ToString("N"),
+            StableSystemPrompt = stable,
         };
 
         var text = new StringBuilder();
@@ -313,9 +331,11 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
     private static async Task CountTokensAsync(Run run, AiCompletionRequest request, AiCompletion completion, int textLength)
     {
-        // Roughly four characters a token where the provider reported nothing.
+        // Roughly four characters a token where the provider reported nothing. Input read from the prompt cache costs about a
+        // tenth, and counts as much.
         var input = completion?.InputTokens ?? request.Messages.Sum(m => (m.Text?.Length ?? 0) + m.ToolResults.Sum(r => r.Content?.Length ?? 0)) / 4;
-        var used = input + (completion?.OutputTokens ?? textLength / 4);
+        var cached = Math.Clamp(completion?.CacheReadTokens ?? 0, 0, input);
+        var used = input - cached + cached / 10 + (completion?.OutputTokens ?? textLength / 4);
 
         run.Conversation.UsedTokens += used;
 
@@ -327,7 +347,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
     /// </summary>
     private static async Task<List<AiMessage>> BuildMessagesAsync(Run run, CancellationToken cancellationToken)
     {
-        var stored = await run.Db.AiConversationMessages.AsNoTracking().Where(m => m.ConversationId == run.Conversation.Id).OrderBy(m => m.Sequence).ToListAsync(cancellationToken);
+        var (summary, stored) = await StoredAsync(run, cancellationToken);
         var calls = (await run.Db.AiToolCalls.AsNoTracking().Where(c => c.ConversationId == run.Conversation.Id).OrderBy(c => c.Position).ToListAsync(cancellationToken)).ToLookup(c => c.MessageId);
         var messages = new List<AiMessage>();
         var lastAssistant = Guid.Empty;
@@ -337,10 +357,13 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             if (message.Role == AiConversationRole.Assistant)
                 lastAssistant = message.Id;
 
+            // The summary stands before the first message the model still gets, which is always one of the user's.
+            var prefix = summary != null && messages.Count == 0 ? AssistantCompaction.Prefix(summary.Text) : string.Empty;
+
             messages.Add(new AiMessage
             {
                 Role = (AiMessageRole)message.Role,
-                Text = message.Text,
+                Text = message.Role == AiConversationRole.User ? $"{prefix}{AssistantPrompt.Context(message.CreatedAt, message.Page)}\n{message.Text}" : message.Text,
                 ToolCalls = message.Role == AiConversationRole.Assistant ? [.. calls[message.Id].Select(c => new Fulow.Ai.AiToolCall(c.CallId, c.ToolName, c.Arguments))] : [],
                 ToolResults = message.Role == AiConversationRole.Tool ? [.. calls[lastAssistant].Select(c => new AiToolResult(c.CallId, c.ToolName, ResultFor(c), c.Status != AiToolCallStatus.Done))] : [],
                 ProviderContent = message.ProviderContent == null || message.ProviderContentType == null ? null : new AiProviderContent((AiProviderType)message.ProviderContentType, message.ProviderContent)
@@ -348,6 +371,71 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         }
 
         return messages;
+    }
+
+    /// <summary>
+    /// The latest summary, if any, and the messages the model gets: those after what the summary covers, without summaries.
+    /// </summary>
+    private static async Task<(AiConversationMessage Summary, List<AiConversationMessage> Messages)> StoredAsync(Run run, CancellationToken cancellationToken)
+    {
+        var stored = await run.Db.AiConversationMessages.AsNoTracking().Where(m => m.ConversationId == run.Conversation.Id).OrderBy(m => m.Sequence).ToListAsync(cancellationToken);
+        var summary = stored.LastOrDefault(m => m.Role == AiConversationRole.Summary);
+        var after = summary?.SummaryUpTo ?? 0;
+
+        return (summary, [.. stored.Where(m => m.Role != AiConversationRole.Summary && m.Sequence > after)]);
+    }
+
+    /// <summary>
+    /// Summarizes the older turns when the conversation has grown past <see cref="AssistantOptions.CompactAtTokens"/>. The
+    /// newest turns stay; the model gets the summary in place of the rest. A failed summary leaves the conversation as it was.
+    /// </summary>
+    private async Task CompactIfNeededAsync(Run run, CancellationToken cancellationToken)
+    {
+        var (summary, stored) = await StoredAsync(run, cancellationToken);
+        var calls = (await run.Db.AiToolCalls.AsNoTracking().Where(c => c.ConversationId == run.Conversation.Id).OrderBy(c => c.Position).ToListAsync(cancellationToken)).ToLookup(c => c.MessageId);
+
+        var size = AssistantCompaction.Tokens(summary?.Text)
+                   + stored.Sum(m => AssistantCompaction.Tokens(m.Text) + calls[m.Id].Sum(c => AssistantCompaction.Tokens(c.Arguments) + AssistantCompaction.Tokens(c.Result)))
+                   + _tools.Values.Sum(t => AssistantCompaction.Tokens(t.Description) + AssistantCompaction.Tokens(t.InputSchema));
+
+        if (size < _options.CompactAtTokens)
+            return;
+
+        var messages = stored.Select(m => new AssistantCompaction.Message(m.Sequence, m.Role, m.Text, [.. calls[m.Id].Select(c => new AssistantCompaction.Call(c.ToolName, c.Arguments, c.Result))])).ToList();
+
+        if (AssistantCompaction.Cutoff(messages, _options.KeepTurnsOnCompaction) is not { } upTo)
+            return;
+
+        var request = new AiCompletionRequest
+        {
+            SystemPrompt = AssistantCompaction.Instructions,
+            Prompt = AssistantCompaction.Transcript(summary?.Text, messages.Where(m => m.Sequence <= upTo)),
+            MaxTokens = 4_000,
+            Cache = AiCachePolicy.Off,
+        };
+
+        AiCompletion completion;
+
+        try
+        {
+            completion = await client.CompleteAsync(run.Connection, request, new AiCallContext { Operation = "assistant-summary", UserName = UserName, TimeoutSeconds = _options.ModelTimeoutSeconds }, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.Warning(ex, "The assistant could not summarize conversation {Conversation}; it goes on in full", run.Conversation.Id);
+
+            return;
+        }
+
+        await CountTokensAsync(run, request, completion, completion.Text?.Length ?? 0);
+
+        if (string.IsNullOrWhiteSpace(completion.Text) || completion.StopReason == "max_tokens")
+            return;
+
+        var message = await AddMessageAsync(run, AiConversationRole.Summary, masking.Mask(completion.Text.Trim()), null, cancellationToken);
+
+        await run.Db.AiConversationMessages.Where(m => m.Id == message.Id).ExecuteUpdateAsync(s => s.SetProperty(m => m.SummaryUpTo, upTo), cancellationToken);
+        await run.Events.WriteAsync(new AssistantEventDto { Type = "summary", Text = message.Text }, cancellationToken);
     }
 
     private static string ResultFor(AiToolCall call) => call.Status switch
@@ -496,7 +584,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             await AddMessageAsync(run, AiConversationRole.Tool, null, null, cancellationToken);
     }
 
-    private static async Task<AiConversationMessage> AddMessageAsync(Run run, AiConversationRole role, string text, AiProviderContent providerContent, CancellationToken cancellationToken)
+    private static async Task<AiConversationMessage> AddMessageAsync(Run run, AiConversationRole role, string text, AiProviderContent providerContent, CancellationToken cancellationToken, string page = null)
     {
         var sequence = await run.Db.AiConversationMessages.Where(m => m.ConversationId == run.Conversation.Id).MaxAsync(m => (int?)m.Sequence, cancellationToken) ?? 0;
 
@@ -510,6 +598,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             Text = text,
             ProviderContent = providerContent?.Json,
             ProviderContentType = providerContent == null ? null : (AiConnectionProvider)providerContent.Provider,
+            Page = page,
             CreatedAt = DateTime.UtcNow
         };
 

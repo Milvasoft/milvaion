@@ -51,6 +51,18 @@ Fulow records every answered call: the AI worker's results and the calls the API
 
 The **AI Usage** page shows calls, tokens and cost of the current project: in total, by connection, by workflow and for the 50 latest workflow runs. The API is `GET /aiusage/summary` with `from`, `to`, `workflowId` and `workflowRunId`. Usage needs the `AiBudgetManagement.List` permission.
 
+### Prompt Cache
+
+Calls that start the same way are cheaper and faster when the provider keeps that start in its prompt cache. The [assistant](./36-ai-assistant.md) and Agent nodes are built for it: their instructions and tools stay the same for the whole conversation or step, and only new messages are added at the end, so from the second call on most of the input is read from the cache.
+
+| Provider | How |
+|---|---|
+| Anthropic | Fulow marks the tools, the instructions and the conversation for caching. The cache is kept for about five minutes after its last use. |
+| OpenAI, Gemini | The provider caches the start of a request by itself. |
+| OpenAI-compatible (Ollama, vLLM, llama.cpp, LM Studio) | Servers that keep a prefix cache use it the same way; nothing is reported or charged. |
+
+**AI Usage** shows how many input tokens came from the cache, their share of all input, and what the cache saved. A connection can have its own **cache read** and **cache write** prices. When they are empty, Anthropic connections use Anthropic's published shares of the input price (a tenth for reads, 1.25 times for writes) and other connections the full input price, which never makes a cost look lower than it was.
+
 ## Budgets
 
 A budget limits what the AI calls of a project, or of one of its workflows, cost per day or month (calendar periods in UTC). Budgets are managed under **Settings → AI budgets**, which also shows what each has spent in its current period. One alert (`AiBudgetReached`) is sent per period when the limit is reached.

@@ -49,6 +49,10 @@
       "otherModelsPlaceholder": "One per line",
       "inputPrice": "Input price per million tokens",
       "outputPrice": "Output price per million tokens",
+      "cacheReadPrice": "Cache read price per million tokens",
+      "cacheReadPriceHint": "Input tokens the provider answered from its prompt cache. Empty: one tenth of the input price for Anthropic, the input price for the others.",
+      "cacheWritePrice": "Cache write price per million tokens",
+      "cacheWritePriceHint": "Input tokens the provider stored in its prompt cache. Empty: 1.25 times the input price for Anthropic, the input price for the others.",
       "enabledHint": "Jobs that use a disabled connection fail before they are sent to a worker."
     },
     "validation": {
@@ -219,13 +223,16 @@
       "calls": "Calls",
       "unknownCostCalls": "Calls with unknown cost",
       "inputTokens": "Input tokens",
-      "outputTokens": "Output tokens"
+      "outputTokens": "Output tokens",
+      "cachedTokens": "From cache",
+      "cacheSaving": "Cache saving"
     },
     "budgetsLink": "Spending limits are set under <navlink>Settings → AI budgets</navlink>.",
     "pricesLink": "Costs come from the prices per million tokens set on each connection; calls of a connection without prices count as unknown. Set them under <navlink>Settings → AI connections</navlink>.",
     "columns": {
       "calls": "Calls",
       "inputTokens": "Input tokens",
+      "cachedTokens": "From cache",
       "outputTokens": "Output tokens",
       "cost": "Cost"
     },
@@ -240,7 +247,9 @@
     "deletedWorkflow": "Deleted workflow",
     "errors": {
       "load": "Failed to load AI usage"
-    }
+    },
+    "cachedHint": "Input tokens the provider answered from its prompt cache, and their share of all input tokens. They cost much less than the rest.",
+    "savingHint": "What the prompt cache saved compared with paying the full input price for every token, with the connection's cache prices."
   },
   "budgets": {
     "title": "AI Budgets",

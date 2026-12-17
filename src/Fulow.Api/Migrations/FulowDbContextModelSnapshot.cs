@@ -235,6 +235,14 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)");
 
+                b.Property<decimal?>("CacheWritePricePerMillion")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)");
+
+                b.Property<decimal?>("CachedInputPricePerMillion")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)");
+
                 b.Property<decimal?>("InputPricePerMillion")
                     .HasPrecision(18, 6)
                     .HasColumnType("numeric(18,6)");
@@ -296,6 +304,10 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("ProjectId")
                     .HasColumnType("integer");
 
+                b.Property<string>("PromptHash")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
                 b.Property<string>("Title")
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)");
@@ -330,6 +342,10 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<string>("Page")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)");
+
                 b.Property<int>("ProjectId")
                     .HasColumnType("integer");
 
@@ -343,6 +359,9 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer");
 
                 b.Property<int>("Sequence")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("SummaryUpTo")
                     .HasColumnType("integer");
 
                 b.Property<string>("Text")
@@ -596,6 +615,20 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
+
+                b.Property<decimal?>("CacheReadPricePerMillion")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)");
+
+                b.Property<long?>("CacheReadTokens")
+                    .HasColumnType("bigint");
+
+                b.Property<decimal?>("CacheWritePricePerMillion")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)");
+
+                b.Property<long?>("CacheWriteTokens")
+                    .HasColumnType("bigint");
 
                 b.Property<Guid?>("ConnectionId")
                     .HasColumnType("uuid");

@@ -187,6 +187,18 @@
             Price of a million output tokens.
             </summary>
         </member>
+        <member name="P:Fulow.Domain.AiConnection.CachedInputPricePerMillion">
+            <summary>
+            Price of a million input tokens read from the prompt cache. When empty, Anthropic's published share of the input
+            price is used for Anthropic connections and the full input price for the others.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.CacheWritePricePerMillion">
+            <summary>
+            Price of a million input tokens written to the prompt cache. When empty, Anthropic's published share of the input
+            price is used for Anthropic connections and the full input price for the others.
+            </summary>
+        </member>
         <member name="P:Fulow.Domain.AiConnection.IsEnabled">
             <summary>
             A disabled connection is refused wherever it is used.
@@ -245,6 +257,12 @@
             The request that is working on it.
             </summary>
         </member>
+        <member name="P:Fulow.Domain.AiConversation.PromptHash">
+            <summary>
+            Fingerprint of the instructions, connection and model of the last model call. While it stays the same, reasoning the
+            provider signed in earlier turns is sent back with them, which keeps the whole conversation in the prompt cache.
+            </summary>
+        </member>
         <member name="T:Fulow.Domain.AiConversationMessage">
             <summary>
             One message of a conversation.
@@ -283,6 +301,16 @@
         <member name="P:Fulow.Domain.AiConversationMessage.ProviderContent">
             <summary>
             An assistant message as the provider sent it. Sent back to the same provider type only, never to the browser.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversationMessage.Page">
+            <summary>
+            The page of the interface a message of the user was sent from, as the model is told it.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversationMessage.SummaryUpTo">
+            <summary>
+            For a summary: the last sequence it covers. The model gets the summary instead of the messages up to it.
             </summary>
         </member>
         <member name="P:Fulow.Domain.AiConversationMessage.CreatedAt">
@@ -619,6 +647,16 @@
             Output tokens, or null when the provider did not report them.
             </summary>
         </member>
+        <member name="P:Fulow.Domain.AiUsage.CacheReadTokens">
+            <summary>
+            Input tokens read from the prompt cache, part of <see cref="P:Fulow.Domain.AiUsage.InputTokens"/>. Null when the provider did not say.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.CacheWriteTokens">
+            <summary>
+            Input tokens written to the prompt cache, part of <see cref="P:Fulow.Domain.AiUsage.InputTokens"/>. Null when the provider did not say.
+            </summary>
+        </member>
         <member name="P:Fulow.Domain.AiUsage.InputPricePerMillion">
             <summary>
             Price of a million input tokens the cost was computed with.
@@ -627,6 +665,16 @@
         <member name="P:Fulow.Domain.AiUsage.OutputPricePerMillion">
             <summary>
             Price of a million output tokens the cost was computed with.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.CacheReadPricePerMillion">
+            <summary>
+            Price of a million tokens read from the prompt cache the cost was computed with; the input price when null.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.CacheWritePricePerMillion">
+            <summary>
+            Price of a million tokens written to the prompt cache the cost was computed with; the input price when null.
             </summary>
         </member>
         <member name="P:Fulow.Domain.AiUsage.Cost">
@@ -1183,6 +1231,12 @@
         </member>
         <member name="F:Fulow.Domain.Enums.AiConversationRole.Tool">
             <summary>Results of tool calls.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiConversationRole.Summary">
+            <summary>
+            A summary of the earlier messages, up to <see cref="P:Fulow.Domain.AiConversationMessage.SummaryUpTo"/>. The model gets it in their
+            place; the user still sees them.
+            </summary>
         </member>
         <member name="T:Fulow.Domain.Enums.AiToolCallStatus">
             <summary>

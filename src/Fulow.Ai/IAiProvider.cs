@@ -55,6 +55,39 @@ public record AiCompletionRequest
     public double? Temperature { get; init; }
     public string Effort { get; init; }
     public bool JsonOutput { get; init; }
+
+    /// <summary>
+    /// What the provider may keep of the start of the request between calls. Calls that share a start (the tools, the
+    /// system prompt and the earlier part of a conversation) are then cheaper and faster.
+    /// </summary>
+    public AiCachePolicy Cache { get; init; } = AiCachePolicy.Default;
+
+    /// <summary>
+    /// Ties the calls of one conversation or task together, for providers that route by it (OpenAI's prompt cache key).
+    /// </summary>
+    public string CacheKey { get; init; }
+
+    /// <summary>
+    /// Set when the system prompt is the same in every call of the conversation. Reasoning the provider signed for it can
+    /// then be sent back with earlier turns too, which keeps the whole conversation in the prompt cache; otherwise only the
+    /// turn in progress keeps it.
+    /// </summary>
+    public bool StableSystemPrompt { get; init; }
+}
+
+/// <summary>
+/// How a provider may cache the start of a request.
+/// </summary>
+public enum AiCachePolicy
+{
+    /// <summary>The provider's usual cache: about five minutes.</summary>
+    Default,
+
+    /// <summary>Nothing is marked for caching. Providers that cache by themselves still may.</summary>
+    Off,
+
+    /// <summary>A longer cache, for calls that come back less often (one hour where the provider offers it).</summary>
+    Long,
 }
 
 /// <summary>
@@ -85,8 +118,15 @@ public record AiCompletion
     /// <summary>The answer in the provider's own format, to be sent back with the conversation.</summary>
     public AiProviderContent ProviderContent { get; init; }
 
+    /// <summary>All input tokens, including those read from or written to the prompt cache.</summary>
     public long? InputTokens { get; init; }
     public long? OutputTokens { get; init; }
+
+    /// <summary>Input tokens read from the prompt cache; part of <see cref="InputTokens"/>.</summary>
+    public long? CacheReadTokens { get; init; }
+
+    /// <summary>Input tokens written to the prompt cache; part of <see cref="InputTokens"/>.</summary>
+    public long? CacheWriteTokens { get; init; }
 }
 
 /// <summary>

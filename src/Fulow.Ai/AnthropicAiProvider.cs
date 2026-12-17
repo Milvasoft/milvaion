@@ -54,14 +54,14 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
                 blocks.Add(new JsonObject { ["type"] = "tool_use", ["id"] = toolUse.ID, ["name"] = toolUse.Name, ["input"] = JsonSerializer.Serialize(toolUse.Input) });
         }
 
-        return ToCompletion(blocks, response.Model.Raw(), stopReason, response.Usage?.InputTokens, response.Usage?.OutputTokens);
+        return ToCompletion(blocks, response.Model.Raw(), stopReason, Usage.From(response.Usage));
     }
 
     public async IAsyncEnumerable<AiStreamEvent> StreamAsync(AiCompletionRequest request, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var blocks = new SortedDictionary<long, JsonObject>();
         string model = null, stopReason = null;
-        long? inputTokens = null, outputTokens = null;
+        var usage = new Usage();
 
         var events = GetClient(request).Messages.CreateStreaming(BuildParameters(request), cancellationToken).MapErrors(MapError, cancellationToken);
 
@@ -70,7 +70,7 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
             if (streamEvent.TryPickStart(out var start))
             {
                 model = start.Message.Model.Raw();
-                inputTokens = start.Message.Usage?.InputTokens;
+                usage = Usage.From(start.Message.Usage);
             }
             else if (streamEvent.TryPickContentBlockStart(out var blockStart))
             {
@@ -101,28 +101,43 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
             else if (streamEvent.TryPickDelta(out var messageDelta))
             {
                 stopReason = messageDelta.Delta.StopReason?.Raw() ?? stopReason;
-                outputTokens = messageDelta.Usage?.OutputTokens ?? outputTokens;
+                usage = usage.With(messageDelta.Usage);
 
                 if (stopReason == "refusal")
                     throw Refusal(messageDelta.Delta.StopDetails);
             }
         }
 
-        yield return new AiStreamEvent { Completion = ToCompletion(new JsonArray([.. blocks.Values]), model, stopReason, inputTokens, outputTokens) };
+        yield return new AiStreamEvent { Completion = ToCompletion(new JsonArray([.. blocks.Values]), model, stopReason, usage) };
     }
 
     private static void Append(JsonObject block, string property, string text) => block[property] = block[property]?.GetValue<string>() + text;
 
-    private static AiCompletion ToCompletion(JsonArray blocks, string model, string stopReason, long? inputTokens, long? outputTokens) => new()
+    private static AiCompletion ToCompletion(JsonArray blocks, string model, string stopReason, Usage usage) => new()
     {
         Text = string.Concat(blocks.Where(b => BlockType(b) == "text").Select(b => b["text"]?.GetValue<string>())),
         ToolCalls = [.. blocks.Where(b => BlockType(b) == "tool_use").Select(b => new AiToolCall(b["id"]!.GetValue<string>(), b["name"]!.GetValue<string>(), AiPromptHelper.EmptyObjectIfBlank(b["input"]?.GetValue<string>())))],
         ProviderContent = new AiProviderContent(AiProviderType.Anthropic, blocks.ToJsonString()),
         Model = model,
         StopReason = NormalizeStopReason(stopReason),
-        InputTokens = inputTokens,
-        OutputTokens = outputTokens,
+        InputTokens = usage.Total,
+        OutputTokens = usage.Output,
+        CacheReadTokens = usage.CacheRead,
+        CacheWriteTokens = usage.CacheWrite,
     };
+
+    /// <summary>
+    /// Token counts as Anthropic reports them: its input count leaves out what was read from or written to the cache, so the
+    /// total adds them up. A stream reports the input when it starts and the output (and sometimes the cache) as it ends.
+    /// </summary>
+    internal readonly record struct Usage(long? Input, long? Output, long? CacheRead, long? CacheWrite)
+    {
+        public long? Total => Input == null && CacheRead == null && CacheWrite == null ? null : (Input ?? 0) + (CacheRead ?? 0) + (CacheWrite ?? 0);
+
+        public static Usage From(Anthropic.Models.Messages.Usage usage) => usage == null ? default : new(usage.InputTokens, usage.OutputTokens, usage.CacheReadInputTokens, usage.CacheCreationInputTokens);
+
+        public Usage With(MessageDeltaUsage delta) => delta == null ? this : new(delta.InputTokens ?? Input, delta.OutputTokens, delta.CacheReadInputTokens ?? CacheRead, delta.CacheCreationInputTokens ?? CacheWrite);
+    }
 
     private static string BlockType(JsonNode block) => block["type"]!.GetValue<string>();
 
@@ -134,27 +149,49 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
             ? string.IsNullOrWhiteSpace(request.SystemPrompt) ? AiPromptHelper.JsonInstruction : $"{request.SystemPrompt}\n\n{AiPromptHelper.JsonInstruction}"
             : request.SystemPrompt;
 
+        var cache = CacheControl(request.Cache);
+        var tools = request.Tools.Select((t, index) => new ToolUnion(new Tool
+        {
+            Name = t.Name,
+            Description = t.Description,
+            InputSchema = InputSchema.FromRawUnchecked(ParseObject(t.InputSchema)),
+            // The tools come first in what the model reads: a mark after the last one keeps them for every call that has the same tools.
+            CacheControl = index == request.Tools.Count - 1 ? cache : null,
+        })).ToList();
+
         return new MessageCreateParams
         {
             Model = request.Model ?? FallbackModel,
             MaxTokens = request.MaxTokens,
-            System = string.IsNullOrWhiteSpace(system) ? null : system,
-            Messages = ToMessages(request.Conversation()),
-            Tools = request.Tools.Count == 0 ? null : [.. request.Tools.Select(t => new ToolUnion(new Tool { Name = t.Name, Description = t.Description, InputSchema = InputSchema.FromRawUnchecked(ParseObject(t.InputSchema)) }))],
+            // A mark after the system prompt keeps the tools and the instructions together; one at the top level moves with
+            // the conversation and keeps everything up to its last message for the next call.
+            System = string.IsNullOrWhiteSpace(system) ? null : cache == null ? system : new List<TextBlockParam> { new() { Text = system, CacheControl = cache } },
+            CacheControl = cache,
+            Messages = ToMessages(request.Conversation(), request.StableSystemPrompt),
+            Tools = tools.Count == 0 ? null : tools,
             OutputConfig = ParseEffort(request.Effort) is { } effort ? new OutputConfig { Effort = effort } : null,
         };
     }
 
+    /// <summary>The cache mark for a policy, or null when nothing is to be cached.</summary>
+    internal static CacheControlEphemeral CacheControl(AiCachePolicy policy) => policy switch
+    {
+        AiCachePolicy.Off => null,
+        AiCachePolicy.Long => new CacheControlEphemeral { Ttl = Ttl.Ttl1h },
+        _ => new CacheControlEphemeral(),
+    };
+
     /// <summary>
-    /// The conversation as Anthropic takes it. Reasoning blocks are signed for the system prompt they were made under, and
-    /// callers rebuild that prompt each turn (with the date and the page the user is on), so a block of an earlier turn would
-    /// be refused as bound to another prompt. Only the turn in progress - everything after the user's last message, where a
+    /// The conversation as Anthropic takes it. Reasoning blocks are signed for the system prompt they were made under. A caller
+    /// that keeps that prompt the same for the whole conversation (<see cref="AiCompletionRequest.StableSystemPrompt"/>) gets
+    /// them back on every turn, so the conversation stays in the prompt cache. For the others a block of an earlier turn could
+    /// be refused as bound to another prompt: only the turn in progress - everything after the user's last message, where a
     /// tool loop needs its reasoning back - keeps them; earlier turns go without, which the API allows.
     /// </summary>
-    private static List<MessageParam> ToMessages(IEnumerable<AiMessage> conversation)
+    private static List<MessageParam> ToMessages(IEnumerable<AiMessage> conversation, bool stableSystemPrompt)
     {
         var messages = conversation.ToList();
-        var lastUser = messages.FindLastIndex(m => m.Role == AiMessageRole.User);
+        var lastUser = stableSystemPrompt ? -1 : messages.FindLastIndex(m => m.Role == AiMessageRole.User);
 
         return [.. messages.Select((message, index) => ToMessage(message, keepReasoning: index > lastUser))];
     }

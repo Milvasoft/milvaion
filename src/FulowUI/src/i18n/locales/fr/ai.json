@@ -49,6 +49,10 @@
       "otherModelsPlaceholder": "Un par ligne",
       "inputPrice": "Prix d'entrée par million de tokens",
       "outputPrice": "Prix de sortie par million de tokens",
+      "cacheReadPrice": "Prix de lecture du cache par million de jetons",
+      "cacheReadPriceHint": "Jetons d'entrée servis depuis le cache de prompt du fournisseur. Vide : un dixième du prix d'entrée pour Anthropic, le prix d'entrée pour les autres.",
+      "cacheWritePrice": "Prix d'écriture du cache par million de jetons",
+      "cacheWritePriceHint": "Jetons d'entrée stockés dans le cache de prompt du fournisseur. Vide : 1,25 fois le prix d'entrée pour Anthropic, le prix d'entrée pour les autres.",
       "enabledHint": "Les tâches qui utilisent une connexion désactivée échouent avant d'être envoyées à un worker."
     },
     "validation": {
@@ -221,13 +225,16 @@
       "calls": "Appels",
       "unknownCostCalls": "Appels au coût inconnu",
       "inputTokens": "Tokens d'entrée",
-      "outputTokens": "Tokens de sortie"
+      "outputTokens": "Tokens de sortie",
+      "cachedTokens": "Depuis le cache",
+      "cacheSaving": "Économie du cache"
     },
     "budgetsLink": "Les limites de dépenses se définissent dans <navlink>Paramètres → Budgets IA</navlink>.",
     "pricesLink": "Les coûts viennent des prix par million de jetons saisis sur chaque connexion ; les appels d'une connexion sans prix sont comptés comme inconnus. Saisissez-les dans <navlink>Paramètres → Connexions IA</navlink>.",
     "columns": {
       "calls": "Appels",
       "inputTokens": "Tokens d'entrée",
+      "cachedTokens": "Depuis le cache",
       "outputTokens": "Tokens de sortie",
       "cost": "Coût"
     },
@@ -242,7 +249,9 @@
     "deletedWorkflow": "Workflow supprimé",
     "errors": {
       "load": "Échec du chargement de l'usage IA"
-    }
+    },
+    "cachedHint": "Jetons d'entrée servis depuis le cache de prompt du fournisseur, et leur part de toutes les entrées. Ils coûtent bien moins que les autres.",
+    "savingHint": "Ce que le cache de prompt a économisé par rapport au prix d'entrée plein pour chaque jeton, avec les prix de cache de la connexion."
   },
   "budgets": {
     "title": "Budgets IA",

@@ -565,7 +565,9 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         var conversationId = (await SendAsync(ada, "one"))[0].ConversationId!.Value;
         await SendAsync(ada, "two", conversationId);
 
-        seen[1].Messages.Select(m => m.Text).Should().Equal("one", "first", "two");
+        // A message of the user reaches the model after a line with the time and page it was sent at.
+        seen[1].Messages.Select(m => m.Text.Contains('\n') ? m.Text[(m.Text.IndexOf('\n') + 1)..] : m.Text).Should().Equal("one", "first", "two");
+        seen[1].Messages[0].Text.Should().StartWith("<context time=\"");
         seen[1].Messages[1].ProviderContent.Json.Should().Contain("hidden-thought", "the provider gets its own format back");
 
         var body = await (await ada.GetAsync($"{_url}/conversations/conversation?conversationId={conversationId}")).Content.ReadAsStringAsync();

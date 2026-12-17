@@ -2490,6 +2490,16 @@
             Price of a million output tokens.
             </summary>
         </member>
+        <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionListDto.CachedInputPricePerMillion">
+            <summary>
+            Price of a million input tokens read from the prompt cache; Anthropic's share or the input price when empty.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionListDto.CacheWritePricePerMillion">
+            <summary>
+            Price of a million input tokens written to the prompt cache; Anthropic's share or the input price when empty.
+            </summary>
+        </member>
         <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionListDto.IsEnabled">
             <summary>
             Whether the connection can be used.
@@ -2876,6 +2886,18 @@
         </member>
         <member name="P:Fulow.Application.Dtos.AiUsageDtos.AiUsageTotalsDto.OutputTokens">
             <summary>Reported output tokens.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiUsageDtos.AiUsageTotalsDto.CacheReadTokens">
+            <summary>Input tokens read from the prompt cache, part of <see cref="P:Fulow.Application.Dtos.AiUsageDtos.AiUsageTotalsDto.InputTokens"/>.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiUsageDtos.AiUsageTotalsDto.CacheWriteTokens">
+            <summary>Input tokens written to the prompt cache, part of <see cref="P:Fulow.Application.Dtos.AiUsageDtos.AiUsageTotalsDto.InputTokens"/>.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiUsageDtos.AiUsageTotalsDto.CacheSaving">
+            <summary>
+            What the prompt cache saved compared with the full input price: cheaper reads less dearer writes. Zero where prices
+            are unknown.
+            </summary>
         </member>
         <member name="P:Fulow.Application.Dtos.AiUsageDtos.AiUsageTotalsDto.Cost">
             <summary>Added up known costs. Null when there are calls and the cost of none is known.</summary>
@@ -10807,6 +10829,57 @@
             The preview of <paramref name="prompt"/> with the connections of the current project that can be picked.
             </summary>
         </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantCompaction">
+            <summary>
+            Keeps a long conversation within what a model reads well. Once it grows past a size, the older turns are summarized in
+            one go and the model gets the summary instead of them; the newest turns stay as they were. It happens rarely and all at
+            once, so the start of the conversation stays the same between two compactions and the prompt cache keeps working.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantCompaction.Message">
+            <summary>A stored message as compaction looks at it.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantCompaction.Message.#ctor(System.Int32,Fulow.Domain.Enums.AiConversationRole,System.String,System.Collections.Generic.IReadOnlyList{Fulow.Application.Features.Ai.Assistant.AssistantCompaction.Call})">
+            <summary>A stored message as compaction looks at it.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantCompaction.Call">
+            <summary>A tool call of a message, with its result.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantCompaction.Call.#ctor(System.String,System.String,System.String)">
+            <summary>A tool call of a message, with its result.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantCompaction.MaxArgumentLength">
+            <summary>Longest tool argument text kept in the text given to the summarizer.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantCompaction.MaxResultLength">
+            <summary>Longest tool result kept in the text given to the summarizer.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantCompaction.MaxTranscriptLength">
+            <summary>Longest text given to the summarizer; older parts are left out first.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantCompaction.Tokens(System.String)">
+            <summary>Rough size of a text in tokens: about four characters a token.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantCompaction.Cutoff(System.Collections.Generic.IReadOnlyList{Fulow.Application.Features.Ai.Assistant.AssistantCompaction.Message},System.Int32)">
+            <summary>
+            The last sequence to summarize: everything up to and including it goes into the summary, so that the newest
+            <paramref name="keepTurns"/> messages of the user and all that follows them stay. A turn in progress is never cut.
+            Null when there is not enough before the kept turns to summarize.
+            </summary>
+            <param name="messages">The messages after the previous summary, in order.</param>
+            <param name="keepTurns">Messages of the user to keep, at least one.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantCompaction.Transcript(System.String,System.Collections.Generic.IEnumerable{Fulow.Application.Features.Ai.Assistant.AssistantCompaction.Message})">
+            <summary>
+            What the summarizer reads: the previous summary, then the messages to summarize, with long arguments and results cut.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantCompaction.Prefix(System.String)">
+            <summary>The summary as the model gets it, before the first kept message of the user.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantCompaction.Instructions">
+            <summary>Instructions of the summarizer.</summary>
+        </member>
         <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantDraft">
             <summary>
             What a call would change, field by field, for the user to compare. It informs; the arguments decide.
@@ -10850,9 +10923,16 @@
             from the tool's code, and what may run at all by the user's permissions.
             </remarks>
         </member>
-        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.Build(System.String,System.String,System.DateTime,System.String)">
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.Build(System.String,System.String)">
             <summary>
-            Builds the instructions.
+            Builds the instructions. They are the same for every call of a user in a project, so that the provider can keep them
+            in its prompt cache; what changes from message to message (the time, the page) is in <see cref="M:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.Context(System.DateTime,System.String)"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.Context(System.DateTime,System.String)">
+            <summary>
+            The context line put before a message of the user: when it was sent and from which page. It is built from what was
+            stored with the message, so a message reads the same in every later call of the conversation.
             </summary>
         </member>
         <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.MaxPageLength">
@@ -10863,9 +10943,6 @@
             The page the user is on, as the interface sent it: on one line, without control characters, at most
             <see cref="F:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.MaxPageLength"/> characters. Null when there is nothing left.
             </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.PageSection(System.String)">
-            <summary>What the model is told about the page the user is on.</summary>
         </member>
         <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantToolArguments">
             <summary>
@@ -11082,6 +11159,12 @@
         </member>
         <member name="P:Fulow.Application.Features.Ai.Connections.AiConnectionFields.OutputPricePerMillion">
             <summary>Price of a million output tokens.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Connections.AiConnectionFields.CachedInputPricePerMillion">
+            <summary>Price of a million input tokens read from the prompt cache; a default applies when empty.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Connections.AiConnectionFields.CacheWritePricePerMillion">
+            <summary>Price of a million input tokens written to the prompt cache; a default applies when empty.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Ai.Connections.AiConnectionFields.IsEnabled">
             <summary>Whether the connection can be used.</summary>
@@ -12226,6 +12309,24 @@
         <member name="M:Fulow.Application.Features.Ai.Usage.AiCost.Calculate(System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.Decimal},System.Nullable{System.Decimal})">
             <summary>
             The cost, or null when a token count or a price is unknown. Unknown is never zero.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Usage.AiCost.Calculate(System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.Decimal},System.Nullable{System.Decimal},System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.Decimal},System.Nullable{System.Decimal})">
+            <summary>
+            The cost of a call that read from or wrote to the prompt cache. The cache counts are part of the input count and
+            are priced with their own prices; the rest of the input with the input price.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Usage.AiCost.AnthropicCacheReadShare">
+            <summary>Share of the input price Anthropic asks for tokens read from its cache.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Usage.AiCost.AnthropicCacheWriteShare">
+            <summary>Share of the input price Anthropic asks for tokens written to its five minute cache.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Usage.AiCost.CachePrices(Fulow.Domain.Enums.AiConnectionProvider,System.Nullable{System.Decimal},System.Nullable{System.Decimal},System.Nullable{System.Decimal})">
+            <summary>
+            The cache prices of a connection: its own when set; otherwise Anthropic's published shares of the input price for
+            Anthropic, and null (the full input price) for the others, whose cache prices differ from model to model.
             </summary>
         </member>
         <member name="F:Fulow.Application.Features.Ai.Usage.AiCost.MaxTokens">
@@ -32842,7 +32943,18 @@
         </member>
         <member name="P:Fulow.Application.Utils.Models.Options.AssistantOptions.MaxConversationTokens">
             <summary>
-            Tokens, in and out, a conversation may use altogether.
+            Tokens, in and out, a conversation may use altogether: a safety limit on what one conversation can spend. Input read
+            from the prompt cache counts a tenth, as it costs about that.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Utils.Models.Options.AssistantOptions.CompactAtTokens">
+            <summary>
+            Size, in tokens, past which the older turns of a conversation are summarized before the next model call.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Utils.Models.Options.AssistantOptions.KeepTurnsOnCompaction">
+            <summary>
+            Messages of the user (with everything after each) that stay as they are when a conversation is summarized.
             </summary>
         </member>
         <member name="P:Fulow.Application.Utils.Models.Options.AssistantOptions.MaxMessageLength">

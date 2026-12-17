@@ -55,6 +55,13 @@ public class AiConversation : BaseEntity<Guid>, IProjectScoped
     /// The request that is working on it.
     /// </summary>
     public Guid? BusyBy { get; set; }
+
+    /// <summary>
+    /// Fingerprint of the instructions, connection and model of the last model call. While it stays the same, reasoning the
+    /// provider signed in earlier turns is sent back with them, which keeps the whole conversation in the prompt cache.
+    /// </summary>
+    [MaxLength(64)]
+    public string PromptHash { get; set; }
 }
 
 /// <summary>
@@ -98,6 +105,17 @@ public class AiConversationMessage : BaseEntity<Guid>, IProjectScoped
     /// An assistant message as the provider sent it. Sent back to the same provider type only, never to the browser.
     /// </summary>
     public string ProviderContent { get; set; }
+
+    /// <summary>
+    /// The page of the interface a message of the user was sent from, as the model is told it.
+    /// </summary>
+    [MaxLength(300)]
+    public string Page { get; set; }
+
+    /// <summary>
+    /// For a summary: the last sequence it covers. The model gets the summary instead of the messages up to it.
+    /// </summary>
+    public int? SummaryUpTo { get; set; }
 
     /// <summary>
     /// When it was said (UTC).

@@ -44,6 +44,8 @@ public class OpenAiProvider(IHttpClientFactory httpClientFactory) : IAiProvider
             StopReason = NormalizeFinishReason(completion.FinishReason),
             InputTokens = completion.Usage?.InputTokenCount,
             OutputTokens = completion.Usage?.OutputTokenCount,
+            // OpenAI caches the start of a request by itself; its input count already includes what came from the cache.
+            CacheReadTokens = completion.Usage?.InputTokenDetails?.CachedTokenCount,
         };
     }
 
@@ -55,7 +57,7 @@ public class OpenAiProvider(IHttpClientFactory httpClientFactory) : IAiProvider
         var refusal = new StringBuilder();
         var toolCalls = new SortedDictionary<int, (string Id, string Name, StringBuilder Arguments)>();
         string model = null, stopReason = null;
-        long? inputTokens = null, outputTokens = null;
+        long? inputTokens = null, outputTokens = null, cachedTokens = null;
 
         var updates = chatClient.CompleteChatStreamingAsync(messages, options, cancellationToken).MapErrors(MapError, cancellationToken);
 
@@ -68,7 +70,7 @@ public class OpenAiProvider(IHttpClientFactory httpClientFactory) : IAiProvider
                 stopReason = NormalizeFinishReason(finishReason);
 
             if (update.Usage is { } usage)
-                (inputTokens, outputTokens) = (usage.InputTokenCount, usage.OutputTokenCount);
+                (inputTokens, outputTokens, cachedTokens) = (usage.InputTokenCount, usage.OutputTokenCount, usage.InputTokenDetails?.CachedTokenCount);
 
             foreach (var call in update.ToolCallUpdates)
             {
@@ -103,6 +105,7 @@ public class OpenAiProvider(IHttpClientFactory httpClientFactory) : IAiProvider
                 StopReason = stopReason,
                 InputTokens = inputTokens,
                 OutputTokens = outputTokens,
+                CacheReadTokens = cachedTokens,
             }
         };
     }

@@ -77,6 +77,20 @@ public class AiConnection : AuditableEntity<Guid>, IProjectScoped
     public decimal? OutputPricePerMillion { get; set; }
 
     /// <summary>
+    /// Price of a million input tokens read from the prompt cache. When empty, Anthropic's published share of the input
+    /// price is used for Anthropic connections and the full input price for the others.
+    /// </summary>
+    [Precision(18, 6)]
+    public decimal? CachedInputPricePerMillion { get; set; }
+
+    /// <summary>
+    /// Price of a million input tokens written to the prompt cache. When empty, Anthropic's published share of the input
+    /// price is used for Anthropic connections and the full input price for the others.
+    /// </summary>
+    [Precision(18, 6)]
+    public decimal? CacheWritePricePerMillion { get; set; }
+
+    /// <summary>
     /// A disabled connection is refused wherever it is used.
     /// </summary>
     public bool IsEnabled { get; set; } = true;

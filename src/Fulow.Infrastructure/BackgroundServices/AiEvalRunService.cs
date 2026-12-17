@@ -231,7 +231,7 @@ public class AiEvalRunService(IServiceScopeFactory scopeFactory, IAiConnectionCl
             result.Model = AiUsageRecorder.Limit(completion.Model ?? request.Model ?? connection.DefaultModel, 200);
             result.InputTokens = AiCost.Plausible(completion.InputTokens);
             result.OutputTokens = AiCost.Plausible(completion.OutputTokens);
-            result.Cost = AiCost.Calculate(result.InputTokens, result.OutputTokens, connection.InputPricePerMillion, connection.OutputPricePerMillion);
+            result.Cost = AiConnectionClient.Cost(connection, completion with { InputTokens = result.InputTokens, OutputTokens = result.OutputTokens });
         }
         catch (Exception ex) when (IsCallError(ex, cancellationToken))
         {

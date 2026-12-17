@@ -49,6 +49,10 @@
       "otherModelsPlaceholder": "每行一个",
       "inputPrice": "每百万输入 token 价格",
       "outputPrice": "每百万输出 token 价格",
+      "cacheReadPrice": "缓存读取价格（每百万 token）",
+      "cacheReadPriceHint": "提供商从提示缓存中返回的输入 token。留空时：Anthropic 为输入价格的十分之一，其他为输入价格。",
+      "cacheWritePrice": "缓存写入价格（每百万 token）",
+      "cacheWritePriceHint": "提供商写入提示缓存的输入 token。留空时：Anthropic 为输入价格的 1.25 倍，其他为输入价格。",
       "enabledHint": "使用已禁用连接的任务会在发送到工作节点之前失败。"
     },
     "validation": {
@@ -217,13 +221,16 @@
       "calls": "调用",
       "unknownCostCalls": "成本未知的调用",
       "inputTokens": "输入 token",
-      "outputTokens": "输出 token"
+      "outputTokens": "输出 token",
+      "cachedTokens": "来自缓存",
+      "cacheSaving": "缓存节省"
     },
     "budgetsLink": "支出上限在 <navlink>设置 → AI 预算</navlink> 中设置。",
     "pricesLink": "费用根据每个连接上设置的每百万 token 价格计算；没有价格的连接的调用计为未知。请在 <navlink>设置 → AI 连接</navlink> 中设置。",
     "columns": {
       "calls": "调用",
       "inputTokens": "输入 token",
+      "cachedTokens": "来自缓存",
       "outputTokens": "输出 token",
       "cost": "成本"
     },
@@ -238,7 +245,9 @@
     "deletedWorkflow": "已删除的工作流",
     "errors": {
       "load": "无法加载 AI 用量"
-    }
+    },
+    "cachedHint": "提供商从提示缓存返回的输入 token 及其在全部输入中的占比，价格远低于其他 token。",
+    "savingHint": "与每个 token 都按完整输入价格计费相比，提示缓存节省的金额（按连接的缓存价格计算）。"
   },
   "budgets": {
     "title": "AI 预算",

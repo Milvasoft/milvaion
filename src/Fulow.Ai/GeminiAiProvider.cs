@@ -54,6 +54,8 @@ public class GeminiAiProvider(IHttpClientFactory httpClientFactory) : IAiProvide
             StopReason = NormalizeFinishReason(ReadFinishReason(json), parts),
             InputTokens = json?["usageMetadata"]?["promptTokenCount"]?.GetValue<long>(),
             OutputTokens = json?["usageMetadata"]?["candidatesTokenCount"]?.GetValue<long>(),
+            // Gemini caches the start of a request by itself; the prompt count already includes the cached part.
+            CacheReadTokens = json?["usageMetadata"]?["cachedContentTokenCount"]?.GetValue<long>(),
         };
     }
 
@@ -62,7 +64,7 @@ public class GeminiAiProvider(IHttpClientFactory httpClientFactory) : IAiProvide
         var text = new StringBuilder();
         var parts = new JsonArray();
         string model = null, finishReason = null;
-        long? inputTokens = null, outputTokens = null;
+        long? inputTokens = null, outputTokens = null, cachedTokens = null;
 
         await foreach (var json in ReadEventsAsync(request, cancellationToken).MapErrors(ex => MapError(ex, request, cancellationToken), cancellationToken))
         {
@@ -76,6 +78,7 @@ public class GeminiAiProvider(IHttpClientFactory httpClientFactory) : IAiProvide
             // Running totals, repeated in every event.
             inputTokens = json?["usageMetadata"]?["promptTokenCount"]?.GetValue<long>() ?? inputTokens;
             outputTokens = json?["usageMetadata"]?["candidatesTokenCount"]?.GetValue<long>() ?? outputTokens;
+            cachedTokens = json?["usageMetadata"]?["cachedContentTokenCount"]?.GetValue<long>() ?? cachedTokens;
 
             if (string.IsNullOrEmpty(delta))
                 continue;
@@ -96,6 +99,7 @@ public class GeminiAiProvider(IHttpClientFactory httpClientFactory) : IAiProvide
                 StopReason = NormalizeFinishReason(finishReason, parts),
                 InputTokens = inputTokens,
                 OutputTokens = outputTokens,
+                CacheReadTokens = cachedTokens,
             }
         };
     }

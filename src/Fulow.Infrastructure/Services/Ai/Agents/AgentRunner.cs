@@ -370,7 +370,11 @@ public class AgentRunner(IServiceScopeFactory scopeFactory, IAiConnectionClient 
             SystemPrompt = AgentPrompt.Build(config.Instructions),
             Messages = await BuildMessagesAsync(state, masking, cancellationToken),
             Tools = [.. state.Start.Tools.Select(t => new AiToolDefinition(t.Name, t.Description, t.InputSchema))],
-            MaxTokens = (int)Math.Min(config.MaxOutputTokens, left)
+            MaxTokens = (int)Math.Min(config.MaxOutputTokens, left),
+            // The instructions and tools of a step do not change while it runs: every iteration starts the same, and the
+            // provider can answer that start from its prompt cache.
+            CacheKey = $"{state.Run.WorkflowRunId:N}:{state.Run.WorkflowStepId:N}",
+            StableSystemPrompt = true,
         };
 
         var context = new AiCallContext

@@ -171,7 +171,9 @@ public class AiUsageRecorder(IServiceScopeFactory scopeFactory, IAiBudgetGuard b
     {
         usage.InputTokens = AiCost.Plausible(usage.InputTokens);
         usage.OutputTokens = AiCost.Plausible(usage.OutputTokens);
-        usage.Cost = AiCost.Calculate(usage.InputTokens, usage.OutputTokens, usage.InputPricePerMillion, usage.OutputPricePerMillion);
+        usage.CacheReadTokens = AiCost.Plausible(usage.CacheReadTokens);
+        usage.CacheWriteTokens = AiCost.Plausible(usage.CacheWriteTokens);
+        usage.Cost = AiCost.Calculate(usage.InputTokens, usage.OutputTokens, usage.InputPricePerMillion, usage.OutputPricePerMillion, usage.CacheReadTokens, usage.CacheWriteTokens, usage.CacheReadPricePerMillion, usage.CacheWritePricePerMillion);
         usage.EstimatedCost = usage.Cost == null ? usage.EstimatedCost : null;
         usage.Model = Storable(usage.Model);
         usage.Provider = Storable(usage.Provider);

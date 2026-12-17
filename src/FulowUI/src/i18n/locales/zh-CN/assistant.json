@@ -29,7 +29,8 @@
   "send": "发送",
   "doneNotes": {
     "maxTokens": "回答因达到 token 上限而被截断。",
-    "turns": "助手已达到步骤上限。发送消息让它继续。"
+    "turns": "助手已达到步骤上限。发送消息让它继续。",
+    "summarized": "对话已变长：较早的消息已为助手做了摘要。您仍能看到全部消息。"
   },
   "toolStatus": {
     "queued": "<b>{{tool}}</b>：排队中",

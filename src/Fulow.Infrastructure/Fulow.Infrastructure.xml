@@ -2589,6 +2589,9 @@
             every output token allowed when the answer was broken off, about three characters a token otherwise.
             </summary>
         </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AiConnectionClient.Cost(Fulow.Domain.AiConnection,Fulow.Ai.AiCompletion)">
+            <summary>The cost of a call with the connection's prices, its cache prices included.</summary>
+        </member>
         <member name="T:Fulow.Infrastructure.Services.Ai.AiJobConnectionExpander">
             <summary>
             Reads the connection of the job's own project and adds its settings to the job data.
@@ -2675,6 +2678,17 @@
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.BuildMessagesAsync(Fulow.Infrastructure.Services.Ai.AssistantService.Run,System.Threading.CancellationToken)">
             <summary>
             The conversation as the model gets it. Messages are only ever added, so earlier parts stay as they were sent.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.StoredAsync(Fulow.Infrastructure.Services.Ai.AssistantService.Run,System.Threading.CancellationToken)">
+            <summary>
+            The latest summary, if any, and the messages the model gets: those after what the summary covers, without summaries.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.CompactIfNeededAsync(Fulow.Infrastructure.Services.Ai.AssistantService.Run,System.Threading.CancellationToken)">
+            <summary>
+            Summarizes the older turns when the conversation has grown past <see cref="P:Fulow.Application.Utils.Models.Options.AssistantOptions.CompactAtTokens"/>. The
+            newest turns stay; the model gets the summary in place of the rest. A failed summary leaves the conversation as it was.
             </summary>
         </member>
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.AddChangesAsync(Fulow.Infrastructure.Services.Ai.AssistantService.Run,Fulow.Domain.AiToolCall,System.Threading.CancellationToken)">

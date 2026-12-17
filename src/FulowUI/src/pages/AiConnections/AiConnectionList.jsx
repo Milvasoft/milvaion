@@ -40,7 +40,7 @@ const providerLabel = (provider) => getProviders().find(p => p.value === Number(
 
 const emptyForm = () => ({
   name: '', description: '', provider: 0, baseUrl: '', defaultModel: '', models: '', secretName: '',
-  inputPricePerMillion: '', outputPricePerMillion: '', isEnabled: true, allowPrivateAddress: false
+  inputPricePerMillion: '', outputPricePerMillion: '', cachedInputPricePerMillion: '', cacheWritePricePerMillion: '', isEnabled: true, allowPrivateAddress: false
 })
 
 const toNumber = (text) => (text === '' || text === null ? null : Number(text))
@@ -127,6 +127,8 @@ function AiConnectionList() {
       secretName: connection.secretName || '',
       inputPricePerMillion: connection.inputPricePerMillion ?? '',
       outputPricePerMillion: connection.outputPricePerMillion ?? '',
+      cachedInputPricePerMillion: connection.cachedInputPricePerMillion ?? '',
+      cacheWritePricePerMillion: connection.cacheWritePricePerMillion ?? '',
       isEnabled: connection.isEnabled,
       allowPrivateAddress: connection.allowPrivateAddress === true
     })
@@ -229,6 +231,8 @@ function AiConnectionList() {
       secretName: formData.secretName.trim() || null,
       inputPricePerMillion: toNumber(formData.inputPricePerMillion),
       outputPricePerMillion: toNumber(formData.outputPricePerMillion),
+      cachedInputPricePerMillion: toNumber(formData.cachedInputPricePerMillion),
+      cacheWritePricePerMillion: toNumber(formData.cacheWritePricePerMillion),
       isEnabled: formData.isEnabled,
       allowPrivateAddress: formData.allowPrivateAddress
     }
@@ -448,6 +452,17 @@ function AiConnectionList() {
                 <div className="form-group">
                   <label htmlFor="aiOutputPrice">{t('connections.form.outputPrice')}</label>
                   <input id="aiOutputPrice" type="number" min="0" step="any" className="form-input" value={formData.outputPricePerMillion} onChange={(e) => setField('outputPricePerMillion', e.target.value)} />
+                </div>
+              </div>
+
+              <div className="ai-connection-row">
+                <div className="form-group">
+                  <label htmlFor="aiCacheReadPrice"><InfoTip text={t('connections.form.cacheReadPriceHint')} />{t('connections.form.cacheReadPrice')}</label>
+                  <input id="aiCacheReadPrice" type="number" min="0" step="any" className="form-input" value={formData.cachedInputPricePerMillion} onChange={(e) => setField('cachedInputPricePerMillion', e.target.value)} />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="aiCacheWritePrice"><InfoTip text={t('connections.form.cacheWritePriceHint')} />{t('connections.form.cacheWritePrice')}</label>
+                  <input id="aiCacheWritePrice" type="number" min="0" step="any" className="form-input" value={formData.cacheWritePricePerMillion} onChange={(e) => setField('cacheWritePricePerMillion', e.target.value)} />
                 </div>
               </div>
 

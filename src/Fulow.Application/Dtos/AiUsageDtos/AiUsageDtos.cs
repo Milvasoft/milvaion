@@ -38,6 +38,18 @@ public class AiUsageTotalsDto
     /// <summary>Reported output tokens.</summary>
     public long OutputTokens { get; set; }
 
+    /// <summary>Input tokens read from the prompt cache, part of <see cref="InputTokens"/>.</summary>
+    public long CacheReadTokens { get; set; }
+
+    /// <summary>Input tokens written to the prompt cache, part of <see cref="InputTokens"/>.</summary>
+    public long CacheWriteTokens { get; set; }
+
+    /// <summary>
+    /// What the prompt cache saved compared with the full input price: cheaper reads less dearer writes. Zero where prices
+    /// are unknown.
+    /// </summary>
+    public decimal CacheSaving { get; set; }
+
     /// <summary>Added up known costs. Null when there are calls and the cost of none is known.</summary>
     public decimal? Cost { get; set; }
 

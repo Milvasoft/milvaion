@@ -12,7 +12,13 @@ public enum AiConversationRole
     Assistant = 1,
 
     /// <summary>Results of tool calls.</summary>
-    Tool = 2
+    Tool = 2,
+
+    /// <summary>
+    /// A summary of the earlier messages, up to <see cref="AiConversationMessage.SummaryUpTo"/>. The model gets it in their
+    /// place; the user still sees them.
+    /// </summary>
+    Summary = 3
 }
 
 /// <summary>

@@ -64,6 +64,10 @@ public class GetAiUsageSummaryQueryHandler(IFulowDbContextAccessor dbContextAcce
                                          Calls = g.Count(),
                                          InputTokens = g.Sum(u => u.InputTokens ?? 0),
                                          OutputTokens = g.Sum(u => u.OutputTokens ?? 0),
+                                         CacheReadTokens = g.Sum(u => u.CacheReadTokens ?? 0),
+                                         CacheWriteTokens = g.Sum(u => u.CacheWriteTokens ?? 0),
+                                         CacheSaving = g.Sum(u => ((u.CacheReadTokens ?? 0) * ((u.InputPricePerMillion ?? 0) - (u.CacheReadPricePerMillion ?? u.InputPricePerMillion ?? 0))
+                                                                   - (u.CacheWriteTokens ?? 0) * ((u.CacheWritePricePerMillion ?? u.InputPricePerMillion ?? 0) - (u.InputPricePerMillion ?? 0))) / 1_000_000m),
                                          Cost = g.Sum(u => u.Cost),
                                          UnknownCostCalls = g.Count(u => u.Cost == null)
                                      })
@@ -77,6 +81,8 @@ public class GetAiUsageSummaryQueryHandler(IFulowDbContextAccessor dbContextAcce
                                        Calls = g.Count(),
                                        InputTokens = g.Sum(u => u.InputTokens ?? 0),
                                        OutputTokens = g.Sum(u => u.OutputTokens ?? 0),
+                                       CacheReadTokens = g.Sum(u => u.CacheReadTokens ?? 0),
+                                       CacheWriteTokens = g.Sum(u => u.CacheWriteTokens ?? 0),
                                        Cost = g.Sum(u => u.Cost),
                                        UnknownCostCalls = g.Count(u => u.Cost == null)
                                    })
@@ -92,6 +98,8 @@ public class GetAiUsageSummaryQueryHandler(IFulowDbContextAccessor dbContextAcce
                                   Calls = g.Count(),
                                   InputTokens = g.Sum(u => u.InputTokens ?? 0),
                                   OutputTokens = g.Sum(u => u.OutputTokens ?? 0),
+                                  CacheReadTokens = g.Sum(u => u.CacheReadTokens ?? 0),
+                                  CacheWriteTokens = g.Sum(u => u.CacheWriteTokens ?? 0),
                                   Cost = g.Sum(u => u.Cost),
                                   UnknownCostCalls = g.Count(u => u.Cost == null)
                               })
@@ -117,6 +125,9 @@ public class GetAiUsageSummaryQueryHandler(IFulowDbContextAccessor dbContextAcce
             Calls = connections.Sum(c => c.Calls),
             InputTokens = connections.Sum(c => c.InputTokens),
             OutputTokens = connections.Sum(c => c.OutputTokens),
+            CacheReadTokens = connections.Sum(c => c.CacheReadTokens),
+            CacheWriteTokens = connections.Sum(c => c.CacheWriteTokens),
+            CacheSaving = connections.Sum(c => c.CacheSaving),
             Cost = connections.Sum(c => c.Cost ?? 0m),
             UnknownCostCalls = connections.Sum(c => c.UnknownCostCalls)
         };

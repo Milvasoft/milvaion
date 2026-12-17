@@ -29,7 +29,8 @@
   "send": "Gönder",
   "doneNotes": {
     "maxTokens": "Yanıt token sınırında kesildi.",
-    "turns": "Asistan adım sınırına ulaştı. Devam etmesi için bir mesaj yazın."
+    "turns": "Asistan adım sınırına ulaştı. Devam etmesi için bir mesaj yazın.",
+    "summarized": "Sohbet uzadı: asistan için önceki mesajlar özetlendi. Hepsini görmeye devam edersiniz."
   },
   "toolStatus": {
     "queued": "<b>{{tool}}</b>: kuyrukta",

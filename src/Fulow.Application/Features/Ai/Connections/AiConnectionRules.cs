@@ -32,6 +32,12 @@ public abstract record AiConnectionFields
     /// <summary>Price of a million output tokens.</summary>
     public decimal? OutputPricePerMillion { get; set; }
 
+    /// <summary>Price of a million input tokens read from the prompt cache; a default applies when empty.</summary>
+    public decimal? CachedInputPricePerMillion { get; set; }
+
+    /// <summary>Price of a million input tokens written to the prompt cache; a default applies when empty.</summary>
+    public decimal? CacheWritePricePerMillion { get; set; }
+
     /// <summary>Whether the connection can be used.</summary>
     public bool IsEnabled { get; set; } = true;
 
@@ -77,6 +83,8 @@ public abstract record AiConnectionFields
         connection.SecretName = NormalizedSecretName;
         connection.InputPricePerMillion = InputPricePerMillion;
         connection.OutputPricePerMillion = OutputPricePerMillion;
+        connection.CachedInputPricePerMillion = CachedInputPricePerMillion;
+        connection.CacheWritePricePerMillion = CacheWritePricePerMillion;
         connection.IsEnabled = IsEnabled;
     }
 
@@ -115,6 +123,8 @@ public abstract class AiConnectionFieldsValidator<T> : AbstractValidator<T> wher
 
         RuleFor(c => c.InputPricePerMillion).GreaterThanOrEqualTo(0).WithMessage("Prices cannot be negative.");
         RuleFor(c => c.OutputPricePerMillion).GreaterThanOrEqualTo(0).WithMessage("Prices cannot be negative.");
+        RuleFor(c => c.CachedInputPricePerMillion).GreaterThanOrEqualTo(0).WithMessage("Prices cannot be negative.");
+        RuleFor(c => c.CacheWritePricePerMillion).GreaterThanOrEqualTo(0).WithMessage("Prices cannot be negative.");
     }
 
     private static bool IsHttpUrl(string url) => Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)

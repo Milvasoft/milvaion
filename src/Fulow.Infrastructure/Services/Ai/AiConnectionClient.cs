@@ -150,28 +150,45 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
         return usage;
     }
 
-    private static AiUsage Usage(AiConnection connection, AiCompletionRequest request, AiCompletion completion, AiCallContext context) => new()
+    private static AiUsage Usage(AiConnection connection, AiCompletionRequest request, AiCompletion completion, AiCallContext context)
     {
-        Id = Guid.CreateVersion7(),
-        ProjectId = connection.ProjectId,
-        CreatedAt = DateTime.UtcNow,
-        Source = context.Source,
-        Operation = context.Operation,
-        ConnectionId = connection.Id,
-        ConnectionName = connection.Name,
-        Provider = connection.Provider.ToString(),
-        Model = AiUsageRecorder.Limit(completion.Model ?? request.Model ?? connection.DefaultModel, 200),
-        InputTokens = completion.InputTokens,
-        OutputTokens = completion.OutputTokens,
-        InputPricePerMillion = connection.InputPricePerMillion,
-        OutputPricePerMillion = connection.OutputPricePerMillion,
-        Cost = AiCost.Calculate(completion.InputTokens, completion.OutputTokens, connection.InputPricePerMillion, connection.OutputPricePerMillion),
-        OccurrenceId = context.OccurrenceId,
-        WorkflowId = context.WorkflowId,
-        WorkflowRunId = context.WorkflowRunId,
-        WorkflowStepId = context.WorkflowStepId,
-        UserName = AiUsageRecorder.Limit(context.UserName, 100)
-    };
+        var (cacheRead, cacheWrite) = AiCost.CachePrices(connection.Provider, connection.InputPricePerMillion, connection.CachedInputPricePerMillion, connection.CacheWritePricePerMillion);
+
+        return new()
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = connection.ProjectId,
+            CreatedAt = DateTime.UtcNow,
+            Source = context.Source,
+            Operation = context.Operation,
+            ConnectionId = connection.Id,
+            ConnectionName = connection.Name,
+            Provider = connection.Provider.ToString(),
+            Model = AiUsageRecorder.Limit(completion.Model ?? request.Model ?? connection.DefaultModel, 200),
+            InputTokens = completion.InputTokens,
+            OutputTokens = completion.OutputTokens,
+            CacheReadTokens = AiCost.Plausible(completion.CacheReadTokens),
+            CacheWriteTokens = AiCost.Plausible(completion.CacheWriteTokens),
+            InputPricePerMillion = connection.InputPricePerMillion,
+            OutputPricePerMillion = connection.OutputPricePerMillion,
+            CacheReadPricePerMillion = cacheRead,
+            CacheWritePricePerMillion = cacheWrite,
+            Cost = AiCost.Calculate(completion.InputTokens, completion.OutputTokens, connection.InputPricePerMillion, connection.OutputPricePerMillion, completion.CacheReadTokens, completion.CacheWriteTokens, cacheRead, cacheWrite),
+            OccurrenceId = context.OccurrenceId,
+            WorkflowId = context.WorkflowId,
+            WorkflowRunId = context.WorkflowRunId,
+            WorkflowStepId = context.WorkflowStepId,
+            UserName = AiUsageRecorder.Limit(context.UserName, 100)
+        };
+    }
+
+    /// <summary>The cost of a call with the connection's prices, its cache prices included.</summary>
+    internal static decimal? Cost(AiConnection connection, AiCompletion completion)
+    {
+        var (read, write) = AiCost.CachePrices(connection.Provider, connection.InputPricePerMillion, connection.CachedInputPricePerMillion, connection.CacheWritePricePerMillion);
+
+        return AiCost.Calculate(completion.InputTokens, completion.OutputTokens, connection.InputPricePerMillion, connection.OutputPricePerMillion, completion.CacheReadTokens, completion.CacheWriteTokens, read, write);
+    }
 
     private async Task<string> ResolveKeyAsync(AiConnection connection, CancellationToken cancellationToken)
     {

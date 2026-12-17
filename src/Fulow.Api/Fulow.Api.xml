@@ -5292,6 +5292,29 @@
         <member name="M:Fulow.Api.Migrations._20261217130000_AppAddressCipher.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Fulow.Api.Migrations._20261217200000_AiPromptCache">
+            <summary>
+            Prompt cache: the cache prices of a connection, the cached tokens and prices of a usage record, and the page a message
+            of the assistant was sent from (kept with the message, so the conversation reads the same in every call).
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261217200000_AiPromptCache.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261217200000_AiPromptCache.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Fulow.Api.Migrations._20261217210000_AiConversationSummary">
+            <summary>
+            Conversation summaries of the assistant: a summary message names the last message it covers.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261217210000_AiConversationSummary.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261217210000_AiConversationSummary.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Fulow.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.

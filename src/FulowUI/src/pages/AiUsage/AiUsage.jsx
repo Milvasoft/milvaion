@@ -4,6 +4,7 @@ import PropTypes from 'prop-types'
 import { useTranslation, Trans } from 'react-i18next'
 import aiUsageService from '../../services/aiUsageService'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { formatCost, formatNumber } from './aiUsageFormat'
@@ -20,6 +21,9 @@ const RANGES = [
   { days: 90, labelKey: 'usage.ranges.last90d' }
 ]
 
+
+/** The share of the input tokens that came from the prompt cache, as "(42%)", or nothing. */
+const cacheShare = (row) => (row.inputTokens > 0 && row.cacheReadTokens > 0 ? `(${Math.round((row.cacheReadTokens / row.inputTokens) * 100)}%)` : '')
 
 function CostCell({ row }) {
   const { t } = useTranslation('ai')
@@ -48,17 +52,19 @@ function UsageTable({ title, rows, nameOf, keyOf, empty }) {
                 <th>{t('common:fields.name')}</th>
                 <th>{t('usage.columns.calls')}</th>
                 <th>{t('usage.columns.inputTokens')}</th>
+                <th><InfoTip text={t('usage.cachedHint')} />{t('usage.columns.cachedTokens')}</th>
                 <th>{t('usage.columns.outputTokens')}</th>
                 <th>{t('usage.columns.cost')}</th>
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 && <tr><td colSpan={5}>{empty}</td></tr>}
+              {rows.length === 0 && <tr><td colSpan={6}>{empty}</td></tr>}
               {rows.map(row => (
                 <tr key={keyOf(row)} className="mv-table-row">
                   <td>{nameOf(row)}</td>
                   <td className="ai-usage-number">{formatNumber(row.calls)}</td>
                   <td className="ai-usage-number">{formatNumber(row.inputTokens)}</td>
+                  <td className="ai-usage-number">{formatNumber(row.cacheReadTokens ?? 0)}<span className="mv-table-muted"> {cacheShare(row)}</span></td>
                   <td className="ai-usage-number">{formatNumber(row.outputTokens)}</td>
                   <td className="ai-usage-number"><CostCell row={row} /></td>
                 </tr>
@@ -109,7 +115,7 @@ function AiUsage() {
   if (loading) return <SkeletonTable rows={8} columns={5} />
   if (error) return <div className="error">{error}</div>
 
-  const project = summary?.project || { calls: 0, inputTokens: 0, outputTokens: 0, cost: 0, unknownCostCalls: 0 }
+  const project = summary?.project || { calls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheSaving: 0, cost: 0, unknownCostCalls: 0 }
 
   return (
     <div className="page role-list ai-usage">
@@ -137,6 +143,8 @@ function AiUsage() {
         <div className="ai-usage-total"><span>{t('usage.totals.unknownCostCalls')}</span><b>{formatNumber(project.unknownCostCalls)}</b></div>
         <div className="ai-usage-total"><span>{t('usage.totals.inputTokens')}</span><b>{formatNumber(project.inputTokens)}</b></div>
         <div className="ai-usage-total"><span>{t('usage.totals.outputTokens')}</span><b>{formatNumber(project.outputTokens)}</b></div>
+        <div className="ai-usage-total"><span><InfoTip text={t('usage.cachedHint')} />{t('usage.totals.cachedTokens')}</span><b>{formatNumber(project.cacheReadTokens ?? 0)} <small>{cacheShare(project)}</small></b></div>
+        <div className="ai-usage-total"><span><InfoTip text={t('usage.savingHint')} />{t('usage.totals.cacheSaving')}</span><b>{formatCost(project.cacheSaving ?? 0)}</b></div>
       </div>
 
       {project.unknownCostCalls > 0 && (
