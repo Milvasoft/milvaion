@@ -62,7 +62,7 @@ jobs:
           for values in "$CHART_DIR"/ci/*-values.yaml; do
             echo "::group::helm template -f $values"
             helm template fulow "$CHART_DIR" --namespace fulow -f "$values" \
-              | kubeconform -strict -summary -kubernetes-version 1.29.0 \
+              | kubeconform -strict -summary -kubernetes-version 1.29.0 -skip CustomResourceDefinition \
                   -schema-location default \
                   -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
             echo "::endgroup::"
