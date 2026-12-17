@@ -66,6 +66,7 @@ public class FulowDbContext(DbContextOptions options) : MilvaBulkDbContext(optio
     public DbSet<KnowledgeChunk> KnowledgeChunks { get; set; }
     public DbSet<AgentMemoryMessage> AgentMemoryMessages { get; set; }
     public DbSet<AiConversation> AiConversations { get; set; }
+    public DbSet<AiMemory> AiMemories { get; set; }
     public DbSet<AiConversationMessage> AiConversationMessages { get; set; }
     public DbSet<AiToolCall> AiToolCalls { get; set; }
     public DbSet<AiEvalDataset> AiEvalDatasets { get; set; }
@@ -242,6 +243,8 @@ public class FulowDbContext(DbContextOptions options) : MilvaBulkDbContext(optio
         modelBuilder.Entity<AgentMemoryMessage>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<AiConversation>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<AiConversation>().HasOne<User>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<AiMemory>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AiMemory>().HasOne<User>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AiConversationMessage>().HasOne<AiConversation>().WithMany().HasForeignKey(e => e.ConversationId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AiToolCall>().HasOne<AiConversation>().WithMany().HasForeignKey(e => e.ConversationId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AiEvalDataset>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);

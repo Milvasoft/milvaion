@@ -308,5 +308,45 @@
       "delete": "Échec de la suppression du budget.",
       "save": "Échec de l'enregistrement du budget."
     }
+  },
+  "memory": {
+    "title": "Mémoire de l'assistant",
+    "create": "Ajouter un souvenir",
+    "empty": "Rien n'est encore mémorisé. Demandez à l'assistant de retenir quelque chose, ou ajoutez-le ici.",
+    "columns": {
+      "memory": "Souvenir",
+      "scope": "Pour",
+      "updated": "Modifié"
+    },
+    "scope": {
+      "personal": "Moi seul",
+      "project": "Tout le projet"
+    },
+    "form": {
+      "createTitle": "Ajouter un souvenir",
+      "editTitle": "Modifier le souvenir",
+      "topic": "Sujet",
+      "topicHint": "Quelques mots sur son objet, comme un nom de job. Cela aide l'assistant à le retrouver.",
+      "text": "À retenir",
+      "textHint": "Un seul fait, décision ou préférence, compréhensible seul. 1000 caractères au plus. Jamais de secret.",
+      "forProject": "Pour tout le projet",
+      "forProjectHint": "L'assistant de chacun dans ce projet le lit. Sinon, vous seul l'avez."
+    },
+    "delete": {
+      "title": "Oublier le souvenir",
+      "message": "L'assistant ne le saura plus. Cette action est irréversible."
+    },
+    "toast": {
+      "created": "Souvenir enregistré",
+      "updated": "Souvenir mis à jour"
+    },
+    "validation": {
+      "text": "Écrivez ce qu'il faut retenir."
+    },
+    "errors": {
+      "load": "Les souvenirs n'ont pas pu être chargés.",
+      "save": "Le souvenir n'a pas pu être enregistré.",
+      "delete": "Le souvenir n'a pas pu être supprimé."
+    }
   }
 }

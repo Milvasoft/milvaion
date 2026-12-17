@@ -70,6 +70,8 @@ COPY ["src/Sdk/Milvasoft.Fulow.Sdk/Milvasoft.Fulow.Sdk.csproj", "Sdk/Milvasoft.F
 RUN dotnet restore "./Fulow.Api/Fulow.Api.csproj"
 
 COPY ./src/. .
+# The assistant searches the product documentation; it is built into Fulow.Application.
+COPY ["docs/portaldocs/*.md", "/docs/portaldocs/"]
 
 RUN dotnet build "./Fulow.Api/Fulow.Api.csproj" -c $BUILD_CONFIGURATION -o /app/build
 

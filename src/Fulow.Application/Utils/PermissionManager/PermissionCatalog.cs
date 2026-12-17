@@ -434,6 +434,9 @@ public static partial class PermissionCatalog
     {
         [Description("Send data of the project to an AI connection, for example to analyse a failed execution")]
         public const string Use = "AiAssistantManagement.Use";
+
+        [Description("Change what the assistant remembers for everybody in the project")]
+        public const string ManageMemory = "AiAssistantManagement.ManageMemory";
     }
 
     [Description("Worker Gateway")]

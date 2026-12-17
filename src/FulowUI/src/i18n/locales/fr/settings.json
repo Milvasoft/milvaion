@@ -96,6 +96,10 @@
     "limits": {
       "label": "Limites",
       "description": "Limites de débit et groupes de concurrence partagés utilisés par les tâches et workflows, avec l'utilisation en direct."
+    },
+    "aiMemory": {
+      "label": "Mémoire de l'assistant",
+      "description": "Ce dont l'assistant se souvient d'une conversation à l'autre, pour vous et pour le projet."
     }
   },
   "alertRules": {

@@ -830,6 +830,76 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
 
     #endregion
 
+    #region Memory
+
+    [Fact]
+    public async Task Remember_ShouldRunAtOnce_AndBeInTheNextConversation()
+    {
+        await SeedUserAsync("mia", 620, PermissionCatalog.AiAssistantManagement.Use);
+        var mia = await _factory.CreateClient().LoginAsync("mia");
+
+        var seen = Script(_ => ToolCall("remember", new { text = "Answer in Turkish.", topic = "language" }), _ => Text("Noted."), _ => Text("Merhaba."));
+
+        var events = await SendAsync(mia, "always answer in Turkish");
+
+        events.Should().NotContain(e => e.Type == "confirm");
+        events.Should().Contain(e => e.Type == "tool" && e.Call.Tool == "remember" && e.Call.Status == (int)AiToolCallStatus.Done);
+        (await GetDbContext().AiMemories.AsNoTracking().SingleAsync()).Should().Match<AiMemory>(m => m.Text == "Answer in Turkish." && m.Topic == "language" && m.UserId != null);
+
+        await SendAsync(mia, "hello");
+
+        seen[2].SystemPrompt.Should().Contain("<memories>").And.Contain("- [personal] language: Answer in Turkish.");
+    }
+
+    [Fact]
+    public async Task RememberForProject_ShouldWaitForAConfirmation_AndNeedItsPermission()
+    {
+        await SeedUserAsync("noa", 630, PermissionCatalog.AiAssistantManagement.Use);
+        var noa = await _factory.CreateClient().LoginAsync("noa");
+
+        Script(_ => ToolCall("remember_for_project", new { text = "Everybody: deploys on Fridays are fine." }), _ => Text("Could not."));
+
+        var events = await SendAsync(noa, "tell everybody");
+
+        events.Should().Contain(e => e.Type == "confirm" && e.Call.Tool == "remember_for_project");
+        (await GetDbContext().AiMemories.AnyAsync()).Should().BeFalse("nothing is saved before the confirmation");
+
+        var decided = await DecideAsync(noa, events, approve: true);
+
+        decided.Single(e => e.Type == "tool").Call.Status.Should().Be((int)AiToolCallStatus.Failed);
+        (await GetDbContext().AiMemories.AnyAsync()).Should().BeFalse("the user cannot change the project's memories");
+    }
+
+    [Fact]
+    public async Task Memories_ShouldBeManagedOverTheApi_AndStayPersonal()
+    {
+        await SeedUserAsync("ola", 640, PermissionCatalog.AiAssistantManagement.Use);
+        await SeedUserAsync("pia", 650, PermissionCatalog.AiAssistantManagement.Use, PermissionCatalog.AiAssistantManagement.ManageMemory);
+        var ola = await _factory.CreateClient().LoginAsync("ola");
+        var pia = await _factory.CreateClient().LoginAsync("pia");
+
+        (await Json(await ola.PostAsJsonAsync($"{_url}/memories", new { Text = "My jobs end with -ola.", Topic = "naming" }))).GetProperty("isSuccess").GetBoolean().Should().BeTrue();
+        (await Json(await ola.PostAsJsonAsync($"{_url}/memories", new { Text = "Shared rule.", ForProject = true }))).GetProperty("isSuccess").GetBoolean().Should().BeFalse();
+        var shared = await Json(await pia.PostAsJsonAsync($"{_url}/memories", new { Text = "Shared rule.", ForProject = true }));
+        shared.GetProperty("isSuccess").GetBoolean().Should().BeTrue();
+
+        var olaList = (await Json(await ola.GetAsync($"{_url}/memories"))).GetProperty("data").EnumerateArray().Select(m => m.GetProperty("text").GetString()).ToList();
+        var piaList = (await Json(await pia.GetAsync($"{_url}/memories"))).GetProperty("data").EnumerateArray().Select(m => m.GetProperty("text").GetString()).ToList();
+
+        olaList.Should().BeEquivalentTo(["My jobs end with -ola.", "Shared rule."]);
+        piaList.Should().BeEquivalentTo(["Shared rule."], "a personal memory is nobody else's");
+
+        var sharedId = shared.GetProperty("data").GetProperty("id").GetGuid();
+
+        (await Json(await ola.DeleteAsync($"{_url}/memories/memory?id={sharedId}&forProject=true"))).GetProperty("isSuccess").GetBoolean().Should().BeFalse();
+        (await Json(await pia.DeleteAsync($"{_url}/memories/memory?id={sharedId}&forProject=true"))).GetProperty("isSuccess").GetBoolean().Should().BeTrue();
+        (await GetDbContext().AiMemories.CountAsync()).Should().Be(1);
+    }
+
+    private static async Task<JsonElement> Json(HttpResponseMessage response) => JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
+
+    #endregion
+
     #region Helpers
 
     /// <summary>The requests the model got, in order. Answers one after the other.</summary>

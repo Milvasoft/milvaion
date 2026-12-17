@@ -41,6 +41,9 @@ export const assistantService = {
   getConversations: async () => api.get('/aiassistant/conversations'),
   getConversation: async (conversationId) => api.get('/aiassistant/conversations/conversation', { params: { conversationId } }),
   deleteConversation: async (conversationId) => api.delete('/aiassistant/conversations/conversation', { params: { conversationId } }),
+  getMemories: async () => api.get('/aiassistant/memories'),
+  saveMemory: async (memory) => api.post('/aiassistant/memories', memory),
+  deleteMemory: async (id, forProject) => api.delete('/aiassistant/memories/memory', { params: { id, forProject } }),
   send: (body, signal) => stream('/aiassistant/messages', body, signal),
   decide: (body, signal) => stream('/aiassistant/decisions', body, signal)
 }

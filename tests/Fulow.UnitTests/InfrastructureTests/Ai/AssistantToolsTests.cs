@@ -50,7 +50,9 @@ public class AssistantToolsTests
             "list_workflows", "search_logs", "summarize_logs", "list_projects", "get_current_project", "plan_import",
             "list_apps", "get_app", "validate_workflow",
             "list_kv_entries", "get_kv_entry", "get_git_sync_status", "plan_git_pull",
-            "list_limits", "get_limit_usage", "list_triggers"
+            "list_limits", "get_limit_usage", "list_triggers",
+            // Personal memories change only what this user's assistant knows; the project's need a confirmation.
+            "docs_search", "memory_search", "remember", "forget"
         ]);
 
     [Fact]

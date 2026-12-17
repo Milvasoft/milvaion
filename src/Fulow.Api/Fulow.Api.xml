@@ -710,7 +710,7 @@
             The assistant. Conversations belong to the signed-in user; API keys cannot use it.
             </summary>
         </member>
-        <member name="M:Fulow.Api.Controllers.AiAssistantController.#ctor(Fulow.Application.Interfaces.Ai.IAssistantService,Fulow.Application.Interfaces.IFulowDbContextAccessor,Microsoft.Extensions.Options.IOptions{Fulow.Application.Utils.Models.Options.AssistantOptions})">
+        <member name="M:Fulow.Api.Controllers.AiAssistantController.#ctor(Fulow.Application.Interfaces.Ai.IAssistantService,Fulow.Application.Interfaces.Ai.IAssistantMemory,Fulow.Application.Interfaces.IFulowDbContextAccessor,Microsoft.Extensions.Options.IOptions{Fulow.Application.Utils.Models.Options.AssistantOptions})">
             <summary>
             The assistant. Conversations belong to the signed-in user; API keys cannot use it.
             </summary>
@@ -743,6 +743,21 @@
         <member name="M:Fulow.Api.Controllers.AiAssistantController.DecideAsync(Fulow.Application.Dtos.AiAssistantDtos.AssistantDecisionRequest,System.Threading.CancellationToken)">
             <summary>
             Confirms or refuses a tool call and streams what follows.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAssistantController.GetMemoriesAsync(System.Threading.CancellationToken)">
+            <summary>
+            Lists what the assistant remembers: the user's own memories and those of the project.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAssistantController.SaveMemoryAsync(Fulow.Application.Dtos.AiMemoryDtos.AiMemoryRequest,System.Threading.CancellationToken)">
+            <summary>
+            Adds or changes a memory. One for the project needs AiAssistantManagement.ManageMemory.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAssistantController.DeleteMemoryAsync(System.Guid,System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a memory. One of the project needs AiAssistantManagement.ManageMemory.
             </summary>
         </member>
         <member name="T:Fulow.Api.Controllers.AiBudgetsController">
@@ -3885,6 +3900,54 @@
             <returns>Ids of the deleted occurrences.</returns>
             <exception cref="T:ModelContextProtocol.McpException">Thrown when the occurrences could not be deleted.</exception>
         </member>
+        <member name="T:Fulow.Api.Mcp.FulowKnowledgeTools">
+            <summary>
+            MCP tools for what an agent knows beyond the data: the product documentation and the memories of the assistant.
+            </summary>
+            <remarks>
+            Personal memories belong to the signed-in user; an api key reads and changes only those of the project, and those only
+            with AiAssistantManagement.ManageMemory.
+            </remarks>
+        </member>
+        <member name="M:Fulow.Api.Mcp.FulowKnowledgeTools.#ctor(Fulow.Application.Interfaces.Ai.IAssistantMemory,Fulow.Api.Mcp.McpPermissionGuard)">
+            <summary>
+            MCP tools for what an agent knows beyond the data: the product documentation and the memories of the assistant.
+            </summary>
+            <remarks>
+            Personal memories belong to the signed-in user; an api key reads and changes only those of the project, and those only
+            with AiAssistantManagement.ManageMemory.
+            </remarks>
+        </member>
+        <member name="M:Fulow.Api.Mcp.FulowKnowledgeTools.DocsSearch(System.String)">
+            <summary>
+            Searches the documentation.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Mcp.FulowKnowledgeTools.MemorySearchAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Searches memories.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Mcp.FulowKnowledgeTools.RememberAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Saves a personal memory.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Mcp.FulowKnowledgeTools.ForgetAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a personal memory.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Mcp.FulowKnowledgeTools.RememberForProjectAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Saves a memory for the whole project.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Mcp.FulowKnowledgeTools.ForgetForProjectAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a memory of the project.
+            </summary>
+        </member>
         <member name="T:Fulow.Api.Mcp.FulowKvTools">
             <summary>
             MCP tools covering the key/value store of the current project and its Git sync status.
@@ -4368,6 +4431,11 @@
         <member name="P:Fulow.Api.Mcp.McpPermissionGuard.CallerName">
             <summary>
             Name of the current caller, for logging and for stamping trigger reasons.
+            </summary>
+        </member>
+        <member name="P:Fulow.Api.Mcp.McpPermissionGuard.UserId">
+            <summary>
+            Id of the signed-in user; null for an api key.
             </summary>
         </member>
         <member name="T:Fulow.Api.Middlewares.ExceptionMiddleware">
@@ -5314,6 +5382,17 @@
             <inheritdoc />
         </member>
         <member name="M:Fulow.Api.Migrations._20261217210000_AiConversationSummary.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Fulow.Api.Migrations._20261217220000_AiMemories">
+            <summary>
+            What the assistant remembers between conversations, per user or for the whole project.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261217220000_AiMemories.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261217220000_AiMemories.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Fulow.Api.Migrations.MigrationHostedService">

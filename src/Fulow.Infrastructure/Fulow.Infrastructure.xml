@@ -2644,10 +2644,37 @@
             Makes a record storable and its numbers believable. A row that cannot be stored would not count against any budget.
             </summary>
         </member>
+        <member name="T:Fulow.Infrastructure.Services.Ai.AssistantMemory">
+            <inheritdoc cref="T:Fulow.Application.Interfaces.Ai.IAssistantMemory"/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantMemory.#ctor(Fulow.Application.Interfaces.IFulowDbContextAccessor,Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Features.Ai.ProjectSecretMasking)">
+            <inheritdoc cref="T:Fulow.Application.Interfaces.Ai.IAssistantMemory"/>
+        </member>
+        <member name="F:Fulow.Infrastructure.Services.Ai.AssistantMemory.MaxPersonal">
+            <summary>Most personal memories of one user in a project.</summary>
+        </member>
+        <member name="F:Fulow.Infrastructure.Services.Ai.AssistantMemory.MaxProject">
+            <summary>Most memories for everybody in a project.</summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantMemory.SearchAsync(System.Nullable{System.Int32},System.String,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantMemory.RecentAsync(System.Nullable{System.Int32},System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantMemory.ListAsync(System.Nullable{System.Int32},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantMemory.SaveAsync(System.Nullable{System.Int32},Fulow.Application.Dtos.AiMemoryDtos.AiMemoryRequest,System.String,System.Nullable{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantMemory.ForgetAsync(System.Nullable{System.Int32},System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Fulow.Infrastructure.Services.Ai.AssistantService">
             <inheritdoc cref="T:Fulow.Application.Interfaces.Ai.IAssistantService"/>
         </member>
-        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Interfaces.Ai.IAssistantTools,Fulow.Application.Interfaces.Ai.IAiConnectionClient,Fulow.Application.Features.Ai.ProjectSecretMasking,Microsoft.Extensions.Options.IOptions{Fulow.Application.Utils.Models.Options.AssistantOptions},Microsoft.AspNetCore.Http.IHttpContextAccessor,Microsoft.Extensions.Logging.ILoggerFactory)">
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Interfaces.Ai.IAssistantTools,Fulow.Application.Interfaces.Ai.IAssistantMemory,Fulow.Application.Interfaces.Ai.IAiConnectionClient,Fulow.Application.Features.Ai.ProjectSecretMasking,Microsoft.Extensions.Options.IOptions{Fulow.Application.Utils.Models.Options.AssistantOptions},Microsoft.AspNetCore.Http.IHttpContextAccessor,Microsoft.Extensions.Logging.ILoggerFactory)">
             <inheritdoc cref="T:Fulow.Application.Interfaces.Ai.IAssistantService"/>
         </member>
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.ListAsync(System.Int32,System.Threading.CancellationToken)">
@@ -2722,6 +2749,9 @@
         </member>
         <member name="P:Fulow.Infrastructure.Services.Ai.AssistantService.Run.Page">
             <summary>The page the user sent the message from, cleaned, or null.</summary>
+        </member>
+        <member name="P:Fulow.Infrastructure.Services.Ai.AssistantService.Run.Memories">
+            <summary>The memories in the instructions, read once per request so that its calls read the same.</summary>
         </member>
         <member name="T:Fulow.Infrastructure.Services.Alerting.AlertChannelBase`1">
             <summary>

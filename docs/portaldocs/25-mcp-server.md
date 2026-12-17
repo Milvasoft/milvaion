@@ -268,6 +268,10 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `get_current_project` | The project this connection works in | none |
 | `list_apps` | [Apps](57-apps.md): pages of forms, buttons, tables and charts over workflows | `WorkflowManagement.List` |
 | `get_app` | One app with its components and access settings; never its address | `WorkflowManagement.Detail` |
+| `docs_search` | Searches this documentation and returns the matching sections with their page | none |
+| `memory_search` | Searches what the [assistant](36-ai-assistant.md#memory) remembers: the caller's own memories and the project's | `AiAssistantManagement.Use` |
+| `remember`, `forget` | Saves or removes a personal memory of the signed-in user (not for api keys) | `AiAssistantManagement.Use` |
+| `remember_for_project`, `forget_for_project` | Saves or removes a memory for everybody in the project | `AiAssistantManagement.ManageMemory` |
 | `validate_workflow` | Checks a workflow definition (`steps`, `edges`, `name`, `inputSchema`, `cronExpression`) with the rules of a save and returns `{ valid, problems }`; saves nothing. See [Drafting with AI](59-ai-drafting.md#mcp) | `WorkflowManagement.Detail` |
 
 ### Running and pausing

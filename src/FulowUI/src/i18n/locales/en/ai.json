@@ -306,5 +306,45 @@
       "delete": "Failed to delete the budget.",
       "save": "Failed to save the budget."
     }
+  },
+  "memory": {
+    "title": "Assistant memory",
+    "create": "Add memory",
+    "empty": "Nothing remembered yet. Ask the assistant to remember something, or add it here.",
+    "columns": {
+      "memory": "Memory",
+      "scope": "For",
+      "updated": "Changed"
+    },
+    "scope": {
+      "personal": "Only me",
+      "project": "Everybody in the project"
+    },
+    "form": {
+      "createTitle": "Add memory",
+      "editTitle": "Edit memory",
+      "topic": "Topic",
+      "topicHint": "A few words it is about, such as a job name. It helps the assistant find the memory.",
+      "text": "What to remember",
+      "textHint": "One fact, decision or preference, written so it makes sense on its own. At most 1000 characters. Never a secret.",
+      "forProject": "For everybody in the project",
+      "forProjectHint": "Everybody's assistant in this project reads it. Without this, only you have it."
+    },
+    "delete": {
+      "title": "Forget memory",
+      "message": "The assistant will no longer know this. This cannot be undone."
+    },
+    "toast": {
+      "created": "Memory saved",
+      "updated": "Memory updated"
+    },
+    "validation": {
+      "text": "Write what to remember."
+    },
+    "errors": {
+      "load": "The memories could not be loaded.",
+      "save": "The memory could not be saved.",
+      "delete": "The memory could not be deleted."
+    }
   }
 }

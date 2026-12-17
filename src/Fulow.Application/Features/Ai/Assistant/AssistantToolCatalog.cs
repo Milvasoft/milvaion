@@ -34,6 +34,7 @@ public static class AssistantToolCatalog
         "list_failures", "get_failure",
         "list_workers",
         "summarize_logs", "search_logs",
+        "docs_search", "memory_search", "remember",
     };
 
     // Words a user says for what tools call otherwise; a query with the key also matches the values.
@@ -79,7 +80,7 @@ public static class AssistantToolCatalog
     public static AssistantTool Finder(IEnumerable<AssistantTool> others)
     {
         var description = new StringBuilder("""
-            Makes more tools available. You start with tools to read jobs, workflows, runs, failures, workers and logs; every other tool, including all that change something, is loaded with this one first. Pass the exact names you need, or words for what you want to do. The tools found are described in the result and can be called from your next step on, for the rest of the conversation.
+            Makes more tools available. You start with tools to read jobs, workflows, runs, failures, workers and logs, the documentation and your memories; every other tool, including all that change something, is loaded with this one first. Pass the exact names you need, or words for what you want to do. The tools found are described in the result and can be called from your next step on, for the rest of the conversation.
 
             Tools you can load:
             """);

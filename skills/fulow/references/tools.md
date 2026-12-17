@@ -73,6 +73,14 @@ Read-only tools run freely. Tools marked **changes** create, change, run or dele
 | `list_exclusion_calendars`, `get_exclusion_calendar` | Days jobs must not run. |
 | `create_exclusion_calendar`, `update_exclusion_calendar`, `delete_exclusion_calendar` | **changes.** |
 
+## Documentation and memory
+| Tool | Use |
+|---|---|
+| `docs_search` | Fulow documentation sections for a question. Search before answering how something works. |
+| `memory_search` | What earlier conversations saved: the user's and the project's facts and preferences. |
+| `remember`, `forget` | Personal memory of the signed-in user. Runs at once. |
+| `remember_for_project`, `forget_for_project` | **changes** what everybody's assistant reads; needs `AiAssistantManagement.ManageMemory`. |
+
 ## Key/value store and Git sync
 | Tool | Use |
 |---|---|

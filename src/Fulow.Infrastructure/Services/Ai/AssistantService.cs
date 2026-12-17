@@ -28,6 +28,7 @@ namespace Fulow.Infrastructure.Services.Ai;
 public class AssistantService(IServiceScopeFactory scopeFactory,
                               IProjectContext projectContext,
                               IAssistantTools tools,
+                              IAssistantMemory memory,
                               IAiConnectionClient client,
                               ProjectSecretMasking masking,
                               IOptions<AssistantOptions> options,
@@ -273,7 +274,9 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
     private async Task<AiCompletion> AskAsync(Run run, CancellationToken cancellationToken)
     {
-        var systemPrompt = AssistantPrompt.Build(UserName, projectContext.ProjectSlug);
+        run.Memories ??= [.. (await memory.RecentAsync(run.Conversation.UserId, AssistantPrompt.MaxMemories, cancellationToken)).Select(m => (m.ForProject, m.Topic, m.Text))];
+
+        var systemPrompt = AssistantPrompt.Build(UserName, projectContext.ProjectSlug, run.Memories);
         var promptHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{run.Connection.Id}\n{run.Connection.DefaultModel}\n{systemPrompt}")));
         var stable = run.Conversation.PromptHash == promptHash;
 
@@ -829,6 +832,9 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         /// <summary>The page the user sent the message from, cleaned, or null.</summary>
         public string Page { get; set; }
+
+        /// <summary>The memories in the instructions, read once per request so that its calls read the same.</summary>
+        public List<(bool ForProject, string Topic, string Text)> Memories { get; set; }
     }
 
     private sealed class AssistantException(string message) : Exception(message);

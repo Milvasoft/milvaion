@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Fulow.Application.Dtos.AiAssistantDtos;
 using Fulow.Application.Dtos.AiFailureAnalysisDtos;
+using Fulow.Application.Dtos.AiMemoryDtos;
 using Fulow.Application.Interfaces.Ai;
 using Fulow.Application.Utils.Attributes;
 using Fulow.Application.Utils.Projects;
@@ -22,7 +23,7 @@ namespace Fulow.Api.Controllers;
 [ApiVersion(GlobalConstant.CurrentApiVersion)]
 [ApiExplorerSettings(GroupName = "v1.0")]
 [Auth(PermissionCatalog.AiAssistantManagement.Use)]
-public class AiAssistantController(IAssistantService assistant, IFulowDbContextAccessor dbContextAccessor, IOptions<AssistantOptions> options) : ControllerBase
+public class AiAssistantController(IAssistantService assistant, IAssistantMemory memory, IFulowDbContextAccessor dbContextAccessor, IOptions<AssistantOptions> options) : ControllerBase
 {
     private const string _signInMessage = "Sign in with a user account to use the assistant.";
 
@@ -87,6 +88,41 @@ public class AiAssistantController(IAssistantService assistant, IFulowDbContextA
     /// </summary>
     [HttpPost("decisions")]
     public Task DecideAsync(AssistantDecisionRequest request, CancellationToken cancellation) => StreamAsync(userId => assistant.DecideAsync(userId, request, cancellation), cancellation);
+
+    /// <summary>
+    /// Lists what the assistant remembers: the user's own memories and those of the project.
+    /// </summary>
+    [HttpGet("memories")]
+    public async Task<Response<List<AiMemoryDto>>> GetMemoriesAsync(CancellationToken cancellation)
+        => Response<List<AiMemoryDto>>.Success(await memory.ListAsync(UserId, cancellation));
+
+    /// <summary>
+    /// Adds or changes a memory. One for the project needs AiAssistantManagement.ManageMemory.
+    /// </summary>
+    [HttpPost("memories")]
+    public async Task<Response<AiMemoryDto>> SaveMemoryAsync(AiMemoryRequest request, CancellationToken cancellation)
+    {
+        if (request?.ForProject == true ? !CanManageProjectMemory : UserId == null)
+            return Response<AiMemoryDto>.Error(default, request?.ForProject == true ? "Changing the project's memories needs the AiAssistantManagement.ManageMemory permission." : _signInMessage);
+
+        var (saved, error) = await memory.SaveAsync(request.ForProject ? null : UserId, request, User.Identity?.Name, cancellationToken: cancellation);
+
+        return saved != null ? Response<AiMemoryDto>.Success(saved) : Response<AiMemoryDto>.Error(default, error);
+    }
+
+    /// <summary>
+    /// Deletes a memory. One of the project needs AiAssistantManagement.ManageMemory.
+    /// </summary>
+    [HttpDelete("memories/memory")]
+    public async Task<Response<Guid>> DeleteMemoryAsync([FromQuery] Guid id, [FromQuery] bool forProject, CancellationToken cancellation)
+    {
+        if (forProject ? !CanManageProjectMemory : UserId == null)
+            return Response<Guid>.Error(id, forProject ? "Changing the project's memories needs the AiAssistantManagement.ManageMemory permission." : _signInMessage);
+
+        return await memory.ForgetAsync(forProject ? null : UserId, id, cancellation) ? Response<Guid>.Success(id) : Response<Guid>.Error(id, "Memory not found.");
+    }
+
+    private bool CanManageProjectMemory => User.IsInRole(PermissionCatalog.App.SuperAdmin) || User.IsInRole(PermissionCatalog.AiAssistantManagement.ManageMemory);
 
     // Only accounts have the claim. The name alone would let an API key pass for the user it shares a name with.
     private int? UserId => int.TryParse(User.FindFirst(FulowClaimTypes.UserId)?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var userId) ? userId : null;

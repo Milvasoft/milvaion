@@ -96,6 +96,10 @@
     "limits": {
       "label": "Limits",
       "description": "Rate limits and shared concurrency groups that jobs and workflows spend from, with live usage."
+    },
+    "aiMemory": {
+      "label": "Assistant memory",
+      "description": "What the assistant remembers between conversations, yours and the project's."
     }
   },
   "alertRules": {

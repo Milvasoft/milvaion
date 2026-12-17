@@ -21,7 +21,9 @@
 **/obj
 **/secrets.dev.yaml
 **/coverage*.json
-docs
+docs/*
+!docs/portaldocs
+docs/portaldocs/src
 tests/**
 !tests/**/*.csproj
 **/values.dev.yaml

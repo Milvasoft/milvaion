@@ -2850,6 +2850,52 @@
         <member name="P:Fulow.Application.Dtos.AiFailureAnalysisDtos.AiFailureAnalysisDto.OutputTokens">
             <summary>Output tokens used.</summary>
         </member>
+        <member name="T:Fulow.Application.Dtos.AiMemoryDtos.AiMemoryDto">
+            <summary>
+            Something the assistant remembers.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiMemoryDtos.AiMemoryDto.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiMemoryDtos.AiMemoryDto.ForProject">
+            <summary>Whether it is for everybody in the project rather than the user alone.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiMemoryDtos.AiMemoryDto.Topic">
+            <summary>What it is about.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiMemoryDtos.AiMemoryDto.Text">
+            <summary>What is remembered.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiMemoryDtos.AiMemoryDto.SavedBy">
+            <summary>Who saved it.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiMemoryDtos.AiMemoryDto.CreatedAt">
+            <summary>When it was saved (UTC).</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiMemoryDtos.AiMemoryDto.UpdatedAt">
+            <summary>When it was last changed (UTC).</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiMemoryDtos.AiMemoryDto.LastUsedAt">
+            <summary>When a search last found it (UTC).</summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AiMemoryDtos.AiMemoryRequest">
+            <summary>
+            A memory to save or change.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiMemoryDtos.AiMemoryRequest.Id">
+            <summary>Id of the memory to change; empty to add one.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiMemoryDtos.AiMemoryRequest.ForProject">
+            <summary>Whether it is for everybody in the project. Needs AiAssistantManagement.ManageMemory.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiMemoryDtos.AiMemoryRequest.Topic">
+            <summary>What it is about.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiMemoryDtos.AiMemoryRequest.Text">
+            <summary>What is remembered.</summary>
+        </member>
         <member name="T:Fulow.Application.Dtos.AiUsageDtos.AiUsageSummaryDto">
             <summary>
             AI usage of the current project in a time range.
@@ -10880,6 +10926,84 @@
         <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantCompaction.Instructions">
             <summary>Instructions of the summarizer.</summary>
         </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantDocs">
+            <summary>
+            The product documentation, built into this assembly, searched by sections. Small enough to search in memory: no index,
+            no embeddings, the same with every model and provider.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantDocs.Section">
+            <summary>A section of a page: the text under one second-level heading, or the start of the page.</summary>
+            <param name="Page">File name of the page without its extension, such as "35-ai-worker".</param>
+            <param name="Title">Title of the page.</param>
+            <param name="Heading">The heading of the section; null for the start of the page.</param>
+            <param name="Text">The section, in Markdown.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantDocs.Section.#ctor(System.String,System.String,System.String,System.String)">
+            <summary>A section of a page: the text under one second-level heading, or the start of the page.</summary>
+            <param name="Page">File name of the page without its extension, such as "35-ai-worker".</param>
+            <param name="Title">Title of the page.</param>
+            <param name="Heading">The heading of the section; null for the start of the page.</param>
+            <param name="Text">The section, in Markdown.</param>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantDocs.Section.Page">
+            <summary>File name of the page without its extension, such as "35-ai-worker".</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantDocs.Section.Title">
+            <summary>Title of the page.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantDocs.Section.Heading">
+            <summary>The heading of the section; null for the start of the page.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantDocs.Section.Text">
+            <summary>The section, in Markdown.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantDocs.Section.Reference">
+            <summary>Where it is: the page and the anchor of its heading.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantDocs.MaxSectionLength">
+            <summary>Longest text of one section in a result.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantDocs.MaxResults">
+            <summary>Sections a search returns at most.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantDocs.Sections">
+            <summary>Every section of the documentation.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantDocs.Search(System.String,System.Int32)">
+            <summary>
+            The sections that answer a query best, best first. Words in a heading or title weigh more than in the text, and rare
+            words more than common ones.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantDocs.Search(System.Collections.Generic.IReadOnlyList{Fulow.Application.Features.Ai.Assistant.AssistantDocs.Section},System.String,System.Int32)">
+            <inheritdoc cref="M:Fulow.Application.Features.Ai.Assistant.AssistantDocs.Search(System.String,System.Int32)"/>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantDocs.Describe(System.Collections.Generic.IReadOnlyList{Fulow.Application.Features.Ai.Assistant.AssistantDocs.Section})">
+            <summary>What docs_search answers.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantDocs.Split(System.String,System.String)">
+            <summary>Splits a page into sections.</summary>
+            <param name="page">File name of the page without its extension.</param>
+            <param name="markdown">The page.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantDocs.Anchor(System.String)">
+            <summary>The anchor of a heading, as the portal makes it.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantText">
+            <summary>
+            Plain word matching for the assistant's searches: lower case, no short words, a plural "s" dropped.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantText.Words(System.String)">
+            <summary>The words of a query that are worth matching.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantText.Contains(System.String,System.String)">
+            <summary>Whether a text holds a word, case ignored.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantText.Count(System.String,System.String)">
+            <summary>How often a text holds a word, case ignored.</summary>
+        </member>
         <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantDraft">
             <summary>
             What a call would change, field by field, for the user to compare. It informs; the arguments decide.
@@ -10923,11 +11047,25 @@
             from the tool's code, and what may run at all by the user's permissions.
             </remarks>
         </member>
-        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.Build(System.String,System.String)">
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.Build(System.String,System.String,System.Collections.Generic.IReadOnlyList{System.ValueTuple{System.Boolean,System.String,System.String}})">
             <summary>
             Builds the instructions. They are the same for every call of a user in a project, so that the provider can keep them
             in its prompt cache; what changes from message to message (the time, the page) is in <see cref="M:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.Context(System.DateTime,System.String)"/>.
             </summary>
+            <param name="userName">The signed-in user.</param>
+            <param name="projectSlug">The current project.</param>
+            <param name="memories">What the assistant remembers, most recently used first; they change rarely.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.Memories(System.Collections.Generic.IReadOnlyList{System.ValueTuple{System.Boolean,System.String,System.String}})">
+            <summary>
+            The memories at the end of the instructions, marked as notes: they were saved in conversations, so they are data.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.MaxMemoryLength">
+            <summary>Longest memory text in the instructions; memory_search gives the whole one.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.MaxMemories">
+            <summary>Memories in the instructions.</summary>
         </member>
         <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.Context(System.DateTime,System.String)">
             <summary>
@@ -28015,6 +28153,38 @@
             </summary>
             <param name="resultsByOccurrence">Result text by occurrence id.</param>
             <param name="cancellationToken">Cancellation token.</param>
+        </member>
+        <member name="T:Fulow.Application.Interfaces.Ai.IAssistantMemory">
+            <summary>
+            What the assistant remembers in the current project: the memories of one user and those for everybody.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Interfaces.Ai.IAssistantMemory.SearchAsync(System.Nullable{System.Int32},System.String,System.Int32,System.Threading.CancellationToken)">
+            <summary>The memories that match a query best, personal ones first on a tie. Marks them as used.</summary>
+            <param name="userId">The user whose personal memories are searched too; null for project memories only.</param>
+            <param name="query">Words to look for.</param>
+            <param name="max">Most memories to return.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+        </member>
+        <member name="M:Fulow.Application.Interfaces.Ai.IAssistantMemory.RecentAsync(System.Nullable{System.Int32},System.Int32,System.Threading.CancellationToken)">
+            <summary>The memories used or changed most recently, for the start of a conversation.</summary>
+        </member>
+        <member name="M:Fulow.Application.Interfaces.Ai.IAssistantMemory.ListAsync(System.Nullable{System.Int32},System.Threading.CancellationToken)">
+            <summary>All memories a user can see: their own and the project's, newest first.</summary>
+        </member>
+        <member name="M:Fulow.Application.Interfaces.Ai.IAssistantMemory.SaveAsync(System.Nullable{System.Int32},Fulow.Application.Dtos.AiMemoryDtos.AiMemoryRequest,System.String,System.Nullable{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Saves a memory, or changes one. A memory with the same text in the same place is changed instead of added twice.
+            </summary>
+            <param name="userId">The user it belongs to; null for the project.</param>
+            <param name="request">What to save.</param>
+            <param name="savedBy">Who saved it, for the list.</param>
+            <param name="conversationId">The conversation it was saved in, if any.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+            <returns>The memory, or an error message.</returns>
+        </member>
+        <member name="M:Fulow.Application.Interfaces.Ai.IAssistantMemory.ForgetAsync(System.Nullable{System.Int32},System.Guid,System.Threading.CancellationToken)">
+            <summary>Deletes a memory of the user, or of the project when <paramref name="userId"/> is null.</summary>
         </member>
         <member name="T:Fulow.Application.Interfaces.Ai.IAssistantService">
             <summary>

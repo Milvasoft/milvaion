@@ -306,5 +306,45 @@
       "delete": "Bütçe silinemedi.",
       "save": "Bütçe kaydedilemedi."
     }
+  },
+  "memory": {
+    "title": "Asistan hafızası",
+    "create": "Hafızaya ekle",
+    "empty": "Henüz hatırlanan bir şey yok. Asistandan bir şeyi hatırlamasını isteyin veya buradan ekleyin.",
+    "columns": {
+      "memory": "Hafıza",
+      "scope": "Kimin için",
+      "updated": "Değişti"
+    },
+    "scope": {
+      "personal": "Yalnızca ben",
+      "project": "Projedeki herkes"
+    },
+    "form": {
+      "createTitle": "Hafızaya ekle",
+      "editTitle": "Hafızayı düzenle",
+      "topic": "Konu",
+      "topicHint": "Neyle ilgili olduğunu anlatan birkaç kelime, örneğin bir job adı. Asistanın bulmasına yardım eder.",
+      "text": "Hatırlanacak şey",
+      "textHint": "Tek başına anlaşılacak şekilde yazılmış tek bir bilgi, karar veya tercih. En fazla 1000 karakter. Asla gizli bilgi yazmayın.",
+      "forProject": "Projedeki herkes için",
+      "forProjectHint": "Bu projedeki herkesin asistanı okur. İşaretlenmezse yalnızca sizde olur."
+    },
+    "delete": {
+      "title": "Hafızadan sil",
+      "message": "Asistan artık bunu bilmeyecek. Bu işlem geri alınamaz."
+    },
+    "toast": {
+      "created": "Hafızaya kaydedildi",
+      "updated": "Hafıza güncellendi"
+    },
+    "validation": {
+      "text": "Hatırlanacak şeyi yazın."
+    },
+    "errors": {
+      "load": "Hafıza yüklenemedi.",
+      "save": "Hafıza kaydedilemedi.",
+      "delete": "Hafıza silinemedi."
+    }
   }
 }

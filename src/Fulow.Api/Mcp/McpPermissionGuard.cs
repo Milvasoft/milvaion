@@ -59,4 +59,9 @@ public class McpPermissionGuard(IHttpContextAccessor httpContextAccessor)
     /// Name of the current caller, for logging and for stamping trigger reasons.
     /// </summary>
     public string CallerName => _httpContextAccessor.HttpContext?.User?.FindFirstValue(ClaimTypes.Name) ?? "unknown";
+
+    /// <summary>
+    /// Id of the signed-in user; null for an api key.
+    /// </summary>
+    public int? UserId => int.TryParse(_httpContextAccessor.HttpContext?.User?.FindFirstValue(Fulow.Application.Utils.Projects.FulowClaimTypes.UserId), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var id) ? id : null;
 }

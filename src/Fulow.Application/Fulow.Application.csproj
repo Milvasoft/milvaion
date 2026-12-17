@@ -29,6 +29,8 @@
 
 	<ItemGroup>
 		<EmbeddedResource Include="Connectors\BuiltIn\*.json" />
+		<!-- The product documentation, for the assistant's docs_search. -->
+		<EmbeddedResource Include="..\..\docs\portaldocs\*.md" LogicalName="Fulow.Docs.%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -242,6 +242,7 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<Fulow.Application.Features.Ai.Drafting.AiDraftSource>();
         services.AddScoped<SummarySource>();
         services.AddScoped<IAssistantService, AssistantService>();
+        services.AddScoped<IAssistantMemory, AssistantMemory>();
         services.AddAgents(configuration);
         services.AddHostedService<AiEvalRunService>();
 

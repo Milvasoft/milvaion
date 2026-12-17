@@ -304,5 +304,45 @@
       "delete": "无法删除该预算。",
       "save": "无法保存该预算。"
     }
+  },
+  "memory": {
+    "title": "助手记忆",
+    "create": "添加记忆",
+    "empty": "还没有记住任何内容。请让助手记住某件事，或在这里添加。",
+    "columns": {
+      "memory": "记忆",
+      "scope": "对象",
+      "updated": "修改时间"
+    },
+    "scope": {
+      "personal": "仅我",
+      "project": "项目中的所有人"
+    },
+    "form": {
+      "createTitle": "添加记忆",
+      "editTitle": "编辑记忆",
+      "topic": "主题",
+      "topicHint": "说明内容的几个词，例如作业名称，便于助手找到它。",
+      "text": "要记住的内容",
+      "textHint": "一条可单独理解的事实、决定或偏好。最多 1000 个字符。切勿填写机密。",
+      "forProject": "项目中的所有人",
+      "forProjectHint": "本项目中每个人的助手都会读取它。不勾选则仅您可用。"
+    },
+    "delete": {
+      "title": "删除记忆",
+      "message": "助手将不再知道这一点。此操作无法撤销。"
+    },
+    "toast": {
+      "created": "记忆已保存",
+      "updated": "记忆已更新"
+    },
+    "validation": {
+      "text": "请填写要记住的内容。"
+    },
+    "errors": {
+      "load": "无法加载记忆。",
+      "save": "无法保存记忆。",
+      "delete": "无法删除记忆。"
+    }
   }
 }

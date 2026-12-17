@@ -445,6 +445,7 @@ public sealed class ProjectAdministration(FulowDbContext dbContext,
             await Set<AiEvalDataset>().Where(d => d.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<AiConversationMessage>().Where(m => m.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<AiConversation>().Where(c => c.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
+            await Set<AiMemory>().Where(m => m.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<AiConnection>().Where(c => c.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<ConnectorConnection>().Where(c => c.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<Connector>().Where(c => c.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);

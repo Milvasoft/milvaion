@@ -595,6 +595,42 @@
             How long the answer took.
             </summary>
         </member>
+        <member name="T:Fulow.Domain.AiMemory">
+            <summary>
+            Something the assistant remembers between conversations: a fact, a decision or a preference. A personal one belongs to
+            one user; one without a user is for everybody in the project.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.AiMemory.MaxTextLength">
+            <summary>Longest text of a memory.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AiMemory.ProjectId">
+            <summary>Id of the project.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AiMemory.UserId">
+            <summary>The user it belongs to. Null: everybody in the project.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AiMemory.Topic">
+            <summary>A few words it is about, such as a job name or "deployments".</summary>
+        </member>
+        <member name="P:Fulow.Domain.AiMemory.Text">
+            <summary>What is remembered.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AiMemory.SavedBy">
+            <summary>Who saved it: a user name, or "assistant" with the user it was saved for.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AiMemory.ConversationId">
+            <summary>The conversation it was saved in, if any.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AiMemory.CreatedAt">
+            <summary>When it was saved (UTC).</summary>
+        </member>
+        <member name="P:Fulow.Domain.AiMemory.UpdatedAt">
+            <summary>When it was last changed (UTC).</summary>
+        </member>
+        <member name="P:Fulow.Domain.AiMemory.LastUsedAt">
+            <summary>When a search last found it (UTC). Memories used recently come first in the prompt.</summary>
+        </member>
         <member name="T:Fulow.Domain.AiUsage">
             <summary>
             One AI call that was answered: its tokens and, when the prices were known, its cost.

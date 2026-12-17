@@ -96,6 +96,10 @@
     "limits": {
       "label": "Sınırlar",
       "description": "Görev ve iş akışlarının harcadığı hız sınırları ve ortak eşzamanlılık grupları, canlı kullanımıyla."
+    },
+    "aiMemory": {
+      "label": "Asistan hafızası",
+      "description": "Asistanın sohbetler arasında hatırladıkları: sizin ve projenin."
     }
   },
   "alertRules": {

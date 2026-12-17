@@ -96,6 +96,10 @@
     "limits": {
       "label": "限制",
       "description": "作业和工作流消耗的速率限制与共享并发组，以及实时使用情况。"
+    },
+    "aiMemory": {
+      "label": "助手记忆",
+      "description": "助手在对话之间记住的内容，包括您个人的和项目的。"
     }
   },
   "alertRules": {

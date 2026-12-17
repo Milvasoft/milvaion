@@ -45,6 +45,16 @@ Conversations are stored per user and project. Nobody else can read, continue or
 
 **Tools.** The model starts with the tools that read jobs, workflows, runs, failures, workers and logs, plus `find_tools`, which names every other tool and loads the ones it needs (creating and changing things, triggers, apps, key-value entries, limits, reports, workflows exposed as tools). A loaded tool stays for the rest of the conversation. Sending only these keeps every call smaller and helps smaller models choose the right tool. With `ToolCatalog` off, every tool is sent on every call.
 
+## Memory
+
+The assistant remembers between conversations. When you tell it something that will matter later ("answer in Turkish", "nightly-sync may fail on Sundays, ignore it") or ask it to remember, it saves a **personal memory** at once; only you have it. A **project memory** is for everybody who uses the assistant in the project: saving one asks for your confirmation and needs `AiAssistantManagement.ManageMemory`.
+
+The most recently used memories (up to 20) are given to the model at the start of every conversation, marked as notes rather than instructions; it searches the rest with `memory_search`. Secret values are replaced by their names before a memory is saved. **Settings → AI → Assistant memory** lists your memories and the project's, where you can add, correct and delete them. A user's memories are deleted with the account, a project's with the project.
+
+## Documentation
+
+The assistant searches this documentation with `docs_search`, which is built into the server, and answers questions about how Fulow works from it. It needs no AI connection of its own and no embeddings.
+
 **Long conversations.** Once a conversation grows past about 100,000 tokens, the assistant summarizes its earlier messages in one extra model call and reads the summary in their place; the newest four messages of yours and everything after them stay as they were. You still see every message, and a note says when this happened. Between two summaries the start of the conversation does not change, so the provider can answer it from its [prompt cache](./35-ai-worker.md#prompt-cache).
 
 Every model call counts as usage and is subject to [budgets](./35-ai-worker.md#budgets). **Stop** ends the current answer; what was written so far stays, and the provider may charge for it. A tool you confirmed that is already running is not interrupted.
