@@ -101,5 +101,7 @@
     "modeHint": "Balisé : seuls les éléments marqués pour la visite. Non balisé : tous les contrôles visibles.",
     "tagged": "Balisé",
     "untagged": "Non balisé"
-  }
+  },
+  "interrupted": "La réponse a été interrompue, par exemple par un redémarrage du serveur.",
+  "sendAgain": "Renvoyer"
 }

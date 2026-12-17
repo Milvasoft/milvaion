@@ -101,5 +101,7 @@
     "modeHint": "Tagged: only elements marked for the tour. Untagged: every visible control.",
     "tagged": "Tagged",
     "untagged": "Untagged"
-  }
+  },
+  "interrupted": "The answer was interrupted, for example by a server restart.",
+  "sendAgain": "Send again"
 }

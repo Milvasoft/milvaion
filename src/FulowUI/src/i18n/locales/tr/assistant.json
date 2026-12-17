@@ -101,5 +101,7 @@
     "modeHint": "Etiketli: yalnızca tur için işaretli elemanlar. Etiketsiz: görünen her kontrol.",
     "tagged": "Etiketli",
     "untagged": "Etiketsiz"
-  }
+  },
+  "interrupted": "Yanıt yarıda kaldı, örneğin sunucu yeniden başlatıldı.",
+  "sendAgain": "Yeniden gönder"
 }

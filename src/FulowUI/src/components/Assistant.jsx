@@ -715,6 +715,13 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
           ))}
           {busy && <p className="as-note"><Icon name="progress_activity" size={16} className="mv-spin" /> {t('working')}</p>}
           {note && <p className="as-note">{note}</p>}
+          {/* The last word is the user's and nothing is working on it: the server stopped (a restart) before answering. */}
+          {!busy && !error && messages.length > 0 && messages[messages.length - 1].role === 0 && messages[messages.length - 1].text && (
+            <p className="as-note">
+              {t('interrupted')}{' '}
+              <button type="button" className="as-btn" onClick={() => send(messages[messages.length - 1].text)}>{t('sendAgain')}</button>
+            </p>
+          )}
           {error && <p className="as-error" role="alert">{error}</p>}
         </div>
       )}
