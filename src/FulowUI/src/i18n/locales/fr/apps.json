@@ -141,7 +141,11 @@
     "origins": "Sites autorisés à l'intégrer",
     "originsHint": "Adresses des sites pouvant afficher l'application dans un cadre, une par ligne. Vide : tous les sites.",
     "address": "Adresse",
-    "addressHint": "L'adresse n'est affichée qu'une fois, à la création de l'application ou au changement d'adresse. Une nouvelle adresse désactive l'ancienne.",
+    "addressHint": "Ouvrez ou partagez l'application à cette adresse. Une nouvelle adresse désactive aussitôt l'ancienne.",
+    "addressMissing": "L'adresse de cette application n'a pas été conservée. Créez une nouvelle adresse pour la voir.",
+    "notPublished": "L'adresse ne répond qu'une fois l'application publiée et enregistrée.",
+    "open": "Ouvrir",
+    "embedCopy": "Copier le code d'intégration",
     "rotate": "Nouvelle adresse",
     "rotateConfirm": "Créer une nouvelle adresse ? L'adresse actuelle cesse de fonctionner immédiatement."
   },
@@ -176,7 +180,9 @@
     "wider": "Plus large",
     "fixProblems_one": "Corrigez {{count}} composant avant d'enregistrer.",
     "fixProblems_many": "Corrigez {{count}} composants avant d'enregistrer.",
-    "fixProblems_other": "Corrigez {{count}} composants avant d'enregistrer."
+    "fixProblems_other": "Corrigez {{count}} composants avant d'enregistrer.",
+    "open": "Ouvrir l'application",
+    "openHint": "Ouvre la page publiée dans un nouvel onglet."
   },
   "problems": {
     "workflow": "Choisissez un workflow.",
@@ -187,7 +193,7 @@
   },
   "address": {
     "title": "L'adresse de l'application",
-    "warning": "Copiez l'adresse maintenant. Elle n'est affichée qu'une fois ; une nouvelle peut être créée dans les paramètres.",
+    "warning": "Copiez ou ouvrez l'adresse maintenant. Elle reste visible dans les paramètres de l'application.",
     "url": "Adresse",
     "embed": "Intégrer dans un autre site",
     "embedHint": "Placez ce cadre dans une page d'un autre site. Limitez les sites autorisés dans les paramètres de l'application.",

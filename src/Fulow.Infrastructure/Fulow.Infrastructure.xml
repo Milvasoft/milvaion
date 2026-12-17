@@ -4377,7 +4377,7 @@
             and inside the scope of the project it works on.
             </summary>
         </member>
-        <member name="M:Fulow.Infrastructure.Services.GitSync.GitSyncService.#ctor(Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Application.GitSync.IGitClient,Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Interfaces.Secrets.IProjectSecretProvider,Fulow.Application.Interfaces.Coordination.ISchedulerStore,Microsoft.Extensions.Logging.ILogger{Fulow.Infrastructure.Services.GitSync.GitSyncService},System.TimeProvider,Fulow.Application.Interfaces.Workflows.IEventTriggerResources)">
+        <member name="M:Fulow.Infrastructure.Services.GitSync.GitSyncService.#ctor(Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Application.GitSync.IGitClient,Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Interfaces.Secrets.IProjectSecretProvider,Fulow.Application.Interfaces.Coordination.ISchedulerStore,Microsoft.Extensions.Logging.ILogger{Fulow.Infrastructure.Services.GitSync.GitSyncService},System.TimeProvider,Fulow.Application.Interfaces.Workflows.IEventTriggerResources,Fulow.Application.Interfaces.Secrets.ISecretCipher)">
             <summary>
             Default <see cref="T:Fulow.Application.GitSync.IGitSyncService"/>. Each operation works in a fresh shallow clone of the branch, deleted afterwards,
             and inside the scope of the project it works on.

@@ -102,6 +102,18 @@ describe('workflow as YAML', () => {
     expect(toPayload(next).steps[1].config.body.steps).toHaveLength(3)
   })
 
+  it('keeps a step of a body below the card of its box', () => {
+    const doc = docFromApi(API)
+    const value = load(docToYaml(doc, jobName))
+
+    value.spec.steps[1].body.steps[0].position = { x: 0, y: 0 }
+
+    const { doc: next } = yamlToDoc(JSON.stringify(value), doc, options)
+
+    expect(next.steps.find(s => s.key === 'fetch')).toMatchObject({ positionX: 24, positionY: 150 })
+    expect(next.steps.find(s => s.key === 'save')).toMatchObject({ positionX: 330, positionY: 150 })
+  })
+
   it('gives a new top-level step a temporary id and removes what the YAML no longer has', () => {
     const doc = docFromApi(API)
     const value = load(docToYaml(doc, jobName))

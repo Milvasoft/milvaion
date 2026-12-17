@@ -153,17 +153,57 @@ export const isRunning = (status) => status === 'Pending' || status === 'Running
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
+/** The first list in an object, looked for level by level (a run result is keyed by step), at most three deep. */
+function firstList(data, depth = 3) {
+  let level = [data]
+
+  for (let i = 0; i < depth && level.length > 0; i++) {
+    const values = level.flatMap(value => Object.values(value))
+    const list = values.find(Array.isArray)
+
+    if (list) return list
+
+    level = values.filter(isRecord)
+  }
+
+  return null
+}
+
 /** The rows a list of data makes: an array of objects, an array of values, or one object (its first list, else itself). */
 export function rowsOf(data) {
   if (Array.isArray(data)) return data.map(item => (isRecord(item) ? item : { value: item }))
 
   if (isRecord(data)) {
-    const list = Object.values(data).find(Array.isArray)
+    const list = firstList(data)
 
     return list ? rowsOf(list) : [data]
   }
 
   return data === null || data === undefined ? [] : [{ value: data }]
+}
+
+const step = (node, parts) => parts.reduce((value, part) => (isRecord(value) && Object.hasOwn(value, part) ? value[part] : undefined), node)
+
+/**
+ * A dot path in data, as the API reads it: from the top, or else, for the results of a run (keyed by step), in each
+ * result in turn. All of the data without a path.
+ */
+export function walkPath(data, path) {
+  const parts = (path ?? '').split('.').map(p => p.trim()).filter(Boolean)
+
+  if (parts.length === 0 || data === null || data === undefined) return data
+
+  const found = step(data, parts)
+
+  if (found !== undefined || !isRecord(data)) return found ?? null
+
+  for (const result of Object.values(data)) {
+    const inner = step(result, parts)
+
+    if (inner !== undefined) return inner
+  }
+
+  return null
 }
 
 /** A table of data: the columns asked for, else every key of the rows in their first order (at most 30). */

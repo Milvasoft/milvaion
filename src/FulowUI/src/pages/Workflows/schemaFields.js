@@ -1,4 +1,5 @@
 import { FILE_HINT_KEYWORD, normalizeFileHint } from '../../utils/fileRefs'
+import { orderedProperties } from '../../utils/schemaOrder'
 
 // Parse JSON Schema properties into a flat field descriptor list.
 // Nested objects are flattened as dotted paths (e.g. complexProp.title).
@@ -9,7 +10,7 @@ export function parseSchemaFields(schemaJson, prefix = '', depth = 0) {
   const props = schema?.properties
   if (!props) return []
   const fields = []
-  for (const [key, def] of Object.entries(props)) {
+  for (const [key, def] of orderedProperties(schema)) {
     const fullKey = prefix ? `${prefix}.${key}` : key
     fields.push({
       name: fullKey,

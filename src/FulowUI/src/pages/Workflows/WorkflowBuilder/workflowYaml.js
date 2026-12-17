@@ -374,7 +374,7 @@ export function yamlToDoc(text, doc, { jobIdByName = () => undefined, newTempId 
     }
 
     const position = isObject(item.position) && Number.isFinite(Number(item.position.x)) && Number.isFinite(Number(item.position.y))
-      ? { positionX: Number(item.position.x), positionY: Number(item.position.y) }
+      ? insideBox({ positionX: Number(item.position.x), positionY: Number(item.position.y) }, parentId)
       : before && (before.parentId ?? null) === parentId
         ? { positionX: before.positionX, positionY: before.positionY }
         : nextPosition(steps, parentId)
@@ -463,6 +463,14 @@ function readSchemaText(schema, current) {
   }
 
   return JSON.stringify(schema, null, 2)
+}
+
+// A step in a body is placed relative to its box, whose top holds the box's own card: a position written above or left
+// of where the body starts (an AI draft often writes { x: 0, y: 0 }) would draw the step over that card.
+function insideBox(position, parentId) {
+  if (!parentId) return position
+
+  return { positionX: Math.max(position.positionX, BOX_PADDING), positionY: Math.max(position.positionY, BODY_ORIGIN.y) }
 }
 
 function nextPosition(steps, parentId) {

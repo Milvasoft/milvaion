@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Fulow.Application.Features.Workflows.WorkflowTriggers;
+using Fulow.Application.Interfaces.Secrets;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -65,8 +66,15 @@ public class AppDto : AppListDto
     /// <summary>Who changed it last.</summary>
     public string LastModifierUserName { get; set; }
 
+    /// <summary>
+    /// Path of the address (<c>/a/{token}</c>). Null when it cannot be shown: the app was made before addresses were
+    /// kept, or no secret key is configured; a new address shows it.
+    /// </summary>
+    [LogMasked]
+    public string Path { get; set; }
+
     /// <summary>Reads an app.</summary>
-    public static AppDto From(FulowApp app)
+    public static AppDto From(FulowApp app, ISecretCipher cipher = null)
     {
         var definition = AppDefinition.Read(app.Definition);
         var settings = AppSettings.Read(app.Settings);
@@ -87,11 +95,50 @@ public class AppDto : AppListDto
             Definition = definition.ToNode(),
             Roles = settings.Roles,
             AllowedOrigins = settings.AllowedOrigins,
+            Path = AppAddress.Read(app, cipher) is { } token ? AppTokenDto.GetPath(token) : null,
         };
     }
 }
 
-/// <summary>The address of an app, shown once: only its hash is kept.</summary>
+/// <summary>The token of an app's address, kept encrypted so that the dashboard can show it again.</summary>
+public static class AppAddress
+{
+    /// <summary>Gives the app a token: its hash for finding the app, and the token encrypted when a key is configured.</summary>
+    public static void Set(FulowApp app, string token, ISecretCipher cipher)
+    {
+        app.TokenHash = WorkflowTriggerToken.Hash(token);
+        app.TokenCipher = null;
+        app.TokenKeyId = null;
+
+        if (cipher?.IsConfigured != true)
+            return;
+
+        (app.TokenCipher, app.TokenKeyId) = cipher.Encrypt(token, Context(app.Id));
+    }
+
+    /// <summary>The token of the app, or null when it is not kept or no longer decrypts (another key, an old address).</summary>
+    public static string Read(FulowApp app, ISecretCipher cipher)
+    {
+        if (cipher?.IsConfigured != true || string.IsNullOrEmpty(app.TokenCipher))
+            return null;
+
+        try
+        {
+            var token = cipher.Decrypt(app.TokenCipher, app.TokenKeyId, Context(app.Id));
+
+            // Only a token that still opens the app.
+            return WorkflowTriggerToken.Hash(token) == app.TokenHash ? token : null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private static string Context(Guid appId) => $"fulow-app-address:{appId}";
+}
+
+/// <summary>The address of an app, answered when it is made.</summary>
 public class AppTokenDto
 {
     /// <summary>Id of the app.</summary>
@@ -242,14 +289,14 @@ public record GetAppQuery : IQuery<AppDto>
 }
 
 /// <summary>Handles reading one app.</summary>
-public record GetAppQueryHandler(IFulowRepositoryBase<FulowApp> Repository) : IInterceptable, IQueryHandler<GetAppQuery, AppDto>
+public record GetAppQueryHandler(IFulowRepositoryBase<FulowApp> Repository, ISecretCipher Cipher) : IInterceptable, IQueryHandler<GetAppQuery, AppDto>
 {
     /// <inheritdoc/>
     public async Task<Response<AppDto>> Handle(GetAppQuery request, CancellationToken cancellationToken)
     {
         var app = await Repository.GetByIdAsync(request.AppId, cancellationToken: cancellationToken);
 
-        return app is null ? Response<AppDto>.Error(null, "App not found.") : Response<AppDto>.Success(AppDto.From(app));
+        return app is null ? Response<AppDto>.Error(null, "App not found.") : Response<AppDto>.Success(AppDto.From(app, Cipher));
     }
 }
 
@@ -261,7 +308,7 @@ public sealed class CreateAppCommandValidator : AppFieldsValidator<CreateAppComm
 
 /// <summary>Handles creation.</summary>
 [Log]
-public record CreateAppCommandHandler(IFulowRepositoryBase<FulowApp> Repository, IFulowRepositoryBase<Workflow> Workflows, IProjectContext ProjectContext) : IInterceptable, ICommandHandler<CreateAppCommand, AppTokenDto>
+public record CreateAppCommandHandler(IFulowRepositoryBase<FulowApp> Repository, IFulowRepositoryBase<Workflow> Workflows, IProjectContext ProjectContext, ISecretCipher Cipher) : IInterceptable, ICommandHandler<CreateAppCommand, AppTokenDto>
 {
     /// <inheritdoc/>
     public async Task<Response<AppTokenDto>> Handle(CreateAppCommand request, CancellationToken cancellationToken)
@@ -275,7 +322,9 @@ public record CreateAppCommandHandler(IFulowRepositoryBase<FulowApp> Repository,
             return Response<AppTokenDto>.Error(null, $"There is already an app named '{request.Name.Trim()}'.");
 
         var token = WorkflowTriggerToken.Create();
-        var app = new FulowApp { Id = Guid.CreateVersion7(), ProjectId = ProjectContext.ProjectId, TokenHash = WorkflowTriggerToken.Hash(token) };
+        var app = new FulowApp { Id = Guid.CreateVersion7(), ProjectId = ProjectContext.ProjectId };
+
+        AppAddress.Set(app, token, Cipher);
 
         var error = await request.ApplyToAsync(app, Workflows, DateTime.UtcNow, cancellationToken);
 
@@ -335,7 +384,7 @@ public record RotateAppTokenCommand : ICommand<AppTokenDto>
 
 /// <summary>Handles rotation.</summary>
 [Log]
-public record RotateAppTokenCommandHandler(IFulowRepositoryBase<FulowApp> Repository) : IInterceptable, ICommandHandler<RotateAppTokenCommand, AppTokenDto>
+public record RotateAppTokenCommandHandler(IFulowRepositoryBase<FulowApp> Repository, ISecretCipher Cipher) : IInterceptable, ICommandHandler<RotateAppTokenCommand, AppTokenDto>
 {
     /// <inheritdoc/>
     public async Task<Response<AppTokenDto>> Handle(RotateAppTokenCommand request, CancellationToken cancellationToken)
@@ -347,7 +396,7 @@ public record RotateAppTokenCommandHandler(IFulowRepositoryBase<FulowApp> Reposi
 
         var token = WorkflowTriggerToken.Create();
 
-        app.TokenHash = WorkflowTriggerToken.Hash(token);
+        AppAddress.Set(app, token, Cipher);
 
         await Repository.UpdateAsync(app, cancellationToken);
 

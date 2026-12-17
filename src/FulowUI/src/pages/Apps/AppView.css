@@ -1,6 +1,8 @@
 /* The page of an app: a grid of twelve columns; each component spans its width and drops to a full row on phones. */
 
 .av-grid {
+  /* The public page centres its header; the components read from the start. */
+  text-align: start;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 1rem;
@@ -99,6 +101,11 @@
 }
 
 .av-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-self: stretch;
+  min-width: 0;
   margin-top: 0.75rem;
 }
 

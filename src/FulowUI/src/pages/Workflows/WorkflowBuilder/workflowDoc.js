@@ -7,6 +7,7 @@ import { autoLayout } from './autoLayout'
 import { isSingleExpression, renameStepInJson, renameStepInValue } from './expressions'
 import { notesFromApi, notesToApi } from './notes'
 import { parseSchema } from './inputSchema'
+import { withPropertyOrder } from '../../../utils/schemaOrder'
 import { agentConfigProblems } from '../agents'
 import { t } from '../../../i18n'
 import { isInlineTask, inlineTaskProblem } from './inlineTasks'
@@ -336,7 +337,7 @@ export function docFromApi(workflow) {
     steps,
     edges,
     // Kept as text, like the input of a step.
-    schemaText: source.inputSchema == null ? '' : JSON.stringify(source.inputSchema, null, 2),
+    schemaText: source.inputSchema == null ? '' : JSON.stringify(withPropertyOrder(source.inputSchema), null, 2),
     notes: notesFromApi(source.notes),
   }
 }

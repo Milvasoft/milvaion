@@ -557,6 +557,49 @@
   overflow-wrap: anywhere;
 }
 
+/* A result with rows: its plain values, then the rows as a table. */
+.pp-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  text-align: start;
+}
+
+.pp-result-table-scroll {
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 8px);
+}
+
+.pp-result-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm, 0.85rem);
+}
+
+.pp-result-table th,
+.pp-result-table td {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--border-color);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.pp-result-table th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.pp-result-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
 .pp-result-json {
   max-height: 360px;
   margin: 0;

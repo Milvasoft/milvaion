@@ -213,4 +213,17 @@ describe('form layout', async () => {
     expect(describeResult([1, 2]).kind).toBe('json')
     expect(describeResult(null)).toBeNull()
   })
+
+  it('shows a result with rows as its plain values and a table', async () => {
+    const { describeResult } = await import('./publicPage')
+    const items = [{ no: 1, amount: 10 }, { no: 2, amount: 20, note: { a: 1 } }]
+
+    expect(describeResult({ orders: { customer: 'Acme', total: 30, items } })).toEqual({
+      kind: 'rows', pairs: [['customer', 'Acme'], ['total', '30']], columns: ['no', 'amount', 'note'], rows: items,
+    })
+    expect(describeResult(items)).toMatchObject({ kind: 'rows', pairs: [] })
+    // Two lists, or a nested object beside the list: shown as JSON.
+    expect(describeResult({ a: items, b: items }).kind).toBe('json')
+    expect(describeResult({ a: items, b: { c: 1 } }).kind).toBe('json')
+  })
 })

@@ -2052,9 +2052,16 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Settings")
                     .HasColumnType("jsonb");
 
+                b.Property<string>("TokenCipher")
+                    .HasColumnType("text");
+
                 b.Property<string>("TokenHash")
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)");
+
+                b.Property<string>("TokenKeyId")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
 
                 b.HasKey("Id");
 

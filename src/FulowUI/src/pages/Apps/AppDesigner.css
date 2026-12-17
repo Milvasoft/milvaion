@@ -47,6 +47,14 @@
   font-size: 0.8rem;
 }
 
+.ad-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--success-color);
+  font-size: 0.8rem;
+}
+
 .ad-actions {
   display: flex;
   align-items: center;
@@ -378,4 +386,20 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The address in the settings: the link with copy and open, then the embed code and a new address. */
+.ad-address a.key-copy-btn {
+  text-decoration: none;
+}
+
+.ad-address-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.ad-panel .form-group > .ad-note {
+  margin-top: 0.5rem;
 }

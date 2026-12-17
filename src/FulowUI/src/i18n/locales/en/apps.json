@@ -140,7 +140,11 @@
     "origins": "Sites that may embed it",
     "originsHint": "Addresses of sites that may show the app in a frame, one per line. Empty: any site.",
     "address": "Address",
-    "addressHint": "The address is shown only once, when the app is made or the address changes. A new address stops the old one.",
+    "addressHint": "Open or share the app at this address. A new address stops the old one at once.",
+    "addressMissing": "The address of this app was not kept. Make a new address to see it.",
+    "notPublished": "The address answers only after the app is published and saved.",
+    "open": "Open",
+    "embedCopy": "Copy embed code",
     "rotate": "New address",
     "rotateConfirm": "Make a new address? The current one stops working at once."
   },
@@ -174,7 +178,9 @@
     "narrower": "Narrower",
     "wider": "Wider",
     "fixProblems_one": "Fix {{count}} component before saving.",
-    "fixProblems_other": "Fix {{count}} components before saving."
+    "fixProblems_other": "Fix {{count}} components before saving.",
+    "open": "Open app",
+    "openHint": "Opens the published page in a new tab."
   },
   "problems": {
     "workflow": "Choose a workflow.",
@@ -185,7 +191,7 @@
   },
   "address": {
     "title": "The address of the app",
-    "warning": "Copy the address now. It is shown only once; a new one can be made in the settings.",
+    "warning": "Copy or open the address now. It is also shown in the app's settings.",
     "url": "Address",
     "embed": "Embed in another site",
     "embedHint": "Put this frame in a page of another site. Limit the sites that may embed the app in its settings.",

@@ -225,7 +225,7 @@ function PollingFields({ form, set, secretNames }) {
           <Pairs label={t('triggers.fields.secretHeaders')} rows={form.secretHeaders} onChange={v => set('secretHeaders', v)} valueLabel={t('triggers.fields.secretName')}
             secret secretNames={secretNames} hint={t('triggers.fields.secretHeadersHint')} />
           {!['GET', 'HEAD'].includes(form.method) && (
-            <div>
+            <div className="wft-field">
               <label className="wft-label" htmlFor="wftBody">{t('triggers.fields.body')}</label>
               <textarea id="wftBody" className="form-input wft-code" rows={4} value={form.body} onChange={e => set('body', e.target.value)} />
             </div>
@@ -291,7 +291,7 @@ function ConnectorPollFields({ form, set }) {
           </div>
         </>
       )}
-      <div>
+      <div className="wft-field">
         <label className="wft-label" htmlFor="wftConnectorInput"><InfoTip text={t('triggers.fields.connectorHint')} />{t('triggers.fields.connectorInput')}</label>
         <textarea id="wftConnectorInput" className="form-input wft-code" rows={4} value={form.connectorInput} onChange={e => set('connectorInput', e.target.value)}
           placeholder={chosen?.input ? JSON.stringify(chosen.input) : '{}'} />
@@ -497,7 +497,7 @@ function DatabaseFields({ form, set, secretNames }) {
     <>
       <Secret id="wftDbSecret" label={t('triggers.fields.dbConnectionSecret')} value={form.connectionSecret} onChange={v => set('connectionSecret', v)}
         secretNames={secretNames} hint={t('triggers.fields.dbConnectionSecretHint')} />
-      <div>
+      <div className="wft-field">
         <label className="wft-label" htmlFor="wftTables"><InfoTip text={t('triggers.fields.tablesHint')} />{t('triggers.fields.tables')}</label>
         <textarea id="wftTables" className="form-input wft-code" rows={3} value={form.tables.join('\n')} onChange={e => set('tables', e.target.value.split('\n'))} placeholder={'public.orders\npublic.customers'} />
       </div>

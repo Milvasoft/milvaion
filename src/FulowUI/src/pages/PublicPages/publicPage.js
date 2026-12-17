@@ -4,6 +4,7 @@
  */
 
 import { t } from '../../i18n'
+import { orderedProperties } from '../../utils/schemaOrder'
 
 /** Where the public page endpoints are, under the API's own address (ending in /api/v1). */
 export function pagesEndpoint(apiBase, path = '') {
@@ -32,7 +33,7 @@ export function fieldsFromSchema(schema) {
 
   const required = new Set(Array.isArray(schema.required) ? schema.required : [])
 
-  return Object.entries(properties)
+  return orderedProperties(schema)
     .filter(([, def]) => def && typeof def === 'object')
     .map(([name, def]) => {
       const type = typeOf(def)
@@ -372,23 +373,56 @@ export function fileAccepted(accept, file) {
   })
 }
 
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const isRowList = (value) => Array.isArray(value) && value.length > 0 && value.every(isRecord)
+const isPlain = (value) => value === null || typeof value !== 'object'
+
+/** The columns of rows: their keys in the order they first appear, at most 30. */
+function columnsOf(rows) {
+  const keys = []
+
+  for (const row of rows) {
+    for (const key of Object.keys(row)) {
+      if (keys.length >= 30) return keys
+      if (!keys.includes(key)) keys.push(key)
+    }
+  }
+
+  return keys
+}
+
+/** A value in a cell or beside its name: plain values as they are, objects and lists as JSON. */
+export function resultText(value) {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'object') return JSON.stringify(value)
+
+  return String(value)
+}
+
 /**
- * How a result is shown: `{ kind: 'text', text }` for a text or a number, `{ kind: 'pairs', pairs }` for an object of
- * plain values, `{ kind: 'json', text }` for anything else, null for nothing.
+ * How the result of a run is shown: a text; values beside their names; a table of rows, under the plain values beside
+ * it; or JSON for anything else. The results of a run are keyed by step, so one step's result is the result itself.
  */
 export function describeResult(result) {
   if (result === undefined || result === null) return null
   if (typeof result !== 'object') return { kind: 'text', text: String(result) }
+  if (isRowList(result)) return { kind: 'rows', pairs: [], columns: columnsOf(result), rows: result }
 
   if (!Array.isArray(result)) {
     const entries = Object.entries(result)
 
-    // The results of a run are keyed by step; one step's plain text is the result itself.
-    if (entries.length === 1 && (typeof entries[0][1] !== 'object' || entries[0][1] === null)) return { kind: 'text', text: String(entries[0][1] ?? '') }
-    if (entries.length === 1 && entries[0][1] && typeof entries[0][1] === 'object') return describeResult(entries[0][1])
+    if (entries.length === 1 && isPlain(entries[0][1])) return { kind: 'text', text: String(entries[0][1] ?? '') }
+    if (entries.length === 1) return describeResult(entries[0][1])
 
-    if (entries.length > 0 && entries.every(([, v]) => v === null || typeof v !== 'object')) {
-      return { kind: 'pairs', pairs: entries.map(([k, v]) => [k, v === null ? '' : String(v)]) }
+    const plain = entries.filter(([, v]) => isPlain(v))
+    const lists = entries.filter(([, v]) => isRowList(v))
+
+    if (entries.length > 0 && plain.length === entries.length) return { kind: 'pairs', pairs: plain.map(([k, v]) => [k, resultText(v)]) }
+
+    if (lists.length === 1 && plain.length + 1 === entries.length) {
+      const rows = lists[0][1]
+
+      return { kind: 'rows', pairs: plain.map(([k, v]) => [k, resultText(v)]), columns: columnsOf(rows), rows }
     }
   }
 

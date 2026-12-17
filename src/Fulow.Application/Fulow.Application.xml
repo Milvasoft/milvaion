@@ -13053,11 +13053,26 @@
         <member name="P:Fulow.Application.Features.Apps.AppDto.LastModifierUserName">
             <summary>Who changed it last.</summary>
         </member>
-        <member name="M:Fulow.Application.Features.Apps.AppDto.From(Fulow.Domain.FulowApp)">
+        <member name="P:Fulow.Application.Features.Apps.AppDto.Path">
+            <summary>
+            Path of the address (<c>/a/{token}</c>). Null when it cannot be shown: the app was made before addresses were
+            kept, or no secret key is configured; a new address shows it.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Apps.AppDto.From(Fulow.Domain.FulowApp,Fulow.Application.Interfaces.Secrets.ISecretCipher)">
             <summary>Reads an app.</summary>
         </member>
+        <member name="T:Fulow.Application.Features.Apps.AppAddress">
+            <summary>The token of an app's address, kept encrypted so that the dashboard can show it again.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Apps.AppAddress.Set(Fulow.Domain.FulowApp,System.String,Fulow.Application.Interfaces.Secrets.ISecretCipher)">
+            <summary>Gives the app a token: its hash for finding the app, and the token encrypted when a key is configured.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Apps.AppAddress.Read(Fulow.Domain.FulowApp,Fulow.Application.Interfaces.Secrets.ISecretCipher)">
+            <summary>The token of the app, or null when it is not kept or no longer decrypts (another key, an old address).</summary>
+        </member>
         <member name="T:Fulow.Application.Features.Apps.AppTokenDto">
-            <summary>The address of an app, shown once: only its hash is kept.</summary>
+            <summary>The address of an app, answered when it is made.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppTokenDto.Id">
             <summary>Id of the app.</summary>
@@ -13130,7 +13145,7 @@
         <member name="T:Fulow.Application.Features.Apps.GetAppQueryHandler">
             <summary>Handles reading one app.</summary>
         </member>
-        <member name="M:Fulow.Application.Features.Apps.GetAppQueryHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.FulowApp})">
+        <member name="M:Fulow.Application.Features.Apps.GetAppQueryHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.FulowApp},Fulow.Application.Interfaces.Secrets.ISecretCipher)">
             <summary>Handles reading one app.</summary>
         </member>
         <member name="M:Fulow.Application.Features.Apps.GetAppQueryHandler.Handle(Fulow.Application.Features.Apps.GetAppQuery,System.Threading.CancellationToken)">
@@ -13145,7 +13160,7 @@
         <member name="T:Fulow.Application.Features.Apps.CreateAppCommandHandler">
             <summary>Handles creation.</summary>
         </member>
-        <member name="M:Fulow.Application.Features.Apps.CreateAppCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.FulowApp},Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.Workflow},Fulow.Application.Interfaces.IProjectContext)">
+        <member name="M:Fulow.Application.Features.Apps.CreateAppCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.FulowApp},Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.Workflow},Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Interfaces.Secrets.ISecretCipher)">
             <summary>Handles creation.</summary>
         </member>
         <member name="M:Fulow.Application.Features.Apps.CreateAppCommandHandler.Handle(Fulow.Application.Features.Apps.CreateAppCommand,System.Threading.CancellationToken)">
@@ -13178,7 +13193,7 @@
         <member name="T:Fulow.Application.Features.Apps.RotateAppTokenCommandHandler">
             <summary>Handles rotation.</summary>
         </member>
-        <member name="M:Fulow.Application.Features.Apps.RotateAppTokenCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.FulowApp})">
+        <member name="M:Fulow.Application.Features.Apps.RotateAppTokenCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.FulowApp},Fulow.Application.Interfaces.Secrets.ISecretCipher)">
             <summary>Handles rotation.</summary>
         </member>
         <member name="M:Fulow.Application.Features.Apps.RotateAppTokenCommandHandler.Handle(Fulow.Application.Features.Apps.RotateAppTokenCommand,System.Threading.CancellationToken)">
@@ -20939,6 +20954,25 @@
             <summary>
             Name of the job behind an inline step.
             </summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Workflows.InputSchemaOrder">
+            <summary>
+            Keeps the order of the fields of an input schema. PostgreSQL stores jsonb objects with their keys sorted (shorter
+            keys first, then by bytes), so the order the author gave the properties is lost on save. It is written to
+            <see cref="F:Fulow.Application.Features.Workflows.InputSchemaOrder.Key"/> instead, and forms list the fields in that order.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Workflows.InputSchemaOrder.Key">
+            <summary>The keyword that holds the names of the properties in the author's order.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.InputSchemaOrder.Keep(System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            The schema with <see cref="F:Fulow.Application.Features.Workflows.InputSchemaOrder.Key"/> set to the order of its properties. A schema read back from the database
+            (its properties in jsonb order) keeps the order it already has; any other order is the author's and replaces it.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.InputSchemaOrder.InDatabaseOrder(System.Collections.Generic.IReadOnlyList{System.String})">
+            <summary>Whether the names are in the order PostgreSQL keeps the keys of a jsonb object.</summary>
         </member>
         <member name="T:Fulow.Application.Features.Workflows.PreviewExpression.PreviewExpressionQuery">
             <summary>

@@ -1,6 +1,7 @@
 /** The JSON Schema of a workflow's run input, kept as text while it is edited. */
 
 import { t } from '../../../i18n'
+import { ORDER_KEY, orderedProperties } from '../../../utils/schemaOrder'
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
@@ -29,7 +30,7 @@ export function isFieldSchema(schema) {
 }
 
 /** The fields of a schema, in order. `type` is empty when the schema does not name a single one. */
-export const schemaFields = (schema) => Object.entries(schema?.properties ?? {}).map(([name, definition]) => ({
+export const schemaFields = (schema) => orderedProperties(schema).map(([name, definition]) => ({
   name,
   type: typeof definition.type === 'string' ? definition.type : '',
   description: typeof definition.description === 'string' ? definition.description : '',
@@ -41,7 +42,7 @@ const omit = (object, ...keys) => Object.fromEntries(Object.entries(object).filt
 
 /** A schema with these properties and required names; null when nothing at all is left of it. */
 function write(schema, properties, required) {
-  const rest = omit(schema ?? { type: 'object' }, 'properties', 'required')
+  const rest = omit(schema ?? { type: 'object' }, 'properties', 'required', ORDER_KEY)
   const next = { ...rest, properties }
 
   if (required.length > 0) next.required = required

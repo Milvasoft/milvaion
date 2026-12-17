@@ -7,6 +7,7 @@ import workerService from '../services/workerService'
 import workflowService from '../services/workflowService'
 import RunInputForm from './RunInputForm'
 import { toLocalDateTimeInput, localDateTimeInputToIso } from '../utils/dateUtils'
+import { orderedProperties } from '../utils/schemaOrder'
 import './TriggerWorkflowModal.css'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -17,7 +18,7 @@ function generateExampleFromSchema(schema) {
   }
   if (!schema?.properties) return {}
   const example = {}
-  for (const [key, prop] of Object.entries(schema.properties)) {
+  for (const [key, prop] of orderedProperties(schema)) {
     if (prop.default !== undefined) { example[key] = prop.default; continue }
     if (prop.enum?.length) { example[key] = prop.enum[0]; continue }
     switch (prop.type) {
@@ -57,7 +58,7 @@ function SchemaViewer({ schema, onGenerate }) {
         </button>
       </div>
       <div className="twm-schema-props">
-        {Object.entries(parsed.properties).map(([key, prop]) => (
+        {orderedProperties(parsed).map(([key, prop]) => (
           <div key={key} className="twm-schema-prop">
             <span className="twm-prop-name">{key}</span>
             <span className={`twm-prop-type twm-type-${prop.type}`}>{prop.type}</span>

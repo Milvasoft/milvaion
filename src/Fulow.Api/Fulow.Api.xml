@@ -5281,6 +5281,17 @@
         <member name="M:Fulow.Api.Migrations._20261217050000_RenameToFulow.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Fulow.Api.Migrations._20261217130000_AppAddressCipher">
+            <summary>
+            Keeps the token of an app's address encrypted next to its hash, so that the dashboard can show the address again.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261217130000_AppAddressCipher.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261217130000_AppAddressCipher.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Fulow.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.

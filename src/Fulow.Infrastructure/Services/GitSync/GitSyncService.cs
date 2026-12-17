@@ -28,7 +28,8 @@ public sealed partial class GitSyncService(FulowDbContext dbContext,
                                            ISchedulerStore schedulerStore,
                                            ILogger<GitSyncService> logger,
                                            TimeProvider timeProvider = null,
-                                           Application.Interfaces.Workflows.IEventTriggerResources triggerResources = null) : IGitSyncService
+                                           Application.Interfaces.Workflows.IEventTriggerResources triggerResources = null,
+                                           ISecretCipher cipher = null) : IGitSyncService
 {
     private readonly TimeProvider _time = timeProvider ?? TimeProvider.System;
 
@@ -638,8 +639,9 @@ public sealed partial class GitSyncService(FulowDbContext dbContext,
 
         if (created)
         {
-            // The address is never in the repository: the app gets one nobody has seen; a new one is made in its settings.
-            app = new FulowApp { Id = spec.Id, ProjectId = projectId, CreationDate = now, CreatorUserName = user, TokenHash = WorkflowTriggerToken.Hash(WorkflowTriggerToken.Create()) };
+            // The address is never in the repository: the app gets a new one, which its settings show.
+            app = new FulowApp { Id = spec.Id, ProjectId = projectId, CreationDate = now, CreatorUserName = user };
+            AppAddress.Set(app, WorkflowTriggerToken.Create(), cipher);
             dbContext.Apps.Add(app);
         }
         else

@@ -227,6 +227,8 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   const setClipboard = (clip) => { _clipboard = clip; setClipboardState(clip) }
   // The canvas, or the workflow as YAML.
   const [view, setView] = useState('canvas')
+  // Applies the YAML text at once while the YAML view is open (see YamlView).
+  const yamlFlushRef = useRef(null)
   // A box a dragged step would go into, drawn as a drop target.
   const [dropBox, setDropBox] = useState(null)
   // The AI panel: null, { fix: null } to draft, or { fix: { occurrenceId, stepKey } } to fix a failed step.
@@ -1024,7 +1026,21 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   const handleSave = async () => {
     if (saving) return false
 
-    const problem = findSaveError(doc, { draft: isEdit })
+    // The YAML view applies its text after a pause in typing; a save right after an edit takes the text as it is.
+    let current = doc
+
+    if (view === 'yaml' && yamlFlushRef.current) {
+      const flushed = yamlFlushRef.current()
+
+      if (flushed.errors) {
+        showError(t('yaml.problems', { count: flushed.errors.length }))
+        return false
+      }
+
+      current = flushed.doc
+    }
+
+    const problem = findSaveError(current, { draft: isEdit })
 
     if (problem) {
       showProblem(problem)
@@ -1034,14 +1050,14 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     setSaving(true)
     try {
       if (isEdit) {
-        await workflowService.update(id, { ...toPayload(doc), publish: false })
-        setSavedKey(docKey(await adoptServerIds(doc)))
+        await workflowService.update(id, { ...toPayload(current), publish: false })
+        setSavedKey(docKey(await adoptServerIds(current)))
         setHasDraft(true)
         return true
       }
 
-      const res = await workflowService.create(toPayload(doc))
-      setSavedKey(docKey(doc))
+      const res = await workflowService.create(toPayload(current))
+      setSavedKey(docKey(current))
 
       // A test asked for before the first save starts on the saved workflow, without a message in between.
       if (pendingTestRef.current) {
@@ -1243,6 +1259,8 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     try {
       await workflowService.discardDraft(id)
       await reloadWorkflow()
+      // The published version may have its steps elsewhere than the draft had them.
+      setTimeout(() => fitView({ padding: 0.2, duration: 400 }), 50)
     } catch (err) {
       showError(err.isValidationError ? err.message : t('toast.discardFailed'))
     }
@@ -1770,7 +1788,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
         {view === 'yaml' && (
           <div className="wfb-yaml-pane">
             {canvasTop && <div className="wfb-yaml-top">{canvasTop}</div>}
-            <YamlView doc={doc} jobs={jobs} onApply={next => commit(() => next, 'yaml')} onJobResolved={rememberJob} newTempId={newTempId} />
+            <YamlView doc={doc} jobs={jobs} onApply={next => commit(() => next, 'yaml')} onJobResolved={rememberJob} newTempId={newTempId} flushRef={yamlFlushRef} />
           </div>
         )}
         <ReactFlow

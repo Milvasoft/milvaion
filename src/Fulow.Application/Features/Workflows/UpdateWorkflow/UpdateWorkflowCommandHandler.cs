@@ -235,7 +235,7 @@ public record UpdateWorkflowCommandHandler(IFulowRepositoryBase<Workflow> Workfl
             definition = new WorkflowDefinition
             {
                 SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
-                InputSchema = request.InputSchema.IsUpdated ? request.InputSchema.Value : definition?.InputSchema,
+                InputSchema = request.InputSchema.IsUpdated ? InputSchemaOrder.Keep(request.InputSchema.Value) : definition?.InputSchema,
                 Notes = request.Notes.IsUpdated ? request.Notes.Value : definition?.Notes,
                 Steps = definition?.Steps ?? [],
                 Edges = definition?.Edges ?? [],

@@ -23,8 +23,10 @@ const sameDoc = (a, b) => JSON.stringify(a) === JSON.stringify(b)
  * @param {(doc: object) => void} onApply Puts the document the YAML describes in place of the one being edited.
  * @param {(job: object) => void} onJobResolved A job found by its name, for the builder to know it.
  * @param {() => string} newTempId A temporary id for a new step at the top.
+ * @param {{ current: Function }} [flushRef] Set to a function that applies the text at once, without waiting for the
+ *   pause after typing, and returns { doc } or { errors }: a save right after an edit must not miss it.
  */
-function YamlView({ doc, jobs, onApply, onJobResolved, newTempId }) {
+function YamlView({ doc, jobs, onApply, onJobResolved, newTempId, flushRef }) {
   const { t } = useTranslation('builder')
   const jobName = useMemo(() => {
     const names = new Map(jobs.map(j => [j.id, j.displayName]))
@@ -70,28 +72,44 @@ function YamlView({ doc, jobs, onApply, onJobResolved, newTempId }) {
     return () => clearTimeout(timer)
   }, [text, jobs, onJobResolved])
 
+  // Reads the text into a document and puts it in place; the document it stands for, or the problems found.
+  const apply = () => {
+    const ids = new Map(jobs.map(j => [j.displayName, j.id]))
+    const result = yamlToDoc(text, shownRef.current, { jobIdByName: name => ids.get(name), newTempId })
+
+    if (result.errors) {
+      setProblems(result.errors)
+      return { errors: result.errors }
+    }
+
+    setProblems([])
+
+    if (!sameDoc(result.doc, shownRef.current)) {
+      shownRef.current = result.doc
+      onApply(result.doc)
+    }
+
+    return { doc: shownRef.current }
+  }
+
+  const applyRef = useRef(apply)
+  applyRef.current = apply
+
+  useEffect(() => {
+    if (!flushRef) return undefined
+
+    flushRef.current = () => applyRef.current()
+
+    return () => { flushRef.current = null }
+  }, [flushRef])
+
   useEffect(() => {
     if (sameDoc(doc, shownRef.current) && text === docToYaml(doc, jobName)) {
       setProblems([])
       return undefined
     }
 
-    const timer = setTimeout(() => {
-      const ids = new Map(jobs.map(j => [j.displayName, j.id]))
-      const result = yamlToDoc(text, shownRef.current, { jobIdByName: name => ids.get(name), newTempId })
-
-      if (result.errors) {
-        setProblems(result.errors)
-        return
-      }
-
-      setProblems([])
-
-      if (!sameDoc(result.doc, shownRef.current)) {
-        shownRef.current = result.doc
-        onApply(result.doc)
-      }
-    }, APPLY_AFTER_MS)
+    const timer = setTimeout(() => applyRef.current(), APPLY_AFTER_MS)
 
     return () => clearTimeout(timer)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -141,6 +159,7 @@ YamlView.propTypes = {
   onApply: PropTypes.func.isRequired,
   onJobResolved: PropTypes.func.isRequired,
   newTempId: PropTypes.func.isRequired,
+  flushRef: PropTypes.object,
 }
 
 export default YamlView

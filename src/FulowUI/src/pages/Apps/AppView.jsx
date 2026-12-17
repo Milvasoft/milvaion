@@ -6,7 +6,7 @@ import Icon from '../../components/Icon'
 import { LaidOutForm, ResultView } from '../PublicPages/FormRenderer'
 import { pageErrorMessage } from '../PublicPages/publicPage'
 import { CHART, SERIES_COLORS } from '../Reports/reportTheme'
-import { cellText, chartOf, dependents, isRunning, readsData, tableOf } from './appModel'
+import { cellText, chartOf, dependents, isRunning, readsData, tableOf, walkPath } from './appModel'
 import '../PublicPages/PublicPages.css'
 import './AppView.css'
 
@@ -31,9 +31,11 @@ function RunOutcome({ outcome, waits }) {
   if (outcome.pending) return <p className="av-muted" role="status"><Icon name="hourglass_top" size={16} /> {t('view.stillRunning')}</p>
   if (!waits) return <p className="av-muted" role="status"><Icon name="check_circle" size={16} /> {t('view.started')}</p>
 
+  if (outcome.result === null || outcome.result === undefined) return <div className="av-result" role="status"><p className="av-muted">{t('view.done')}</p></div>
+
   return (
     <div className="av-result" role="status">
-      {outcome.result === null || outcome.result === undefined ? <p className="av-muted">{t('view.done')}</p> : <ResultView result={outcome.result} />}
+      <ResultView result={outcome.result} />
     </div>
   )
 }
@@ -278,7 +280,8 @@ export default function AppView({ page, client }) {
 
   const body = (c) => {
     const entry = data[c.id]
-    const own = c.source?.kind === 'component' ? results[c.source.componentId] : entry?.data
+    // The result of a form or a button on the page, read at the component's own path like the API reads the others.
+    const own = c.source?.kind === 'component' ? walkPath(results[c.source.componentId], c.path) : entry?.data
 
     if (readsData(c) && entry?.error) return <div className="av-error" role="alert"><Icon name="error" size={16} /><span>{entry.error}</span></div>
     if (readsData(c) && (!entry || (entry.loading && entry.data === undefined))) return <p className="av-muted">{t('view.loading')}</p>

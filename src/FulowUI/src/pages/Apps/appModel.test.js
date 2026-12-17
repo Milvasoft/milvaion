@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   appUrl, cellText, chartOf, cleanComponents, clampWidth, dependents, embedFrame, insertComponent, moveComponent,
-  newComponent, nextId, pageProblems, readsData, rowsOf, splitList, tableOf, workflowsOf,
+  newComponent, nextId, pageProblems, readsData, rowsOf, splitList, tableOf, walkPath, workflowsOf,
 } from './appModel'
 
 describe('app components', () => {
@@ -96,5 +96,21 @@ describe('app address', () => {
 
   it('splits roles and sites typed in one box', () => {
     expect(splitList('admin, ops\nadmin\n\n')).toEqual(['admin', 'ops'])
+  })
+})
+
+describe('results of a run with rows', () => {
+  const result = { orders: { customer: 'Acme', total: 30, items: [{ no: 1, amount: 10 }, { no: 2, amount: 20 }] } }
+
+  it('finds the rows inside a result keyed by step', () => {
+    expect(rowsOf(result)).toEqual(result.orders.items)
+  })
+
+  it('reads a path from the top or inside each step result', () => {
+    expect(walkPath(result, 'orders.items')).toEqual(result.orders.items)
+    expect(walkPath(result, 'items')).toEqual(result.orders.items)
+    expect(walkPath(result, 'total')).toBe(30)
+    expect(walkPath(result, 'missing')).toBeNull()
+    expect(walkPath(result, '')).toBe(result)
   })
 })

@@ -155,7 +155,7 @@ function ComponentPanel({ component, components, workflows, onChange, onRemove, 
           {waits && (
             <>
               <label className="ad-check">
-                <input type="checkbox" checked={!!c.waitForResult} onChange={(e) => set({ waitForResult: e.target.checked })} />
+                <input type="checkbox" aria-label={t('settings.wait')} checked={!!c.waitForResult} onChange={(e) => set({ waitForResult: e.target.checked })} />
                 <InfoTip text={t('settings.waitHint')} />{t('settings.wait')}
               </label>
               {c.waitForResult && (
@@ -268,9 +268,20 @@ ComponentPanel.propTypes = {
 }
 
 /** Who may open the app, whether its address answers, and the address itself. */
-function SettingsPanel({ app, onChange, onRotate, onClose }) {
+function SettingsPanel({ app, path, published, onChange, onRotate, onClose }) {
   const { t } = useTranslation('apps')
   const [roles, setRoles] = useState(null)
+  const [copied, setCopied] = useState('')
+  const url = path ? appUrl(path) : ''
+
+  const copy = async (what, text) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(what)
+    } catch {
+      setCopied('')
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -301,7 +312,7 @@ function SettingsPanel({ app, onChange, onRotate, onClose }) {
           </Field>
 
           <label className="ad-check">
-            <input type="checkbox" checked={app.isPublished} onChange={(e) => onChange({ isPublished: e.target.checked })} />
+            <input type="checkbox" aria-label={t('settings.published')} checked={app.isPublished} onChange={(e) => onChange({ isPublished: e.target.checked })} />
             <InfoTip text={t('settings.publishedHint')} />{t('settings.published')}
           </label>
 
@@ -334,7 +345,25 @@ function SettingsPanel({ app, onChange, onRotate, onClose }) {
 
           <div className="form-group">
             <label><InfoTip text={t('settings.addressHint')} />{t('settings.address')}</label>
-            <button type="button" className="btn-cancel" onClick={onRotate}><Icon name="autorenew" size={16} /> {t('settings.rotate')}</button>
+            {url ? (
+              <div className="key-reveal-box ad-address">
+                <code>{url}</code>
+                <button type="button" className="key-copy-btn" onClick={() => copy('url', url)}>
+                  <Icon name={copied === 'url' ? 'check' : 'content_copy'} size={16} />
+                  <span>{copied === 'url' ? t('common:actions.copied') : t('common:actions.copy')}</span>
+                </button>
+                <a className="key-copy-btn" href={url} target="_blank" rel="noopener noreferrer"><Icon name="open_in_new" size={16} /><span>{t('settings.open')}</span></a>
+              </div>
+            ) : <p className="ad-note"><Icon name="info" size={16} /> {t('settings.addressMissing')}</p>}
+            {!published && <p className="ad-note"><Icon name="info" size={16} /> {t('settings.notPublished')}</p>}
+            <div className="ad-address-actions">
+              {url && (
+                <button type="button" className="btn-cancel" onClick={() => copy('embed', embedFrame(url, app.name))}>
+                  <Icon name={copied === 'embed' ? 'check' : 'code'} size={16} /> {copied === 'embed' ? t('common:actions.copied') : t('settings.embedCopy')}
+                </button>
+              )}
+              <button type="button" className="btn-cancel" onClick={onRotate}><Icon name="autorenew" size={16} /> {t('settings.rotate')}</button>
+            </div>
           </div>
         </div>
 
@@ -346,7 +375,7 @@ function SettingsPanel({ app, onChange, onRotate, onClose }) {
   )
 }
 
-SettingsPanel.propTypes = { app: PropTypes.object.isRequired, onChange: PropTypes.func.isRequired, onRotate: PropTypes.func.isRequired, onClose: PropTypes.func.isRequired }
+SettingsPanel.propTypes = { app: PropTypes.object.isRequired, path: PropTypes.string, published: PropTypes.bool, onChange: PropTypes.func.isRequired, onRotate: PropTypes.func.isRequired, onClose: PropTypes.func.isRequired }
 
 /** The address of the app, shown once after it was made or changed. */
 function AddressDialog({ path, name, onClose }) {
@@ -418,6 +447,8 @@ export default function AppDesigner() {
   const navigate = useNavigate()
   const [app, setApp] = useState(null)
   const [dirty, setDirty] = useState(false)
+  // A short note in the header after a save, instead of a dialog that has to be closed.
+  const [justSaved, setJustSaved] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [mode, setMode] = useState('design')
@@ -425,10 +456,20 @@ export default function AppDesigner() {
   const [showSettings, setShowSettings] = useState(false)
   const [showAi, setShowAi] = useState(false)
   const [address, setAddress] = useState(location.state?.address ?? null)
+  // The address and whether the saved app is published; the address answers only for the saved state.
+  const [saved, setSaved] = useState({ path: location.state?.address ?? null, published: false })
   const [workflows, setWorkflows] = useState([])
   const [preview, setPreview] = useState({ page: null, error: '', round: 0 })
   const [dropAt, setDropAt] = useState(null)
-  const { modalProps, showConfirm, showSuccess, showError } = useModal()
+  const { modalProps, showConfirm, showError } = useModal()
+
+  useEffect(() => {
+    if (!justSaved) return undefined
+
+    const timer = setTimeout(() => setJustSaved(false), 2500)
+
+    return () => clearTimeout(timer)
+  }, [justSaved])
 
   // The address is shown once; a reload of the page must not show it again.
   useEffect(() => {
@@ -439,7 +480,14 @@ export default function AppDesigner() {
     let active = true
 
     appService.getById(id)
-      .then(r => { if (active) setApp(fromDto(r?.data ?? r)) })
+      .then(r => {
+        if (!active) return
+
+        const dto = r?.data ?? r
+
+        setApp(fromDto(dto))
+        setSaved(prev => ({ path: dto.path ?? prev.path, published: !!dto.isPublished }))
+      })
       .catch(err => { if (active) setError(getApiErrorMessage(err, t('errors.load'))) })
 
     workflowService.getAll({ rowCount: 1000 })
@@ -500,8 +548,9 @@ export default function AppDesigner() {
         isPublished: app.isPublished,
       })
       setDirty(false)
+      setSaved(prev => ({ ...prev, published: app.isPublished }))
       setPreview(p => ({ ...p, round: p.round + 1 }))
-      await showSuccess(t('toast.saved'))
+      setJustSaved(true)
     } catch (err) {
       setError(getApiErrorMessage(err, t('errors.save')))
     } finally {
@@ -517,8 +566,11 @@ export default function AppDesigner() {
     try {
       const response = await appService.rotate(id)
 
+      const path = (response?.data ?? response).path
+
       setShowSettings(false)
-      setAddress((response?.data ?? response).path)
+      setSaved(prev => ({ ...prev, path }))
+      setAddress(path)
     } catch (err) {
       await showError(getApiErrorMessage(err, t('errors.save')))
     }
@@ -565,6 +617,7 @@ export default function AppDesigner() {
           <h1>{app.name || t('designer.untitled')}</h1>
           <span className={'dtl-badge ' + (app.isPublished ? 'dtl-badge--success' : 'dtl-badge--muted')}>{app.isPublished ? t('list.published') : t('list.draft')}</span>
           {dirty && <span className="ad-unsaved">{t('designer.unsaved')}</span>}
+          {!dirty && justSaved && <span className="ad-saved" role="status"><Icon name="check" size={14} /> {t('toast.saved')}</span>}
         </div>
         <div className="ad-actions">
           <div className="ad-mode" role="tablist">
@@ -576,6 +629,9 @@ export default function AppDesigner() {
             </button>
           </div>
           <button type="button" className="dtl-btn" onClick={() => { setSelected(null); setShowAi(true) }} title={t('aiDraft:appTitle')}><Icon name="auto_awesome" size={16} /> {t('aiDraft:toolbar')}</button>
+          {saved.published && saved.path && (
+            <a className="dtl-btn" href={appUrl(saved.path)} target="_blank" rel="noopener noreferrer" title={t('designer.openHint')}><Icon name="open_in_new" size={16} /> {t('designer.open')}</a>
+          )}
           <button type="button" className="dtl-btn" onClick={() => setShowSettings(true)}><Icon name="tune" size={16} /> {t('designer.settings')}</button>
           <button type="button" className="dtl-btn dtl-btn--primary" onClick={save} disabled={saving}>
             <Icon name="save" size={16} /> {saving ? t('common:state.saving') : t('common:actions.save')}
@@ -670,7 +726,7 @@ export default function AppDesigner() {
           onClose={() => setShowAi(false)} />
       )}
 
-      {showSettings && <SettingsPanel app={app} onChange={change} onRotate={rotate} onClose={() => setShowSettings(false)} />}
+      {showSettings && <SettingsPanel app={app} path={saved.path} published={saved.published} onChange={change} onRotate={rotate} onClose={() => setShowSettings(false)} />}
 
       {address && <AddressDialog path={address} name={app.name} onClose={() => setAddress(null)} />}
     </div>

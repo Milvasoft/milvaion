@@ -3,7 +3,8 @@ import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 import InfoTip from '../../components/InfoTip'
-import { answersFromValues, arrangeFields, describeResult, fieldsFromSchema, fileAccepted, initialValues, visibility } from './publicPage'
+import { answersFromValues, arrangeFields, describeResult, fieldsFromSchema, fileAccepted, initialValues, resultText, visibility } from './publicPage'
+import './PublicPages.css'
 
 const formatSize = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
 
@@ -139,24 +140,37 @@ export function FormField({ field, value, onChange, invalid, upload }) {
 
 FormField.propTypes = { field: PropTypes.object.isRequired, value: PropTypes.any, onChange: PropTypes.func.isRequired, invalid: PropTypes.bool, upload: PropTypes.func }
 
-/** The result of a run, shown after a form that waits for it: a text, a list of values, or JSON. */
+/** The result of a run, shown after a form that waits for it: a text, values beside their names, a table, or JSON. */
 export function ResultView({ result }) {
   const shown = describeResult(result)
 
   if (!shown) return null
   if (shown.kind === 'text') return <p className="pp-result-text">{shown.text}</p>
+  if (shown.kind === 'json') return <pre className="pp-result-json">{shown.text}</pre>
 
-  if (shown.kind === 'pairs') {
-    return (
-      <dl className="pp-result-pairs">
-        {shown.pairs.map(([key, value]) => (
-          <div key={key}><dt>{key}</dt><dd>{value}</dd></div>
-        ))}
-      </dl>
-    )
-  }
-
-  return <pre className="pp-result-json">{shown.text}</pre>
+  return (
+    <div className="pp-result">
+      {shown.pairs.length > 0 && (
+        <dl className="pp-result-pairs">
+          {shown.pairs.map(([key, value]) => (
+            <div key={key}><dt>{key}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+      )}
+      {shown.kind === 'rows' && (
+        <div className="pp-result-table-scroll">
+          <table className="pp-result-table">
+            <thead><tr>{shown.columns.map(c => <th key={c}>{c}</th>)}</tr></thead>
+            <tbody>
+              {shown.rows.map((row, i) => (
+                <tr key={i}>{shown.columns.map(c => <td key={c}>{resultText(row[c])}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
 }
 
 ResultView.propTypes = { result: PropTypes.any }

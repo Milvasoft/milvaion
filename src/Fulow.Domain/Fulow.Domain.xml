@@ -1856,7 +1856,7 @@
         <member name="T:Fulow.Domain.FulowApp">
             <summary>
             An app: a page built from components (texts, forms, buttons, tables, charts, key/value values, run lists) that start
-            workflows of the project and show their results. Published at <c>/a/{token}</c>; only the hash of the token is kept.
+            workflows of the project and show their results. Published at <c>/a/{token}</c>; the token is kept as a hash and, encrypted, for the dashboard.
             </summary>
         </member>
         <member name="F:Fulow.Domain.FulowApp.TableName">
@@ -1884,7 +1884,16 @@
             <summary>Whether the address answers. An app that is not published is seen only in the dashboard.</summary>
         </member>
         <member name="P:Fulow.Domain.FulowApp.TokenHash">
-            <summary>SHA-256 of the token of its address, in hex.</summary>
+            <summary>SHA-256 of the token of its address, in hex. The address is found by it.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApp.TokenCipher">
+            <summary>
+            The token, encrypted with the database secret key, so that the dashboard can show the address again. Empty when
+            no key is configured or the app was made before addresses were kept; a new address fills it.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApp.TokenKeyId">
+            <summary>Id of the key that encrypted <see cref="P:Fulow.Domain.FulowApp.TokenCipher"/>.</summary>
         </member>
         <member name="P:Fulow.Domain.FulowApp.PublishedAt">
             <summary>When it was last published.</summary>

@@ -140,7 +140,11 @@
     "origins": "Gömebilecek siteler",
     "originsHint": "Uygulamayı çerçeve içinde gösterebilecek sitelerin adresleri, her satıra bir tane. Boşsa her site.",
     "address": "Adres",
-    "addressHint": "Adres yalnızca bir kez, uygulama oluşturulduğunda veya adres değiştiğinde gösterilir. Yeni adres eskisini geçersiz kılar.",
+    "addressHint": "Uygulamayı bu adresle açın veya paylaşın. Yeni adres eskisini hemen geçersiz kılar.",
+    "addressMissing": "Bu uygulamanın adresi saklanmamış. Görmek için yeni adres oluşturun.",
+    "notPublished": "Adres, uygulama yayınlanıp kaydedildikten sonra cevap verir.",
+    "open": "Aç",
+    "embedCopy": "Gömme kodunu kopyala",
     "rotate": "Yeni adres",
     "rotateConfirm": "Yeni adres oluşturulsun mu? Mevcut adres hemen çalışmaz olur."
   },
@@ -174,7 +178,9 @@
     "narrower": "Daralt",
     "wider": "Genişlet",
     "fixProblems_one": "Kaydetmeden önce {{count}} bileşeni düzeltin.",
-    "fixProblems_other": "Kaydetmeden önce {{count}} bileşeni düzeltin."
+    "fixProblems_other": "Kaydetmeden önce {{count}} bileşeni düzeltin.",
+    "open": "Uygulamayı aç",
+    "openHint": "Yayındaki sayfayı yeni sekmede açar."
   },
   "problems": {
     "workflow": "İş akışı seçin.",
@@ -185,7 +191,7 @@
   },
   "address": {
     "title": "Uygulamanın adresi",
-    "warning": "Adresi şimdi kopyalayın. Yalnızca bir kez gösterilir; ayarlardan yenisi oluşturulabilir.",
+    "warning": "Adresi şimdi kopyalayın veya açın. Uygulamanın ayarlarında da görünür.",
     "url": "Adres",
     "embed": "Başka bir siteye göm",
     "embedHint": "Bu çerçeveyi başka bir sitenin sayfasına koyun. Uygulamayı gömebilecek siteleri ayarlarından sınırlayın.",

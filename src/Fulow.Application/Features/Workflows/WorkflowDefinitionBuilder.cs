@@ -22,7 +22,7 @@ public static class WorkflowDefinitionBuilder
         var definition = new WorkflowDefinition
         {
             SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
-            InputSchema = inputSchema,
+            InputSchema = InputSchemaOrder.Keep(inputSchema),
             Notes = notes,
         };
 

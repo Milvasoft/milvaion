@@ -139,7 +139,11 @@
     "origins": "允许嵌入的网站",
     "originsHint": "可在框架中显示应用的网站地址，每行一个。留空表示任何网站。",
     "address": "地址",
-    "addressHint": "地址只在创建应用或更换地址时显示一次。新地址会使旧地址失效。",
+    "addressHint": "通过此地址打开或分享应用。新地址会立即使旧地址失效。",
+    "addressMissing": "此应用的地址未被保存。创建新地址即可查看。",
+    "notPublished": "应用发布并保存后，地址才会响应。",
+    "open": "打开",
+    "embedCopy": "复制嵌入代码",
     "rotate": "新地址",
     "rotateConfirm": "生成新地址？当前地址将立即失效。"
   },
@@ -172,7 +176,9 @@
     "empty": "将组件拖到这里来构建页面。",
     "narrower": "变窄",
     "wider": "变宽",
-    "fixProblems_other": "保存前请修正 {{count}} 个组件。"
+    "fixProblems_other": "保存前请修正 {{count}} 个组件。",
+    "open": "打开应用",
+    "openHint": "在新标签页中打开已发布的页面。"
   },
   "problems": {
     "workflow": "请选择工作流。",
@@ -183,7 +189,7 @@
   },
   "address": {
     "title": "应用的地址",
-    "warning": "请立即复制地址。它只显示一次；可在设置中生成新地址。",
+    "warning": "复制或打开地址。它也会显示在应用设置中。",
     "url": "地址",
     "embed": "嵌入到其他网站",
     "embedHint": "将此框架放入其他网站的页面。可在应用设置中限制允许嵌入的网站。",

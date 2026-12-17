@@ -1,7 +1,8 @@
 /* Layout designer of a form trigger: a wide panel from the right over the trigger's own panel. */
 
+/* It opens from the trigger panel, an overlay itself (10000): above it, below the confirm dialogs (10050). */
 .fld-overlay {
-  z-index: 1100;
+  z-index: 10010;
 }
 
 .fld-panel .modal-header {

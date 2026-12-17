@@ -55,7 +55,7 @@ public class AppsController(IMediator mediator, AppRuntimeService runtime, Fulow
     /// </summary>
     [Auth(PermissionCatalog.WorkflowManagement.Update)]
     [HttpPost("app/rotate")]
-    public Task<Response<AppTokenDto>> RotateAppTokenAsync(RotateAppTokenCommand request, CancellationToken cancellation) => mediator.Send(request, cancellation);
+    public Task<Response<AppTokenDto>> RotateAppTokenAsync([FromQuery] RotateAppTokenCommand request, CancellationToken cancellation) => mediator.Send(request, cancellation);
 
     /// <summary>
     /// Deletes an app.

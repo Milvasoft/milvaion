@@ -9,7 +9,7 @@ namespace Fulow.Domain;
 
 /// <summary>
 /// An app: a page built from components (texts, forms, buttons, tables, charts, key/value values, run lists) that start
-/// workflows of the project and show their results. Published at <c>/a/{token}</c>; only the hash of the token is kept.
+/// workflows of the project and show their results. Published at <c>/a/{token}</c>; the token is kept as a hash and, encrypted, for the dashboard.
 /// </summary>
 [Table(TableName)]
 [Index(nameof(TokenHash), IsUnique = true)]
@@ -45,9 +45,19 @@ public class FulowApp : AuditableEntity<Guid>, IProjectScoped
     /// <summary>Whether the address answers. An app that is not published is seen only in the dashboard.</summary>
     public bool IsPublished { get; set; }
 
-    /// <summary>SHA-256 of the token of its address, in hex.</summary>
+    /// <summary>SHA-256 of the token of its address, in hex. The address is found by it.</summary>
     [MaxLength(64)]
     public string TokenHash { get; set; }
+
+    /// <summary>
+    /// The token, encrypted with the database secret key, so that the dashboard can show the address again. Empty when
+    /// no key is configured or the app was made before addresses were kept; a new address fills it.
+    /// </summary>
+    public string TokenCipher { get; set; }
+
+    /// <summary>Id of the key that encrypted <see cref="TokenCipher"/>.</summary>
+    [MaxLength(100)]
+    public string TokenKeyId { get; set; }
 
     /// <summary>When it was last published.</summary>
     public DateTime? PublishedAt { get; set; }
