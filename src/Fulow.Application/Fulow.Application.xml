@@ -2302,6 +2302,9 @@
         <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantMessageDto.ToolCalls">
             <summary>The tool calls the assistant asked for in it.</summary>
         </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantMessageDto.Attachments">
+            <summary>The files the user attached to it.</summary>
+        </member>
         <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantToolCallDto">
             <summary>
             A tool call.
@@ -2362,6 +2365,63 @@
             "this job" or "this run" can be understood. Optional; only the message it comes with is about it.
             </summary>
         </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantMessageRequest.Editor">
+            <summary>
+            The editor the user attached to the conversation, when they asked from a workflow, form or app editor. Its content
+            comes when it changed since the last message; its kind comes with every message while it is attached.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantMessageRequest.Attachments">
+            <summary>Images, PDFs and text files the user attached, at most <see cref="!:AssistantAttachments.MaxCount"/>.</summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantAttachmentRequest">
+            <summary>
+            A file attached to a message.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantAttachmentRequest.Name">
+            <summary>The file's name.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantAttachmentRequest.MediaType">
+            <summary>The media type the browser gave it; checked against the content.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantAttachmentRequest.Data">
+            <summary>The content, base64.</summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantAttachmentDto">
+            <summary>
+            A file attached to a message, without its content.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantAttachmentDto.Id">
+            <summary>Id, to read the content.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantAttachmentDto.Name">
+            <summary>The file's name.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantAttachmentDto.MediaType">
+            <summary>Its media type.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantAttachmentDto.Size">
+            <summary>Its size in bytes.</summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantEditorRequest">
+            <summary>
+            An editor attached to the assistant: the draft the assistant proposes is shown in it, not saved.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantEditorRequest.Kind">
+            <summary>workflow, fix, form or app.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantEditorRequest.Content">
+            <summary>What the editor holds now (YAML for a workflow, JSON for a form or an app page); null when unchanged.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantEditorRequest.OccurrenceId">
+            <summary>For fix: the run of the failed step.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantEditorRequest.StepKey">
+            <summary>For fix: the key of the failed step.</summary>
+        </member>
         <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantDecisionRequest">
             <summary>
             A decision on one tool call.
@@ -2381,6 +2441,9 @@
         </member>
         <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantDecisionRequest.Approve">
             <summary>True to run it, false to refuse it.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantDecisionRequest.EditorKind">
+            <summary>The kind of the editor attached to the conversation, if any (see <see cref="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantEditorRequest.Kind"/>).</summary>
         </member>
         <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantEventDto">
             <summary>
@@ -2608,38 +2671,6 @@
         </member>
         <member name="M:Fulow.Application.Dtos.AiConnectionDtos.AiModelProfileDto.From(Fulow.Ai.AiModelProfile)">
             <summary>The DTO of a profile.</summary>
-        </member>
-        <member name="T:Fulow.Application.Dtos.AiDraftDtos.AiDraftPreviewDto">
-            <summary>
-            What a draft would send, word for word, and the connections that can be picked.
-            </summary>
-        </member>
-        <member name="T:Fulow.Application.Dtos.AiDraftDtos.AiDraftDto">
-            <summary>
-            A draft. Nothing is applied: the user sees the draft, its problems and what it changes, and decides. The explanation
-            comes from a model: show it as plain text only.
-            </summary>
-        </member>
-        <member name="P:Fulow.Application.Dtos.AiDraftDtos.AiDraftDto.Explanation">
-            <summary>What the model says the draft does.</summary>
-        </member>
-        <member name="P:Fulow.Application.Dtos.AiDraftDtos.AiDraftDto.Content">
-            <summary>The draft: YAML of a workflow (fulow/v1), or JSON of a form or an app page. Null when the answer had none.</summary>
-        </member>
-        <member name="P:Fulow.Application.Dtos.AiDraftDtos.AiDraftDto.Errors">
-            <summary>What the validators found. A draft with problems is shown but cannot be applied.</summary>
-        </member>
-        <member name="P:Fulow.Application.Dtos.AiDraftDtos.AiDraftDto.Model">
-            <summary>Model that answered.</summary>
-        </member>
-        <member name="P:Fulow.Application.Dtos.AiDraftDtos.AiDraftDto.CutOff">
-            <summary>Whether the answer was cut off at the token limit.</summary>
-        </member>
-        <member name="P:Fulow.Application.Dtos.AiDraftDtos.AiDraftDto.InputTokens">
-            <summary>Input tokens used.</summary>
-        </member>
-        <member name="P:Fulow.Application.Dtos.AiDraftDtos.AiDraftDto.OutputTokens">
-            <summary>Output tokens used.</summary>
         </member>
         <member name="T:Fulow.Application.Dtos.AiEvalDtos.AiEvalDatasetListDto">
             <summary>
@@ -11025,6 +11056,74 @@
             The preview of <paramref name="prompt"/> with the connections of the current project that can be picked.
             </summary>
         </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantAttachments">
+            <summary>
+            Files the user attaches to a message: images and PDFs go to the model as they are, text files as text. The type is
+            read from the content, never taken from the name or the browser.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.MaxCount">
+            <summary>Most files on one message.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.MaxImageBytes">
+            <summary>Largest image; the providers refuse bigger ones.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.MaxPdfBytes">
+            <summary>Largest PDF.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.MaxTextBytes">
+            <summary>Largest text file.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.MaxTotalBytes">
+            <summary>Most bytes on one message, all files together.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.TextType">
+            <summary>Media type a text file is stored with.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.File">
+            <summary>
+            A checked file.
+            </summary>
+            <param name="Name">The file's name, cleaned.</param>
+            <param name="MediaType">Its type, read from the content.</param>
+            <param name="Data">Its bytes.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.File.#ctor(System.String,System.String,System.Byte[])">
+            <summary>
+            A checked file.
+            </summary>
+            <param name="Name">The file's name, cleaned.</param>
+            <param name="MediaType">Its type, read from the content.</param>
+            <param name="Data">Its bytes.</param>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.File.Name">
+            <summary>The file's name, cleaned.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.File.MediaType">
+            <summary>Its type, read from the content.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.File.Data">
+            <summary>Its bytes.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.File.IsText">
+            <summary>Whether it goes to the model as text.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.Read(System.Collections.Generic.IReadOnlyList{Fulow.Application.Dtos.AiAssistantDtos.AssistantAttachmentRequest})">
+            <summary>
+            The files of a message, checked. Returns the problem to show when one is refused, with no files.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.TypeOf(System.Byte[])">
+            <summary>
+            The type of a file from its first bytes: an image or a PDF by its signature, text when it is UTF-8 without binary
+            characters. Null for anything else.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.TextBlock(System.String,System.String)">
+            <summary>
+            What the model gets for a text file: its content, marked as data the user attached.
+            </summary>
+        </member>
         <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantCompaction">
             <summary>
             Keeps a long conversation within what a model reads well. Once it grows past a size, the older turns are summarized in
@@ -11190,6 +11289,47 @@
             <summary>
             Steps or edges in one shape and order for both sides, so that a field the new definition leaves out shows as removed.
             </summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantEditor">
+            <summary>
+            An editor attached to the assistant: the workflow builder, a failed step being fixed, the form designer or the app
+            designer. The assistant reads what the editor holds and proposes a change with <see cref="F:Fulow.Application.Features.Ai.Assistant.AssistantEditor.ProposeDraft"/>; the editor
+            shows it as its changes, checks it as a save does, and the user accepts or discards it. Nothing is saved by the
+            assistant.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantEditor.ProposeDraft">
+            <summary>Name of the tool that sends a draft to the attached editor.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantEditor.Kinds">
+            <summary>The editors that can be attached.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantEditor.Kind(System.String)">
+            <summary>The kind of an attached editor, or null when there is none or it is not one of <see cref="P:Fulow.Application.Features.Ai.Assistant.AssistantEditor.Kinds"/>.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantEditor.DraftKind(System.String)">
+            <summary>The draft kind an editor takes: a fix is a workflow.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantEditor.DraftName(System.String)">
+            <summary>What a draft of the kind is called in the tool's arguments.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantEditor.ProposeDraftTool">
+            <summary>The tool. It changes nothing on the server: the editor shows the draft and the user decides.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantEditor.MaxContentLength">
+            <summary>The longest content of an editor sent along.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantEditor.Problem(Fulow.Application.Dtos.AiAssistantDtos.AssistantEditorRequest)">
+            <summary>Why the editor cannot be sent along, or null when it can.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantEditor.Block(Fulow.Application.Dtos.AiAssistantDtos.AssistantEditorRequest)">
+            <summary>
+            The block the model gets after the user's message: which editor is open, what it holds, the format and how to
+            propose a change. Null when the editor is not one of <see cref="P:Fulow.Application.Features.Ai.Assistant.AssistantEditor.Kinds"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantEditor.Read(System.String,System.String)">
+            <summary>The draft of a <see cref="F:Fulow.Application.Features.Ai.Assistant.AssistantEditor.ProposeDraft"/> call, checked as the editors check a draft, or the reason it cannot be shown.</summary>
         </member>
         <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantPrompt">
             <summary>
@@ -11977,12 +12117,9 @@
         </member>
         <member name="T:Fulow.Application.Features.Ai.Drafting.AiDraftPrompt">
             <summary>
-            What a draft asks the model. The format references are the rules the editors and the validators apply, written for a
-            model: they make a good draft likely, and the validators still decide what is accepted.
+            The formats of the drafts the assistant proposes to an editor: the rules the editors and the validators apply, written
+            for a model. They make a good draft likely; the validators still decide what is accepted.
             </summary>
-        </member>
-        <member name="F:Fulow.Application.Features.Ai.Drafting.AiDraftPrompt.MaxInstructionLength">
-            <summary>The longest request a user may write.</summary>
         </member>
         <member name="F:Fulow.Application.Features.Ai.Drafting.AiDraftPrompt.MaxCurrentLength">
             <summary>The longest current definition sent along.</summary>
@@ -11997,180 +12134,6 @@
         </member>
         <member name="F:Fulow.Application.Features.Ai.Drafting.AiDraftPrompt.AppFormat">
             <summary>The app page format.</summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.AiDraftPrompt.Task(Fulow.Application.Features.Ai.Drafting.AiDraftKind)">
-            <summary>
-            The task of a kind.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.AiDraftPrompt.AnswerRule(Fulow.Application.Features.Ai.Drafting.AiDraftKind)">
-            <summary>
-            What the answer looks like.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.AiDraftPrompt.Question(Fulow.Application.Features.Ai.Drafting.AiDraftKind,System.String,System.String,System.Boolean)">
-            <summary>
-            The question at the end: the user's request, with what a retry or a fix adds.
-            </summary>
-        </member>
-        <member name="T:Fulow.Application.Features.Ai.Drafting.AiDraftRequest">
-            <summary>
-            What a draft is asked about. The preview and the call carry the same fields, so the call sends the text the preview
-            showed.
-            </summary>
-        </member>
-        <member name="P:Fulow.Application.Features.Ai.Drafting.AiDraftRequest.Kind">
-            <summary>What is drafted.</summary>
-        </member>
-        <member name="P:Fulow.Application.Features.Ai.Drafting.AiDraftRequest.Instruction">
-            <summary>What the user wants, in their words. Optional for a fix.</summary>
-        </member>
-        <member name="P:Fulow.Application.Features.Ai.Drafting.AiDraftRequest.Current">
-            <summary>
-            What is being edited: the workflow as fulow/v1 YAML, the form as JSON { inputSchema, layout }, or the app page as
-            JSON { components }. Empty for something new.
-            </summary>
-        </member>
-        <member name="P:Fulow.Application.Features.Ai.Drafting.AiDraftRequest.OccurrenceId">
-            <summary>Fix: the failed execution of the step.</summary>
-        </member>
-        <member name="P:Fulow.Application.Features.Ai.Drafting.AiDraftRequest.StepKey">
-            <summary>Fix: the key of the failed step.</summary>
-        </member>
-        <member name="P:Fulow.Application.Features.Ai.Drafting.AiDraftRequest.PreviousDraft">
-            <summary>A retry: the draft that was rejected.</summary>
-        </member>
-        <member name="P:Fulow.Application.Features.Ai.Drafting.AiDraftRequest.Problems">
-            <summary>A retry: why it was rejected.</summary>
-        </member>
-        <member name="T:Fulow.Application.Features.Ai.Drafting.AiDraftRequestRules">
-            <summary>
-            Rules both the preview and the call apply.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.AiDraftRequestRules.Apply``1(FluentValidation.AbstractValidator{``0})">
-            <summary>
-            Adds the rules.
-            </summary>
-        </member>
-        <member name="T:Fulow.Application.Features.Ai.Drafting.AiDraftSource">
-            <summary>
-            Builds what a draft sends: the request, what is being edited, what the project has to offer (jobs, workflows) and,
-            for a fix, the failed execution. Everything but the request goes in as data the model must not obey, masked.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.AiDraftSource.#ctor(Fulow.Application.Interfaces.IFulowDbContextAccessor,Fulow.Application.Features.Ai.FailureAnalysis.FailureAnalysisSource,Fulow.Application.Features.Ai.ProjectSecretMasking,Fulow.Application.Interfaces.IProjectContext)">
-            <summary>
-            Builds what a draft sends: the request, what is being edited, what the project has to offer (jobs, workflows) and,
-            for a fix, the failed execution. Everything but the request goes in as data the model must not obey, masked.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.AiDraftSource.BuildAsync(Fulow.Application.Features.Ai.Drafting.AiDraftRequest,System.Threading.CancellationToken)">
-            <summary>
-            The text to send, or an error.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.AiDraftSource.JobsAsync(System.Threading.CancellationToken)">
-            <summary>
-            The jobs a step can run, one per line. Jobs that a workflow owns for an inline step are left out.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.AiDraftSource.AppJobsAsync(System.Threading.CancellationToken)">
-            <summary>
-            The jobs an app may start, by id, one per line: standalone jobs that run in a worker of Fulow.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.AiDraftSource.WorkflowsAsync(System.Threading.CancellationToken)">
-            <summary>
-            The workflows of the project, one per line.
-            </summary>
-        </member>
-        <member name="T:Fulow.Application.Features.Ai.Drafting.AiDraftContext">
-            <summary>
-            What a draft call belongs to, for the usage records.
-            </summary>
-        </member>
-        <member name="P:Fulow.Application.Features.Ai.Drafting.AiDraftContext.OccurrenceId">
-            <summary>Failed execution of a fix.</summary>
-        </member>
-        <member name="P:Fulow.Application.Features.Ai.Drafting.AiDraftContext.WorkflowId">
-            <summary>Workflow of a fix.</summary>
-        </member>
-        <member name="P:Fulow.Application.Features.Ai.Drafting.AiDraftContext.WorkflowRunId">
-            <summary>Run of a fix.</summary>
-        </member>
-        <member name="P:Fulow.Application.Features.Ai.Drafting.AiDraftContext.WorkflowStepId">
-            <summary>Step of a fix.</summary>
-        </member>
-        <member name="T:Fulow.Application.Features.Ai.Drafting.DraftWithAiCommand">
-            <summary>
-            Sends the previewed text to the connection the user picked and returns the draft with the problems the validators found.
-            Nothing is saved or applied.
-            </summary>
-        </member>
-        <member name="P:Fulow.Application.Features.Ai.Drafting.DraftWithAiCommand.ConnectionId">
-            <summary>Id of the connection to use.</summary>
-        </member>
-        <member name="P:Fulow.Application.Features.Ai.Drafting.DraftWithAiCommand.PreviewHash">
-            <summary>Hash of the preview the user saw.</summary>
-        </member>
-        <member name="T:Fulow.Application.Features.Ai.Drafting.DraftWithAiCommandValidator">
-            <summary>
-            Draft validations.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.DraftWithAiCommandValidator.#ctor">
-            <inheritdoc cref="T:Fulow.Application.Features.Ai.Drafting.DraftWithAiCommandValidator"/>
-        </member>
-        <member name="T:Fulow.Application.Features.Ai.Drafting.DraftWithAiCommandHandler">
-            <summary>
-            Handles the draft.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.DraftWithAiCommandHandler.#ctor(Fulow.Application.Features.Ai.Drafting.AiDraftSource,Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.AiConnection},Fulow.Application.Interfaces.IFulowDbContextAccessor,Fulow.Application.Interfaces.Ai.IAiConnectionClient,Fulow.Application.Interfaces.Secrets.ISecretMasker,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
-            <summary>
-            Handles the draft.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.DraftWithAiCommandHandler.MissingPermission(Fulow.Application.Features.Ai.Drafting.AiDraftKind,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
-            <summary>
-            The permission a kind needs besides using AI, as an error message; null when the caller holds it. A fix reads the
-            data of an execution, the others read jobs and workflows.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.DraftWithAiCommandHandler.Handle(Fulow.Application.Features.Ai.Drafting.DraftWithAiCommand,System.Threading.CancellationToken)">
-            <inheritdoc/>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.DraftWithAiCommandHandler.MissingWorkflowsAsync(System.String,System.Threading.CancellationToken)">
-            <summary>
-            The workflows and jobs an app page names that are not in the project, as the app's own save checks them.
-            </summary>
-        </member>
-        <member name="T:Fulow.Application.Features.Ai.Drafting.PreviewAiDraftQuery">
-            <summary>
-            Shows what a draft would send, word for word. Sends nothing.
-            </summary>
-        </member>
-        <member name="T:Fulow.Application.Features.Ai.Drafting.PreviewAiDraftQueryValidator">
-            <summary>
-            Preview validations.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.PreviewAiDraftQueryValidator.#ctor">
-            <inheritdoc cref="T:Fulow.Application.Features.Ai.Drafting.PreviewAiDraftQueryValidator"/>
-        </member>
-        <member name="T:Fulow.Application.Features.Ai.Drafting.PreviewAiDraftQueryHandler">
-            <summary>
-            Handles the preview.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.PreviewAiDraftQueryHandler.#ctor(Fulow.Application.Features.Ai.Drafting.AiDraftSource,Fulow.Application.Interfaces.IFulowDbContextAccessor,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
-            <summary>
-            Handles the preview.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Features.Ai.Drafting.PreviewAiDraftQueryHandler.Handle(Fulow.Application.Features.Ai.Drafting.PreviewAiDraftQuery,System.Threading.CancellationToken)">
-            <inheritdoc/>
         </member>
         <member name="T:Fulow.Application.Features.Ai.Evals.AiEvalDatasetFields">
             <summary>
@@ -28518,6 +28481,9 @@
         </member>
         <member name="M:Fulow.Application.Interfaces.Ai.IAssistantService.DeleteAsync(System.Int32,System.Guid,System.Threading.CancellationToken)">
             <summary>Deletes a conversation with everything in it.</summary>
+        </member>
+        <member name="M:Fulow.Application.Interfaces.Ai.IAssistantService.GetAttachmentAsync(System.Int32,System.Guid,System.Guid,System.Threading.CancellationToken)">
+            <summary>A file attached to one of the user's conversations, with its content; null when there is none.</summary>
         </member>
         <member name="M:Fulow.Application.Interfaces.Ai.IAssistantService.SendAsync(System.Int32,Fulow.Application.Dtos.AiAssistantDtos.AssistantMessageRequest,System.Threading.CancellationToken)">
             <summary>Says something and streams what happens.</summary>

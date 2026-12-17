@@ -71,14 +71,32 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         var messages = await db.AiConversationMessages.AsNoTracking().Where(m => m.ConversationId == conversationId).OrderBy(m => m.Sequence).ToListAsync(cancellationToken);
         var calls = (await db.AiToolCalls.AsNoTracking().Where(c => c.ConversationId == conversationId).OrderBy(c => c.Position).ToListAsync(cancellationToken)).ToLookup(c => c.MessageId);
+        var files = (await db.AiConversationAttachments.AsNoTracking()
+                             .Where(a => a.ConversationId == conversationId)
+                             .OrderBy(a => a.Position)
+                             .Select(a => new { a.MessageId, Dto = new AssistantAttachmentDto { Id = a.Id, Name = a.Name, MediaType = a.MediaType, Size = a.Size } })
+                             .ToListAsync(cancellationToken)).ToLookup(a => a.MessageId, a => a.Dto);
 
         return new AssistantConversationDetailDto
         {
             Id = conversation.Id,
             Title = conversation.Title,
             UpdatedAt = conversation.UpdatedAt,
-            Messages = [.. messages.Where(m => m.Role is AiConversationRole.User or AiConversationRole.Assistant).Select(m => new AssistantMessageDto { Role = m.Role, Text = m.Text, ToolCalls = [.. calls[m.Id].Select(ToDto)] })]
+            Messages = [.. messages.Where(m => m.Role is AiConversationRole.User or AiConversationRole.Assistant).Select(m => new AssistantMessageDto { Role = m.Role, Text = m.Text, ToolCalls = [.. calls[m.Id].Select(ToDto)], Attachments = [.. files[m.Id]] })]
         };
+    }
+
+    /// <inheritdoc/>
+    public async Task<AiConversationAttachment> GetAttachmentAsync(int userId, Guid conversationId, Guid attachmentId, CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+
+        var db = Db(scope);
+
+        if (!await Conversations(db, userId).AnyAsync(c => c.Id == conversationId, cancellationToken))
+            return null;
+
+        return await db.AiConversationAttachments.AsNoTracking().FirstOrDefaultAsync(a => a.Id == attachmentId && a.ConversationId == conversationId, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -99,9 +117,13 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
     private async Task SendCoreAsync(Run run, int userId, AssistantMessageRequest request, CancellationToken cancellationToken)
     {
-        var text = request.Text?.Trim();
+        var text = request.Text?.Trim() ?? string.Empty;
+        var (files, fileProblem) = AssistantAttachments.Read(request.Attachments);
 
-        if (string.IsNullOrEmpty(text))
+        if (fileProblem != null)
+            throw new AssistantException(fileProblem);
+
+        if (text.Length == 0 && files.Count == 0)
             throw new AssistantException("Write a message.");
 
         if (text.Length > _options.MaxMessageLength)
@@ -111,9 +133,20 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         run.QuickConnection = await QuickConnectionAsync(run, cancellationToken);
         run.Page = AssistantPrompt.CleanPage(request.Page);
 
+        if (AssistantEditor.Problem(request.Editor) is { } problem)
+            throw new AssistantException(problem);
+
+        run.EditorKind = AssistantEditor.Kind(request.Editor?.Kind);
+
+        // The editor's content comes when it changed; the model keeps the last one it was given.
+        var editor = request.Editor?.Content == null ? null : AssistantEditor.Block(request.Editor);
+
         // A secret pasted by the user goes no further than the ones in tool results.
         await masking.LearnAsync(projectContext.ProjectId, text, cancellationToken);
         text = masking.Mask(text);
+
+        // A text file is pasted text too: known secret values in it are replaced before it is stored or sent.
+        files = [.. files.Select(f => f.IsText ? f with { Data = Encoding.UTF8.GetBytes(masking.Mask(Encoding.UTF8.GetString(f.Data))) } : f)];
 
         if (request.ConversationId is { } conversationId)
             run.Conversation = await Conversations(run.Db, userId).FirstOrDefaultAsync(c => c.Id == conversationId, cancellationToken) ?? throw new AssistantException("Conversation not found.");
@@ -121,7 +154,9 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         {
             var now = DateTime.UtcNow;
 
-            run.Conversation = new AiConversation { Id = Guid.CreateVersion7(), ProjectId = projectContext.ProjectId, UserId = userId, Title = text.Length > 80 ? text[..80] : text, CreatedAt = now, UpdatedAt = now };
+            var title = text.Length > 0 ? text : string.Join(", ", files.Select(f => f.Name));
+
+            run.Conversation = new AiConversation { Id = Guid.CreateVersion7(), ProjectId = projectContext.ProjectId, UserId = userId, Title = title.Length > 80 ? title[..80] : title, CreatedAt = now, UpdatedAt = now };
             run.Db.AiConversations.Add(run.Conversation);
 
             await run.Db.SaveChangesAsync(cancellationToken);
@@ -135,7 +170,29 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
                 throw new AssistantException($"This conversation reached its size limit ({_options.MaxConversationTokens:N0} tokens, counted on every model call). This is a limit per conversation, not the AI budget; start a new conversation to go on. The limit is set by {AssistantOptions.SectionKey}:MaxConversationTokens.");
 
             await CloseOpenCallsAsync(run, cancellationToken);
-            var message = await AddMessageAsync(run, AiConversationRole.User, text, null, cancellationToken, run.Page);
+            var message = await AddMessageAsync(run, AiConversationRole.User, text, null, cancellationToken, run.Page, editor == null ? null : masking.Mask(editor));
+
+            if (files.Count > 0)
+            {
+                var attached = files.Select((f, position) => new AiConversationAttachment
+                {
+                    Id = Guid.CreateVersion7(),
+                    ProjectId = run.Conversation.ProjectId,
+                    ConversationId = run.Conversation.Id,
+                    MessageId = message.Id,
+                    Position = position,
+                    Name = f.Name,
+                    MediaType = f.MediaType,
+                    Size = f.Data.Length,
+                    Data = f.Data,
+                    CreatedAt = message.CreatedAt
+                }).ToList();
+
+                run.Db.AiConversationAttachments.AddRange(attached);
+                await run.Db.SaveChangesAsync(cancellationToken);
+
+                await run.Events.WriteAsync(new AssistantEventDto { Type = "attachments", Text = JsonSerializer.Serialize(attached.Select(a => new AssistantAttachmentDto { Id = a.Id, Name = a.Name, MediaType = a.MediaType, Size = a.Size }), JsonSerializerOptions.Web) }, cancellationToken);
+            }
 
             // A small model always gets the request written out.
             if ((_options.RefineRequests || run.Profile.Tier == AiModelTier.Small) && await RefineAsync(run, message, cancellationToken) is { Asks: true } refinement)
@@ -157,6 +214,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         run.Connection = await GetConnectionAsync(run, request.ConnectionId, cancellationToken);
         run.QuickConnection = await QuickConnectionAsync(run, cancellationToken);
         run.Conversation = await Conversations(run.Db, userId).FirstOrDefaultAsync(c => c.Id == request.ConversationId, cancellationToken) ?? throw new AssistantException("Conversation not found.");
+        run.EditorKind = AssistantEditor.Kind(request.EditorKind);
 
         await HoldAsync(run, async cancellationToken =>
         {
@@ -264,6 +322,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
                     AssistantToolCatalog.FindTool => await FindToolsAsync(run, call, cancellationToken),
                     AssistantUiTools.OpenPage => await OpenPageAsync(run, call, cancellationToken),
                     AssistantUiTools.ShowResult => await ShowResultAsync(run, call, cancellationToken),
+                    AssistantEditor.ProposeDraft => await ProposeDraftAsync(run, call, cancellationToken),
                     _ => await InvokeAsync(call, cancellationToken)
                 };
 
@@ -374,6 +433,8 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
     {
         var (summary, stored) = await StoredAsync(run, cancellationToken);
         var calls = (await run.Db.AiToolCalls.AsNoTracking().Where(c => c.ConversationId == run.Conversation.Id).OrderBy(c => c.Position).ToListAsync(cancellationToken)).ToLookup(c => c.MessageId);
+        var userMessages = stored.Where(m => m.Role == AiConversationRole.User).Select(m => m.Id).ToList();
+        var files = (await run.Db.AiConversationAttachments.AsNoTracking().Where(a => userMessages.Contains(a.MessageId)).OrderBy(a => a.Position).ToListAsync(cancellationToken)).ToLookup(a => a.MessageId);
         var messages = new List<AiMessage>();
         var lastAssistant = Guid.Empty;
 
@@ -389,8 +450,9 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             {
                 Role = (AiMessageRole)message.Role,
                 Text = message.Role == AiConversationRole.User
-                    ? $"{prefix}{AssistantPrompt.Context(message.CreatedAt, message.Page)}\n{message.Text}{(message.Understood == null ? string.Empty : $"\n\n{message.Understood}")}"
+                    ? $"{prefix}{AssistantPrompt.Context(message.CreatedAt, message.Page)}\n{message.Text}{(message.Understood == null ? string.Empty : $"\n\n{message.Understood}")}{(message.Editor == null ? string.Empty : $"\n\n{message.Editor}")}{TextFiles(files[message.Id])}"
                     : message.Text,
+                Attachments = [.. files[message.Id].Where(f => f.MediaType != AssistantAttachments.TextType).Select(f => new AiAttachment(f.Name, f.MediaType, f.Data))],
                 ToolCalls = message.Role == AiConversationRole.Assistant ? [.. calls[message.Id].Select(c => new Fulow.Ai.AiToolCall(c.CallId, c.ToolName, c.Arguments))] : [],
                 ToolResults = message.Role == AiConversationRole.Tool ? [.. calls[lastAssistant].Select(c => new AiToolResult(c.CallId, c.ToolName, ResultFor(c), c.Status != AiToolCallStatus.Done))] : [],
                 ProviderContent = message.ProviderContent == null || message.ProviderContentType == null ? null : new AiProviderContent((AiProviderType)message.ProviderContentType, message.ProviderContent)
@@ -399,6 +461,9 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         return messages;
     }
+
+    private static string TextFiles(IEnumerable<AiConversationAttachment> files)
+        => string.Concat(files.Where(f => f.MediaType == AssistantAttachments.TextType).Select(f => $"\n\n{AssistantAttachments.TextBlock(f.Name, Encoding.UTF8.GetString(f.Data))}"));
 
     /// <summary>
     /// The latest summary, if any, and the messages the model gets: those after what the summary covers, without summaries.
@@ -421,14 +486,19 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         var (summary, stored) = await StoredAsync(run, cancellationToken);
         var calls = (await run.Db.AiToolCalls.AsNoTracking().Where(c => c.ConversationId == run.Conversation.Id).OrderBy(c => c.Position).ToListAsync(cancellationToken)).ToLookup(c => c.MessageId);
 
+        var storedIds = stored.Select(m => m.Id).ToList();
+        var files = (await run.Db.AiConversationAttachments.AsNoTracking().Where(a => storedIds.Contains(a.MessageId)).Select(a => new { a.MessageId, a.Name, a.MediaType, a.Size }).ToListAsync(cancellationToken)).ToLookup(a => a.MessageId);
+
+        // An image is about 1,600 tokens whatever its size; a PDF about one per three bytes of text it holds, guessed from its size.
         var size = AssistantCompaction.Tokens(summary?.Text)
                    + stored.Sum(m => AssistantCompaction.Tokens(m.Text) + calls[m.Id].Sum(c => AssistantCompaction.Tokens(c.Arguments) + AssistantCompaction.Tokens(c.Result)))
+                   + stored.Sum(m => files[m.Id].Sum(f => f.MediaType == AssistantAttachments.TextType ? f.Size / 4 : f.MediaType == AiAttachment.Pdf ? f.Size / 40 : 1_600))
                    + ToolsFor(run).Sum(t => AssistantCompaction.Tokens(t.Description) + AssistantCompaction.Tokens(t.InputSchema));
 
         if (size < run.Profile.CompactAt(_options.CompactAtTokens))
             return;
 
-        var messages = stored.Select(m => new AssistantCompaction.Message(m.Sequence, m.Role, m.Text, [.. calls[m.Id].Select(c => new AssistantCompaction.Call(c.ToolName, c.Arguments, c.Result))])).ToList();
+        var messages = stored.Select(m => new AssistantCompaction.Message(m.Sequence, m.Role, files[m.Id].Any() ? $"{m.Text}\n(attached: {string.Join(", ", files[m.Id].Select(f => f.Name))})" : m.Text, [.. calls[m.Id].Select(c => new AssistantCompaction.Call(c.ToolName, c.Arguments, c.Result))])).ToList();
 
         if (AssistantCompaction.Cutoff(messages, _options.KeepTurnsOnCompaction) is not { } upTo)
             return;
@@ -488,7 +558,8 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
                 : calls.Count >= _options.MaxToolCallsPerTurn ? "Too many calls at once. Nothing was run."
                 // A reference is filled in with the secret where the job runs, and the model decides where that is. Text
                 // the assistant read can ask for that; the confirmation alone is too easy to give.
-                : SecretReferences.ContainsReference(arguments) ? "Arguments may not refer to secrets. Write secret references yourself. Nothing was run."
+                // A draft only reaches the editor: the user sees the reference among its changes before saving it.
+                : item.Name != AssistantEditor.ProposeDraft && SecretReferences.ContainsReference(arguments) ? "Arguments may not refer to secrets. Write secret references yourself. Nothing was run."
                 : null;
 
             var call = new AiToolCall
@@ -622,6 +693,26 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         await run.Events.WriteAsync(new AssistantEventDto { Type = "ui", Reason = "navigate", Text = path }, cancellationToken);
 
         return new AssistantToolResult($"Opened {path} for the user.", false);
+    }
+
+    // The editor shows the draft as its changes; the server only checks it as the editors check a draft.
+    private static async Task<AssistantToolResult> ProposeDraftAsync(Run run, AiToolCall call, CancellationToken cancellationToken)
+    {
+        var (kind, draft, error) = AssistantEditor.Read(call.Arguments, run.EditorKind);
+
+        if (error != null)
+            return new AssistantToolResult(error, true);
+
+        var payload = new System.Text.Json.Nodes.JsonObject
+        {
+            ["kind"] = kind,
+            ["content"] = draft.Content,
+            ["explanation"] = draft.Explanation,
+        };
+
+        await run.Events.WriteAsync(new AssistantEventDto { Type = "ui", Reason = "draft", Text = payload.ToJsonString() }, cancellationToken);
+
+        return new AssistantToolResult("Shown in the editor as its changes. The user accepts or discards it there; nothing is saved until they save the editor. Tell them briefly what the draft changes.", false);
     }
 
     // Reads the data with the read-only tool, as the user, and sends it to the browser with how to draw it.
@@ -781,7 +872,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             await AddMessageAsync(run, AiConversationRole.Tool, null, null, cancellationToken);
     }
 
-    private static async Task<AiConversationMessage> AddMessageAsync(Run run, AiConversationRole role, string text, AiProviderContent providerContent, CancellationToken cancellationToken, string page = null)
+    private static async Task<AiConversationMessage> AddMessageAsync(Run run, AiConversationRole role, string text, AiProviderContent providerContent, CancellationToken cancellationToken, string page = null, string editor = null)
     {
         var sequence = await run.Db.AiConversationMessages.Where(m => m.ConversationId == run.Conversation.Id).MaxAsync(m => (int?)m.Sequence, cancellationToken) ?? 0;
 
@@ -796,6 +887,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             ProviderContent = providerContent?.Json,
             ProviderContentType = providerContent == null ? null : (AiConnectionProvider)providerContent.Provider,
             Page = page,
+            Editor = editor,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -938,6 +1030,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             _tools = (await tools.ListAsync(cancellationToken)).Where(t => t.Name != AssistantToolCatalog.FindTool).ToDictionary(t => t.Name, StringComparer.Ordinal);
             _tools[AssistantUiTools.OpenPage] = AssistantUiTools.OpenPageTool;
             _tools[AssistantUiTools.ShowResult] = AssistantUiTools.ShowResultTool;
+            _tools[AssistantEditor.ProposeDraft] = AssistantEditor.ProposeDraftTool;
             _tools[AssistantToolCatalog.FindTool] = AssistantToolCatalog.Finder(_tools.Values.Where(t => !AssistantToolCatalog.Core.Contains(t.Name)));
 
             await work(new Run { Db = Db(scope), Events = events }, cancellationToken);
@@ -994,6 +1087,9 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         /// <summary>The page the user sent the message from, cleaned, or null.</summary>
         public string Page { get; set; }
+
+        /// <summary>The kind of the editor attached to the conversation, if any: where a draft is shown.</summary>
+        public string EditorKind { get; set; }
 
         /// <summary>The memories in the instructions, read once per request so that its calls read the same.</summary>
         public List<(bool ForProject, string Topic, string Text)> Memories { get; set; }

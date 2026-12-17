@@ -51,6 +51,9 @@ public class AssistantMessageDto
 
     /// <summary>The tool calls the assistant asked for in it.</summary>
     public List<AssistantToolCallDto> ToolCalls { get; set; } = [];
+
+    /// <summary>The files the user attached to it.</summary>
+    public List<AssistantAttachmentDto> Attachments { get; set; } = [];
 }
 
 /// <summary>
@@ -114,6 +117,66 @@ public record AssistantMessageRequest
     /// "this job" or "this run" can be understood. Optional; only the message it comes with is about it.
     /// </summary>
     public string Page { get; set; }
+
+    /// <summary>
+    /// The editor the user attached to the conversation, when they asked from a workflow, form or app editor. Its content
+    /// comes when it changed since the last message; its kind comes with every message while it is attached.
+    /// </summary>
+    public AssistantEditorRequest Editor { get; set; }
+
+    /// <summary>Images, PDFs and text files the user attached, at most <see cref="AssistantAttachments.MaxCount"/>.</summary>
+    public List<AssistantAttachmentRequest> Attachments { get; set; } = [];
+}
+
+/// <summary>
+/// A file attached to a message.
+/// </summary>
+public record AssistantAttachmentRequest
+{
+    /// <summary>The file's name.</summary>
+    public string Name { get; set; }
+
+    /// <summary>The media type the browser gave it; checked against the content.</summary>
+    public string MediaType { get; set; }
+
+    /// <summary>The content, base64.</summary>
+    public string Data { get; set; }
+}
+
+/// <summary>
+/// A file attached to a message, without its content.
+/// </summary>
+public class AssistantAttachmentDto
+{
+    /// <summary>Id, to read the content.</summary>
+    public Guid Id { get; set; }
+
+    /// <summary>The file's name.</summary>
+    public string Name { get; set; }
+
+    /// <summary>Its media type.</summary>
+    public string MediaType { get; set; }
+
+    /// <summary>Its size in bytes.</summary>
+    public int Size { get; set; }
+}
+
+/// <summary>
+/// An editor attached to the assistant: the draft the assistant proposes is shown in it, not saved.
+/// </summary>
+public record AssistantEditorRequest
+{
+    /// <summary>workflow, fix, form or app.</summary>
+    public string Kind { get; set; }
+
+    /// <summary>What the editor holds now (YAML for a workflow, JSON for a form or an app page); null when unchanged.</summary>
+    public string Content { get; set; }
+
+    /// <summary>For fix: the run of the failed step.</summary>
+    public Guid? OccurrenceId { get; set; }
+
+    /// <summary>For fix: the key of the failed step.</summary>
+    public string StepKey { get; set; }
 }
 
 /// <summary>
@@ -135,6 +198,9 @@ public record AssistantDecisionRequest
 
     /// <summary>True to run it, false to refuse it.</summary>
     public bool Approve { get; set; }
+
+    /// <summary>The kind of the editor attached to the conversation, if any (see <see cref="AssistantEditorRequest.Kind"/>).</summary>
+    public string EditorKind { get; set; }
 }
 
 /// <summary>

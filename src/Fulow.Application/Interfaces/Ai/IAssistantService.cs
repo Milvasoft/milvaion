@@ -20,6 +20,9 @@ public interface IAssistantService
     /// <summary>Deletes a conversation with everything in it.</summary>
     Task<bool> DeleteAsync(int userId, Guid conversationId, CancellationToken cancellationToken = default);
 
+    /// <summary>A file attached to one of the user's conversations, with its content; null when there is none.</summary>
+    Task<Fulow.Domain.AiConversationAttachment> GetAttachmentAsync(int userId, Guid conversationId, Guid attachmentId, CancellationToken cancellationToken = default);
+
     /// <summary>Says something and streams what happens.</summary>
     IAsyncEnumerable<AssistantEventDto> SendAsync(int userId, AssistantMessageRequest request, CancellationToken cancellationToken = default);
 

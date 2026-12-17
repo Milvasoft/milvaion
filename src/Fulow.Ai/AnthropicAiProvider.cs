@@ -229,10 +229,22 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
         return [.. messages.Select((message, index) => ToMessage(message, keepReasoning: index > lastUser, binding))];
     }
 
+    private static ContentBlockParam Attachment(AiAttachment attachment) => attachment.IsPdf
+        ? new DocumentBlockParam { Source = new Base64PdfSource { Data = Convert.ToBase64String(attachment.Data) }, Title = attachment.Name }
+        : new ImageBlockParam { Source = new Base64ImageSource { Data = Convert.ToBase64String(attachment.Data), MediaType = attachment.MediaType.ToLowerInvariant() } };
+
     private static MessageParam ToMessage(AiMessage message, bool keepReasoning, string binding)
     {
         if (message.Role == AiMessageRole.User)
-            return new UserMessageParam { Content = message.Text };
+        {
+            if (message.Attachments.Count == 0)
+                return new UserMessageParam { Content = message.Text };
+
+            List<ContentBlockParam> parts = [.. message.Attachments.Select(Attachment)];
+            parts.Add(new TextBlockParam { Text = string.IsNullOrEmpty(message.Text) ? "(attached)" : message.Text });
+
+            return new UserMessageParam { Content = parts };
+        }
 
         if (message.Role == AiMessageRole.Tool)
         {

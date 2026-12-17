@@ -1,29 +1,6 @@
-.aid-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  text-align: left;
-}
 
-.aid-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
 
-.aid-field label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-weight: 600;
-  font-size: 0.9rem;
-}
 
-.aid-textarea {
-  resize: vertical;
-  min-height: 4.5rem;
-  font: inherit;
-}
 
 .aid-row {
   display: flex;
@@ -36,10 +13,6 @@
   justify-content: flex-end;
 }
 
-.aid-select {
-  flex: 1 1 12rem;
-  min-width: 0;
-}
 
 .aid-btn {
   display: inline-flex;
@@ -81,7 +54,6 @@
   font-size: 0.88rem;
 }
 
-.aid-preview,
 .aid-result {
   display: flex;
   flex-direction: column;
@@ -92,23 +64,7 @@
   background: var(--bg-card);
 }
 
-.aid-sent summary {
-  cursor: pointer;
-  font-size: 0.88rem;
-  color: var(--text-secondary);
-}
 
-.aid-sent pre {
-  max-height: 260px;
-  margin: 0.5rem 0 0;
-  padding: 0.6rem;
-  overflow: auto;
-  border-radius: var(--radius-md);
-  background: var(--bg-secondary);
-  font-size: 0.78rem;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
 
 .aid-explanation {
   white-space: pre-wrap;
@@ -201,4 +157,23 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.aid-card {
+  margin-top: 0.5rem;
+}
+
+.aid-card-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.aid-card.is-accepted,
+.aid-card.is-discarded,
+.aid-card.is-replaced,
+.aid-card.is-closed {
+  opacity: 0.7;
 }

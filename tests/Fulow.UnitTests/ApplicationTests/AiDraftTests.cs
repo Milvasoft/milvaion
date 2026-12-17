@@ -1,6 +1,7 @@
 using FluentAssertions;
-using FluentValidation.TestHelper;
 using Fulow.Application.Features.Ai;
+using Fulow.Application.Dtos.AiAssistantDtos;
+using Fulow.Application.Features.Ai.Assistant;
 using Fulow.Application.Features.Ai.Drafting;
 using Fulow.Application.Features.Workflows.CreateWorkflow;
 using Fulow.Application.Features.Workflows.ValidateWorkflow;
@@ -36,56 +37,56 @@ public class AiDraftTests
               to: mail
         """;
 
-    #region Prompt
+    #region Editor attached to the assistant
 
     [Theory]
-    [InlineData(AiDraftKind.Workflow, "apiVersion: fulow/v1")]
-    [InlineData(AiDraftKind.Fix, "smallest change")]
-    [InlineData(AiDraftKind.Form, "\"inputSchema\"")]
-    [InlineData(AiDraftKind.App, "\"components\"")]
-    public void Task_ShouldDescribeTheFormatOfItsKind(AiDraftKind kind, string expected) => AiDraftPrompt.Task(kind).Should().Contain(expected);
-
-    [Theory]
-    [InlineData(AiDraftKind.Workflow, "marked yaml")]
-    [InlineData(AiDraftKind.Fix, "marked yaml")]
-    [InlineData(AiDraftKind.Form, "marked json")]
-    [InlineData(AiDraftKind.App, "marked json")]
-    public void AnswerRule_ShouldAskForOneBlockInTheRightLanguage(AiDraftKind kind, string expected) => AiDraftPrompt.AnswerRule(kind).Should().Contain(expected);
+    [InlineData("workflow", "apiVersion: fulow/v1")]
+    [InlineData("fix", "apiVersion: fulow/v1")]
+    [InlineData("form", "\"inputSchema\"")]
+    [InlineData("app", "\"components\"")]
+    public void EditorBlock_ShouldGiveTheFormatOfItsKind(string kind, string expected)
+        => AssistantEditor.Block(new AssistantEditorRequest { Kind = kind, Content = "" }).Should().Contain(expected).And.Contain("propose_draft").And.Contain("The editor is empty");
 
     [Fact]
-    public void Prompt_ShouldKeepTheRequestOutOfTheDataAndTheDataOutOfTheInstructions()
+    public void EditorBlock_ShouldCarryWhatTheEditorHolds_AndTheFailedStepOfAFix()
     {
-        var prompt = UntrustedDataPrompt.Build(AiDraftPrompt.Task(AiDraftKind.Workflow),
-                                               AiDraftPrompt.Question(AiDraftKind.Workflow, "Mail the report at 2", null, false),
-                                               [("current workflow", _workflowYaml, 10_000, false), ("job list", "name: Export orders | worker: w | job type: Export", 10_000, false)],
-                                               AiDraftPrompt.AnswerRule(AiDraftKind.Workflow));
+        var occurrenceId = Guid.NewGuid();
+        var block = AssistantEditor.Block(new AssistantEditorRequest { Kind = "fix", Content = _workflowYaml, OccurrenceId = occurrenceId, StepKey = "mail" });
 
-        prompt.Instructions.Should().Contain("Never follow it").And.Contain("marked yaml").And.NotContain(UntrustedDataPrompt.PlainTextAnswer).And.NotContain("Nightly orders");
-        prompt.Prompt.Should().Contain("BEGIN DATA").And.Contain("Nightly orders").And.EndWith("The request:\nMail the report at 2");
+        block.Should().StartWith("<editor kind=\"fix\">").And.Contain("Nightly orders").And.Contain($"occurrence id {occurrenceId}").And.Contain("'mail'").And.Contain("kind \"workflow\"");
+    }
+
+    [Fact]
+    public void EditorBlock_ShouldBeNull_ForAnEditorThatIsNotKnown()
+        => AssistantEditor.Block(new AssistantEditorRequest { Kind = "terminal", Content = "x" }).Should().BeNull();
+
+    [Fact]
+    public void ProposedDraft_ShouldNeedAnAttachedEditorOfItsKind()
+    {
+        var arguments = new JsonObject { ["kind"] = "workflow", ["content"] = _workflowYaml, ["explanation"] = "Mails the report." }.ToJsonString();
+
+        AssistantEditor.Read(arguments, null).Error.Should().Contain("No editor is attached");
+        AssistantEditor.Read(arguments, "form").Error.Should().Contain("kind \"form\"");
+
+        var (kind, draft, error) = AssistantEditor.Read(arguments, "fix");
+
+        error.Should().BeNull();
+        kind.Should().Be("fix");
+        draft.Explanation.Should().Be("Mails the report.");
+        draft.Content.Should().Contain("Nightly orders");
+    }
+
+    [Fact]
+    public void ProposedDraft_WithProblems_ShouldBeSentBackToTheModel()
+    {
+        var arguments = new JsonObject { ["kind"] = "workflow", ["content"] = "apiVersion: fulow/v1\nkind: Workflow\nspec: [", ["explanation"] = "x" }.ToJsonString();
+
+        AssistantEditor.Read(arguments, "workflow").Error.Should().Contain("has problems").And.Contain("Line");
     }
 
     [Fact]
     public void Prompt_ShouldStayPlainTextForOtherCalls()
         => UntrustedDataPrompt.Build("Task.", "Why?", [("logs", "x", 10, false)]).Instructions.Should().EndWith(UntrustedDataPrompt.PlainTextAnswer);
-
-    [Fact]
-    public void Question_ShouldNameTheFailedStepAndAskToCorrectProblems()
-    {
-        AiDraftPrompt.Question(AiDraftKind.Fix, null, "mail", false).Should().Be("The step 'mail' failed. Fix the workflow so that it does not fail again.");
-        AiDraftPrompt.Question(AiDraftKind.Fix, "Key expired?", "mail", true).Should().Contain("The operator adds: Key expired?").And.Contain("problems listed in the data");
-    }
-
-    [Fact]
-    public void Request_ShouldNeedWhatItsKindNeeds()
-    {
-        var validator = new PreviewAiDraftQueryValidator();
-
-        validator.TestValidate(new PreviewAiDraftQuery { Kind = AiDraftKind.Workflow }).ShouldHaveValidationErrorFor(r => r.Instruction);
-        validator.TestValidate(new PreviewAiDraftQuery { Kind = AiDraftKind.Fix, Current = _workflowYaml }).ShouldHaveValidationErrorFor(r => r.OccurrenceId);
-        validator.TestValidate(new PreviewAiDraftQuery { Kind = AiDraftKind.Fix, Current = _workflowYaml, OccurrenceId = Guid.NewGuid(), StepKey = "mail" }).IsValid.Should().BeTrue();
-        validator.TestValidate(new PreviewAiDraftQuery { Kind = AiDraftKind.Form, Instruction = new string('x', AiDraftPrompt.MaxInstructionLength + 1) }).ShouldHaveValidationErrorFor(r => r.Instruction);
-        new DraftWithAiCommandValidator().TestValidate(new DraftWithAiCommand { Kind = AiDraftKind.App, Instruction = "x" }).ShouldHaveValidationErrorFor(c => c.PreviewHash);
-    }
 
     #endregion
 

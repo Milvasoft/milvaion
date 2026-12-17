@@ -65,5 +65,15 @@
   "pin": "Pin",
   "chooseApp": "App",
   "noApps": "There is no app yet. Create one under Apps first.",
-  "resultError": "This result cannot be drawn."
+  "resultError": "This result cannot be drawn.",
+  "editorAttached": "Working on: {{editor}}",
+  "detachEditor": "Detach the editor",
+  "files": {
+    "attach": "Attach an image, PDF or text file",
+    "remove": "Remove",
+    "tooMany": "At most {{count}} files can go with a message.",
+    "tooLarge": "{{name}} is too large; it may be at most {{size}}.",
+    "readFailed": "The file could not be read.",
+    "dropHere": "Drop files to attach them"
+  }
 }

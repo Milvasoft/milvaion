@@ -65,5 +65,15 @@
   "pin": "固定",
   "chooseApp": "应用",
   "noApps": "还没有应用。请先在 Apps 中创建一个。",
-  "resultError": "无法绘制此结果。"
+  "resultError": "无法绘制此结果。",
+  "editorAttached": "正在处理：{{editor}}",
+  "detachEditor": "分离编辑器",
+  "files": {
+    "attach": "附加图片、PDF 或文本文件",
+    "remove": "移除",
+    "tooMany": "每条消息最多附加 {{count}} 个文件。",
+    "tooLarge": "{{name}} 太大，最大为 {{size}}。",
+    "readFailed": "无法读取该文件。",
+    "dropHere": "拖放文件以附加"
+  }
 }

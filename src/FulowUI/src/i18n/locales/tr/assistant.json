@@ -65,5 +65,15 @@
   "pin": "Sabitle",
   "chooseApp": "App",
   "noApps": "Henüz app yok. Önce Apps altında bir app oluşturun.",
-  "resultError": "Bu sonuç çizilemiyor."
+  "resultError": "Bu sonuç çizilemiyor.",
+  "editorAttached": "Üzerinde çalışılan: {{editor}}",
+  "detachEditor": "Düzenleyiciyi ayır",
+  "files": {
+    "attach": "Görsel, PDF ya da metin dosyası ekle",
+    "remove": "Kaldır",
+    "tooMany": "Bir mesaja en fazla {{count}} dosya eklenebilir.",
+    "tooLarge": "{{name}} çok büyük; en fazla {{size}} olabilir.",
+    "readFailed": "Dosya okunamadı.",
+    "dropHere": "Eklemek için dosyaları bırak"
+  }
 }

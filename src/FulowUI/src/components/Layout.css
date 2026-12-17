@@ -80,6 +80,19 @@
   height: 40px;
 }
 
+/* The mark alone, in the text colour of the theme; its blue dot stays blue. */
+.logo-mark {
+  height: 32px;
+  padding: 0 4px;
+  color: var(--text-primary);
+}
+
+.sidebar.collapsed .logo-mark {
+  width: 36px;
+  height: 26px;
+  padding: 0;
+}
+
 .logo-text {
   flex: 1;
   /* Without this the flex item cannot shrink below its content, so a long single-word title

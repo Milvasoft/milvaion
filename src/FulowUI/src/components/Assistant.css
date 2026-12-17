@@ -409,3 +409,386 @@
   max-height: 320px;
   overflow: auto;
 }
+
+/* ── Type, messages and the composer ── */
+.as-panel {
+  font-size: 0.875rem;
+}
+
+.as-head b {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.as-list {
+  gap: 1rem;
+  padding: 1rem 1.1rem 1.25rem;
+}
+
+.as-message.is-user {
+  max-width: 82%;
+  padding: 0.55rem 0.85rem;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--bg-tertiary);
+  line-height: 1.5;
+}
+
+/* An answer, with the little Markdown it has. */
+.as-md {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.as-md p,
+.as-md ul,
+.as-md ol,
+.as-md pre {
+  margin: 0;
+}
+
+.as-md p {
+  white-space: pre-wrap;
+}
+
+.as-md ul,
+.as-md ol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding-left: 1.25rem;
+}
+
+.as-md li {
+  padding-left: 0.15rem;
+  white-space: pre-wrap;
+}
+
+.as-md li::marker {
+  color: var(--text-secondary);
+}
+
+.as-md-h {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.as-md strong {
+  font-weight: 600;
+}
+
+.as-md code {
+  padding: 0.05rem 0.35rem;
+  border-radius: 5px;
+  background: var(--bg-tertiary);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.82em;
+}
+
+.as-md pre {
+  padding: 0.6rem 0.75rem;
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-tertiary);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.as-md pre code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+
+.as-tool {
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.as-foot {
+  gap: 0.4rem;
+  padding: 0.6rem 0.85rem 0.85rem;
+  border-top: none;
+}
+
+.as-compose {
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: stretch;
+  padding: 0.55rem 0.55rem 0.45rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--bg-primary, var(--bg-card));
+  cursor: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.as-compose:focus-within {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px rgba(var(--accent-color-rgb, 99, 102, 241), 0.15);
+}
+
+.as-compose textarea {
+  min-height: 1.5rem;
+  max-height: 200px;
+  padding: 0.15rem 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  outline: none;
+  line-height: 1.5;
+  resize: none;
+}
+
+.as-compose-bar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  cursor: default;
+}
+
+/* The model: a small chip, not a field. */
+.as-compose-bar .mv-select {
+  min-width: 0;
+  max-width: calc(100% - 3rem);
+}
+
+.as-compose-bar .as-model.mv-select-control {
+  min-height: 0;
+  height: 28px;
+  padding: 0 0.4rem 0 0.55rem;
+  gap: 0.2rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.as-compose-bar .as-model.mv-select-control:hover:not(:disabled),
+.as-compose-bar .as-model.mv-select-control.is-open {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.as-compose-bar .as-model .mv-select-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-send {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent-color);
+  color: #fff;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+.as-send:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.as-send:disabled {
+  background: var(--bg-tertiary);
+  color: var(--text-muted, var(--text-secondary));
+  cursor: not-allowed;
+}
+
+.as-send.is-stop {
+  background: var(--text-primary);
+  color: var(--bg-card);
+}
+
+/* The editor attached to the conversation. */
+.as-editor {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 0.35rem;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.15rem 0.2rem 0.15rem 0.55rem;
+  border: 1px solid rgba(var(--accent-color-rgb, 99, 102, 241), 0.35);
+  border-radius: 999px;
+  background: rgba(var(--accent-color-rgb, 99, 102, 241), 0.08);
+  color: var(--accent-color);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.as-editor span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-editor .as-icon {
+  width: 22px;
+  height: 22px;
+  color: inherit;
+}
+
+/* Files: attached to the message being written, or shown on a sent one. */
+.as-compose-bar .mv-select {
+  margin-right: auto;
+}
+
+.as-attach {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.as-attach:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.as-attach:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.as-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.as-message.is-user .as-files {
+  justify-content: flex-end;
+}
+
+.as-message.is-user:has(.as-files) {
+  background: none;
+  padding: 0;
+}
+
+.as-message.is-user:has(.as-files) .as-text {
+  align-self: flex-end;
+  padding: 0.55rem 0.85rem;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--bg-tertiary);
+}
+
+.as-file {
+  position: relative;
+}
+
+.as-file-thumb {
+  display: block;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-tertiary);
+}
+
+.as-message .as-file-thumb {
+  width: 120px;
+  height: 90px;
+}
+
+.as-file-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.as-file-thumb.is-loading {
+  animation: as-file-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes as-file-pulse {
+  50% { opacity: 0.5; }
+}
+
+.as-file-chip {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  max-width: 220px;
+  height: 44px;
+  padding: 0 0.7rem 0 0.55rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+}
+
+.as-file-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.as-file-name {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-file-text small {
+  font-size: 0.7rem;
+}
+
+.as-file-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--bg-card);
+  border-radius: 50%;
+  background: var(--text-primary);
+  color: var(--bg-card);
+  cursor: pointer;
+}
+
+/* A file dragged over the panel. */
+.as-panel.is-dropping::after {
+  content: attr(data-drop);
+  position: absolute;
+  inset: 0.5rem;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent-color);
+  border-radius: 14px;
+  background: rgba(var(--accent-color-rgb, 99, 102, 241), 0.1);
+  color: var(--accent-color);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.as-panel {
+  position: relative;
+}
+
+.as-panel.as-dock {
+  position: fixed;
+}

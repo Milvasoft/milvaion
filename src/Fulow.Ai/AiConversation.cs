@@ -11,6 +11,9 @@ public record AiMessage
     /// <summary>The text, if any.</summary>
     public string Text { get; init; }
 
+    /// <summary>Images and PDFs the user attached, sent to the model with the text.</summary>
+    public IReadOnlyList<AiAttachment> Attachments { get; init; } = [];
+
     /// <summary>Tool calls the assistant asked for.</summary>
     public IReadOnlyList<AiToolCall> ToolCalls { get; init; } = [];
 
@@ -22,6 +25,27 @@ public record AiMessage
     /// provider type it came from.
     /// </summary>
     public AiProviderContent ProviderContent { get; init; }
+}
+
+/// <summary>
+/// A file attached to a user message: an image (PNG, JPEG, GIF, WebP) or a PDF. Text files are sent as text instead.
+/// </summary>
+/// <param name="Name">The file's name.</param>
+/// <param name="MediaType">Its media type, one of <see cref="ImageTypes"/> or <see cref="Pdf"/>.</param>
+/// <param name="Data">Its bytes.</param>
+public record AiAttachment(string Name, string MediaType, byte[] Data)
+{
+    /// <summary>The media type of a PDF.</summary>
+    public const string Pdf = "application/pdf";
+
+    /// <summary>The image types every provider reads.</summary>
+    public static readonly IReadOnlySet<string> ImageTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "image/png", "image/jpeg", "image/gif", "image/webp" };
+
+    /// <summary>Whether it is an image.</summary>
+    public bool IsImage => ImageTypes.Contains(MediaType);
+
+    /// <summary>Whether it is a PDF.</summary>
+    public bool IsPdf => string.Equals(MediaType, Pdf, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>

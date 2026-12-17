@@ -107,10 +107,42 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
     try { localStorage.setItem(ASSISTANT_WIDTH_KEY, String(width)) } catch { /* private mode */ }
   }, [])
 
+  // The editor attached to the dock (useAssistantEditor): the assistant reads it and proposes drafts to it.
+  const [editorTarget, setEditorTarget] = useState(null)
+  const editorRef = useRef(null)
+  useEffect(() => { editorRef.current = editorTarget }, [editorTarget])
+
+  const attachEditor = useCallback((target) => {
+    if (editorRef.current && editorRef.current.id !== target.id) editorRef.current.onDiscard?.()
+    editorRef.current = target
+    setEditorTarget(target)
+    setDock(true)
+  }, [setDock])
+
+  const detachEditor = useCallback((id) => {
+    if (editorRef.current?.id !== id) return
+
+    editorRef.current.onDiscard?.()
+    editorRef.current = null
+    setEditorTarget(null)
+  }, [])
+
+  const closeDock = useCallback(() => {
+    if (editorRef.current) detachEditor(editorRef.current.id)
+    setDock(false)
+  }, [detachEditor, setDock])
+
+  // Where the dock ends, for a dialog that opens beside it (an editor attached to the assistant).
+  useEffect(() => {
+    const offset = dockOpen && window.innerWidth > 768 ? `${(isSidebarCollapsed ? 70 : 250) + assistantWidth}px` : '0px'
+    document.documentElement.style.setProperty('--assistant-offset', offset)
+  }, [dockOpen, isSidebarCollapsed, assistantWidth])
+
   const toggleDock = useCallback(() => {
     if (onAssistantPage) return
-    setDock(!assistantOpen)
-  }, [assistantOpen, onAssistantPage, setDock])
+    if (assistantOpen) closeDock()
+    else setDock(true)
+  }, [assistantOpen, onAssistantPage, setDock, closeDock])
 
   // Ctrl+J (Cmd+J on a Mac) opens and closes it; the command palette opens it.
   useEffect(() => {
@@ -134,7 +166,14 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
     setDockConversation(conversationId ? { id: conversationId } : null)
     setDock(true)
   }, [setDock])
-  const assistantDock = useMemo(() => ({ continueInDock }), [continueInDock])
+
+  const assistantDock = useMemo(() => ({
+    available: canUseAssistant,
+    continueInDock,
+    attachEditor,
+    detachEditor,
+    editorId: editorTarget?.id ?? null,
+  }), [canUseAssistant, continueInDock, attachEditor, detachEditor, editorTarget])
 
   // The signed-in user's preferences (theme, workflow view): asked once when the panel opens after sign-in.
   useEffect(() => {
@@ -273,7 +312,12 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
         <div className="sidebar-header">
           <div className="sidebar-header-top">
             <Link to="/dashboard" className="logo-link">
-              <img src={`${import.meta.env.BASE_URL}logo.png`} alt={t('logoAlt')} className="logo" />
+              <svg className="logo logo-mark" viewBox="0 0 144 96" role="img" aria-label={t('logoAlt')}>
+                <path d="M47.79 68.80A18.69 18.69 0 0 1 68.80 47.79L48.21 27.20A18.69 18.69 0 0 1 27.20 48.21Z" fill="currentColor" />
+                <rect x="0" y="48" width="48" height="48" rx="4.8" fill="currentColor" />
+                <circle cx="72" cy="24" r="24" fill="currentColor" />
+                <circle cx="120" cy="72" r="24" fill="#6BA3BE" />
+              </svg>
               {!isSidebarCollapsed && (
                 <div className="logo-text">
                   <h1>{brandingTitle}</h1>
@@ -495,7 +539,9 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
             key={projectSlug}
             variant="dock"
             conversationId={dockConversation?.id ?? null}
-            onClose={() => setDock(false)}
+            onClose={closeDock}
+            editor={editorTarget}
+            onDetachEditor={() => editorTarget && detachEditor(editorTarget.id)}
             width={assistantWidth}
             onResize={resizeDock}
           />

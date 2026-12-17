@@ -181,7 +181,18 @@ public class OpenAiProvider(IHttpClientFactory httpClientFactory) : IAiProvider
     private static IEnumerable<ChatMessage> ToMessages(AiMessage message)
     {
         if (message.Role == AiMessageRole.User)
-            return [new UserChatMessage(message.Text)];
+        {
+            if (message.Attachments.Count == 0)
+                return [new UserChatMessage(message.Text)];
+
+            List<ChatMessageContentPart> parts = [.. message.Attachments.Select(a => a.IsPdf
+                ? ChatMessageContentPart.CreateFilePart(BinaryData.FromBytes(a.Data), a.MediaType, a.Name)
+                : ChatMessageContentPart.CreateImagePart(BinaryData.FromBytes(a.Data), a.MediaType.ToLowerInvariant()))];
+
+            parts.Add(ChatMessageContentPart.CreateTextPart(message.Text ?? string.Empty));
+
+            return [new UserChatMessage(parts)];
+        }
 
         if (message.Role == AiMessageRole.Tool)
             return message.ToolResults.Select(r => new ToolChatMessage(r.CallId, r.Content ?? string.Empty));

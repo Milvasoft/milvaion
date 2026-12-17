@@ -1,14 +1,11 @@
 namespace Fulow.Application.Features.Ai.Drafting;
 
 /// <summary>
-/// What a draft asks the model. The format references are the rules the editors and the validators apply, written for a
-/// model: they make a good draft likely, and the validators still decide what is accepted.
+/// The formats of the drafts the assistant proposes to an editor: the rules the editors and the validators apply, written
+/// for a model. They make a good draft likely; the validators still decide what is accepted.
 /// </summary>
 public static class AiDraftPrompt
 {
-    /// <summary>The longest request a user may write.</summary>
-    public const int MaxInstructionLength = 4_000;
-
     /// <summary>The longest current definition sent along.</summary>
     public const int MaxCurrentLength = 120_000;
 
@@ -109,64 +106,4 @@ public static class AiDraftPrompt
         - code: "code" (HTML with its own <style> and <script>, run in a sandboxed frame), optional "workflowId" or "jobId" with "waitForResult" and "timeoutSeconds", optional "source", "path". Use it only for what the other types cannot show. In the script: fulow.onData(data => ...) gets the source's data, await fulow.run(input) starts the workflow or job and gives its result, fulow.refresh() reads the source again. "actions": [{ "name", "workflowId" or "jobId", "waitForResult" (default true), "timeoutSeconds" }] lets the code start more workflows and jobs with await fulow.run("name", input). The code may load libraries from a CDN with <script src>. The frame has no access to the page, its cookies or the visitor's session.
         A source is { "kind": "lastRun", "workflowId": <id> } or { "kind": "lastRun", "jobId": <id> } (the result of the latest run), { "kind": "component", "componentId": <id of a form, a button or code that starts a run> } (the result of its run) or { "kind": "kv", "key": <key>, "namespace": <optional> }.
         """;
-
-    /// <summary>
-    /// The task of a kind.
-    /// </summary>
-    public static string Task(AiDraftKind kind) => kind switch
-    {
-        AiDraftKind.Fix => $"""
-            You help an operator of Fulow, a self-hosted workflow platform. A step of a workflow failed in a run. Find the cause in the data and propose the smallest change of the workflow that fixes it: change only the steps, config and input that the fix needs, and keep every other step, key, config and position exactly as it is in the current workflow. If the cause is outside the workflow (a bug in the job's code, a service that is down, missing access), say so and return the current workflow unchanged.
-
-            {WorkflowFormat}
-            """,
-        AiDraftKind.Form => $"""
-            You draft forms for Fulow, a self-hosted workflow platform. A form collects the input of a workflow run: its fields are the properties of the workflow's input schema, and its layout places them in steps and sections. Draft the form the request describes. When a current form is given, keep its fields and layout where the request does not change them, and keep the names of existing fields.
-
-            {FormFormat}
-            """,
-        AiDraftKind.App => $"""
-            You draft app pages for Fulow, a self-hosted workflow platform. An app page is a grid of components over the project's workflows and jobs: forms and buttons start runs, tables, charts and values show results. Draft the page the request describes, using only workflows from the workflow list and jobs from the job list, by their id. When a current page is given, keep its components where the request does not change them, and keep their ids.
-
-            {AppFormat}
-            """,
-        _ => $"""
-            You draft workflows for Fulow, a self-hosted workflow platform. Draft the workflow the request describes. When a current workflow is given, change only what the request needs and keep every other step, key, config and position exactly as it is; when none is given, draft a new one. Use only jobs from the job list, by their name, or inline tasks with a worker and job type from it; use only workflows from the workflow list. Refer to secrets as {"{{secret:name}}"}, never with a value.
-
-            {WorkflowFormat}
-            """
-    };
-
-    /// <summary>
-    /// What the answer looks like.
-    /// </summary>
-    public static string AnswerRule(AiDraftKind kind)
-    {
-        var language = kind is AiDraftKind.Form or AiDraftKind.App ? "json" : "yaml";
-        var what = kind switch
-        {
-            AiDraftKind.Form => "form",
-            AiDraftKind.App => "app page",
-            _ => "workflow"
-        };
-
-        return $"""
-            Answer in two parts. First, in plain text and in the language of the request, explain the draft in at most six short sentences: what it does and what it changes. Then give the whole {what} in one fenced code block marked {language}, and write nothing after the block. Do not use links, HTML or other code blocks.
-            """;
-    }
-
-    /// <summary>
-    /// The question at the end: the user's request, with what a retry or a fix adds.
-    /// </summary>
-    public static string Question(AiDraftKind kind, string instruction, string stepKey, bool hasProblems)
-    {
-        var request = string.IsNullOrWhiteSpace(instruction) ? null : instruction.Trim().ReplaceLineEndings("\n");
-        var text = kind == AiDraftKind.Fix
-            ? $"The step '{stepKey}' failed. Fix the workflow so that it does not fail again.{(request == null ? string.Empty : $"\nThe operator adds: {request}")}"
-            : $"The request:\n{request}";
-
-        return hasProblems
-            ? $"{text}\n\nThe previous draft was rejected for the problems listed in the data. Correct them and give the whole draft again."
-            : text;
-    }
 }

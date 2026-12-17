@@ -544,6 +544,54 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("AiConversations");
             });
 
+        modelBuilder.Entity("Fulow.Domain.AiConversationAttachment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ConversationId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<byte[]>("Data")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.Property<string>("MediaType")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<Guid>("MessageId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(260)
+                    .HasColumnType("character varying(260)");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Size")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ConversationId");
+
+                b.HasIndex("MessageId", "Position")
+                    .IsUnique();
+
+                b.ToTable("AiConversationAttachments");
+            });
+
         modelBuilder.Entity("Fulow.Domain.AiConversationMessage", b =>
             {
                 b.Property<Guid>("Id")
@@ -555,6 +603,9 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Editor")
+                    .HasColumnType("text");
 
                 b.Property<string>("Page")
                     .HasMaxLength(300)
@@ -4290,6 +4341,15 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Fulow.Domain.User", null)
                     .WithMany()
                     .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Fulow.Domain.AiConversationAttachment", b =>
+            {
+                b.HasOne("Fulow.Domain.AiConversation", null)
+                    .WithMany()
+                    .HasForeignKey("ConversationId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

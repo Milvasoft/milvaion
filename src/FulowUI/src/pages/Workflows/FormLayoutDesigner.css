@@ -313,20 +313,6 @@
 }
 
 /* ── AI tab: the request and its answer on the left, the drafted form on the right ── */
-.fld-ai {
-  display: grid;
-  grid-template-columns: minmax(280px, 380px) 1fr;
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.fld-ai-preview {
-  min-height: 200px;
-  padding: 1rem;
-  border: 1px dashed var(--border-color);
-  border-radius: var(--radius-lg);
-}
-
 .fld-ai-summary {
   display: flex;
   flex-direction: column;
@@ -337,8 +323,25 @@
   color: var(--warning-color);
 }
 
-@media (max-width: 860px) {
-  .fld-ai {
-    grid-template-columns: 1fr;
-  }
+/* Beside the assistant while it is attached, so the conversation stays in view. */
+.fld-overlay--beside-assistant {
+  left: var(--assistant-offset, 0px);
+}
+
+.fld-ai-btn {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.fld-ai-btn.is-active {
+  border-color: var(--accent-color);
+  color: var(--accent-color);
 }

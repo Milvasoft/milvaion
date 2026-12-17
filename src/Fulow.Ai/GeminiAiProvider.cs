@@ -269,7 +269,8 @@ public class GeminiAiProvider(IHttpClientFactory httpClientFactory) : IAiProvide
     private static JsonNode ToContent(AiMessage message)
     {
         if (message.Role == AiMessageRole.User)
-            return Content("user", new JsonObject { ["text"] = message.Text });
+            return Content("user", [.. message.Attachments.Select(a => (JsonNode)new JsonObject { ["inlineData"] = new JsonObject { ["mimeType"] = a.MediaType.ToLowerInvariant(), ["data"] = Convert.ToBase64String(a.Data) } }),
+                                    new JsonObject { ["text"] = message.Text ?? string.Empty }]);
 
         if (message.Role == AiMessageRole.Tool)
             return Content("user", [.. message.ToolResults.Select(r => new JsonObject

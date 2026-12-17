@@ -69,6 +69,27 @@ public class AiAssistantController(IAssistantService assistant, IAssistantMemory
     }
 
     /// <summary>
+    /// A file attached to one of the user's conversations.
+    /// </summary>
+    [HttpGet("conversations/attachment")]
+    public async Task<IActionResult> GetAttachmentAsync([FromQuery] Guid conversationId, [FromQuery] Guid attachmentId, CancellationToken cancellation)
+    {
+        if (UserId is not { } userId)
+            return Unauthorized();
+
+        var attachment = await assistant.GetAttachmentAsync(userId, conversationId, attachmentId, cancellation);
+
+        if (attachment == null)
+            return NotFound();
+
+        // The type was read from the content when it was attached: an image, a PDF or plain text. Never shown as a page.
+        Response.Headers.XContentTypeOptions = "nosniff";
+        Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
+
+        return File(attachment.Data, attachment.MediaType == "text/plain" ? "text/plain; charset=utf-8" : attachment.MediaType, attachment.Name);
+    }
+
+    /// <summary>
     /// Deletes one of the user's conversations with everything in it.
     /// </summary>
     [HttpDelete("conversations/conversation")]
@@ -81,6 +102,7 @@ public class AiAssistantController(IAssistantService assistant, IAssistantMemory
     /// Says something and streams the answer as server-sent events. Ending the request stops the assistant.
     /// </summary>
     [HttpPost("messages")]
+    [RequestSizeLimit(32 * 1024 * 1024)]
     public Task SendAsync(AssistantMessageRequest request, CancellationToken cancellation) => StreamAsync(userId => assistant.SendAsync(userId, request, cancellation), cancellation);
 
     /// <summary>

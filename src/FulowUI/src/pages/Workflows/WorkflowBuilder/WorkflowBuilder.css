@@ -3339,10 +3339,6 @@ body.wfb-resizing .wfb-config-panel--node {
 }
 
 /* ── AI draft on the canvas: added green, changed amber, removed red and faded ── */
-.wfb-ai-bar .aid-panel {
-  padding-bottom: 0.5rem;
-}
-
 .wfb-ai-summary {
   display: flex;
   flex-direction: column;

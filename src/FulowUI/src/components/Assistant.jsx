@@ -10,6 +10,10 @@ import { diffLines, visible } from '../utils/assistantText'
 import { useNavigate } from 'react-router-dom'
 import appService from '../services/appService'
 import { ChartBlock, KvBlock, TableBlock } from '../pages/Apps/AppView'
+import AiDraftCard from './AiDraft/AiDraftCard'
+import AssistantMarkdown from './AssistantMarkdown'
+import AssistantFiles from './AssistantFiles'
+import { ACCEPT, MAX_FILES, formatSize, limitFor, toBase64 } from '../utils/assistantFiles'
 import './Assistant.css'
 
 // AiToolCallStatus on the API.
@@ -151,7 +155,7 @@ export const DOCK_MAX = 640
  * (`variant="page"`) it lists the conversations beside the open one. Answers are rendered as plain text: the model reads
  * untrusted data, so its output is never treated as markup and cannot load anything.
  */
-function Assistant({ variant = 'dock', conversationId: requestedId = null, onClose, width, onResize, onNavigate }) {
+function Assistant({ variant = 'dock', conversationId: requestedId = null, onClose, width, onResize, onNavigate, editor = null, onDetachEditor }) {
   const { t } = useTranslation('assistant')
   const navigate = useNavigate()
   const isPage = variant === 'page'
@@ -162,6 +166,10 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
   const [connectionId, setConnectionId] = useState('')
   const [messages, setMessages] = useState([])
   const [text, setText] = useState('')
+  // Files waiting to go with the next message: { key, file, name, mediaType, size, url }.
+  const [files, setFiles] = useState([])
+  const [dropping, setDropping] = useState(false)
+  const fileInputRef = useRef(null)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
@@ -169,6 +177,11 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
   const abortRef = useRef(null)
   const listRef = useRef(null)
   const inputRef = useRef(null)
+  // The attached editor, and what of it the conversation has seen: its content goes along only when it changed.
+  const editorRef = useRef(editor)
+  const sentContentRef = useRef(null)
+  const draftSeqRef = useRef(0)
+  useEffect(() => { editorRef.current = editor }, [editor])
 
   const loadSettings = useCallback(() => (
     assistantService.getSettings().then(response => {
@@ -192,6 +205,15 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
   }, [messages, note, error])
 
+  // The message field grows with what is written, up to a few lines.
+  useEffect(() => {
+    const input = inputRef.current
+    if (!input) return
+
+    input.style.height = 'auto'
+    input.style.height = `${Math.min(input.scrollHeight, 200)}px`
+  }, [text])
+
   const loadConversations = useCallback(() => {
     assistantService.getConversations().then(response => setConversations(response?.data || [])).catch(() => setConversations([]))
   }, [])
@@ -210,11 +232,74 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
     navigate(path)
   }, [isPage, navigate, onNavigate])
 
+  const updateDraft = useCallback((key, change) => {
+    setMessages(list => list.map(m => (m.drafts?.some(d => d.key === key)
+      ? { ...m, drafts: m.drafts.map(d => (d.key === key ? { ...d, ...(typeof change === 'function' ? change(d) : change) } : d)) }
+      : m)))
+  }, [])
+
+  // A draft the assistant proposed: the attached editor reads and checks it and shows it as its changes. A newer draft
+  // replaces the ones still open.
+  const showDraft = useCallback((text) => {
+    let draft = null
+    try { draft = JSON.parse(text) } catch { return }
+
+    const target = editorRef.current
+    const key = ++draftSeqRef.current
+    const card = { key, status: target ? 'checking' : 'closed', label: target?.label ?? '', explanation: draft.explanation || '' }
+
+    setMessages(list => {
+      const closed = list.map(m => (m.drafts?.some(d => d.status === 'ready' || d.status === 'checking')
+        ? { ...m, drafts: m.drafts.map(d => (d.status === 'ready' || d.status === 'checking' ? { ...d, status: 'replaced' } : d)) }
+        : m))
+      const last = closed[closed.length - 1]
+
+      return last?.role === 1
+        ? [...closed.slice(0, -1), { ...last, drafts: [...(last.drafts || []), card] }]
+        : [...closed, { role: 1, text: '', toolCalls: [], drafts: [card] }]
+    })
+
+    if (!target) return
+
+    Promise.resolve(target.onDraft({ content: draft.content, explanation: draft.explanation }))
+      .then(result => ({ errors: result?.errors || [], summary: result?.summary ?? null }))
+      .catch(err => ({ errors: [err?.message || t('errors.failed')], summary: null }))
+      .then(result => updateDraft(key, d => (d.status === 'checking' ? { ...result, status: 'ready' } : {})))
+  }, [t, updateDraft])
+
+  const acceptDraft = (draft) => {
+    editorRef.current?.onAccept()
+    updateDraft(draft.key, { status: 'accepted' })
+  }
+
+  const discardDraft = (draft) => {
+    editorRef.current?.onDiscard()
+    updateDraft(draft.key, { status: 'discarded' })
+  }
+
+  // An editor that is closed or detached can take no draft any more.
+  useEffect(() => {
+    if (editor) return
+
+    setMessages(list => (list.some(m => m.drafts?.some(d => d.status === 'ready' || d.status === 'checking'))
+      ? list.map(m => (m.drafts ? { ...m, drafts: m.drafts.map(d => (d.status === 'ready' || d.status === 'checking' ? { ...d, status: 'closed' } : d)) } : m))
+      : list))
+  }, [editor])
+
   const apply = useCallback((event) => {
     if (event.type === 'conversation') {
       setConversationId(event.conversationId)
       if (isPage) window.history.replaceState(window.history.state, '', `/assistant/${event.conversationId}`)
     } else if (event.type === 'error') setError(event.text)
+    // The stored files of the message just sent: their ids, so they can be read again later.
+    else if (event.type === 'attachments') {
+      let stored = []
+      try { stored = JSON.parse(event.text) } catch { stored = [] }
+      setMessages(list => {
+        const at = list.map(m => m.role).lastIndexOf(0)
+        return at < 0 ? list : list.map((m, i) => (i === at ? { ...m, attachments: (m.attachments || []).map((a, k) => ({ ...a, id: stored[k]?.id })) } : m))
+      })
+    }
     // A note of this turn (the conversation was summarized) stays unless the end of the turn has one of its own.
     else if (event.type === 'done') setNote(note => (DONE_NOTES[event.reason] ? t(DONE_NOTES[event.reason]) : note))
     else if (event.type === 'summary') setNote(t('doneNotes.summarized'))
@@ -236,6 +321,7 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
         })
       }
     } else if (event.type === 'clarify') setMessages(list => [...list, { role: 1, text: event.text, toolCalls: [], options: event.options || [] }])
+    else if (event.type === 'ui' && event.reason === 'draft') showDraft(event.text)
     else if (event.type === 'ui' && event.reason === 'navigate' && typeof event.text === 'string' && event.text.startsWith('/') && !event.text.startsWith('//')) openPage(event.text)
     else if (event.type === 'text') {
       setMessages(list => {
@@ -256,7 +342,7 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
           : [...list, { role: 1, text: '', toolCalls: [event.call] }]
       })
     }
-  }, [t, isPage, openPage])
+  }, [t, isPage, openPage, showDraft])
 
   const run = async (start) => {
     const controller = new AbortController()
@@ -288,25 +374,80 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
     setBusy(false)
   }
 
-  const send = (answer) => {
-    const value = (typeof answer === 'string' ? answer : text).trim()
-    if (!value || busy || !connectionId) return
+  // Adds files to the message being written, within the limits the server holds.
+  const addFiles = (list) => {
+    const incoming = Array.from(list || [])
+    if (!incoming.length) return
 
-    if (typeof answer !== 'string') setText('')
-    // Whatever still waited for a decision is dropped by the server.
+    setError('')
+    setFiles(current => {
+      const next = [...current]
+      for (const file of incoming) {
+        if (next.length >= MAX_FILES) {
+          setError(t('files.tooMany', { count: MAX_FILES }))
+          break
+        }
+        const mediaType = file.type || 'text/plain'
+        if (file.size > limitFor(mediaType)) {
+          setError(t('files.tooLarge', { name: file.name, size: formatSize(limitFor(mediaType)) }))
+          continue
+        }
+        next.push({ key: `${Date.now()}-${Math.random()}`, file, name: file.name || 'file', mediaType, size: file.size, url: mediaType.startsWith('image/') ? URL.createObjectURL(file) : null })
+      }
+      return next
+    })
+  }
+
+  const removeFile = (target) => setFiles(current => {
+    if (target.url) URL.revokeObjectURL(target.url)
+    return current.filter(f => f.key !== target.key)
+  })
+
+  const send = async (answer) => {
+    const typed = typeof answer !== 'string'
+    const value = (typed ? text : answer).trim()
+    const attached = typed ? files : []
+    if ((!value && !attached.length) || busy || !connectionId) return
+
+    let attachments = []
+    try {
+      attachments = await Promise.all(attached.map(async f => ({ name: f.name, mediaType: f.mediaType, data: await toBase64(f.file) })))
+    } catch {
+      setError(t('files.readFailed'))
+      return
+    }
+
+    if (typed) {
+      setText('')
+      setFiles([])
+    }
+    // Whatever still waited for a decision is dropped by the server. The local copies of images stay for this session.
     setMessages(list => [
       ...list.map(m => ({ ...m, toolCalls: m.toolCalls.map(c => (c.status === AWAITING ? { ...c, status: 6 } : c)) })),
-      { role: 0, text: value, toolCalls: [] }
+      { role: 0, text: value, toolCalls: [], attachments: attached.map(({ name, mediaType, size, url }) => ({ name, mediaType, size, url })) }
     ])
-    run(signal => assistantService.send({ conversationId, connectionId, text: value, page: currentPage() }, signal))
+    run(signal => assistantService.send({ conversationId, connectionId, text: value, page: currentPage(), editor: editorPayload(), attachments }, signal))
+  }
+
+  // The attached editor for a message: its kind always, what it holds when that changed since the conversation saw it.
+  const editorPayload = () => {
+    const target = editorRef.current
+    if (!target) return null
+
+    const content = target.getCurrent() ?? ''
+    const changed = sentContentRef.current !== content
+    sentContentRef.current = content
+
+    return { kind: target.kind, content: changed ? content : null, occurrenceId: target.occurrenceId ?? null, stepKey: target.stepKey ?? null }
   }
 
   const decide = (call, approve) => {
-    run(signal => assistantService.decide({ conversationId, connectionId, callId: call.id, hash: call.hash, approve }, signal))
+    run(signal => assistantService.decide({ conversationId, connectionId, callId: call.id, hash: call.hash, approve, editorKind: editorRef.current?.kind ?? null }, signal))
   }
 
   const startNew = () => {
     leave()
+    sentContentRef.current = null
     setConversationId(null)
     setMessages([])
     setNote('')
@@ -322,6 +463,7 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
     setBusy(false)
     try {
       const response = await assistantService.getConversation(id)
+      sentContentRef.current = null
       setConversationId(id)
       setMessages(response?.data?.messages || [])
       setNote('')
@@ -332,6 +474,25 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
       setError(getApiErrorMessage(err, t('errors.openFailed')))
     }
   }, [isPage, t])
+
+  // An editor attached from its AI button starts a conversation about it, with the request it suggests.
+  const editorId = editor?.id ?? null
+  const editorPrompt = editor?.prompt ?? ''
+  useEffect(() => {
+    if (!editorId) return
+
+    abortRef.current?.abort()
+    abortRef.current = null
+    sentContentRef.current = null
+    setBusy(false)
+    setConversationId(null)
+    setMessages([])
+    setNote('')
+    setError('')
+    setShowHistory(false)
+    setText(editorPrompt)
+    inputRef.current?.focus()
+  }, [editorId, editorPrompt])
 
   // A conversation asked for from outside: the address of the page, or the page handing it to the dock.
   useEffect(() => {
@@ -392,7 +553,14 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
   )
 
   const panel = (
-    <section className={`as-panel${isPage ? '' : ' as-dock'}`} aria-label={t('title')}>
+    <section
+      className={`as-panel${isPage ? '' : ' as-dock'}${dropping ? ' is-dropping' : ''}`}
+      aria-label={t('title')}
+      data-drop={t('files.dropHere')}
+      onDragOver={(e) => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); setDropping(true) } }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDropping(false) }}
+      onDrop={(e) => { if (e.dataTransfer?.files?.length) { e.preventDefault(); addFiles(e.dataTransfer.files) } setDropping(false) }}
+    >
       <header className="as-head">
         <Icon name="smart_toy" size={20} />
         <b>{t('title')}</b>
@@ -417,7 +585,8 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
           )}
           {messages.map((message, index) => (
             <div key={index} className={`as-message is-${message.role === 0 ? 'user' : 'assistant'}`}>
-              {message.text && <div className="as-text">{message.text}</div>}
+              {message.role === 0 && <AssistantFiles files={message.attachments} conversationId={conversationId} />}
+              {message.text && (message.role === 0 ? <div className="as-text">{message.text}</div> : <AssistantMarkdown text={message.text} />)}
               {message.understood && (
                 <details className="as-understood" open={message.intent === 'build'}>
                   <summary>{t('understood')}</summary>
@@ -431,6 +600,16 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
               )}
               {message.toolCalls.map(call => <ToolCall key={call.id} call={call} onDecide={decide} busy={busy} />)}
               {message.results?.map((result, i) => <ResultCard key={i} result={result} />)}
+              {message.drafts?.map(draft => (
+                <AiDraftCard
+                  key={draft.key}
+                  draft={draft}
+                  busy={busy}
+                  onAccept={() => acceptDraft(draft)}
+                  onDiscard={() => discardDraft(draft)}
+                  onCorrect={(errors) => send(t('aiDraft:correctMessage', { problems: errors.map(e => `- ${e}`).join('\n') }))}
+                />
+              ))}
             </div>
           ))}
           {busy && <p className="as-note"><Icon name="progress_activity" size={16} className="mv-spin" /> {t('working')}</p>}
@@ -444,23 +623,38 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
           <p className="as-note">{t('noConnection')}</p>
         ) : (
           <>
-            <Select className="form-input" value={connectionId} onChange={(e) => setConnectionId(e.target.value)} aria-label={t('connection')} disabled={busy}>
-              {settings.connections.map(c => <option key={c.id} value={c.id}>{`${c.name} (${c.defaultModel})`}</option>)}
-            </Select>
-            <div className="as-compose">
+            {editor && (
+              <div className="as-editor">
+                <Icon name="edit_note" size={16} />
+                <span>{t('editorAttached', { editor: editor.label })}</span>
+                <button type="button" className="as-icon" onClick={onDetachEditor} title={t('detachEditor')} aria-label={t('detachEditor')}><Icon name="close" size={14} /></button>
+              </div>
+            )}
+            <div className={`as-compose${busy ? ' is-busy' : ''}`} onClick={(e) => { if (e.target === e.currentTarget) inputRef.current?.focus() }}>
+              <AssistantFiles files={files} onRemove={removeFile} removeLabel={t('files.remove')} />
               <textarea
                 ref={inputRef}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } }}
+                onPaste={(e) => { if (e.clipboardData?.files?.length) { e.preventDefault(); addFiles(e.clipboardData.files) } }}
                 placeholder={t('placeholder')}
                 aria-label={t('message')}
-                rows={2}
+                rows={1}
                 maxLength={settings.maxMessageLength}
               />
-              {busy
-                ? <button type="button" className="as-btn" onClick={() => abortRef.current?.abort()}><Icon name="stop" size={18} />{t('common:actions.stop')}</button>
-                : <button type="button" className="as-btn is-primary" onClick={send} disabled={!text.trim()} aria-label={t('send')}><Icon name="send" size={18} /></button>}
+              <div className="as-compose-bar">
+                <button type="button" className="as-attach" onClick={() => fileInputRef.current?.click()} disabled={busy || files.length >= MAX_FILES} title={t('files.attach')} aria-label={t('files.attach')}>
+                  <Icon name="attach_file" size={18} />
+                </button>
+                <input ref={fileInputRef} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
+                <Select className="as-model" value={connectionId} onChange={(e) => setConnectionId(e.target.value)} aria-label={t('connection')} title={t('connection')} disabled={busy}>
+                  {settings.connections.map(c => <option key={c.id} value={c.id}>{c.name === c.defaultModel ? c.name : `${c.name} · ${c.defaultModel}`}</option>)}
+                </Select>
+                {busy
+                  ? <button type="button" className="as-send is-stop" onClick={() => abortRef.current?.abort()} title={t('common:actions.stop')} aria-label={t('common:actions.stop')}><Icon name="stop" size={18} /></button>
+                  : <button type="button" className="as-send" onClick={send} disabled={!text.trim() && !files.length} title={t('send')} aria-label={t('send')}><Icon name="arrow_upward" size={18} /></button>}
+              </div>
             </div>
           </>
         )}
@@ -502,7 +696,20 @@ Assistant.propTypes = {
   onClose: PropTypes.func,
   width: PropTypes.number,
   onResize: PropTypes.func,
-  onNavigate: PropTypes.func
+  onNavigate: PropTypes.func,
+  editor: PropTypes.shape({
+    id: PropTypes.string.isRequired,
+    kind: PropTypes.oneOf(['workflow', 'fix', 'form', 'app']).isRequired,
+    label: PropTypes.string,
+    prompt: PropTypes.string,
+    occurrenceId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    stepKey: PropTypes.string,
+    getCurrent: PropTypes.func.isRequired,
+    onDraft: PropTypes.func.isRequired,
+    onAccept: PropTypes.func.isRequired,
+    onDiscard: PropTypes.func.isRequired,
+  }),
+  onDetachEditor: PropTypes.func
 }
 
 export default Assistant

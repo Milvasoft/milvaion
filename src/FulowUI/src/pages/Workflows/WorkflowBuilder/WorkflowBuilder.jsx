@@ -54,7 +54,9 @@ import { NODE_WIDTH, NODE_HEIGHT, H_GAP, V_GAP } from './autoLayout'
 import { BOX_PADDING, absolutePosition, arrangeSteps, boxAt, boxSize, copySteps, moveToBox, newBodyId, parentsFirst, pasteSteps, wrapInTryCatch } from './bodies'
 import { pinsForTest, readPins, renamePin, withPin, writePins } from './pins'
 import YamlView from './YamlView'
-import WorkflowAiPanel from './WorkflowAiPanel'
+import { readWorkflowDraft } from './workflowAiDraft'
+import { docToYaml } from './workflowYaml'
+import useAssistantEditor from '../../../hooks/useAssistantEditor'
 import {
   docFromApi,
   toPayload,
@@ -232,7 +234,6 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   // A box a dragged step would go into, drawn as a drop target.
   const [dropBox, setDropBox] = useState(null)
   // The AI panel: null, { fix: null } to draft, or { fix: { occurrenceId, stepKey } } to fix a failed step.
-  const [ai, setAi] = useState(null)
   // An AI draft shown on the canvas until it is accepted or dropped: { doc, diff, canvas }.
   const [aiDraft, setAiDraft] = useState(null)
   // Open right-click menu: where it is and what it is about.
@@ -1120,7 +1121,19 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     else runTest(stepKey, undefined)
   }
 
-  // "Fix with AI" on a failed step of a run opens the builder with the AI panel on that step.
+  // The builder attached to the assistant: it reads the workflow as YAML, and a draft it proposes is drawn on the
+  // canvas with its changes until the user accepts or discards it in the conversation.
+  const assistantEditor = useAssistantEditor({
+    kind: 'workflow',
+    label: form.name?.trim() || t('aiDraft:editor.workflow'),
+    getCurrent: () => (doc.steps.length > 0 ? docToYaml(doc, (id) => jobs.find(j => j.id === id)?.displayName) : ''),
+    onDraft: (draft) => readWorkflowDraft(draft, { doc, jobs, newTempId, onJobResolved: rememberJob, onPreview: setAiDraft, t: (key, values) => t(`aiDraft:${key}`, values) }),
+    onAccept: () => acceptAiDraft(),
+    onDiscard: () => setAiDraft(null),
+  })
+  const attachAssistant = assistantEditor.attach
+
+  // "Fix with AI" on a failed step of a run opens the builder with the assistant on that step.
   useEffect(() => {
     const aiFix = location.state?.aiFix
 
@@ -1130,14 +1143,9 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     setShowSettings(false)
     setSelection(noSelection)
     setView('canvas')
-    setAi({ fix: { occurrenceId: aiFix.occurrenceId, stepKey: aiFix.stepKey } })
+    attachAssistant({ kind: 'fix', occurrenceId: aiFix.occurrenceId, stepKey: aiFix.stepKey, prompt: t('aiDraft:fixPrompt', { step: aiFix.stepKey }) })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, location.state])
-
-  const closeAi = useCallback(() => {
-    setAi(null)
-    setAiDraft(null)
-  }, [])
 
   const acceptAiDraft = useCallback(() => {
     if (!aiDraft) return
@@ -1636,30 +1644,30 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       >
         <Icon name="auto_fix_high" size={17} /> {t('toolbar.autoLayout')}
       </button>
-      <button
-        className={`wfb-toolbar-btn${ai ? ' wfb-toolbar-btn--pressed' : ''}`}
-        onClick={() => {
-          if (ai) {
-            closeAi()
-            return
-          }
+      {assistantEditor.available && (
+        <button
+          className={`wfb-toolbar-btn${assistantEditor.attached ? ' wfb-toolbar-btn--pressed' : ''}`}
+          onClick={() => {
+            if (assistantEditor.attached) {
+              assistantEditor.detach()
+              return
+            }
 
-          clearSelection()
-          setShowSettings(false)
-          setView('canvas')
-          setAi({ fix: null })
-        }}
-        title={t('aiDraft:toolbarTitle')}
-      >
-        <Icon name="auto_awesome" size={17} /> {t('aiDraft:toolbar')}
-      </button>
+            clearSelection()
+            setShowSettings(false)
+            setView('canvas')
+            assistantEditor.attach()
+          }}
+          title={t('aiDraft:toolbarTitle')}
+          aria-pressed={assistantEditor.attached}
+        >
+          <Icon name="auto_awesome" size={17} /> {t('aiDraft:toolbar')}
+        </button>
+      )}
       <button
         className={`wfb-toolbar-btn${showSettings ? ' wfb-toolbar-btn--pressed' : ''}`}
         onClick={() => {
-          if (!showSettings) {
-            clearSelection()
-            closeAi()
-          }
+          if (!showSettings) clearSelection()
           setShowSettings(p => !p)
         }}
       >
@@ -2039,19 +2047,6 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
             />
           </div>
         </aside>
-        )}
-
-        {ai && !panelStep && !selectedEdge && !settingsShown && (
-          <WorkflowAiPanel
-            doc={doc}
-            jobs={jobs}
-            fix={ai.fix}
-            newTempId={newTempId}
-            onJobResolved={rememberJob}
-            onPreview={setAiDraft}
-            onAccept={acceptAiDraft}
-            onClose={closeAi}
-          />
         )}
 
         {panelStep && (

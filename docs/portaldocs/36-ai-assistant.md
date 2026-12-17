@@ -43,6 +43,10 @@ A call whose arguments contain a `{{secret:…}}` reference is refused without b
 
 Describe what you need ("Create a job that calls this URL every Monday at nine, Istanbul time"). The assistant looks up what exists and drafts the job or workflow. A draft that creates or changes one is shown as a diff against what is stored now, field by field; a step setting the draft leaves out shows as removed. It is saved only by the same confirmation, and by the same validation as in the editors: a draft that does not pass is rejected and nothing is saved.
 
+## Working in an Editor
+
+The **AI** button of the workflow editor, the form designer and the app designer, and **Fix with AI** on a failed run, open the assistant with that editor attached. The assistant then reads what the editor holds and proposes its changes to the editor with `propose_draft`: the editor shows the draft as a diff, and you accept or discard it from the card in the conversation. Nothing is saved until you save in the editor. See [Drafting with AI](59-ai-drafting.md).
+
 ## What Is Sent
 
 Your messages and the results of the tools it uses go to the AI connection you choose. Known secret values are replaced by their names first, as in [failure analysis](./35-ai-worker.md#failure-analysis), and long results are cut. Answers are shown as plain text: they load nothing and run nothing.

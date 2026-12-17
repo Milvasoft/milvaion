@@ -3,7 +3,7 @@
   "tabs": {
     "design": "Conception",
     "preview": "Aperçu",
-    "ai": "IA"
+    "draft": "Brouillon IA"
   },
   "layout": "Mise en page",
   "noLayout": "Aucune mise en page : un champ par ligne, dans l'ordre du schéma d'entrée.",

@@ -65,5 +65,15 @@
   "pin": "Épingler",
   "chooseApp": "App",
   "noApps": "Il n'y a pas encore d'app. Créez-en une dans Apps.",
-  "resultError": "Ce résultat ne peut pas être affiché."
+  "resultError": "Ce résultat ne peut pas être affiché.",
+  "editorAttached": "En cours : {{editor}}",
+  "detachEditor": "Détacher l'éditeur",
+  "files": {
+    "attach": "Joindre une image, un PDF ou un fichier texte",
+    "remove": "Retirer",
+    "tooMany": "Au plus {{count}} fichiers par message.",
+    "tooLarge": "{{name}} est trop volumineux ; au plus {{size}}.",
+    "readFailed": "Le fichier n'a pas pu être lu.",
+    "dropHere": "Déposez des fichiers pour les joindre"
+  }
 }

@@ -781,6 +781,11 @@
             Reads one of the user's conversations.
             </summary>
         </member>
+        <member name="M:Fulow.Api.Controllers.AiAssistantController.GetAttachmentAsync(System.Guid,System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            A file attached to one of the user's conversations.
+            </summary>
+        </member>
         <member name="M:Fulow.Api.Controllers.AiAssistantController.DeleteConversationAsync(System.Guid,System.Threading.CancellationToken)">
             <summary>
             Deletes one of the user's conversations with everything in it.
@@ -880,28 +885,6 @@
         <member name="M:Fulow.Api.Controllers.AiConnectionsController.TestAiConnectionAsync(Fulow.Application.Features.Ai.Connections.TestAiConnectionCommand,System.Threading.CancellationToken)">
             <summary>
             Sends one short prompt through a saved connection. The provider may charge for it.
-            </summary>
-        </member>
-        <member name="T:Fulow.Api.Controllers.AiDraftsController">
-            <summary>
-            AI drafts of workflows, fixes of failed steps, forms and app pages. A draft is returned for the user to review; nothing
-            is saved here.
-            </summary>
-        </member>
-        <member name="M:Fulow.Api.Controllers.AiDraftsController.#ctor(MediatR.IMediator)">
-            <summary>
-            AI drafts of workflows, fixes of failed steps, forms and app pages. A draft is returned for the user to review; nothing
-            is saved here.
-            </summary>
-        </member>
-        <member name="M:Fulow.Api.Controllers.AiDraftsController.PreviewAsync(Fulow.Application.Features.Ai.Drafting.PreviewAiDraftQuery,System.Threading.CancellationToken)">
-            <summary>
-            Shows what a draft would send, word for word. Sends nothing.
-            </summary>
-        </member>
-        <member name="M:Fulow.Api.Controllers.AiDraftsController.DraftAsync(Fulow.Application.Features.Ai.Drafting.DraftWithAiCommand,System.Threading.CancellationToken)">
-            <summary>
-            Sends the previewed text to the picked connection and returns the draft with its problems. The provider may charge for it.
             </summary>
         </member>
         <member name="T:Fulow.Api.Controllers.AiEvalsController">
@@ -5483,6 +5466,24 @@
             <inheritdoc />
         </member>
         <member name="M:Fulow.Api.Migrations._20261218010000_AiModelProfiles.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Fulow.Api.Migrations._20261218020000_AssistantEditor">
+            <summary>The editor a message of the assistant was sent from.</summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261218020000_AssistantEditor.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261218020000_AssistantEditor.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Fulow.Api.Migrations._20261218030000_AssistantAttachments">
+            <summary>Files attached to messages of the assistant.</summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261218030000_AssistantAttachments.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261218030000_AssistantAttachments.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Fulow.Api.Migrations.MigrationHostedService">

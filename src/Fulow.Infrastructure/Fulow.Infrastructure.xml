@@ -2708,6 +2708,9 @@
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.GetAsync(System.Int32,System.Guid,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.GetAttachmentAsync(System.Int32,System.Guid,System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.DeleteAsync(System.Int32,System.Guid,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
@@ -2786,6 +2789,9 @@
         </member>
         <member name="P:Fulow.Infrastructure.Services.Ai.AssistantService.Run.Page">
             <summary>The page the user sent the message from, cleaned, or null.</summary>
+        </member>
+        <member name="P:Fulow.Infrastructure.Services.Ai.AssistantService.Run.EditorKind">
+            <summary>The kind of the editor attached to the conversation, if any: where a draft is shown.</summary>
         </member>
         <member name="P:Fulow.Infrastructure.Services.Ai.AssistantService.Run.Memories">
             <summary>The memories in the instructions, read once per request so that its calls read the same.</summary>
@@ -7961,6 +7967,15 @@
         </member>
         <member name="M:Fulow.Infrastructure.Services.Secrets.AesGcmSecretCipher.Decrypt(System.String,System.String,System.String)">
             <inheritdoc/>
+        </member>
+        <member name="F:Fulow.Infrastructure.Services.Secrets.AesGcmSecretCipher.LegacyContextPrefix">
+            <summary>The prefix of the contexts values were encrypted under before Milvaion was renamed Fulow.</summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Secrets.AesGcmSecretCipher.Contexts(System.String)">
+            <summary>
+            The contexts a value may have been encrypted under: the one given, and for a "fulow-" context the "milvaion-" one
+            it had before the rename. A value is encrypted under the new context the next time it is saved.
+            </summary>
         </member>
         <member name="M:Fulow.Infrastructure.Services.Secrets.AesGcmSecretCipher.KeyIdOf(System.Byte[])">
             <summary>

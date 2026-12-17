@@ -50,6 +50,7 @@ public static class TableNames
     public const string AiConversations = nameof(AiConversations);
     public const string AiConversationMessages = nameof(AiConversationMessages);
     public const string AiToolCalls = nameof(AiToolCalls);
+    public const string AiConversationAttachments = nameof(AiConversationAttachments);
     public const string AiMemories = nameof(AiMemories);
     public const string AgentSettings = nameof(AgentSettings);
     public const string AgentWatches = nameof(AgentWatches);

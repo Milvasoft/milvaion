@@ -132,6 +132,12 @@ public class AiConversationMessage : BaseEntity<Guid>, IProjectScoped
     public string Understood { get; set; }
 
     /// <summary>
+    /// For a user's message sent from an editor: what the editor held and how to propose a change to it, as the model gets
+    /// it after the message.
+    /// </summary>
+    public string Editor { get; set; }
+
+    /// <summary>
     /// When it was said (UTC).
     /// </summary>
     public DateTime CreatedAt { get; set; }
@@ -141,6 +147,48 @@ public class AiConversationMessage : BaseEntity<Guid>, IProjectScoped
 /// A tool call the assistant asked for. A call that is not read-only runs only after the user who owns the conversation
 /// confirmed exactly these arguments, once.
 /// </summary>
+/// <summary>
+/// A file the user attached to a message of the assistant: an image, a PDF or a text file. Kept with the conversation so
+/// the model gets it again on later turns, and deleted with it.
+/// </summary>
+[Table(TableNames.AiConversationAttachments)]
+[Index(nameof(MessageId), nameof(Position), IsUnique = true)]
+[Index(nameof(ConversationId))]
+public class AiConversationAttachment : BaseEntity<Guid>, IProjectScoped
+{
+    /// <summary>The project.</summary>
+    public int ProjectId { get; set; }
+
+    /// <summary>The conversation.</summary>
+    public Guid ConversationId { get; set; }
+
+    /// <summary>The user message it came with.</summary>
+    public Guid MessageId { get; set; }
+
+    /// <summary>Its place among the message's files.</summary>
+    public int Position { get; set; }
+
+    /// <summary>The file's name.</summary>
+    [Required]
+    [MaxLength(260)]
+    public string Name { get; set; }
+
+    /// <summary>Its media type, as checked from the content.</summary>
+    [Required]
+    [MaxLength(100)]
+    public string MediaType { get; set; }
+
+    /// <summary>Its size in bytes.</summary>
+    public int Size { get; set; }
+
+    /// <summary>The content. A text file is stored with known secret values replaced by their names.</summary>
+    [Required]
+    public byte[] Data { get; set; }
+
+    /// <summary>When it was attached (UTC).</summary>
+    public DateTime CreatedAt { get; set; }
+}
+
 [Table(TableNames.AiToolCalls)]
 [Index(nameof(MessageId), nameof(Position), IsUnique = true)]
 [Index(nameof(ConversationId))]

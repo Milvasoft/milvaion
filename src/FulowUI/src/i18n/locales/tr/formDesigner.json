@@ -3,7 +3,7 @@
   "tabs": {
     "design": "Tasarım",
     "preview": "Önizleme",
-    "ai": "AI"
+    "draft": "AI taslağı"
   },
   "layout": "Düzen",
   "noLayout": "Düzen yok: giriş şemasının sırasıyla her satırda bir alan.",

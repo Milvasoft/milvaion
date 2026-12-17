@@ -8,7 +8,8 @@ import { LaidOutForm } from '../PublicPages/FormRenderer'
 import { fieldsFromSchema } from '../PublicPages/publicPage'
 import { CONDITION_OPS, MAX_COLUMNS, MAX_STEPS, layoutFromFields, newSection, newStep, placeField, remove, shift, unplacedFields, update } from './formLayout'
 import './FormLayoutDesigner.css'
-import FormAiDraft from './FormAiDraft'
+import { readFormDraft } from './readFormDraft'
+import useAssistantEditor from '../../hooks/useAssistantEditor'
 
 const DRAG_TYPE = 'application/x-fulow-form-field'
 
@@ -159,6 +160,40 @@ function FormLayoutDesigner({ schema, value, onSave, onClose, onSchemaChange = n
   const names = useMemo(() => fields.map(f => f.name), [fields])
   const [layout, setLayout] = useState(() => value ?? layoutFromFields(names))
   const [tab, setTab] = useState('design')
+  // The form the assistant proposed, shown in its own tab until it is accepted or discarded in the conversation.
+  const [aiDraft, setAiDraft] = useState(null)
+  const [applyError, setApplyError] = useState('')
+  const assistantEditor = useAssistantEditor({
+    kind: 'form',
+    label: t('title'),
+    getCurrent: () => JSON.stringify({ inputSchema: schema ?? null, layout: layout ?? null }),
+    onDraft: (draft) => {
+      const read = readFormDraft(draft, { schema, t: (key, values) => t(`aiDraft:${key}`, values) })
+
+      setAiDraft(read.value ? read : null)
+      if (read.value) setTab('draft')
+
+      return read
+    },
+    onAccept: async () => {
+      if (!aiDraft) return
+
+      setApplyError('')
+
+      try {
+        if (aiDraft.diff.schemaChanged) await onSchemaChange(aiDraft.value.inputSchema)
+        if (aiDraft.value.layout) setLayout(aiDraft.value.layout)
+        setAiDraft(null)
+        setTab('design')
+      } catch {
+        setApplyError(t('aiDraft:schemaSaveFailed'))
+      }
+    },
+    onDiscard: () => {
+      setAiDraft(null)
+      setTab(current => (current === 'draft' ? 'design' : current))
+    },
+  })
   const [overSection, setOverSection] = useState(null)
   const unplaced = unplacedFields(layout, names)
   const placed = useMemo(() => layout.steps.flatMap(s => s.sections.flatMap(sec => sec.fields.map(f => f.name))), [layout])
@@ -178,29 +213,31 @@ function FormLayoutDesigner({ schema, value, onSave, onClose, onSchemaChange = n
 
   return (
     <ModalPortal>
-      <div className="modal-overlay fld-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className={'modal-overlay fld-overlay' + (assistantEditor.attached ? ' fld-overlay--beside-assistant' : '')} onClick={e => { if (e.target === e.currentTarget) onClose() }}>
         <div className="modal-content mv-panel mv-panel--wide fld-panel" role="dialog" aria-label={t('title')}>
           <div className="modal-header">
             <h2><Icon name="dashboard_customize" size={22} /> {t('title')}</h2>
             <div className="fld-tabs" role="tablist">
-              {['design', 'preview', ...(onSchemaChange ? ['ai'] : [])].map(key => (
+              {['design', 'preview', ...(aiDraft ? ['draft'] : [])].map(key => (
                 <button key={key} type="button" role="tab" aria-selected={tab === key} className={'fld-tab' + (tab === key ? ' is-active' : '')} onClick={() => setTab(key)}>{t(`tabs.${key}`)}</button>
               ))}
             </div>
+            {onSchemaChange && assistantEditor.available && (
+              <button type="button" className={'fld-ai-btn' + (assistantEditor.attached ? ' is-active' : '')} aria-pressed={assistantEditor.attached}
+                onClick={() => (assistantEditor.attached ? assistantEditor.detach() : assistantEditor.attach())} title={t('aiDraft:formTitle')}>
+                <Icon name="auto_awesome" size={16} /> {t('aiDraft:toolbar')}
+              </button>
+            )}
             <button className="modal-close-btn" onClick={onClose} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
           </div>
 
           <div className="modal-body">
-            {tab === 'ai' ? (
-              <FormAiDraft
-                schema={schema}
-                layout={layout}
-                onApply={async (next, inputSchema) => {
-                  if (inputSchema) await onSchemaChange(inputSchema)
-                  if (next) setLayout(next)
-                  setTab('design')
-                }}
-              />
+            {applyError && <p className="aid-error" role="alert">{applyError}</p>}
+            {tab === 'draft' && aiDraft ? (
+              <div className="fld-preview">
+                <p className="fld-muted">{t('aiDraft:draftPreview')}</p>
+                <LaidOutForm schema={aiDraft.value.inputSchema} layout={aiDraft.value.layout} onSubmit={async () => ({ error: t('previewOnly') })} upload={async () => ({ error: t('previewOnly') })} />
+              </div>
             ) : tab === 'preview' ? (
               <div className="fld-preview">
                 <LaidOutForm schema={schema} layout={layout} onSubmit={async () => ({ error: t('previewOnly') })} upload={async () => ({ error: t('previewOnly') })} />

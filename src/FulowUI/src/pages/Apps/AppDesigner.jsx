@@ -28,7 +28,8 @@ import CodePreview from './CodePreview'
 import '../UserManagement/RoleList.css'
 import '../UserManagement/ApiKeyList.css'
 import './AppDesigner.css'
-import AppAiPanel from './AppAiPanel'
+import { readAppDraft } from './appAiDraft'
+import useAssistantEditor from '../../hooks/useAssistantEditor'
 
 const NEW_TYPE = 'application/x-fulow-app-component'
 /** The gap between components in pixels, the same as on the page (1rem). */
@@ -636,7 +637,8 @@ export default function AppDesigner() {
   const [saving, setSaving] = useState(false)
   const [selected, setSelected] = useState(null)
   const [showSettings, setShowSettings] = useState(false)
-  const [showAi, setShowAi] = useState(false)
+  // The page the assistant proposed, until it is accepted or discarded in the conversation.
+  const aiDraftRef = useRef(null)
   const [address, setAddress] = useState(location.state?.address ?? null)
   // A result the assistant showed, to add to the page once it is loaded.
   const pinRef = useRef(location.state?.pin ?? null)
@@ -708,6 +710,25 @@ export default function AppDesigner() {
   }, [])
 
   const setComponents = useCallback((next) => change({ components: typeof next === 'function' ? next(app.components) : next }), [app, change])
+
+  // The designer attached to the assistant: it reads the page's components and proposes a page to it.
+  const assistantEditor = useAssistantEditor({
+    kind: 'app',
+    label: app?.name?.trim() || t('designer.untitled'),
+    getCurrent: () => (app?.components?.length > 0 ? JSON.stringify({ components: cleanComponents(app.components) }) : ''),
+    onDraft: (draft) => {
+      const read = readAppDraft(draft, { components: app?.components ?? [], workflows, jobs, t: (key, values) => t(`aiDraft:${key}`, values), ta: t })
+      aiDraftRef.current = read.components
+
+      return read
+    },
+    onAccept: () => {
+      if (aiDraftRef.current) setComponents(placeComponents(aiDraftRef.current))
+      aiDraftRef.current = null
+      setSelected(null)
+    },
+    onDiscard: () => { aiDraftRef.current = null },
+  })
 
   // The click that ends a drag lands on the card; it must not open the card's settings.
   const moving = useRef(false)
@@ -900,7 +921,12 @@ export default function AppDesigner() {
           {!dirty && justSaved && <span className="ad-saved" role="status"><Icon name="check" size={14} /> {t('toast.saved')}</span>}
         </div>
         <div className="ad-actions">
-          <button type="button" className="dtl-btn" onClick={() => { setSelected(null); setShowAi(true) }} title={t('aiDraft:appTitle')}><Icon name="auto_awesome" size={16} /> {t('aiDraft:toolbar')}</button>
+          {assistantEditor.available && (
+            <button type="button" className={`dtl-btn${assistantEditor.attached ? ' is-active' : ''}`} aria-pressed={assistantEditor.attached}
+              onClick={() => (assistantEditor.attached ? assistantEditor.detach() : (setSelected(null), assistantEditor.attach()))} title={t('aiDraft:appTitle')}>
+              <Icon name="auto_awesome" size={16} /> {t('aiDraft:toolbar')}
+            </button>
+          )}
           {saved.published && saved.path && (
             <a className="dtl-btn" href={appUrl(saved.path)} target="_blank" rel="noopener noreferrer" title={t('designer.openHint')}><Icon name="open_in_new" size={16} /> {t('designer.open')}</a>
           )}
@@ -940,12 +966,6 @@ export default function AppDesigner() {
           onChange={(cid, patch) => setComponents(updateComponent(app.components, cid, patch))}
           onRemove={(cid) => { setComponents(removeComponent(app.components, cid)); setSelected(null) }}
           onClose={() => setSelected(null)} />
-      )}
-
-      {showAi && (
-        <AppAiPanel components={app.components} workflows={workflows} jobs={jobs}
-          onAccept={(next) => { setComponents(placeComponents(next)); setSelected(null); setShowAi(false) }}
-          onClose={() => setShowAi(false)} />
       )}
 
       {showSettings && <SettingsPanel app={app} path={saved.path} published={saved.published} onChange={change} onRotate={rotate} onClose={() => setShowSettings(false)} />}

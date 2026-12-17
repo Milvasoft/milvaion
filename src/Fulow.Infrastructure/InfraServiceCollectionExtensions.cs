@@ -239,7 +239,6 @@ public static class InfraServiceCollectionExtensions
         services.AddOptions<AssistantOptions>().Bind(configuration.GetSection(AssistantOptions.SectionKey));
         services.AddScoped<ProjectSecretMasking>();
         services.AddScoped<FailureAnalysisSource>();
-        services.AddScoped<Fulow.Application.Features.Ai.Drafting.AiDraftSource>();
         services.AddScoped<SummarySource>();
         services.AddScoped<IAssistantService, AssistantService>();
         services.AddScoped<IAssistantMemory, AssistantMemory>();

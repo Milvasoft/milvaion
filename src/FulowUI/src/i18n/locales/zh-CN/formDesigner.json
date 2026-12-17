@@ -3,7 +3,7 @@
   "tabs": {
     "design": "设计",
     "preview": "预览",
-    "ai": "AI"
+    "draft": "AI 草稿"
   },
   "layout": "布局",
   "noLayout": "无布局：按输入架构的顺序每行一个字段。",
