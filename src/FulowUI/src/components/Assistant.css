@@ -551,11 +551,6 @@
 }
 
 /* The model: a small chip, not a field. */
-.as-compose-bar .mv-select {
-  min-width: 0;
-  max-width: calc(100% - 3rem);
-}
-
 .as-compose-bar .as-model.mv-select-control {
   min-height: 0;
   height: 28px;
@@ -639,7 +634,10 @@
 }
 
 /* Files: attached to the message being written, or shown on a sent one. */
-.as-compose-bar .mv-select {
+/* The select's wrapper is display: contents, so the chip itself takes the room between the clip and send. */
+.as-compose-bar .as-model.mv-select-control {
+  min-width: 0;
+  max-width: calc(100% - 4.5rem);
   margin-right: auto;
 }
 
