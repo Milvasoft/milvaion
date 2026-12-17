@@ -1,16 +1,19 @@
-/* The page of an app: a grid of twelve columns; each component spans its width and drops to a full row on phones. */
+/*
+ * The page of an app: twelve columns and rows of 40 pixels, each component at its own column and row (set inline).
+ * A row with a growing component grows with it and moves what is under it down; on phones the components stack.
+ */
 
 .av-grid {
   /* The public page centres its header; the components read from the start. */
   text-align: start;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: minmax(40px, auto);
   gap: 1rem;
   align-items: start;
 }
 
 .av-cell {
-  grid-column: span var(--av-span, 12);
   min-width: 0;
   padding: 1rem 1.1rem;
   border: 1px solid var(--border-color);
@@ -25,8 +28,9 @@
 }
 
 @media (max-width: 720px) {
-  .av-cell {
-    grid-column: span 12;
+  .av-grid > .av-cell {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
   }
 }
 
@@ -242,15 +246,22 @@
   color-scheme: normal;
 }
 
-/* A component with a set height: rows of 40 pixels with the grid's gaps between them; its content scrolls inside. */
+/*
+ * A component is as tall as its rows of 40 pixels with the grid's gaps between them; its content scrolls inside. One
+ * that grows with its content starts at that height.
+ */
 .av-cell-content {
   min-width: 0;
+}
+
+.av-cell--grow {
+  min-height: calc(var(--av-rows, 1) * 40px + (var(--av-rows, 1) - 1) * 1rem);
 }
 
 .av-cell--fixed {
   display: flex;
   flex-direction: column;
-  height: calc(var(--av-rows) * 40px + (var(--av-rows) - 1) * 1rem);
+  height: calc(var(--av-rows, 1) * 40px + (var(--av-rows, 1) - 1) * 1rem);
   overflow: hidden;
 }
 

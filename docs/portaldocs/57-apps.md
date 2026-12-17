@@ -17,8 +17,8 @@ Open **Apps** in the sidebar → **New app**, give it a name, and the designer o
 
 The designer has three parts:
 
-- **Components** on the left. Drag one onto the page, or click it to add it at the end.
-- **The page** in the middle, shown as visitors see it, on a grid of **12 columns**. Components sit side by side while their widths fit in a row; drag a component to move it. Drag its **right edge** to change the columns, its **bottom edge** to change the height in rows of 40 pixels (double-click the bottom edge to fit the content again; what does not fit a set height scrolls), or its **corner** for both. The arrow keys do the same on a focused edge. The bin in a component's toolbar removes it. On phones every component takes a full row.
+- **Components** on the left. Drag one to any place on the page, or click it to add it at the bottom.
+- **The page** in the middle, shown as visitors see it, on a grid of **12 columns** and rows of 40 pixels. Drag a component anywhere: it stays where you drop it, empty space included, and the components in its way move down. Drag its **left, right or bottom edge** or a **bottom corner** to resize it. With a component focused, the arrow keys move it and **Shift** with the arrows resizes it; **Delete** removes it, as does the bin in its toolbar. On phones the components stack in reading order, top to bottom and left to right.
 - **Settings** on the right: click a component to open its settings in a panel.
 
 **Preview** shows the saved app as visitors see it; forms and buttons really start runs there. **Settings** holds the name, who may open the app, whether it is published and its address. **Save** checks the page: a component that is not ready (a form without a workflow, a chart without values) is marked and the save is refused until it is fixed.
@@ -36,7 +36,7 @@ The designer has three parts:
 | **Run list** | The latest runs of a workflow or a job with their state and duration. | Workflow or job, how many (1 to 50). |
 | **Code** | Your own HTML, CSS and JavaScript. | Code, workflow or job, actions, data source, path. |
 
-Every component can have a **title** shown above it and a **height** of 1 to 30 rows.
+Every component can have a **title** shown above it and is 1 to 30 rows tall; what does not fit scrolls inside it. With **Grow with the content** on, it starts at that height on the page and grows when its content is taller, moving the components under it down.
 
 The form of a **Form** component comes from the workflow's input schema, the same way as a [form trigger](./forms-and-chat#forms). With **Wait for the result** on, the page waits for the run (up to 60 seconds, 30 by default) and shows its result; without it the visitor is told the run started. A run that takes longer keeps going and shows up in the run list.
 
@@ -89,7 +89,7 @@ The code runs in a sandboxed frame of its own: it cannot read the Fulow page, it
 </script>
 ```
 
-The code can only start the workflows chosen in its settings, with the same 120 runs a minute as the rest of the app. **Wait for the result** applies to its own workflow; each action waits by default and can be set not to, in which case `fulow.run` gives the run's id. The frame is as tall as its content unless a height is set, and it gets the page's colours as CSS variables (`--fulow-text`, `--fulow-muted`, `--fulow-background`, `--fulow-surface`, `--fulow-border`, `--fulow-accent`).
+The code can only start the workflows chosen in its settings, with the same 120 runs a minute as the rest of the app. **Wait for the result** applies to its own workflow; each action waits by default and can be set not to, in which case `fulow.run` gives the run's id. The frame fills the component, or with **Grow with the content** is as tall as its content, and it gets the page's colours as CSS variables (`--fulow-text`, `--fulow-muted`, `--fulow-background`, `--fulow-surface`, `--fulow-border`, `--fulow-accent`).
 
 ### The Code Editor
 
@@ -152,7 +152,7 @@ With Git sync turned on for a project, every app is a file in the `apps` folder,
   "isPublished": true,
   "definition": {
     "components": [
-      { "id": "refund", "type": "form", "workflowId": "c41b...", "label": "Send", "width": 6 }
+      { "id": "refund", "type": "form", "workflowId": "c41b...", "label": "Send", "x": 0, "y": 0, "width": 6, "height": 7 }
     ]
   }
 }

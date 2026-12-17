@@ -155,8 +155,7 @@
     "codeHint": "在隔离的框架中运行，无法访问此页面、其 Cookie 或访客的会话。在脚本中，fulow.onData(data => …) 获取下方选择的数据，await fulow.run({ … }) 启动工作流并返回结果，fulow.refresh() 重新读取数据。",
     "codeSourceHint": "可选。fulow.onData 收到的数据：工作流或作业最近一次完成的运行、本页面表单、按钮或代码的结果，或键/值存储中的值。",
     "height": "高度（行）",
-    "heightHint": "1 到 {{max}} 行，每行 {{row}} 像素；放不下的内容可滚动。留空：随内容高度。",
-    "heightAuto": "随内容",
+    "heightHint": "1 到 {{max}} 行，每行 {{row}} 像素；放不下的内容会滚动，除非组件随内容增高。",
     "openEditor": "打开带实时预览的编辑器",
     "template": "从模板开始",
     "templateHint": "用可运行的起点替换代码。Ctrl+Z 可恢复原代码。",
@@ -170,7 +169,9 @@
     "chooseTarget": "选择工作流或作业",
     "target": "工作流或作业",
     "kindWorkflow": "工作流",
-    "kindJob": "作业"
+    "kindJob": "作业",
+    "autoHeight": "随内容增高",
+    "autoHeightHint": "在页面上组件从此高度开始，内容更高时会增高，并把下方的组件往下推。"
   },
   "variants": {
     "heading": "标题",
@@ -198,16 +199,12 @@
     "settings": "设置",
     "previewSaved": "预览显示的是已保存的应用。保存后可查看更改。",
     "palette": "组件",
-    "paletteHint": "将组件拖到页面上，或点击添加到末尾。拖动组件可调整顺序。",
+    "paletteHint": "把组件拖到页面任意位置，或点击添加到底部。拖动组件可移动，拖动其边和角可调整大小。",
     "empty": "将组件拖到这里来构建页面。",
     "fixProblems_other": "保存前请修正 {{count}} 个组件。",
     "open": "打开应用",
     "openHint": "在新标签页中打开已发布的页面。",
-    "auto": "自动",
-    "sizeHint": "拖动右边缘调整宽度，拖动下边缘调整高度；双击下边缘随内容高度。",
-    "resizeWidth": "宽度：拖动，或左右方向键",
-    "resizeHeight": "高度：拖动、上下方向键，或双击随内容",
-    "resizeBoth": "拖动以同时调整宽度和高度"
+    "sizeHint": "列和行。拖动边和角调整大小；选中组件时方向键移动它，Shift + 方向键调整大小。+：随内容增高。"
   },
   "problems": {
     "workflow": "请选择工作流或作业。",

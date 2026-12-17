@@ -12,12 +12,15 @@ import Select from '../../components/Select'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import ReactGridLayout, { noCompactor, useContainerWidth } from 'react-grid-layout'
+import 'react-grid-layout/css/styles.css'
+import 'react-resizable/css/styles.css'
 import AppView from './AppView'
 import CodeEditor from '../../components/CodeEditor'
 import {
   ACCESS_KINDS, CHART_TYPES, COMPONENT_TYPES, GRID_COLUMNS, MAX_COMPONENTS, MAX_ROWS, ROW_HEIGHT, clampRows, SOURCE_KINDS, TEXT_VARIANTS,
-  appUrl, clampWidth, cleanComponents, embedFrame, insertComponent, moveComponent, newComponent, pageProblems,
-  removeComponent, splitList, startsRuns, targetPatch, targetValue, typeInfo, updateComponent, hasTarget,
+  appUrl, applyLayout, clampWidth, cleanComponents, embedFrame, newComponent, pageProblems, placeComponents,
+  removeComponent, sortByPlace, splitList, startsRuns, targetPatch, targetValue, typeInfo, updateComponent, hasTarget,
 } from './appModel'
 import { CODE_TEMPLATES, bridgeCompletions } from './codeFrame'
 import CodePreview from './CodePreview'
@@ -28,7 +31,55 @@ import './AppDesigner.css'
 import AppAiPanel from './AppAiPanel'
 
 const NEW_TYPE = 'application/x-fulow-app-component'
-const MOVE_INDEX = 'application/x-fulow-app-move'
+/** The gap between components in pixels, the same as on the page (1rem). */
+const GAP = 16
+const DROP_ID = '__new__'
+
+/**
+ * The designer's grid: components are dragged anywhere and resized from their edges and corners. Others move out of
+ * the way; nothing is pulled up, so a component stays where it is put. A component dragged in from the palette lands
+ * where it is dropped.
+ */
+function DesignGrid({ cells, dragging, onChange, onDropNew, onMoving, empty }) {
+  const { width, containerRef, mounted } = useContainerWidth()
+  const layout = useMemo(() => cells.map(({ component: c }) => ({ i: c.id, x: c.x, y: c.y, w: c.width, h: c.height, minH: 1, maxH: MAX_ROWS })), [cells])
+  const size = dragging ? typeInfo(dragging) : null
+  const rows = cells.reduce((max, { component: c }) => Math.max(max, c.y + c.height), 0)
+
+  return (
+    <div ref={containerRef} className="ad-grid" style={{ minHeight: (rows + 6) * (ROW_HEIGHT + GAP) }}>
+      {empty}
+      {mounted && (
+        <ReactGridLayout
+          width={width}
+          layout={layout}
+          compactor={noCompactor}
+          gridConfig={{ cols: GRID_COLUMNS, rowHeight: ROW_HEIGHT, margin: [GAP, GAP], containerPadding: [0, 0] }}
+          dragConfig={{ enabled: true, cancel: '.ad-nodrag', threshold: 4, enableUserSelectHack: false }}
+          resizeConfig={{ enabled: true, handles: ['s', 'e', 'w', 'se', 'sw'] }}
+          dropConfig={{ enabled: true, defaultItem: { w: size?.width ?? 4, h: size?.rows ?? 4 }, onDragOver: () => (size ? { w: size.width, h: size.rows } : false) }}
+          droppingItem={{ i: DROP_ID, x: 0, y: 0, w: size?.width ?? 4, h: size?.rows ?? 4 }}
+          onDragStart={() => onMoving(true)}
+          onResizeStart={() => onMoving(true)}
+          onDragStop={(next) => { onChange(next); onMoving(false) }}
+          onResizeStop={(next) => { onChange(next); onMoving(false) }}
+          onDrop={(next, item) => { if (item) onDropNew(next.filter(i => i.i !== DROP_ID), item) }}
+        >
+          {cells.map(({ component, render }) => <div key={component.id} className="ad-item">{render()}</div>)}
+        </ReactGridLayout>
+      )}
+    </div>
+  )
+}
+
+DesignGrid.propTypes = {
+  cells: PropTypes.arrayOf(PropTypes.shape({ component: PropTypes.object.isRequired, render: PropTypes.func.isRequired })).isRequired,
+  dragging: PropTypes.string,
+  onChange: PropTypes.func.isRequired,
+  onDropNew: PropTypes.func.isRequired,
+  onMoving: PropTypes.func.isRequired,
+  empty: PropTypes.node,
+}
 
 /** The axios calls of the preview, answered as the published page's are: `{ status, ok, data }`. */
 const wrap = async (request) => {
@@ -310,9 +361,14 @@ function ComponentPanel({ component, components, targets, client, onChange, onRe
           )}
 
           <Field id="appHeight" label={t('settings.height')} hint={t('settings.heightHint', { max: MAX_ROWS, row: ROW_HEIGHT })}>
-            <input id="appHeight" type="number" min={1} max={MAX_ROWS} className="form-input" value={c.height ?? ''} placeholder={t('settings.heightAuto')}
-              onChange={(e) => set({ height: clampRows(e.target.value) })} />
+            <input id="appHeight" type="number" min={1} max={MAX_ROWS} className="form-input" value={c.height ?? ''}
+              onChange={(e) => set({ height: clampRows(e.target.value) ?? 1 })} />
           </Field>
+          <label className="ad-check">
+            <input type="checkbox" checked={!!c.autoHeight} onChange={(e) => set({ autoHeight: e.target.checked || null })} />
+            <InfoTip text={t('settings.autoHeightHint')} />
+            {t('settings.autoHeight')}
+          </label>
 
           {c.type === 'runs' && (
             <Field id="appLimit" label={t('settings.limit')}>
@@ -509,7 +565,8 @@ const fromDto = (dto) => ({
   roles: dto.roles ?? [],
   allowedOrigins: dto.allowedOrigins ?? [],
   isPublished: !!dto.isPublished,
-  components: dto.definition?.components ?? [],
+  // Pages made before placement get their places here; they are saved with them.
+  components: placeComponents(dto.definition?.components ?? []),
 })
 
 /** The designer of an app: components dropped on a grid of twelve columns, their settings in a panel on the right. */
@@ -535,7 +592,8 @@ export default function AppDesigner() {
   const [jobs, setJobs] = useState([])
   const targets = useMemo(() => ({ workflows, jobs }), [workflows, jobs])
   const [preview, setPreview] = useState({ page: null, error: '', round: 0 })
-  const [dropAt, setDropAt] = useState(null)
+  // The type being dragged in from the palette, for the size of its shadow on the grid.
+  const [dragging, setDragging] = useState(null)
   const { modalProps, showConfirm, showError } = useModal()
 
   useEffect(() => {
@@ -584,92 +642,47 @@ export default function AppDesigner() {
 
   const setComponents = useCallback((next) => change({ components: typeof next === 'function' ? next(app.components) : next }), [app, change])
 
-  const grid = useRef(null)
-  const [resizing, setResizing] = useState(null)
   // The click that ends a drag lands on the card; it must not open the card's settings.
-  const justResized = useRef(false)
-
-  const resize = useCallback((cid, patch) => {
-    setApp(prev => ({ ...prev, components: updateComponent(prev.components, cid, patch) }))
-    setDirty(true)
+  const moving = useRef(false)
+  const setMoving = useCallback((on) => {
+    if (on) moving.current = true
+    else setTimeout(() => { moving.current = false }, 0)
   }, [])
-
-  /** Drags an edge or the corner of a card: the right edge sets the columns, the bottom edge the rows of 40 px. */
-  const startResize = (event, component, axes) => {
-    if (event.button !== 0) return
-    event.preventDefault()
-    event.stopPropagation()
-
-    const gridElement = grid.current?.querySelector('.av-grid')
-    const box = gridElement?.getBoundingClientRect()
-    if (!box) return
-
-    const gap = parseFloat(getComputedStyle(gridElement).columnGap) || 16
-    const column = (box.width - gap * (GRID_COLUMNS - 1)) / GRID_COLUMNS + gap
-    const row = ROW_HEIGHT + gap
-    const cell = event.currentTarget.closest('.av-cell')
-    const startRows = component.height ?? clampRows(Math.round(((cell?.offsetHeight ?? row) + gap) / row))
-    const start = { x: event.clientX, y: event.clientY, width: component.width }
-
-    setResizing(component.id)
-
-    const move = (e) => {
-      const patch = {}
-      if (axes.includes('x')) patch.width = clampWidth(start.width + Math.round((e.clientX - start.x) / column))
-      if (axes.includes('y')) patch.height = clampRows(startRows + Math.round((e.clientY - start.y) / row))
-      resize(component.id, patch)
-    }
-
-    const stop = () => {
-      justResized.current = true
-      setTimeout(() => { justResized.current = false }, 0)
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', stop)
-      window.removeEventListener('pointercancel', stop)
-      setResizing(null)
-    }
-
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', stop)
-    window.addEventListener('pointercancel', stop)
-  }
-
-  /** The arrow keys on a focused edge change the size one column or row at a time. */
-  const keyResize = (event, component, axis) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 }[event.key]
-    if (!step || (axis === 'x') !== (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) return
-
-    event.preventDefault()
-    event.stopPropagation()
-
-    if (axis === 'x') resize(component.id, { width: clampWidth(component.width + step) })
-    else resize(component.id, { height: component.height ? (component.height + step < 1 ? null : clampRows(component.height + step)) : (step > 0 ? 4 : null) })
-  }
 
   const problems = useMemo(() => pageProblems(app?.components), [app])
 
-  const add = (type, index) => {
+  /** Adds a component: where it was dropped (with the others moved out of the way), or under the others. */
+  const add = (type, at = null, layout = null) => {
     if (app.components.length >= MAX_COMPONENTS) return
 
-    const component = newComponent(type, app.components)
+    const component = newComponent(type, app.components, at && { x: at.x, y: at.y }, at && { width: at.w, height: at.h })
+    const others = layout ? applyLayout(app.components, layout) : app.components
 
-    setComponents(insertComponent(app.components, component, index))
+    setComponents(sortByPlace([...others, component]))
     setSelected(component.id)
   }
 
-  const onDrop = (event, index) => {
-    event.preventDefault()
-    setDropAt(null)
+  /** Moves or resizes a component with the keyboard: the arrows move it, with Shift they change its size. */
+  const keyMove = (event, c) => {
+    if (event.target !== event.currentTarget) return
 
-    const type = event.dataTransfer.getData(NEW_TYPE)
-    const from = event.dataTransfer.getData(MOVE_INDEX)
-
-    if (type) return add(type, index)
-    if (from !== '') {
-      const fromIndex = Number(from)
-
-      setComponents(moveComponent(app.components, fromIndex, fromIndex < index ? index - 1 : index))
+    if (event.key === 'Enter') return setSelected(c.id)
+    if (event.key === 'Delete') {
+      setComponents(removeComponent(app.components, c.id))
+      if (selected === c.id) setSelected(null)
+      return
     }
+
+    const step = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[event.key]
+    if (!step) return
+
+    event.preventDefault()
+
+    const patch = event.shiftKey
+      ? { width: clampWidth(Math.min(GRID_COLUMNS - c.x, c.width + step[0])), height: clampRows(c.height + step[1]) ?? 1 }
+      : { x: Math.max(0, Math.min(GRID_COLUMNS - c.width, c.x + step[0])), y: Math.max(0, c.y + step[1]) }
+
+    setComponents(updateComponent(app.components, c.id, patch))
   }
 
   const save = async () => {
@@ -761,59 +774,56 @@ export default function AppDesigner() {
   const selectedComponent = app.components.find(c => c.id === selected)
   const problemOf = (cid) => problems.find(p => p.id === cid)
 
-  // The canvas is the page itself, as visitors see it; each component gets the designer's tools on top.
+  const tools = (c) => {
+    const problem = problemOf(c.id)
+
+    return (
+      <>
+        <div className="ad-toolbar" role="presentation">
+          <Icon name="drag_indicator" size={15} className="ad-grip" />
+          <Icon name={typeInfo(c.type).icon} size={14} />
+          <span className="ad-toolbar-type">{c.title ? c.id : t(`types.${c.type}`)}</span>
+          {problem && <span className="ad-problem" title={t(problem.key)}><Icon name="warning" size={14} /></span>}
+          <span className="ad-cell-size" title={t('designer.sizeHint')}>
+            <Icon name="width" size={13} />{c.width}/{GRID_COLUMNS}
+            <Icon name="height" size={13} />{c.height}{c.autoHeight ? '+' : ''}
+          </span>
+          <button type="button" className="ad-icon-btn ad-icon-btn--danger ad-nodrag" aria-label={t('designer.remove')} title={t('designer.remove')}
+            onClick={(e) => { e.stopPropagation(); setComponents(removeComponent(app.components, c.id)); if (selected === c.id) setSelected(null) }}>
+            <Icon name="delete" size={14} />
+          </button>
+        </div>
+        {problem && <span className="ad-problem-line"><Icon name="warning" size={14} /> {t(problem.key)}</span>}
+      </>
+    )
+  }
+
+  // The canvas is the page itself, as visitors see it, laid out by the designer's grid with its tools on top.
   const design = {
-    cellProps: (c, index) => {
-      const problem = problemOf(c.id)
-
-      return {
-        className: 'ad-cell-live' + (selected === c.id ? ' is-selected' : '') + (resizing === c.id ? ' is-resizing' : '') + (problem ? ' has-problem' : '') + (dropAt === index ? ' is-drop-target' : ''),
-        draggable: !resizing,
-        onDragStart: (e) => { e.dataTransfer.setData(MOVE_INDEX, String(index)); e.dataTransfer.effectAllowed = 'move' },
-        onDragOver: (e) => { e.preventDefault(); e.stopPropagation(); setDropAt(index) },
-        onDrop: (e) => { e.stopPropagation(); onDrop(e, index) },
-        onClick: () => { if (!justResized.current) setSelected(c.id) },
-        onKeyDown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) setSelected(c.id) },
-        role: 'button',
-        tabIndex: 0,
-        'aria-label': `${t(`types.${c.type}`)} ${c.title || c.id}`,
-      }
-    },
-    cellTools: (c) => {
-      const problem = problemOf(c.id)
-
-      return (
-        <>
-          <div className="ad-toolbar" onClick={(e) => e.stopPropagation()} role="presentation">
-            <Icon name="drag_indicator" size={15} className="ad-grip" />
-            <Icon name={typeInfo(c.type).icon} size={14} />
-            <span className="ad-toolbar-type">{c.title ? c.id : t(`types.${c.type}`)}</span>
-            {problem && <span className="ad-problem" title={t(problem.key)}><Icon name="warning" size={14} /></span>}
-            <span className="ad-cell-size" title={t('designer.sizeHint')}>
-              <Icon name="width" size={13} />{c.width}/{GRID_COLUMNS}
-              <Icon name="height" size={13} />{c.height ?? t('designer.auto')}
-            </span>
-            <button type="button" className="ad-icon-btn ad-icon-btn--danger" aria-label={t('designer.remove')} title={t('designer.remove')}
-              onClick={() => { setComponents(removeComponent(app.components, c.id)); if (selected === c.id) setSelected(null) }}>
-              <Icon name="delete" size={14} />
-            </button>
+    grid: (cells) => (
+      <DesignGrid
+        dragging={dragging}
+        onMoving={setMoving}
+        onChange={(layout) => setComponents(applyLayout(app.components, layout))}
+        onDropNew={(layout, item) => { add(dragging, item, layout); setDragging(null) }}
+        empty={app.components.length === 0 && (
+          <div className="ad-empty">
+            <Icon name="dashboard_customize" size={48} />
+            <p>{t('designer.empty')}</p>
           </div>
-          {problem && <span className="ad-problem-line"><Icon name="warning" size={14} /> {t(problem.key)}</span>}
-          <span className="ad-resize ad-resize--x" role="separator" aria-orientation="vertical" tabIndex={0} draggable={false}
-            aria-label={t('designer.resizeWidth')} title={t('designer.resizeWidth')} aria-valuenow={c.width} aria-valuemin={1} aria-valuemax={GRID_COLUMNS}
-            onPointerDown={(e) => startResize(e, c, 'x')} onKeyDown={(e) => keyResize(e, c, 'x')}
-            onClick={(e) => e.stopPropagation()} onDragStart={(e) => e.preventDefault()} />
-          <span className="ad-resize ad-resize--y" role="separator" aria-orientation="horizontal" tabIndex={0} draggable={false}
-            aria-label={t('designer.resizeHeight')} title={t('designer.resizeHeight')} aria-valuenow={c.height ?? 0} aria-valuemin={0} aria-valuemax={MAX_ROWS}
-            onPointerDown={(e) => startResize(e, c, 'y')} onKeyDown={(e) => keyResize(e, c, 'y')}
-            onDoubleClick={(e) => { e.stopPropagation(); resize(c.id, { height: null }) }}
-            onClick={(e) => e.stopPropagation()} onDragStart={(e) => e.preventDefault()} />
-          <span className="ad-resize ad-resize--xy" aria-hidden="true" draggable={false} title={t('designer.resizeBoth')}
-            onPointerDown={(e) => startResize(e, c, 'xy')} onClick={(e) => e.stopPropagation()} onDragStart={(e) => e.preventDefault()} />
-        </>
-      )
-    },
-    after: <div className={'ad-end' + (dropAt === app.components.length ? ' is-drop-target' : '')} />,
+        )}
+        cells={cells.map(({ component: c, render }) => ({
+          component: c,
+          render: () => (
+            <div className={'ad-cell-live' + (selected === c.id ? ' is-selected' : '') + (problemOf(c.id) ? ' has-problem' : '')}
+              role="button" tabIndex={0} aria-label={`${t(`types.${c.type}`)} ${c.title || c.id}`}
+              onClick={() => { if (!moving.current) setSelected(c.id) }}
+              onKeyDown={(e) => keyMove(e, c)}>
+              {render(tools(c))}
+            </div>
+          ),
+        }))} />
+    ),
   }
 
   return (
@@ -862,7 +872,8 @@ export default function AppDesigner() {
             <h2>{t('designer.palette')}</h2>
             {COMPONENT_TYPES.map(({ type, icon }) => (
               <button key={type} type="button" className="ad-palette-item" draggable
-                onDragStart={(e) => { e.dataTransfer.setData(NEW_TYPE, type); e.dataTransfer.effectAllowed = 'copy' }}
+                onDragStart={(e) => { e.dataTransfer.setData(NEW_TYPE, type); e.dataTransfer.setData('text/plain', ''); e.dataTransfer.effectAllowed = 'copy'; setDragging(type) }}
+                onDragEnd={() => setDragging(null)}
                 onClick={() => add(type)} title={t(`typeHints.${type}`)}>
                 <Icon name={icon} size={18} />
                 <span>{t(`types.${type}`)}</span>
@@ -871,18 +882,10 @@ export default function AppDesigner() {
             <p className="ad-muted ad-palette-hint">{t('designer.paletteHint')}</p>
           </aside>
 
-          <div className="ad-canvas" onDragOver={(e) => { e.preventDefault(); setDropAt(app.components.length) }} onDrop={(e) => onDrop(e, app.components.length)}
-            onDragLeave={(e) => { if (e.currentTarget === e.target) setDropAt(null) }}>
-            {app.components.length === 0 ? (
-              <div className="ad-empty">
-                <Icon name="dashboard_customize" size={48} />
-                <p>{t('designer.empty')}</p>
-              </div>
-            ) : (
-              <div className="ad-design" ref={grid}>
-                <AppView page={designPage} client={previewClient} design={design} />
-              </div>
-            )}
+          <div className="ad-canvas">
+            <div className="ad-design">
+              <AppView page={designPage} client={previewClient} design={design} />
+            </div>
           </div>
         </div>
       )}
@@ -896,7 +899,7 @@ export default function AppDesigner() {
 
       {showAi && (
         <AppAiPanel components={app.components} workflows={workflows} jobs={jobs}
-          onAccept={(next) => { setComponents(next); setSelected(null); setMode('design'); setShowAi(false) }}
+          onAccept={(next) => { setComponents(placeComponents(next)); setSelected(null); setMode('design'); setShowAi(false) }}
           onClose={() => setShowAi(false)} />
       )}
 

@@ -156,8 +156,7 @@
     "codeHint": "Runs in a sandboxed frame with no access to this page, its cookies or the visitor's session. In the script, fulow.onData(data => …) gets the data chosen below, await fulow.run({ … }) starts the workflow and gives its result, and fulow.refresh() reads the data again.",
     "codeSourceHint": "Optional. The data fulow.onData gets: the latest completed run of a workflow or a job, the result of a form, button or code on this page, or a value of the key/value store.",
     "height": "Height (rows)",
-    "heightHint": "1 to {{max}} rows of {{row}} pixels; what does not fit scrolls. Empty: as tall as its content.",
-    "heightAuto": "Fits the content",
+    "heightHint": "1 to {{max}} rows of {{row}} pixels; what does not fit scrolls, unless the component grows with its content.",
     "openEditor": "Open the editor with a live preview",
     "template": "Start from a template",
     "templateHint": "Replaces the code with a working start. Ctrl+Z brings the old code back.",
@@ -171,7 +170,9 @@
     "chooseTarget": "Choose a workflow or a job",
     "target": "Workflow or job",
     "kindWorkflow": "Workflow",
-    "kindJob": "Job"
+    "kindJob": "Job",
+    "autoHeight": "Grow with the content",
+    "autoHeightHint": "On the page the component starts at its height and grows when its content is taller, moving the components under it down."
   },
   "variants": {
     "heading": "Heading",
@@ -199,17 +200,13 @@
     "settings": "Settings",
     "previewSaved": "The preview shows the saved app. Save to see your changes.",
     "palette": "Components",
-    "paletteHint": "Drag a component onto the page, or click to add it at the end. Drag components to reorder them.",
+    "paletteHint": "Drag a component to any place on the page, or click to add it at the bottom. Drag components to move them; drag their edges and corners to resize them.",
     "empty": "Drag components here to build the page.",
     "fixProblems_one": "Fix {{count}} component before saving.",
     "fixProblems_other": "Fix {{count}} components before saving.",
     "open": "Open app",
     "openHint": "Opens the published page in a new tab.",
-    "auto": "auto",
-    "sizeHint": "Drag the right edge for the width, the bottom edge for the height; double-click the bottom edge to fit the content.",
-    "resizeWidth": "Width: drag, or the left and right arrows",
-    "resizeHeight": "Height: drag, the up and down arrows, or double-click to fit the content",
-    "resizeBoth": "Drag to change the width and the height"
+    "sizeHint": "Columns and rows. Drag the edges and corners to resize; with the component focused, the arrows move it and Shift with the arrows resizes it. + : grows with its content."
   },
   "problems": {
     "workflow": "Choose a workflow or a job.",

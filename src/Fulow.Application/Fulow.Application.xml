@@ -12762,6 +12762,9 @@
         <member name="F:Fulow.Application.Features.Apps.AppDefinition.MaxRows">
             <summary>Most rows a component may be tall; a row is 40 pixels.</summary>
         </member>
+        <member name="F:Fulow.Application.Features.Apps.AppDefinition.MaxRow">
+            <summary>Lowest row a component may start at.</summary>
+        </member>
         <member name="F:Fulow.Application.Features.Apps.AppDefinition.DefaultTimeoutSeconds">
             <summary>Longest a form or a button waits for its run when it sets nothing, in seconds.</summary>
         </member>
@@ -12775,7 +12778,10 @@
             <summary>The kinds of component.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppDefinition.Components">
-            <summary>The components, in the order they are laid out.</summary>
+            <summary>
+            The components. Each sits where its <c>x</c> and <c>y</c> put it; without them (pages made before placement) they
+            follow each other in this order, in rows of 12 columns.
+            </summary>
         </member>
         <member name="M:Fulow.Application.Features.Apps.AppDefinition.Find(System.String)">
             <summary>The component of an id.</summary>
@@ -12944,6 +12950,15 @@
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.Height">
             <summary>Rows it is tall, 1 to 30, a row being 40 pixels. Empty: as tall as its content.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppComponent.X">
+            <summary>The column it starts at, 0 to 11. Empty: after the component before it.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppComponent.Y">
+            <summary>The row it starts at, from 0. Empty: after the component before it.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppComponent.AutoHeight">
+            <summary>Whether it grows with its content past <see cref="P:Fulow.Application.Features.Apps.AppComponent.Height"/>, which is then where it starts.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.Text">
             <summary>Text: the text. Kv: a label.</summary>

@@ -15,14 +15,14 @@ export const SOURCE_KINDS = ['lastRun', 'component', 'kv']
 
 /** The kinds of components, in the order of the palette. */
 export const COMPONENT_TYPES = [
-  { type: 'text', icon: 'notes', width: 12 },
-  { type: 'form', icon: 'dynamic_form', width: 6 },
-  { type: 'button', icon: 'smart_button', width: 3 },
-  { type: 'table', icon: 'table_chart', width: 12 },
-  { type: 'chart', icon: 'bar_chart', width: 6 },
-  { type: 'kv', icon: 'data_object', width: 3 },
-  { type: 'runs', icon: 'history', width: 6 },
-  { type: 'code', icon: 'code', width: 12 },
+  { type: 'text', icon: 'notes', width: 12, rows: 2 },
+  { type: 'form', icon: 'dynamic_form', width: 6, rows: 7 },
+  { type: 'button', icon: 'smart_button', width: 3, rows: 3 },
+  { type: 'table', icon: 'table_chart', width: 12, rows: 7 },
+  { type: 'chart', icon: 'bar_chart', width: 6, rows: 7 },
+  { type: 'kv', icon: 'data_object', width: 3, rows: 3 },
+  { type: 'runs', icon: 'history', width: 6, rows: 6 },
+  { type: 'code', icon: 'code', width: 12, rows: 8 },
 ]
 
 export const typeInfo = (type) => COMPONENT_TYPES.find(c => c.type === type) ?? COMPONENT_TYPES[0]
@@ -37,9 +37,15 @@ export function nextId(type, components) {
   return `${type}${n}`
 }
 
-/** A new component of a type with the settings it needs to start. */
-export function newComponent(type, components = []) {
-  const base = { id: nextId(type, components), type, width: typeInfo(type).width }
+/**
+ * A new component of a type with the settings it needs to start, at `at` ({ x, y }) or under the others, and at least
+ * `size` ({ width, height }) when given.
+ */
+export function newComponent(type, components = [], at = null, size = null) {
+  const info = typeInfo(type)
+  const width = clampWidth(size?.width ?? info.width)
+  const place = at ? { x: Math.max(0, Math.min(GRID_COLUMNS - width, at.x)), y: Math.max(0, at.y) } : { x: 0, y: bottomOf(placeComponents(components)) }
+  const base = { id: nextId(type, components), type, ...place, width, height: clampRows(size?.height ?? info.rows) }
 
   switch (type) {
     case 'text': return { ...base, text: '', variant: 'body' }
@@ -54,23 +60,64 @@ export function newComponent(type, components = []) {
   }
 }
 
-/** The components with one put at a new place (`to` counts in the list without it). */
-export function moveComponent(components, from, to) {
-  if (from < 0 || from >= components.length) return components
+/** The row under the lowest component. */
+export const bottomOf = (components) => (components ?? []).reduce((max, c) => Math.max(max, (c.y ?? 0) + (c.height ?? 1)), 0)
 
-  const list = [...components]
-  const [item] = list.splice(from, 1)
-  list.splice(Math.max(0, Math.min(to, list.length)), 0, item)
+/** The components in reading order: by row, then by column. Phones and screen readers follow it. */
+export const sortByPlace = (components) => [...(components ?? [])].sort((a, b) => (a.y ?? 0) - (b.y ?? 0) || (a.x ?? 0) - (b.x ?? 0))
 
-  return list
+/**
+ * Every component with its place and size. Pages made before placement keep their look: their components follow each
+ * other in rows of 12 columns, a row as tall as its tallest component, and those without a height grow with their
+ * content. Components without a place go under the placed ones the same way.
+ */
+export function placeComponents(components) {
+  const list = components ?? []
+  if (list.every(c => Number.isInteger(c.x) && Number.isInteger(c.y) && c.height)) return list
+
+  let y = bottomOf(list.filter(c => Number.isInteger(c.x) && Number.isInteger(c.y)).map(c => ({ ...c, height: c.height ?? typeInfo(c.type).rows })))
+  let x = 0
+  let rowHeight = 0
+
+  return list.map(c => {
+    const width = clampWidth(c.width)
+    const height = clampRows(c.height) ?? typeInfo(c.type).rows
+    const auto = c.height ? c.autoHeight : true
+
+    if (Number.isInteger(c.x) && Number.isInteger(c.y)) return { ...c, width, height, ...(auto ? { autoHeight: true } : {}) }
+
+    if (x + width > GRID_COLUMNS) {
+      y += rowHeight
+      x = 0
+      rowHeight = 0
+    }
+
+    const placed = { ...c, x, y, width, height, ...(auto ? { autoHeight: true } : {}) }
+    x += width
+    rowHeight = Math.max(rowHeight, height)
+
+    return placed
+  })
 }
 
-/** Adds a component at an index (the end when none). */
-export function insertComponent(components, component, index = components.length) {
-  const list = [...components]
-  list.splice(Math.max(0, Math.min(index, list.length)), 0, component)
+/**
+ * The components after the grid moved or resized them (`layout`: items of `{ i, x, y, w, h }`), in reading order; the
+ * same list when nothing changed.
+ */
+export function applyLayout(components, layout) {
+  const byId = new Map((layout ?? []).map(item => [item.i, item]))
+  let changed = false
 
-  return list
+  const next = components.map(c => {
+    const item = byId.get(c.id)
+    if (!item || (item.x === c.x && item.y === c.y && item.w === c.width && item.h === c.height)) return c
+
+    changed = true
+
+    return { ...c, x: item.x, y: item.y, width: clampWidth(item.w), height: clampRows(item.h) ?? 1 }
+  })
+
+  return changed ? sortByPlace(next) : components
 }
 
 export const updateComponent = (components, id, patch) => components.map(c => (c.id === id ? { ...c, ...patch } : c))
@@ -92,7 +139,7 @@ export const clampRows = (rows) => {
 
 /** The components the API keeps: empty texts and lists left out, so the page saves as it was meant. */
 export function cleanComponents(components) {
-  return (components ?? []).map(component => {
+  return sortByPlace(placeComponents(components ?? [])).map(component => {
     const clean = {}
 
     for (const [name, value] of Object.entries(component)) {
@@ -109,10 +156,12 @@ export function cleanComponents(components) {
     }
 
     clean.width = clampWidth(component.width)
+    clean.height = clampRows(component.height) ?? typeInfo(component.type).rows
+    clean.x = Math.max(0, Math.min(GRID_COLUMNS - clean.width, Math.round(Number(component.x) || 0)))
+    clean.y = Math.max(0, Math.round(Number(component.y) || 0))
 
-    const rows = clampRows(component.height)
-    if (rows) clean.height = rows
-    else delete clean.height
+    if (component.autoHeight) clean.autoHeight = true
+    else delete clean.autoHeight
 
     return clean
   })

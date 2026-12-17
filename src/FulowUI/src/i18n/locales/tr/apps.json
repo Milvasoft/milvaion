@@ -156,8 +156,7 @@
     "codeHint": "Bu sayfaya, çerezlerine ve ziyaretçinin oturumuna erişimi olmayan korumalı bir çerçevede çalışır. Betikte fulow.onData(data => …) aşağıda seçilen veriyi alır, await fulow.run({ … }) iş akışını başlatıp sonucunu verir, fulow.refresh() veriyi yeniden okur.",
     "codeSourceHint": "İsteğe bağlı. fulow.onData'nın aldığı veri: bir workflow'un veya job'un son tamamlanan çalışması, bu sayfadaki bir form, buton veya kodun sonucu ya da anahtar/değer deposundaki bir değer.",
     "height": "Yükseklik (satır)",
-    "heightHint": "1 ile {{max}} satır, satır başına {{row}} piksel; sığmayan kaydırılır. Boş: içeriği kadar.",
-    "heightAuto": "İçeriğe göre",
+    "heightHint": "{{row}} piksellik 1 ile {{max}} satır; sığmayan kaydırılır, bileşen içeriğiyle büyümüyorsa.",
     "openEditor": "Editörü canlı önizlemeyle aç",
     "template": "Şablondan başla",
     "templateHint": "Kodu çalışan bir başlangıçla değiştirir. Ctrl+Z eski kodu geri getirir.",
@@ -171,7 +170,9 @@
     "chooseTarget": "Workflow veya job seçin",
     "target": "Workflow veya job",
     "kindWorkflow": "Workflow",
-    "kindJob": "Job"
+    "kindJob": "Job",
+    "autoHeight": "İçerikle büyüsün",
+    "autoHeightHint": "Sayfada bileşen bu yükseklikte başlar, içeriği daha uzunsa büyür ve altındaki bileşenleri aşağı iter."
   },
   "variants": {
     "heading": "Başlık",
@@ -199,17 +200,13 @@
     "settings": "Ayarlar",
     "previewSaved": "Önizleme kaydedilmiş uygulamayı gösterir. Değişikliklerinizi görmek için kaydedin.",
     "palette": "Bileşenler",
-    "paletteHint": "Bir bileşeni sayfaya sürükleyin ya da sona eklemek için tıklayın. Sırayı değiştirmek için bileşenleri sürükleyin.",
+    "paletteHint": "Bir bileşeni sayfada istediğin yere sürükle ya da en alta eklemek için tıkla. Taşımak için bileşenleri sürükle; boyutlandırmak için kenarlarından ve köşelerinden çek.",
     "empty": "Sayfayı oluşturmak için bileşenleri buraya sürükleyin.",
     "fixProblems_one": "Kaydetmeden önce {{count}} bileşeni düzeltin.",
     "fixProblems_other": "Kaydetmeden önce {{count}} bileşeni düzeltin.",
     "open": "Uygulamayı aç",
     "openHint": "Yayındaki sayfayı yeni sekmede açar.",
-    "auto": "oto",
-    "sizeHint": "Genişlik için sağ kenarı, yükseklik için alt kenarı sürükleyin; alt kenara çift tıklamak içeriğe göre yapar.",
-    "resizeWidth": "Genişlik: sürükleyin ya da sol ve sağ ok",
-    "resizeHeight": "Yükseklik: sürükleyin, yukarı ve aşağı ok ya da içeriğe göre için çift tıklayın",
-    "resizeBoth": "Genişlik ve yüksekliği birlikte değiştirmek için sürükleyin"
+    "sizeHint": "Sütun ve satır. Boyut için kenarları ve köşeleri sürükle; bileşen seçiliyken oklar taşır, Shift ile oklar boyutlandırır. + : içerikle büyür."
   },
   "problems": {
     "workflow": "Workflow veya job seçin.",

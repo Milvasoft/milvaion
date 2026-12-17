@@ -174,63 +174,6 @@
   text-align: center;
 }
 
-.ad-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
-.ad-cell {
-  position: relative;
-  grid-column: span var(--av-span, 12);
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  min-width: 0;
-  min-height: 84px;
-  padding: 0.6rem 0.7rem;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md, 8px);
-  background: var(--bg-card);
-  cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.ad-cell:hover,
-.ad-cell:focus-visible {
-  border-color: var(--accent-color);
-  outline: none;
-}
-
-.ad-cell.is-selected {
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 2px rgba(var(--accent-rgb, 107, 163, 190), 0.25);
-}
-
-.ad-cell.has-problem {
-  border-color: var(--warning-color);
-}
-
-.ad-cell.is-drop-target,
-.ad-end.is-drop-target {
-  box-shadow: inset 4px 0 0 var(--accent-color);
-}
-
-.ad-end {
-  grid-column: span 12;
-  min-height: 24px;
-  border-radius: var(--radius-md, 8px);
-}
-
-.ad-cell-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--text-secondary);
-  font-size: 0.75rem;
-}
-
 .ad-grip {
   cursor: grab;
   color: var(--text-muted);
@@ -560,135 +503,168 @@
   background: rgba(var(--error-color-rgb, 239, 68, 68), 0.08);
 }
 
-/* Resizing: drag the right edge for columns, the bottom edge for rows, the corner for both. */
-.ad-resize {
+/* The canvas: the page laid out by the designer's grid; components are dragged anywhere and resized from their edges. */
+.ad-grid {
+  position: relative;
+}
+
+.ad-grid .ad-empty {
   position: absolute;
-  z-index: 2;
-  touch-action: none;
+  inset: 0;
+  min-height: 0;
+  pointer-events: none;
 }
 
-.ad-resize--x {
-  top: 10px;
-  bottom: 18px;
-  right: 0;
-  width: 10px;
-  cursor: ew-resize;
+.ad-item,
+.ad-cell-live {
+  height: 100%;
 }
 
-.ad-resize--y {
-  left: 10px;
-  right: 18px;
-  bottom: 0;
-  height: 10px;
-  cursor: ns-resize;
-}
-
-.ad-resize--xy {
-  right: 0;
-  bottom: 0;
-  width: 18px;
-  height: 18px;
-  cursor: nwse-resize;
-}
-
-/* A short bar in the middle of each edge and a corner mark, shown on hover so they read as handles. */
-.ad-resize--x::after,
-.ad-resize--y::after {
-  content: '';
-  position: absolute;
-  border-radius: 2px;
-  background: var(--text-muted);
-  opacity: 0;
-  transition: opacity 0.15s, background 0.15s;
-}
-
-.ad-resize--x::after {
-  top: 50%;
-  right: 3px;
-  width: 4px;
-  height: 28px;
-  transform: translateY(-50%);
-}
-
-.ad-resize--y::after {
-  left: 50%;
-  bottom: 3px;
-  width: 28px;
-  height: 4px;
-  transform: translateX(-50%);
-}
-
-.ad-resize--xy::after {
-  content: '';
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  width: 8px;
-  height: 8px;
-  border-right: 2px solid var(--text-muted);
-  border-bottom: 2px solid var(--text-muted);
-  border-bottom-right-radius: 2px;
-  opacity: 0;
-  transition: opacity 0.15s, border-color 0.15s;
-}
-
-.ad-cell:hover .ad-resize::after,
-.ad-cell.is-selected .ad-resize::after,
-.ad-cell.is-resizing .ad-resize::after,
-.ad-resize:focus-visible::after {
-  opacity: 1;
-}
-
-.ad-resize:hover::after,
-.ad-resize:focus-visible::after {
-  background: var(--accent-color);
-  border-color: var(--accent-color);
-}
-
-.ad-resize:focus-visible {
+.ad-cell-live {
   outline: none;
-}
-
-.ad-cell.is-resizing {
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 1px var(--accent-color);
+  cursor: grab;
   user-select: none;
 }
 
-/* The canvas shows the page as visitors see it; these are the designer's marks on top of each component. */
-.ad-design .av-cell {
+.ad-grid .react-grid-item.react-draggable-dragging .ad-cell-live {
+  cursor: grabbing;
+}
+
+.ad-cell-live > .av-cell {
   position: relative;
-  cursor: pointer;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.ad-design .av-cell--text {
+.ad-cell-live > .av-cell > .av-cell-content {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ad-cell-live > .av-cell--text {
   outline: 1px dashed var(--border-color);
-  outline-offset: 2px;
+  outline-offset: -1px;
   border-radius: var(--radius-md, 8px);
 }
 
-.ad-design .av-cell:hover {
+.ad-cell-live:hover > .av-cell {
   border-color: var(--text-muted);
 }
 
-.ad-design .av-cell.is-selected {
+.ad-cell-live:focus-visible > .av-cell,
+.ad-cell-live.is-selected > .av-cell {
   border-color: var(--accent-color);
   box-shadow: 0 0 0 1px var(--accent-color);
 }
 
-.ad-design .av-cell.has-problem {
+.ad-cell-live.has-problem > .av-cell {
   border-color: var(--warning-color, #f59e0b);
 }
 
-.ad-design .av-cell.is-drop-target {
-  box-shadow: -4px 0 0 0 var(--accent-color);
+/* Where a dragged component lands, and a component being moved or resized. */
+.ad-grid .react-grid-item.react-grid-placeholder {
+  background: var(--accent-color);
+  opacity: 0.18;
+  border-radius: var(--radius-lg, 12px);
 }
 
-.ad-design .av-cell.is-resizing {
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 1px var(--accent-color);
+.ad-grid .react-grid-item.react-draggable-dragging,
+.ad-grid .react-grid-item.resizing {
+  z-index: 5;
+  opacity: 0.92;
   user-select: none;
+}
+
+.ad-grid .react-grid-item.react-draggable-dragging > .ad-cell-live > .av-cell,
+.ad-grid .react-grid-item.resizing > .ad-cell-live > .av-cell {
+  border-color: var(--accent-color);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+/* The resize handles: a short bar in the middle of each edge and a mark in the corners, shown on hover. */
+.ad-grid .react-grid-item > .react-resizable-handle {
+  z-index: 4;
+  background: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.ad-grid .react-grid-item:hover > .react-resizable-handle,
+.ad-grid .react-grid-item.resizing > .react-resizable-handle {
+  opacity: 1;
+}
+
+.ad-grid .react-grid-item > .react-resizable-handle::after {
+  border-color: var(--text-muted);
+}
+
+.ad-grid .react-grid-item > .react-resizable-handle:hover::after {
+  border-color: var(--accent-color);
+  background: var(--accent-color);
+}
+
+.ad-grid .react-grid-item > .react-resizable-handle-e,
+.ad-grid .react-grid-item > .react-resizable-handle-w {
+  top: 50%;
+  width: 12px;
+  height: 40px;
+  margin-top: -20px;
+  transform: none;
+}
+
+.ad-grid .react-grid-item > .react-resizable-handle-s {
+  left: 50%;
+  width: 40px;
+  height: 12px;
+  margin-left: -20px;
+  transform: none;
+}
+
+.ad-grid .react-grid-item > .react-resizable-handle-e::after,
+.ad-grid .react-grid-item > .react-resizable-handle-w::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 4px;
+  width: 4px;
+  height: auto;
+  border: 0;
+  border-radius: 2px;
+  background: var(--text-muted);
+  transform: none;
+}
+
+.ad-grid .react-grid-item > .react-resizable-handle-s::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 4px;
+  width: auto;
+  height: 4px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--text-muted);
+  transform: none;
+}
+
+.ad-grid .react-grid-item > .react-resizable-handle-e:hover::after,
+.ad-grid .react-grid-item > .react-resizable-handle-w:hover::after,
+.ad-grid .react-grid-item > .react-resizable-handle-s:hover::after {
+  background: var(--accent-color);
+}
+
+.ad-grid .react-grid-item > .react-resizable-handle-se::after,
+.ad-grid .react-grid-item > .react-resizable-handle-sw::after {
+  width: 8px;
+  height: 8px;
+  background: none;
 }
 
 /* The tools float over the top right corner, so the component keeps the size it has on the page. */
@@ -714,10 +690,10 @@
   cursor: default;
 }
 
-.ad-design .av-cell:hover > .ad-toolbar,
-.ad-design .av-cell:focus-within > .ad-toolbar,
-.ad-design .av-cell.is-selected > .ad-toolbar,
-.ad-design .av-cell.has-problem > .ad-toolbar {
+.ad-cell-live:hover .ad-toolbar,
+.ad-cell-live:focus-within .ad-toolbar,
+.ad-cell-live.is-selected .ad-toolbar,
+.ad-cell-live.has-problem .ad-toolbar {
   opacity: 1;
   pointer-events: auto;
 }
@@ -750,10 +726,4 @@
   margin-top: 0.5rem;
   color: var(--warning-color, #f59e0b);
   font-size: 0.8rem;
-}
-
-.ad-design .ad-end {
-  grid-column: 1 / -1;
-  min-height: 40px;
-  border-radius: var(--radius-md, 8px);
 }

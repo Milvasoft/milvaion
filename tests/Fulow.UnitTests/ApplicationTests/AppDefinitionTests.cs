@@ -142,6 +142,29 @@ public class AppDefinitionTests
     }
 
     [Fact]
+    public void Placement_ShouldBeKept()
+    {
+        var page = Parse(Page("""{ "id": "a", "type": "text", "text": "x", "x": 6, "y": 4, "width": 6, "height": 3, "autoHeight": true }, { "id": "b", "type": "text", "text": "x", "autoHeight": false }"""), out var errors);
+
+        errors.Should().BeEmpty();
+        page.Find("a").X.Should().Be(6);
+        page.Find("a").Y.Should().Be(4);
+        page.Find("a").AutoHeight.Should().BeTrue();
+        page.Find("b").AutoHeight.Should().BeNull("false is the default");
+    }
+
+    [Theory]
+    [InlineData("""{ "id": "a", "type": "text", "text": "x", "x": 8, "y": 0, "width": 6 }""", "fit in 12 columns")]
+    [InlineData("""{ "id": "a", "type": "text", "text": "x", "x": -1, "y": 0 }""", "fit in 12 columns")]
+    [InlineData("""{ "id": "a", "type": "text", "text": "x", "x": 0, "y": -2 }""", "The row is")]
+    [InlineData("""{ "id": "a", "type": "text", "text": "x", "x": 0 }""", "or neither")]
+    public void Placement_OutOfTheGrid_ShouldBeRefused(string component, string error)
+    {
+        Parse(Page(component), out var errors).Should().BeNull();
+        errors.Should().Contain(e => e.Contains(error));
+    }
+
+    [Fact]
     public void Components_ShouldStartAJobInsteadOfAWorkflow()
     {
         var job = Guid.Parse("33333333-3333-3333-3333-333333333333");

@@ -157,8 +157,7 @@
     "codeHint": "S'exécute dans un cadre isolé, sans accès à cette page, à ses cookies ni à la session du visiteur. Dans le script, fulow.onData(data => …) reçoit les données choisies ci-dessous, await fulow.run({ … }) lance le workflow et renvoie son résultat, fulow.refresh() relit les données.",
     "codeSourceHint": "Facultatif. Les données que reçoit fulow.onData : la dernière exécution terminée d'un workflow ou d'un job, le résultat d'un formulaire, d'un bouton ou d'un code de cette page, ou une valeur du stockage clé/valeur.",
     "height": "Hauteur (lignes)",
-    "heightHint": "1 à {{max}} lignes de {{row}} pixels ; le reste défile. Vide : à la hauteur du contenu.",
-    "heightAuto": "Selon le contenu",
+    "heightHint": "De 1 à {{max}} lignes de {{row}} pixels ; ce qui dépasse défile, sauf si le composant grandit avec son contenu.",
     "openEditor": "Ouvrir l'éditeur avec un aperçu en direct",
     "template": "Partir d'un modèle",
     "templateHint": "Remplace le code par un point de départ qui fonctionne. Ctrl+Z rend l'ancien code.",
@@ -172,7 +171,9 @@
     "chooseTarget": "Choisissez un workflow ou un job",
     "target": "Workflow ou job",
     "kindWorkflow": "Workflow",
-    "kindJob": "Job"
+    "kindJob": "Job",
+    "autoHeight": "Grandir avec le contenu",
+    "autoHeightHint": "Sur la page, le composant commence à sa hauteur et grandit quand son contenu est plus haut, en poussant les composants situés dessous."
   },
   "variants": {
     "heading": "Titre",
@@ -200,18 +201,14 @@
     "settings": "Paramètres",
     "previewSaved": "L'aperçu montre l'application enregistrée. Enregistrez pour voir vos modifications.",
     "palette": "Composants",
-    "paletteHint": "Glissez un composant sur la page, ou cliquez pour l'ajouter à la fin. Glissez les composants pour les réordonner.",
+    "paletteHint": "Faites glisser un composant n'importe où sur la page, ou cliquez pour l'ajouter en bas. Faites glisser les composants pour les déplacer, et leurs bords et coins pour les redimensionner.",
     "empty": "Glissez des composants ici pour construire la page.",
     "fixProblems_one": "Corrigez {{count}} composant avant d'enregistrer.",
     "fixProblems_many": "Corrigez {{count}} composants avant d'enregistrer.",
     "fixProblems_other": "Corrigez {{count}} composants avant d'enregistrer.",
     "open": "Ouvrir l'application",
     "openHint": "Ouvre la page publiée dans un nouvel onglet.",
-    "auto": "auto",
-    "sizeHint": "Faites glisser le bord droit pour la largeur, le bord bas pour la hauteur ; double-cliquez sur le bord bas pour suivre le contenu.",
-    "resizeWidth": "Largeur : faites glisser, ou flèches gauche et droite",
-    "resizeHeight": "Hauteur : faites glisser, flèches haut et bas, ou double-clic pour suivre le contenu",
-    "resizeBoth": "Faites glisser pour changer la largeur et la hauteur"
+    "sizeHint": "Colonnes et lignes. Faites glisser les bords et les coins pour redimensionner ; composant sélectionné, les flèches le déplacent et Maj + flèches le redimensionnent. + : grandit avec son contenu."
   },
   "problems": {
     "workflow": "Choisissez un workflow ou un job.",

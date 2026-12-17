@@ -19,6 +19,9 @@ public sealed partial class AppDefinition
     /// <summary>Most rows a component may be tall; a row is 40 pixels.</summary>
     public const int MaxRows = 30;
 
+    /// <summary>Lowest row a component may start at.</summary>
+    public const int MaxRow = 2000;
+
     /// <summary>Longest a form or a button waits for its run when it sets nothing, in seconds.</summary>
     public const int DefaultTimeoutSeconds = 30;
 
@@ -37,7 +40,10 @@ public sealed partial class AppDefinition
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
 
-    /// <summary>The components, in the order they are laid out.</summary>
+    /// <summary>
+    /// The components. Each sits where its <c>x</c> and <c>y</c> put it; without them (pages made before placement) they
+    /// follow each other in this order, in rows of 12 columns.
+    /// </summary>
     public List<AppComponent> Components { get; set; } = [];
 
     /// <summary>The component of an id.</summary>
@@ -233,6 +239,15 @@ public sealed class AppComponent
     /// <summary>Rows it is tall, 1 to 30, a row being 40 pixels. Empty: as tall as its content.</summary>
     public int? Height { get; set; }
 
+    /// <summary>The column it starts at, 0 to 11. Empty: after the component before it.</summary>
+    public int? X { get; set; }
+
+    /// <summary>The row it starts at, from 0. Empty: after the component before it.</summary>
+    public int? Y { get; set; }
+
+    /// <summary>Whether it grows with its content past <see cref="Height"/>, which is then where it starts.</summary>
+    public bool? AutoHeight { get; set; }
+
     /// <summary>Text: the text. Kv: a label.</summary>
     public string Text { get; set; }
 
@@ -357,6 +372,18 @@ public sealed class AppComponent
 
         if (Height is < 1 or > AppDefinition.MaxRows)
             errors.Add($"{name}: The height is 1 to {AppDefinition.MaxRows} rows.");
+
+        if (X is < 0 || X + Width > AppDefinition.GridColumns)
+            errors.Add($"{name}: The column and the width fit in {AppDefinition.GridColumns} columns.");
+
+        if (Y is < 0 or > AppDefinition.MaxRow)
+            errors.Add($"{name}: The row is 0 to {AppDefinition.MaxRow}.");
+
+        if ((X == null) != (Y == null))
+            errors.Add($"{name}: Give both the column (x) and the row (y), or neither.");
+
+        if (AutoHeight != true)
+            AutoHeight = null;
 
         Length(errors, name, Title, "title", 200);
         Length(errors, name, Label, "label", 50);

@@ -95,9 +95,9 @@ public static class AiDraftPrompt
     public const string AppFormat = """
         The app page format (JSON):
 
-        { "components": [ <component>, ... ] }   (at most 100, laid out in rows of a 12-column grid)
+        { "components": [ <component>, ... ] }   (at most 100, placed on a grid of 12 columns and rows of 40 pixels)
 
-        Every component has "id" (a letter, then up to 39 letters, digits, '_' and '-'; unique), "type", an optional "title", "width" (1 to 12 columns) and an optional "height" (1 to 30 rows of 40 pixels; leave it out to fit the content). By type:
+        Every component has "id" (a letter, then up to 39 letters, digits, '_' and '-'; unique), "type", an optional "title", "x" (the column it starts at, 0 to 11), "y" (the row it starts at, from 0), "width" (1 to 12 columns; x + width is at most 12), "height" (1 to 30 rows) and "autoHeight": true to let it grow with its content past its height. Components must not overlap: a component at y with height h ends before row y + h. By type:
         - text: "text" (required), "variant": heading | body | note.
         Form, button, runs and code start or show either a workflow ("workflowId", from the workflow list) or a job ("jobId", from the job list), never both.
         - form: "workflowId" or "jobId", "label" (button text), "waitForResult": true to wait for the run and show its result, "timeoutSeconds" (1 to 60). Shows the workflow's input form, or for a job the text, number and yes/no keys of its saved data (an empty answer keeps the saved value).

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  appUrl, clampRows, cellText, chartOf, cleanComponents, clampWidth, dependents, embedFrame, insertComponent, moveComponent,
+  appUrl, clampRows, cellText, chartOf, cleanComponents, clampWidth, dependents, embedFrame, applyLayout, placeComponents, sortByPlace, bottomOf,
   newComponent, nextId, pageProblems, readsData, rowsOf, splitList, tableOf, walkPath, workflowsOf, hasTarget, targetPatch, targetValue, startsRuns,
 } from './appModel'
 
@@ -15,14 +15,12 @@ describe('app components', () => {
     expect(newComponent('chart').source).toEqual({ kind: 'lastRun', workflowId: null })
   })
 
-  it('moves and inserts components', () => {
-    const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+  it('places a new component where it was dropped, or under the others', () => {
+    const page = [{ id: 'a', type: 'text', x: 0, y: 0, width: 12, height: 2 }, { id: 'b', type: 'table', x: 0, y: 2, width: 12, height: 7 }]
 
-    expect(moveComponent(list, 0, 2).map(c => c.id)).toEqual(['b', 'c', 'a'])
-    expect(moveComponent(list, 2, 0).map(c => c.id)).toEqual(['c', 'a', 'b'])
-    expect(moveComponent(list, 5, 0)).toBe(list)
-    expect(insertComponent(list, { id: 'x' }, 1).map(c => c.id)).toEqual(['a', 'x', 'b', 'c'])
-    expect(insertComponent(list, { id: 'x' }).map(c => c.id)).toEqual(['a', 'b', 'c', 'x'])
+    expect(newComponent('button', page)).toMatchObject({ x: 0, y: 9, width: 3, height: 3 })
+    expect(newComponent('button', page, { x: 11, y: 4 })).toMatchObject({ x: 9, y: 4 })
+    expect(newComponent('form', [], { x: 2, y: 1 }, { width: 4, height: 5 })).toMatchObject({ x: 2, y: 1, width: 4, height: 5 })
   })
 
   it('keeps widths in the grid', () => {
@@ -35,7 +33,7 @@ describe('app components', () => {
   it('leaves empty settings out when saving', () => {
     const [clean] = cleanComponents([{ id: 'c', type: 'table', title: '', width: 30, columns: [], source: { kind: 'kv', key: 'k', namespace: '' } }])
 
-    expect(clean).toEqual({ id: 'c', type: 'table', width: 12, source: { kind: 'kv', key: 'k' } })
+    expect(clean).toEqual({ id: 'c', type: 'table', x: 0, y: 0, width: 12, height: 7, autoHeight: true, source: { kind: 'kv', key: 'k' } })
   })
 
   it('finds what keeps a page from saving', () => {
@@ -125,13 +123,14 @@ describe('clampRows', () => {
     expect(clampRows(null)).toBeNull()
   })
 
-  it('saves the height of any component and drops an empty one', () => {
+  it('saves the height of any component; one without a height grows with its content', () => {
     const [text, table] = cleanComponents([
       { id: 'a', type: 'text', text: 'x', width: 6, height: 3 },
       { id: 'b', type: 'table', width: 6, height: null },
     ])
-    expect(text.height).toBe(3)
-    expect('height' in table).toBe(false)
+    expect(text).toMatchObject({ height: 3, x: 0, y: 0 })
+    expect('autoHeight' in text).toBe(false)
+    expect(table).toMatchObject({ height: 7, x: 6, y: 0, autoHeight: true })
   })
 })
 
@@ -159,5 +158,40 @@ describe('job targets', () => {
     expect(startsRuns(components[0])).toBe(true)
     expect(dependents(components, components[0]).map(c => c.id)).toEqual(['runs1', 'table1'])
     expect(pageProblems([{ id: 'b', type: 'button' }]).map(p => p.key)).toEqual(['problems.workflow'])
+  })
+})
+
+describe('placement', () => {
+  it('lays out a page made before placement in rows, as it looked', () => {
+    const placed = placeComponents([
+      { id: 'a', type: 'text', width: 12 },
+      { id: 'b', type: 'form', width: 6, height: 4 },
+      { id: 'c', type: 'chart', width: 6 },
+      { id: 'd', type: 'kv', width: 3 },
+    ])
+
+    expect(placed.map(c => [c.id, c.x, c.y, c.width, c.height, !!c.autoHeight])).toEqual([
+      ['a', 0, 0, 12, 2, true], ['b', 0, 2, 6, 4, false], ['c', 6, 2, 6, 7, true], ['d', 0, 9, 3, 3, true],
+    ])
+  })
+
+  it('keeps placed components and puts unplaced ones under them', () => {
+    const list = [{ id: 'a', type: 'text', x: 3, y: 5, width: 6, height: 2 }]
+
+    expect(placeComponents(list)).toBe(list)
+    expect(placeComponents([...list, { id: 'b', type: 'kv', width: 3 }])[1]).toMatchObject({ x: 0, y: 7 })
+    expect(bottomOf(list)).toBe(7)
+  })
+
+  it('takes the moves of the grid and sorts by reading order', () => {
+    const list = [{ id: 'a', x: 0, y: 0, width: 6, height: 2 }, { id: 'b', x: 6, y: 0, width: 6, height: 2 }]
+
+    expect(applyLayout(list, [{ i: 'a', x: 0, y: 0, w: 6, h: 2 }, { i: 'b', x: 6, y: 0, w: 6, h: 2 }])).toBe(list)
+
+    const moved = applyLayout(list, [{ i: 'a', x: 0, y: 4, w: 12, h: 3 }, { i: 'b', x: 6, y: 0, w: 6, h: 2 }])
+
+    expect(moved.map(c => c.id)).toEqual(['b', 'a'])
+    expect(moved[1]).toMatchObject({ x: 0, y: 4, width: 12, height: 3 })
+    expect(sortByPlace([{ id: 'r', x: 6, y: 1 }, { id: 'l', x: 0, y: 1 }, { id: 't', x: 9, y: 0 }]).map(c => c.id)).toEqual(['t', 'l', 'r'])
   })
 })
