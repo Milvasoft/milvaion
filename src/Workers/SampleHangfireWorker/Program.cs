@@ -3,9 +3,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker;
-using Milvasoft.Milvaion.Sdk.Worker.Hangfire.Extensions;
-using Milvasoft.Milvaion.Sdk.Worker.Options;
+using Milvasoft.Fulow.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker.Hangfire.Extensions;
+using Milvasoft.Fulow.Sdk.Worker.Options;
 using SampleHangfireWorker.Jobs;
 using Serilog;
 using Serilog.Debugging;
@@ -37,10 +37,10 @@ builder.Services.AddSerilog((sp, loggerConfig) =>
     }
 });
 
-// Add Milvaion Hangfire integration
+// Add Fulow Hangfire integration
 // This registers core worker services (heartbeat, status updates, etc.)
 // AND Hangfire-specific filters for job monitoring
-builder.Services.AddMilvaionHangfireIntegration(builder.Configuration);
+builder.Services.AddFulowHangfireIntegration(builder.Configuration);
 
 // Register job classes for DI
 builder.Services.AddTransient<SampleLogJob>();
@@ -51,8 +51,8 @@ builder.Services.AddHangfire((sp, config) =>
 {
     config.UseInMemoryStorage();
 
-    // Use Milvaion filter for job monitoring
-    config.UseMilvaion(sp);
+    // Use Fulow filter for job monitoring
+    config.UseFulow(sp);
 });
 
 // Add Hangfire server
@@ -79,4 +79,4 @@ using (var scope = host.Services.CreateScope())
     recurringJobManager.AddOrUpdate<SendEmailJob>("send-email-job", job => job.ExecuteAsync(null, "test@example.com", "Scheduled Notification", CancellationToken.None), "*/10 * * * * *");
 }
 
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();

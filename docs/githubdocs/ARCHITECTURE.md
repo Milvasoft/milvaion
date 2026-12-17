@@ -1,6 +1,6 @@
-﻿# Milvaion Architecture
+﻿# Fulow Architecture
 
-This document provides a deep-dive into Milvaion's technical architecture, design decisions, and component interactions.
+This document provides a deep-dive into Fulow's technical architecture, design decisions, and component interactions.
 
 ## Table of Contents
 
@@ -18,7 +18,7 @@ This document provides a deep-dive into Milvaion's technical architecture, desig
 
 ## Overview
 
-Milvaion is built on the principle of **separation of concerns**, splitting job scheduling from job execution. This distributed architecture enables:
+Fulow is built on the principle of **separation of concerns**, splitting job scheduling from job execution. This distributed architecture enables:
 
 - **Independent scaling** of scheduler and workers
 - **Fault isolation** - worker failures don't affect scheduling
@@ -27,7 +27,7 @@ Milvaion is built on the principle of **separation of concerns**, splitting job 
 
 ### High-Level Architecture
 
-![Milvaion High-Level Architecture](../portaldocs/src/architecture.png)
+![Fulow High-Level Architecture](../portaldocs/src/architecture.png)
 
 ---
 
@@ -35,7 +35,7 @@ Milvaion is built on the principle of **separation of concerns**, splitting job 
 
 ### Onion Architecture
 
-Milvaion follows **Onion Architecture** (also known as Clean Architecture) for the API layer.
+Fulow follows **Onion Architecture** (also known as Clean Architecture) for the API layer.
 
 ### Dependency Rules
 
@@ -47,17 +47,17 @@ Milvaion follows **Onion Architecture** (also known as Clean Architecture) for t
 ### Project References
 
 ```
-Milvaion.Api
-    └── Milvaion.Infrastructure
-            └── Milvaion.Application
-                    └── Milvaion.Domain
+Fulow.Api
+    └── Fulow.Infrastructure
+            └── Fulow.Application
+                    └── Fulow.Domain
 ```
 
 ---
 
 ## Component Details
 
-### Milvaion.Domain
+### Fulow.Domain
 
 Core business entities and logic:
 
@@ -67,10 +67,10 @@ Core business entities and logic:
 | `JobOccurrence` | Single execution instance |
 | `FailedOccurrence` | DLQ entry for failed jobs |
 | `Worker` | Registered worker entity |
-| `MilvaionUser` | User entity with roles |
+| `FulowUser` | User entity with roles |
 | `OccurrenceStatus` | Enum: Queued, Running, Completed, Failed, etc. |
 
-### Milvaion.Application
+### Fulow.Application
 
 Use cases and business logic orchestration:
 
@@ -102,7 +102,7 @@ public class CreateJobCommandHandler : IRequestHandler<CreateJobCommand, Respons
 }
 ```
 
-### Milvaion.Infrastructure
+### Fulow.Infrastructure
 
 External concerns and implementations:
 
@@ -114,7 +114,7 @@ External concerns and implementations:
 | **Scheduling** | Redis ZSET-based scheduling |
 | **Services** | External service integrations |
 
-### Milvaion.Api
+### Fulow.Api
 
 HTTP API and background services:
 
@@ -261,25 +261,25 @@ CREATE INDEX "IX_ScheduledJobs_IsActive" ON "ScheduledJobs"("IsActive");
 ### Exchange and Queue Structure
 
 ```
-Exchange: milvaion.job (topic)
-??? Queue: milvaion.job.email-worker    (routing: emailworker.#)
-??? Queue: milvaion.job.http-worker     (routing: httpworker.#)
-??? Queue: milvaion.job.sql-worker      (routing: sqlworker.#)
-??? Queue: milvaion.job.custom-worker   (routing: customworker.#)
+Exchange: fulow.job (topic)
+??? Queue: fulow.job.email-worker    (routing: emailworker.#)
+??? Queue: fulow.job.http-worker     (routing: httpworker.#)
+??? Queue: fulow.job.sql-worker      (routing: sqlworker.#)
+??? Queue: fulow.job.custom-worker   (routing: customworker.#)
 
-Exchange: milvaion.status (direct)
-??? Queue: milvaion.status              (routing: status)
+Exchange: fulow.status (direct)
+??? Queue: fulow.status              (routing: status)
 
-Exchange: milvaion.logs (direct)
-??? Queue: milvaion.logs                (routing: logs)
+Exchange: fulow.logs (direct)
+??? Queue: fulow.logs                (routing: logs)
 
-Exchange: milvaion.dlx (fanout)
-??? Queue: milvaion.dlq                 (dead letter queue)
+Exchange: fulow.dlx (fanout)
+??? Queue: fulow.dlq                 (dead letter queue)
 ```
 
 ### Queue Type
 
-Every queue above is declared with the type configured in `MilvaionConfig:RabbitMQ:QueueType`,
+Every queue above is declared with the type configured in `FulowConfig:RabbitMQ:QueueType`,
 which accepts `Classic` (the default) or `Quorum`. Both the API and the worker SDK route their
 declaration arguments through `BuildQueueArguments`, so a single setting governs the whole
 topology on each side.
@@ -335,7 +335,7 @@ broker they add overhead without adding safety, so `Classic` is the sensible def
 ### Redis Key Structure
 
 ```
-Milvaion:JobScheduler:
+Fulow:JobScheduler:
 ├─ schedule                                        # ZSET: job schedule (score = next run timestamp)
 ├─ job:{jobId}                                     # HASH: job cache
 ├─ locks:dispatcher                                # STRING: distributed lock for dispatcher
@@ -352,7 +352,7 @@ Milvaion:JobScheduler:
 └─ cancellation_channel                            # PUBSUB: job cancellation signals
 ```
 
-The leading `Milvaion:JobScheduler:` is not a fixed literal — it is `MilvaionConfig:Redis:KeyPrefix`,
+The leading `Fulow:JobScheduler:` is not a fixed literal — it is `FulowConfig:Redis:KeyPrefix`,
 and **every** key above is built from it.
 
 That the prefix covers *everything* is the point, not an implementation detail. Redis grants ACLs
@@ -407,7 +407,7 @@ cancellations.
 
 ### External Identity Providers (SSO)
 
-In addition to local credentials, login can be federated to an external identity provider. Both providers are configured under `MilvaionConfig:Authentication` and are disabled by default:
+In addition to local credentials, login can be federated to an external identity provider. Both providers are configured under `FulowConfig:Authentication` and are disabled by default:
 
 - **OIDC (OpenID Connect):** browser redirect SSO (e.g. Keycloak, Entra ID). The SPA performs the PKCE flow and the API validates the provider-issued token.
 - **LDAP / Active Directory:** the standard username/password form, but the password is verified by a directory bind instead of the local hash.
@@ -417,14 +417,14 @@ In addition to local credentials, login can be federated to an external identity
                     ↓
 2. IExternalIdentityService resolves a shadow User keyed by (Issuer, ExternalSubject)
                     ↓
-3. Provider groups are mirrored into Milvaion Roles (identity owned by provider)
+3. Provider groups are mirrored into Fulow Roles (identity owned by provider)
                     ↓
 4. Claim set is built and cached in Redis with a versioned key + per-identity lock
                     ↓
-5. A Milvaion JWT is issued; subsequent requests behave like local sessions
+5. A Fulow JWT is issued; subsequent requests behave like local sessions
 ```
 
-**Ownership model:** the provider owns identity (name, email, group membership); Milvaion owns authorization (the permission set assigned to each role). External users cannot change their password in Milvaion, and provider-owned fields are ignored on update. Inactive external users are pruned after `Authentication:InactiveUserRetentionDays` (default 90); local users are never touched. Public auth-provider flags are exposed anonymously via `/settings/public` so the SPA knows which login options to show.
+**Ownership model:** the provider owns identity (name, email, group membership); Fulow owns authorization (the permission set assigned to each role). External users cannot change their password in Fulow, and provider-owned fields are ignored on update. Inactive external users are pruned after `Authentication:InactiveUserRetentionDays` (default 90); local users are never touched. Public auth-provider flags are exposed anonymously via `/settings/public` so the SPA knows which login options to show.
 
 ### Authorization Model
 

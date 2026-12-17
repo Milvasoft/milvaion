@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker;
-using Milvasoft.Milvaion.Sdk.Worker.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Quartz.Extensions;
+using Milvasoft.Fulow.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker.Options;
+using Milvasoft.Fulow.Sdk.Worker.Quartz.Extensions;
 using Quartz;
 using SampleQuartzWorker.Jobs;
 using Serilog;
@@ -36,16 +36,16 @@ builder.Services.AddSerilog((sp, loggerConfig) =>
     }
 });
 
-// Add Milvaion Quartz integration
+// Add Fulow Quartz integration
 // This registers all core worker services (heartbeat, status updates, etc.)
 // AND Quartz-specific listeners for job monitoring
-builder.Services.AddMilvaionQuartzIntegration(builder.Configuration);
+builder.Services.AddFulowQuartzIntegration(builder.Configuration);
 
 // Configure Quartz with sample jobs
 builder.Services.AddQuartz(q =>
 {
-    // Use Milvaion listeners for job monitoring
-    q.UseMilvaion();
+    // Use Fulow listeners for job monitoring
+    q.UseFulow();
 
     // Register SampleLogJob - runs every 30 seconds
     var sampleLogJobKey = new JobKey("SampleLogJob", "Samples");
@@ -80,4 +80,4 @@ builder.Services.AddQuartzHostedService(q => q.WaitForJobsToComplete = true);
 // Build and run
 var host = builder.Build();
 
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();

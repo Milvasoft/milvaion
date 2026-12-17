@@ -5,8 +5,8 @@ using Google.Cloud.Run.V2;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using System.Diagnostics;
 
 namespace CloudJobsWorker.Jobs;

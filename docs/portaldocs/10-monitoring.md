@@ -2,13 +2,13 @@
 id: monitoring
 title: Monitoring
 sidebar_position: 10
-description: Metrics, logging, dashboards, and alerting for Milvaion.
+description: Metrics, logging, dashboards, and alerting for Fulow.
 ---
 
 
 # Monitoring & Observability
 
-This guide covers monitoring Milvaion in production, including health checks, metrics, logging, and alerting.
+This guide covers monitoring Fulow in production, including health checks, metrics, logging, and alerting.
 
 ## Health Checks
 
@@ -59,7 +59,7 @@ Response:
         "sql"
       ],
       "data": {
-        "DatabaseName": "MilvaionDb",
+        "DatabaseName": "FulowDb",
         "ConnectionStatus": "Connected",
         "ProviderName": "Npgsql.EntityFrameworkCore.PostgreSQL"
       }
@@ -154,21 +154,21 @@ For workers without HTTP endpoints, use `AddFileHealthCheck()`:
 
 ```csharp
 using Microsoft.Extensions.Hosting;
-using Milvasoft.Milvaion.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker;
 
 var builder = Host.CreateApplicationBuilder(args);
 
 // Register Worker SDK
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 // Add file-based health checks (Redis + RabbitMQ)
 builder.Services.AddFileHealthCheck(builder.Configuration);
 
 var host = builder.Build();
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();
 ```
 
-`RunMilvaionWorkerAsync()` returns exit code `1` when the worker cannot start (e.g. RabbitMQ or Redis is not reachable within `StartupConnectionTimeoutSeconds`), so the process exits and the container restart policy can restart it. Stale health files from a previous run are removed when the worker starts, so a worker that never finished starting is never reported live.
+`RunFulowWorkerAsync()` returns exit code `1` when the worker cannot start (e.g. RabbitMQ or Redis is not reachable within `StartupConnectionTimeoutSeconds`), so the process exits and the container restart policy can restart it. Stale health files from a previous run are removed when the worker starts, so a worker that never finished starting is never reported live.
 
 **Kubernetes probes:**
 
@@ -208,12 +208,12 @@ worker:
 For workers with HTTP endpoints, use `AddHealthCheckEndpoints()` and `UseHealthCheckEndpoints()`:
 
 ```csharp
-using Milvasoft.Milvaion.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Register Worker SDK
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 // Register health check endpoint services. With Worker:HealthCheck:Enabled this adds the checks of the
 // transport the worker uses (Redis, RabbitMQ, Kafka or the worker gateway); do not add them again.
@@ -388,7 +388,7 @@ service's current usage, its growth since start, and whether a leak is suspected
 ### Worker Status
 
 ```bash
-curl -X PATCH http://localhost:5000/api/v1/workers -H "X-ApiKey: $MILVAION_API_KEY" -H "Content-Type: application/json" -d '{}'
+curl -X PATCH http://localhost:5000/api/v1/workers -H "X-ApiKey: $FULOW_API_KEY" -H "Content-Type: application/json" -d '{}'
 ```
 
 ```json
@@ -474,7 +474,7 @@ Configure Serilog for production:
     ],
     "Enrich": ["FromLogContext", "WithMachineName", "WithThreadId"],
     "Properties": {
-      "Application": "Milvaion.Api"
+      "Application": "Fulow.Api"
     }
   }
 }
@@ -486,7 +486,7 @@ Use `CorrelationId` to trace a job across services:
 
 ```bash
 # Find all logs for a specific job execution
-grep "corr-789" /var/log/milvaion/*.log
+grep "corr-789" /var/log/fulow/*.log
 ```
 
 Or in Seq/ELK:
@@ -496,7 +496,7 @@ CorrelationId = "corr-789"
 
 ### Searching Execution Logs
 
-Worker execution logs are queryable without leaving Milvaion. Two endpoints, and they are
+Worker execution logs are queryable without leaving Fulow. Two endpoints, and they are
 meant to be used in that order.
 
 **Summary first.** `GET /jobs/logs/summary` aggregates the logs into counts — by severity,
@@ -505,7 +505,7 @@ size does not grow with log volume, so this is safe on a busy installation where
 the lines themselves would not be.
 
 ```bash
-curl -H "X-ApiKey: $MILVAION_API_KEY" \
+curl -H "X-ApiKey: $FULOW_API_KEY" \
   "http://localhost:5000/api/v1/jobs/logs/summary?since=2026-12-01T00:00:00Z&level=Error"
 ```
 
@@ -534,7 +534,7 @@ the summary pointed at.
 | `rowCount` | Lines to return. Default 50, up to 200 |
 
 ```bash
-curl -H "X-ApiKey: $MILVAION_API_KEY" \
+curl -H "X-ApiKey: $FULOW_API_KEY" \
   "http://localhost:5000/api/v1/jobs/logs?level=Error&searchTerm=timeout&since=2026-07-19T00:00:00Z"
 ```
 
@@ -559,7 +559,7 @@ workflows together. It reads the live schedule rather than the database, so it r
 what will actually happen.
 
 ```bash
-curl -H "X-ApiKey: $MILVAION_API_KEY" \
+curl -H "X-ApiKey: $FULOW_API_KEY" \
   "http://localhost:5000/api/v1/jobs/upcoming?withinHours=24"
 ```
 
@@ -589,7 +589,7 @@ Nothing else in the product surfaces this. The job list still shows the job as a
 because it never runs, no occurrence is ever created to fail. The count appears as a banner
 at the top of the screen.
 
-External jobs are excluded from this check — Milvaion never dispatches them, so their
+External jobs are excluded from this check — Fulow never dispatches them, so their
 absence from the schedule is by design.
 :::
 
@@ -607,7 +607,7 @@ workstation with a skewed clock does not report runs as overdue.
 
 ## OpenTelemetry Integration
 
-Milvaion exposes metrics via a Prometheus-compatible HTTP endpoint for easy scraping by monitoring tools.
+Fulow exposes metrics via a Prometheus-compatible HTTP endpoint for easy scraping by monitoring tools.
 
 ### Metrics Endpoint
 
@@ -640,12 +640,12 @@ Configure OpenTelemetry in `appsettings.json`:
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "OpenTelemetry": {
-      "Service": "milvaion-backend",
+      "Service": "fulow-backend",
       "Environment": "production",
       "Job": "app-metrics",
-      "Instance": "milvaion-prod-01"
+      "Instance": "fulow-prod-01"
     }
   }
 }
@@ -673,78 +673,78 @@ Configure OpenTelemetry in `appsettings.json`:
 
 #### Background Service Metrics
 
-Milvaion exposes custom metrics for all background services via the `Milvaion.BackgroundServices` meter:
+Fulow exposes custom metrics for all background services via the `Fulow.BackgroundServices` meter:
 
 **Job Dispatcher:**
 
 | Metric | Type | Description |
 |--------|------|-------------|
-| `milvaion_dispatcher_jobs_dispatched` | Counter | Total jobs dispatched to workers |
-| `milvaion_dispatcher_dispatch_failures` | Counter | Total dispatch failures |
-| `milvaion_dispatcher_dispatch_duration` | Histogram | Duration of dispatch operations (ms) |
-| `milvaion_dispatcher_pending_jobs` | Gauge | Jobs pending dispatch |
+| `fulow_dispatcher_jobs_dispatched` | Counter | Total jobs dispatched to workers |
+| `fulow_dispatcher_dispatch_failures` | Counter | Total dispatch failures |
+| `fulow_dispatcher_dispatch_duration` | Histogram | Duration of dispatch operations (ms) |
+| `fulow_dispatcher_pending_jobs` | Gauge | Jobs pending dispatch |
 
 **Status Tracker:**
 
 | Metric | Type | Description |
 |--------|------|-------------|
-| `milvaion_status_tracker_updates_processed` | Counter | Total status updates processed |
-| `milvaion_status_tracker_update_failures` | Counter | Total status update failures |
-| `milvaion_status_tracker_batch_duration` | Histogram | Batch processing duration (ms) |
-| `milvaion_status_tracker_updates_by_status` | Counter | Updates by final status (labels: `status`) |
-| `milvaion_status_tracker_batch_size` | Gauge | Current batch size |
+| `fulow_status_tracker_updates_processed` | Counter | Total status updates processed |
+| `fulow_status_tracker_update_failures` | Counter | Total status update failures |
+| `fulow_status_tracker_batch_duration` | Histogram | Batch processing duration (ms) |
+| `fulow_status_tracker_updates_by_status` | Counter | Updates by final status (labels: `status`) |
+| `fulow_status_tracker_batch_size` | Gauge | Current batch size |
 
 **Log Collector:**
 
 | Metric | Type | Description |
 |--------|------|-------------|
-| `milvaion_log_collector_logs_collected` | Counter | Total worker logs collected |
-| `milvaion_log_collector_collection_failures` | Counter | Total collection failures |
-| `milvaion_log_collector_batch_duration` | Histogram | Log batch processing duration (ms) |
-| `milvaion_log_collector_batch_size` | Gauge | Current log batch size |
+| `fulow_log_collector_logs_collected` | Counter | Total worker logs collected |
+| `fulow_log_collector_collection_failures` | Counter | Total collection failures |
+| `fulow_log_collector_batch_duration` | Histogram | Log batch processing duration (ms) |
+| `fulow_log_collector_batch_size` | Gauge | Current log batch size |
 
 **Worker Discovery:**
 
 | Metric | Type | Description |
 |--------|------|-------------|
-| `milvaion_worker_discovery_registrations` | Counter | Total worker registrations |
-| `milvaion_worker_discovery_heartbeats` | Counter | Total heartbeats received |
-| `milvaion_worker_discovery_heartbeat_failures` | Counter | Heartbeat processing failures |
-| `milvaion_worker_discovery_heartbeat_duration` | Histogram | Heartbeat batch processing duration (ms) |
-| `milvaion_worker_discovery_active_workers` | Gauge | Currently active workers |
+| `fulow_worker_discovery_registrations` | Counter | Total worker registrations |
+| `fulow_worker_discovery_heartbeats` | Counter | Total heartbeats received |
+| `fulow_worker_discovery_heartbeat_failures` | Counter | Heartbeat processing failures |
+| `fulow_worker_discovery_heartbeat_duration` | Histogram | Heartbeat batch processing duration (ms) |
+| `fulow_worker_discovery_active_workers` | Gauge | Currently active workers |
 
 **Zombie Detector:**
 
 | Metric | Type | Description |
 |--------|------|-------------|
-| `milvaion_zombie_detector_detected` | Counter | Zombie occurrences detected |
-| `milvaion_zombie_detector_recovered` | Counter | Zombie occurrences recovered |
-| `milvaion_zombie_detector_detection_duration` | Histogram | Detection scan duration (ms) |
+| `fulow_zombie_detector_detected` | Counter | Zombie occurrences detected |
+| `fulow_zombie_detector_recovered` | Counter | Zombie occurrences recovered |
+| `fulow_zombie_detector_detection_duration` | Histogram | Detection scan duration (ms) |
 
 **Failed Occurrence Handler:**
 
 | Metric | Type | Description |
 |--------|------|-------------|
-| `milvaion_failed_handler_processed` | Counter | Failed occurrences processed |
-| `milvaion_failed_handler_retried` | Counter | Failed occurrences retried |
-| `milvaion_failed_handler_process_duration` | Histogram | Processing duration (ms) |
+| `fulow_failed_handler_processed` | Counter | Failed occurrences processed |
+| `fulow_failed_handler_retried` | Counter | Failed occurrences retried |
+| `fulow_failed_handler_process_duration` | Histogram | Processing duration (ms) |
 
 **General Service Metrics:**
 
 | Metric | Type | Description |
 |--------|------|-------------|
-| `milvaion_background_service_iterations` | Counter | Service loop iterations (labels: `service`) |
-| `milvaion_background_service_errors` | Counter | Service errors (labels: `service`, `error_type`) |
-| `milvaion_background_service_iteration_duration` | Histogram | Iteration duration (labels: `service`) |
+| `fulow_background_service_iterations` | Counter | Service loop iterations (labels: `service`) |
+| `fulow_background_service_errors` | Counter | Service errors (labels: `service`, `error_type`) |
+| `fulow_background_service_iteration_duration` | Histogram | Iteration duration (labels: `service`) |
 
 ### Prometheus Scrape Config
 
 ```yaml
 # prometheus.yml
 scrape_configs:
-  - job_name: 'milvaion-api'
+  - job_name: 'fulow-api'
     static_configs:
-      - targets: ['milvaion-api:5000']
+      - targets: ['fulow-api:5000']
     metrics_path: '/api/metrics'
     scrape_interval: 15s
 ```
@@ -777,34 +777,34 @@ Tracing is configured with the following instrumentations:
 
 ```yaml
 groups:
-  - name: milvaion
+  - name: fulow
     rules:
-      - alert: MilvaionApiDown
-        expr: up{job="milvaion-api"} == 0
+      - alert: FulowApiDown
+        expr: up{job="fulow-api"} == 0
         for: 1m
         labels:
           severity: critical
         annotations:
-          summary: "Milvaion API is down"
+          summary: "Fulow API is down"
 
-      - alert: MilvaionNoWorkerHeartbeats
-        expr: sum(rate(milvaion_worker_discovery_heartbeats_total[5m])) == 0
+      - alert: FulowNoWorkerHeartbeats
+        expr: sum(rate(fulow_worker_discovery_heartbeats_total[5m])) == 0
         for: 2m
         labels:
           severity: critical
         annotations:
-          summary: "No Milvaion worker has sent a heartbeat for 5 minutes"
+          summary: "No Fulow worker has sent a heartbeat for 5 minutes"
 
-      - alert: MilvaionDispatchFailures
-        expr: rate(milvaion_dispatcher_dispatch_failures_total[5m]) > 0
+      - alert: FulowDispatchFailures
+        expr: rate(fulow_dispatcher_dispatch_failures_total[5m]) > 0
         for: 5m
         labels:
           severity: high
         annotations:
           summary: "The dispatcher cannot publish jobs"
 
-      - alert: MilvaionDLQGrowing
-        expr: increase(milvaion_failed_handler_processed_total[10m]) > 50
+      - alert: FulowDLQGrowing
+        expr: increase(fulow_failed_handler_processed_total[10m]) > 50
         for: 10m
         labels:
           severity: high
@@ -814,9 +814,9 @@ groups:
 
 ### Grafana Dashboards
 
-Milvaion includes two pre-configured Grafana dashboards located in `build/grafana/provisioning/dashboards/json/`:
+Fulow includes two pre-configured Grafana dashboards located in `build/grafana/provisioning/dashboards/json/`:
 
-#### 1. Milvaion API Dashboard (`milvaion-api.json`)
+#### 1. Fulow API Dashboard (`fulow-api.json`)
 
 General API and infrastructure monitoring:
 
@@ -827,7 +827,7 @@ General API and infrastructure monitoring:
 | **Database** | Query Duration, Active Connections, Commands/sec, Connection Pool |
 | **Memory** | GC Collections, Heap Size, LOH Size, Allocation Rate |
 
-#### 2. Background Services Dashboard (`milvaion-background-services.json`)
+#### 2. Background Services Dashboard (`fulow-background-services.json`)
 
 Dedicated monitoring for all background services:
 
@@ -845,32 +845,32 @@ Dedicated monitoring for all background services:
 
 ```promql
 # Jobs dispatched per minute
-rate(milvaion_dispatcher_jobs_dispatched_total{job="milvaion-api"}[1m]) * 60
+rate(fulow_dispatcher_jobs_dispatched_total{job="fulow-api"}[1m]) * 60
 
 # Dispatch failure rate
-rate(milvaion_dispatcher_dispatch_failures_total[5m]) / rate(milvaion_dispatcher_jobs_dispatched_total[5m])
+rate(fulow_dispatcher_dispatch_failures_total[5m]) / rate(fulow_dispatcher_jobs_dispatched_total[5m])
 
 # Status updates by status type
-sum by (status) (rate(milvaion_status_tracker_updates_by_status_total[5m]))
+sum by (status) (rate(fulow_status_tracker_updates_by_status_total[5m]))
 
 # Average dispatch duration (p95)
-histogram_quantile(0.95, sum(rate(milvaion_dispatcher_dispatch_duration_bucket[5m])) by (le))
+histogram_quantile(0.95, sum(rate(fulow_dispatcher_dispatch_duration_bucket[5m])) by (le))
 
 # Active workers count
-milvaion_worker_discovery_active_workers
+fulow_worker_discovery_active_workers
 
 # Zombie detection rate (per 5 minutes)
-increase(milvaion_zombie_detector_detected_total[5m])
+increase(fulow_zombie_detector_detected_total[5m])
 
 # Service error rate by service
-sum by (service) (rate(milvaion_background_service_errors_total[5m]))
+sum by (service) (rate(fulow_background_service_errors_total[5m]))
 ```
 
 #### Access Dashboards
 
 1. **Grafana UI**: http://localhost:3001 (user `admin`, password `GRAFANA_ADMIN_PASSWORD` from `.env`)
-2. **Milvaion API Dashboard**: Pre-loaded as "Milvaion API Dashboard"
-3. **Background Services Dashboard**: Pre-loaded as "Milvaion Background Services"
+2. **Fulow API Dashboard**: Pre-loaded as "Fulow API Dashboard"
+3. **Background Services Dashboard**: Pre-loaded as "Fulow Background Services"
 
 ---
 
@@ -897,17 +897,17 @@ Access at `http://localhost:15672`:
 
 ```bash
 # Queue status
-docker exec milvaion-rabbitmq rabbitmqctl list_queues name messages consumers
+docker exec fulow-rabbitmq rabbitmqctl list_queues name messages consumers
 
 # Connection count
-docker exec milvaion-rabbitmq rabbitmqctl list_connections
+docker exec fulow-rabbitmq rabbitmqctl list_connections
 ```
 
 ---
 
 ### Queue Depth Monitoring (`IQueueDepthMonitor`)
 
-Milvaion includes a built-in `IQueueDepthMonitor` service that tracks queue depths and health status. When the **RabbitMQ Management HTTP API** is enabled, it provides richer statistics — including unacknowledged message counts — and automatically discovers **dynamic consumer queues** (e.g. `scheduled_jobs_queue.SampleWorker`) that are created at runtime when workers bind to the exchange.
+Fulow includes a built-in `IQueueDepthMonitor` service that tracks queue depths and health status. When the **RabbitMQ Management HTTP API** is enabled, it provides richer statistics — including unacknowledged message counts — and automatically discovers **dynamic consumer queues** (e.g. `scheduled_jobs_queue.SampleWorker`) that are created at runtime when workers bind to the exchange.
 
 #### Configuration
 
@@ -915,7 +915,7 @@ Enable Management API integration in `appsettings.json`:
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "RabbitMQ": {
       "ManagementEnabled": true,
       "ManagementPort": 15672
@@ -931,7 +931,7 @@ Enable Management API integration in `appsettings.json`:
 | `QueueDepthWarningThreshold` | `5000` | Message count that triggers a Warning health status |
 | `QueueDepthCriticalThreshold` | `10000` | Message count that triggers a Critical health status |
 
-> **Note:** The Management API uses the same `Username` and `Password` credentials configured under `MilvaionConfig:RabbitMQ`.
+> **Note:** The Management API uses the same `Username` and `Password` credentials configured under `FulowConfig:RabbitMQ`.
 
 #### How it Works
 
@@ -996,13 +996,13 @@ curl http://localhost:5000/api/v1/admin/queue/{queueName}
 
 ```bash
 # Memory info
-docker exec milvaion-redis redis-cli INFO memory
+docker exec fulow-redis redis-cli INFO memory
 
 # Slow queries
-docker exec milvaion-redis redis-cli SLOWLOG GET 10
+docker exec fulow-redis redis-cli SLOWLOG GET 10
 
 # Active keys
-docker exec milvaion-redis redis-cli DBSIZE
+docker exec fulow-redis redis-cli DBSIZE
 ```
 
 ---
@@ -1051,12 +1051,12 @@ ORDER BY failures DESC;
 
 ### Jobs Not Executing
 
-1. Check dispatcher is running: `docker logs milvaion-api | grep -i dispatch`
-2. Check workers are registered: `curl -X PATCH http://localhost:5000/api/v1/workers -H "X-ApiKey: $MILVAION_API_KEY" -H "Content-Type: application/json" -d '{}'`
+1. Check dispatcher is running: `docker logs fulow-api | grep -i dispatch`
+2. Check workers are registered: `curl -X PATCH http://localhost:5000/api/v1/workers -H "X-ApiKey: $FULOW_API_KEY" -H "Content-Type: application/json" -d '{}'`
 3. Check RabbitMQ queues: http://localhost:15672
 4. Check Redis scheduled jobs:
    ```bash
-   docker exec milvaion-redis redis-cli ZRANGE "Milvaion:JobScheduler:scheduled_jobs" 0 -1 WITHSCORES
+   docker exec fulow-redis redis-cli ZRANGE "Fulow:JobScheduler:scheduled_jobs" 0 -1 WITHSCORES
    ```
 
 ### High Memory Usage

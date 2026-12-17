@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user
-RUN groupadd -r milvaion && useradd -r -g milvaion milvaion
+RUN groupadd -r fulow && useradd -r -g fulow fulow
 
 WORKDIR /app
 
@@ -19,17 +19,17 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 
 # Copy project files for restore (layer caching optimization)
-COPY ["src/Milvaion.Version.props", "./"]
-COPY ["src/Sdk/Milvasoft.Milvaion.Sdk/Milvasoft.Milvaion.Sdk.csproj", "Sdk/Milvasoft.Milvaion.Sdk/"]
-COPY ["src/Sdk/Milvasoft.Milvaion.Sdk.Worker/Milvasoft.Milvaion.Sdk.Worker.csproj", "Sdk/Milvasoft.Milvaion.Sdk.Worker/"]
+COPY ["src/Fulow.Version.props", "./"]
+COPY ["src/Sdk/Milvasoft.Fulow.Sdk/Milvasoft.Fulow.Sdk.csproj", "Sdk/Milvasoft.Fulow.Sdk/"]
+COPY ["src/Sdk/Milvasoft.Fulow.Sdk.Worker/Milvasoft.Fulow.Sdk.Worker.csproj", "Sdk/Milvasoft.Fulow.Sdk.Worker/"]
 COPY ["src/Workers/CommandWorker/CommandWorker.csproj", "Workers/CommandWorker/"]
 
 # Restore dependencies
 RUN dotnet restore "Workers/CommandWorker/CommandWorker.csproj"
 
 # Copy source code
-COPY ["src/Sdk/Milvasoft.Milvaion.Sdk/", "Sdk/Milvasoft.Milvaion.Sdk/"]
-COPY ["src/Sdk/Milvasoft.Milvaion.Sdk.Worker/", "Sdk/Milvasoft.Milvaion.Sdk.Worker/"]
+COPY ["src/Sdk/Milvasoft.Fulow.Sdk/", "Sdk/Milvasoft.Fulow.Sdk/"]
+COPY ["src/Sdk/Milvasoft.Fulow.Sdk.Worker/", "Sdk/Milvasoft.Fulow.Sdk.Worker/"]
 COPY ["src/Workers/CommandWorker/", "Workers/CommandWorker/"]
 
 # Build and publish in one step (simpler and avoids path issues)
@@ -46,10 +46,10 @@ WORKDIR /app
 COPY --from=build /app/publish .
 
 # Change ownership to non-root user
-RUN chown -R milvaion:milvaion /app
+RUN chown -R fulow:fulow /app
 
 # Switch to non-root user
-USER milvaion
+USER fulow
 
 # Health check: the SDK's FileHealthCheckBackgroundService rewrites Worker:HealthCheck:LiveFilePath
 # (default /tmp/live) every IntervalSeconds while RabbitMQ/Redis are reachable. A process that is

@@ -1,6 +1,6 @@
 # Worker Protocol
 
-This document describes how a worker talks to Milvaion, independent of any programming language. The .NET worker SDK (`Milvasoft.Milvaion.Sdk.Worker`) and the Node.js, Go, Python, Java, PHP and Rust worker SDKs under `sdks/` all implement it. A worker written in any other language that follows this document works with an unmodified Milvaion API.
+This document describes how a worker talks to Fulow, independent of any programming language. The .NET worker SDK (`Milvasoft.Fulow.Sdk.Worker`) and the Node.js, Go, Python, Java, PHP and Rust worker SDKs under `sdks/` all implement it. A worker written in any other language that follows this document works with an unmodified Fulow API.
 
 A worker needs two connections:
 
@@ -61,7 +61,7 @@ Every worker SDK supports both. The .NET SDK's Hangfire and Quartz adapters (ext
 
 ## Broker topology
 
-All queues are durable and not exclusive or auto-deleted. Every queue declaration must use the same queue type as the API (`MilvaionConfig:RabbitMQ:QueueType`). For a quorum setup, add the argument `x-queue-type: quorum` to every queue a worker declares. RabbitMQ refuses a redeclaration whose arguments differ from the existing queue.
+All queues are durable and not exclusive or auto-deleted. Every queue declaration must use the same queue type as the API (`FulowConfig:RabbitMQ:QueueType`). For a quorum setup, add the argument `x-queue-type: quorum` to every queue a worker declares. RabbitMQ refuses a redeclaration whose arguments differ from the existing queue.
 
 | Name | Kind | Direction | Purpose |
 |---|---|---|---|
@@ -395,7 +395,7 @@ Publish occurrence logs to `worker_logs_queue` as persistent messages. Send them
 
 ## Cancellation
 
-Subscribe to the Redis pub/sub channel `{KeyPrefix}cancellation_channel`. The default prefix is `Milvaion:JobScheduler:`, and it must match `MilvaionConfig:Redis:KeyPrefix` on the API. Messages look like this:
+Subscribe to the Redis pub/sub channel `{KeyPrefix}cancellation_channel`. The default prefix is `Fulow:JobScheduler:`, and it must match `FulowConfig:Redis:KeyPrefix` on the API. Messages look like this:
 
 ```json
 { "CorrelationId": "0193...", "JobId": "0193...", "OccurrenceId": "0193...", "Reason": "Cancelled by user" }

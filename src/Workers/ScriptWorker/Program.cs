@@ -2,8 +2,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker;
-using Milvasoft.Milvaion.Sdk.Worker.Options;
+using Milvasoft.Fulow.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker.Options;
 using Serilog;
 using Serilog.Debugging;
 using ScriptWorker.Options;
@@ -44,7 +44,7 @@ builder.Services.AddSingleton<DockerScriptRunner>();
 builder.Services.AddSingleton<ProcessScriptRunner>();
 
 // Register Worker SDK with auto job discovery and consumer registration
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 // Add health checks
 builder.Services.AddFileHealthCheck(builder.Configuration);
@@ -64,4 +64,4 @@ Console.WriteLine($"ScriptWorker: Docker runner at {(string.IsNullOrWhiteSpace(s
 if (scriptOptions.AllowProcessRunner)
     Console.WriteLine("WARNING: Script:AllowProcessRunner is on. Anyone who can create a job can run any code on this worker's machine as its user.");
 
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();

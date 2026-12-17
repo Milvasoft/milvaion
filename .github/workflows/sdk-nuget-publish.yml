@@ -20,7 +20,7 @@ jobs:
     permissions:
       actions: read
 
-  publish-milvaion-sdk:
+  publish-fulow-sdk:
     needs: ci-gate
     runs-on: ubuntu-latest
 
@@ -33,14 +33,14 @@ jobs:
         with:
           dotnet-version: ${{ vars.DOTNET_VERSION || '11.0.x' }}
 
-      - name: Restore Milvasoft.Milvaion.Sdk dependencies
-        run: dotnet restore src/Sdk/Milvasoft.Milvaion.Sdk/Milvasoft.Milvaion.Sdk.csproj
+      - name: Restore Milvasoft.Fulow.Sdk dependencies
+        run: dotnet restore src/Sdk/Milvasoft.Fulow.Sdk/Milvasoft.Fulow.Sdk.csproj
 
-      - name: Build Milvasoft.Milvaion.Sdk
-        run: dotnet build src/Sdk/Milvasoft.Milvaion.Sdk/Milvasoft.Milvaion.Sdk.csproj --no-restore --configuration Release
+      - name: Build Milvasoft.Fulow.Sdk
+        run: dotnet build src/Sdk/Milvasoft.Fulow.Sdk/Milvasoft.Fulow.Sdk.csproj --no-restore --configuration Release
 
-      - name: Pack Milvasoft.Milvaion.Sdk
-        run: dotnet pack src/Sdk/Milvasoft.Milvaion.Sdk/Milvasoft.Milvaion.Sdk.csproj --no-build --configuration Release --include-symbols -p:SymbolPackageFormat=snupkg -o ./packages
+      - name: Pack Milvasoft.Fulow.Sdk
+        run: dotnet pack src/Sdk/Milvasoft.Fulow.Sdk/Milvasoft.Fulow.Sdk.csproj --no-build --configuration Release --include-symbols -p:SymbolPackageFormat=snupkg -o ./packages
 
       - name: Log in to NuGet (trusted publishing)
         id: nuget-login
@@ -49,11 +49,11 @@ jobs:
         with:
           user: bugrakosen
 
-      - name: Publish Milvasoft.Milvaion.Sdk to NuGet
+      - name: Publish Milvasoft.Fulow.Sdk to NuGet
         if: github.event_name != 'pull_request'
         run: dotnet nuget push ./packages/*.nupkg --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --source "https://api.nuget.org/v3/index.json" --skip-duplicate
 
-  publish-milvaion-sdk-worker:
+  publish-fulow-sdk-worker:
     needs: ci-gate
     runs-on: ubuntu-latest
 
@@ -66,14 +66,14 @@ jobs:
         with:
           dotnet-version: ${{ vars.DOTNET_VERSION || '11.0.x' }}
 
-      - name: Restore Milvasoft.Milvaion.Sdk.Worker dependencies
-        run: dotnet restore src/Sdk/Milvasoft.Milvaion.Sdk.Worker/Milvasoft.Milvaion.Sdk.Worker.csproj
+      - name: Restore Milvasoft.Fulow.Sdk.Worker dependencies
+        run: dotnet restore src/Sdk/Milvasoft.Fulow.Sdk.Worker/Milvasoft.Fulow.Sdk.Worker.csproj
 
-      - name: Build Milvasoft.Milvaion.Sdk.Worker
-        run: dotnet build src/Sdk/Milvasoft.Milvaion.Sdk.Worker/Milvasoft.Milvaion.Sdk.Worker.csproj --no-restore --configuration Release
+      - name: Build Milvasoft.Fulow.Sdk.Worker
+        run: dotnet build src/Sdk/Milvasoft.Fulow.Sdk.Worker/Milvasoft.Fulow.Sdk.Worker.csproj --no-restore --configuration Release
 
-      - name: Pack Milvasoft.Milvaion.Sdk.Worker
-        run: dotnet pack src/Sdk/Milvasoft.Milvaion.Sdk.Worker/Milvasoft.Milvaion.Sdk.Worker.csproj --no-build --configuration Release --include-symbols -p:SymbolPackageFormat=snupkg -o ./packages
+      - name: Pack Milvasoft.Fulow.Sdk.Worker
+        run: dotnet pack src/Sdk/Milvasoft.Fulow.Sdk.Worker/Milvasoft.Fulow.Sdk.Worker.csproj --no-build --configuration Release --include-symbols -p:SymbolPackageFormat=snupkg -o ./packages
 
       - name: Log in to NuGet (trusted publishing)
         id: nuget-login
@@ -82,11 +82,11 @@ jobs:
         with:
           user: bugrakosen
 
-      - name: Publish Milvasoft.Milvaion.Sdk.Worker to NuGet
+      - name: Publish Milvasoft.Fulow.Sdk.Worker to NuGet
         if: github.event_name != 'pull_request'
         run: dotnet nuget push ./packages/*.nupkg --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --source "https://api.nuget.org/v3/index.json" --skip-duplicate
 
-  publish-milvaion-sdk-worker-quartz:
+  publish-fulow-sdk-worker-quartz:
     needs: ci-gate
     runs-on: ubuntu-latest
 
@@ -99,14 +99,14 @@ jobs:
         with:
           dotnet-version: ${{ vars.DOTNET_VERSION || '11.0.x' }}
 
-      - name: Restore Milvasoft.Milvaion.Sdk.Worker.Quartz dependencies
-        run: dotnet restore src/Sdk/Milvasoft.Milvaion.Sdk.Worker.Quartz/Milvasoft.Milvaion.Sdk.Worker.Quartz.csproj
+      - name: Restore Milvasoft.Fulow.Sdk.Worker.Quartz dependencies
+        run: dotnet restore src/Sdk/Milvasoft.Fulow.Sdk.Worker.Quartz/Milvasoft.Fulow.Sdk.Worker.Quartz.csproj
 
-      - name: Build Milvasoft.Milvaion.Sdk.Worker.Quartz
-        run: dotnet build src/Sdk/Milvasoft.Milvaion.Sdk.Worker.Quartz/Milvasoft.Milvaion.Sdk.Worker.Quartz.csproj --no-restore --configuration Release
+      - name: Build Milvasoft.Fulow.Sdk.Worker.Quartz
+        run: dotnet build src/Sdk/Milvasoft.Fulow.Sdk.Worker.Quartz/Milvasoft.Fulow.Sdk.Worker.Quartz.csproj --no-restore --configuration Release
 
-      - name: Pack Milvasoft.Milvaion.Sdk.Worker.Quartz
-        run: dotnet pack src/Sdk/Milvasoft.Milvaion.Sdk.Worker.Quartz/Milvasoft.Milvaion.Sdk.Worker.Quartz.csproj --no-build --configuration Release --include-symbols -p:SymbolPackageFormat=snupkg -o ./packages
+      - name: Pack Milvasoft.Fulow.Sdk.Worker.Quartz
+        run: dotnet pack src/Sdk/Milvasoft.Fulow.Sdk.Worker.Quartz/Milvasoft.Fulow.Sdk.Worker.Quartz.csproj --no-build --configuration Release --include-symbols -p:SymbolPackageFormat=snupkg -o ./packages
 
       - name: Log in to NuGet (trusted publishing)
         id: nuget-login
@@ -115,11 +115,11 @@ jobs:
         with:
           user: bugrakosen
 
-      - name: Publish Milvasoft.Milvaion.Sdk.Worker.Quartz to NuGet
+      - name: Publish Milvasoft.Fulow.Sdk.Worker.Quartz to NuGet
         if: github.event_name != 'pull_request'
         run: dotnet nuget push ./packages/*.nupkg --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --source "https://api.nuget.org/v3/index.json" --skip-duplicate
 
-  publish-milvaion-sdk-worker-hangfire:
+  publish-fulow-sdk-worker-hangfire:
     needs: ci-gate
     runs-on: ubuntu-latest
 
@@ -132,14 +132,14 @@ jobs:
         with:
           dotnet-version: ${{ vars.DOTNET_VERSION || '11.0.x' }}
 
-      - name: Restore Milvasoft.Milvaion.Sdk.Worker.Hangfire dependencies
-        run: dotnet restore src/Sdk/Milvasoft.Milvaion.Sdk.Worker.Hangfire/Milvasoft.Milvaion.Sdk.Worker.Hangfire.csproj
+      - name: Restore Milvasoft.Fulow.Sdk.Worker.Hangfire dependencies
+        run: dotnet restore src/Sdk/Milvasoft.Fulow.Sdk.Worker.Hangfire/Milvasoft.Fulow.Sdk.Worker.Hangfire.csproj
 
-      - name: Build Milvasoft.Milvaion.Sdk.Worker.Hangfire
-        run: dotnet build src/Sdk/Milvasoft.Milvaion.Sdk.Worker.Hangfire/Milvasoft.Milvaion.Sdk.Worker.Hangfire.csproj --no-restore --configuration Release
+      - name: Build Milvasoft.Fulow.Sdk.Worker.Hangfire
+        run: dotnet build src/Sdk/Milvasoft.Fulow.Sdk.Worker.Hangfire/Milvasoft.Fulow.Sdk.Worker.Hangfire.csproj --no-restore --configuration Release
 
-      - name: Pack Milvasoft.Milvaion.Sdk.Worker.Hangfire
-        run: dotnet pack src/Sdk/Milvasoft.Milvaion.Sdk.Worker.Hangfire/Milvasoft.Milvaion.Sdk.Worker.Hangfire.csproj --no-build --configuration Release --include-symbols -p:SymbolPackageFormat=snupkg -o ./packages
+      - name: Pack Milvasoft.Fulow.Sdk.Worker.Hangfire
+        run: dotnet pack src/Sdk/Milvasoft.Fulow.Sdk.Worker.Hangfire/Milvasoft.Fulow.Sdk.Worker.Hangfire.csproj --no-build --configuration Release --include-symbols -p:SymbolPackageFormat=snupkg -o ./packages
 
       - name: Log in to NuGet (trusted publishing)
         id: nuget-login
@@ -148,6 +148,6 @@ jobs:
         with:
           user: bugrakosen
 
-      - name: Publish Milvasoft.Milvaion.Sdk.Worker.Hangfire to NuGet
+      - name: Publish Milvasoft.Fulow.Sdk.Worker.Hangfire to NuGet
         if: github.event_name != 'pull_request'
         run: dotnet nuget push ./packages/*.nupkg --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --source "https://api.nuget.org/v3/index.json" --skip-duplicate

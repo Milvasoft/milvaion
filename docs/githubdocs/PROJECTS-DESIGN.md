@@ -2,12 +2,12 @@
 
 **Status:** Accepted (November 2026). The maintainer accepted the design, and the questions it left open are settled in [Decisions](#decisions). Phases 0 and 1 are implemented, and in 2.0 the management part of phase 2 and moving from phase 4 (see [Phase 2 as Built](#phase-2-as-built)). [Phase 1 as Built](#phase-1-as-built) lists where the code differs from this plan. The user-facing description is [portaldocs/41-projects.md](../portaldocs/41-projects.md).
 
-This document describes how several teams can share one Milvaion installation while their jobs, workflows, workers, occurrences, alerts, reports and API keys stay apart. It is written against the code as of November 2026. File references point at the places that will change.
+This document describes how several teams can share one Fulow installation while their jobs, workflows, workers, occurrences, alerts, reports and API keys stay apart. It is written against the code as of November 2026. File references point at the places that will change.
 
 ## Table of Contents
 
 - [Goals and Non-Goals](#goals-and-non-goals)
-- [Where Milvaion Stands Today](#where-milvaion-stands-today)
+- [Where Fulow Stands Today](#where-fulow-stands-today)
 - [Concepts](#concepts)
 - [Data Model](#data-model)
 - [Migration of Existing Data](#migration-of-existing-data)
@@ -41,14 +41,14 @@ This document describes how several teams can share one Milvaion installation wh
 - Per-project databases or schemas.
 - Per-project branding, languages or CMS content. These stay instance-wide.
 
-## Where Milvaion Stands Today
+## Where Fulow Stands Today
 
 A short survey of the current model, because each item shapes a decision below.
 
 | Area | Today | Consequence for projects |
 |---|---|---|
-| Core entities | `ScheduledJob`, `JobOccurrence`, `JobOccurrenceLog`, `FailedOccurrence`, `Workflow`, `WorkflowRun`, `MetricReport` live in `src/Sdk/Milvasoft.Milvaion.Sdk/Domain`. None has an owner or scope field. | They need a `ProjectId`. |
-| Query path | MediatR handlers use `IMilvaionRepositoryBase<T>` (Milvasoft repository, which applies soft delete). Several handlers and most background services use `MilvaionDbContext` directly or raw SQL through `IMilvaionDbContextAccessor` (`GetScheduledJobList`, `GetJobOccurenceList`, `LogSummary`, `JobDispatcherService`, `StatusTrackerService`). `MilvaionDbContext` has no `HasQueryFilter`. | A repository-only filter is not enough. The filter must live in EF, and the raw SQL paths need explicit handling. |
+| Core entities | `ScheduledJob`, `JobOccurrence`, `JobOccurrenceLog`, `FailedOccurrence`, `Workflow`, `WorkflowRun`, `MetricReport` live in `src/Sdk/Milvasoft.Fulow.Sdk/Domain`. None has an owner or scope field. | They need a `ProjectId`. |
+| Query path | MediatR handlers use `IFulowRepositoryBase<T>` (Milvasoft repository, which applies soft delete). Several handlers and most background services use `FulowDbContext` directly or raw SQL through `IFulowDbContextAccessor` (`GetScheduledJobList`, `GetJobOccurenceList`, `LogSummary`, `JobDispatcherService`, `StatusTrackerService`). `FulowDbContext` has no `HasQueryFilter`. | A repository-only filter is not enough. The filter must live in EF, and the raw SQL paths need explicit handling. |
 | Users and permissions | Users get permissions only through roles. The JWT carries the user name and one role claim per permission (`AccountManager.cs`). `[Auth(perm)]` checks `App.SuperAdmin` or that permission. | Permissions become project-dependent, so they cannot all live in a token issued before the project is chosen. |
 | Super admin | Permission `App.SuperAdmin`, role `SuperAdmin`, user `rootuser`, all seeded with Id 1 (`DatabaseMigrator.cs`). | This becomes the global admin. |
 | OIDC and LDAP | IdP groups become roles. OIDC has `RoleMappings` from IdP role to local role. LDAP has no mapping. Roles are re-evaluated at every sign-in (`ExternalIdentityService.cs`). | Group-to-project mapping fits the same place. |
@@ -56,9 +56,9 @@ A short survey of the current model, because each item shapes a decision below.
 | MCP | `/mcp`, stateless HTTP, accepts a bearer token or `X-ApiKey`. Each tool calls `McpPermissionGuard.Require(...)` and then a MediatR request. | Tools inherit scoping from the handlers. No per-tool project argument is needed. |
 | Workers | Live in Redis only (`workers:{workerId}` and related keys). `WorkerId` is one global namespace. Workers authenticate only with broker credentials, and no SDK holds an API key. | Two teams picking the same `WorkerId` collide. Any worker can claim any `WorkerId`. |
 | Queues | `jobs.topic` exchange. Job queues are `scheduled_jobs_queue.{pattern}`, with the pattern defaulting to `{workerid}.{job}.*`. Status, log, heartbeat and registration queues are single shared queues. | The project must reach the routing key for non-Default projects. |
-| Redis | Everything is under `KeyPrefix` (default `Milvaion:JobScheduler:`). One global schedule ZSET, global stats counters, one cancellation channel. | Some keys stay global, some get a project segment. |
+| Redis | Everything is under `KeyPrefix` (default `Fulow:JobScheduler:`). One global schedule ZSET, global stats counters, one cancellation channel. | Some keys stay global, some get a project segment. |
 | SignalR | One hub, `JobsHub`. Every reader joins `occurrence_readers` and receives every occurrence. `SubscribeToOccurrence` checks only the read permission, not which occurrence it is. | Groups must become per project. |
-| Alerts | Channels and webhooks in appsettings `MilvaionConfig:Alerting`. Rules per `AlertType` in the single `AppSetting` row. Internal recipients are users whose `AllowedNotifications` match. | Alerts are global today and need a project dimension. |
+| Alerts | Channels and webhooks in appsettings `FulowConfig:Alerting`. Rules per `AlertType` in the single `AppSetting` row. Internal recipients are users whose `AllowedNotifications` match. | Alerts are global today and need a project dimension. |
 | Reports | The Reporter worker runs raw Dapper SQL over all occurrences and writes `MetricReports`. | Reports need a project column and per-project SQL. |
 | External jobs | Hangfire and Quartz jobs are matched by `ExternalJobId` alone (`ExternalJobTrackerService.cs`). | Must become `(ProjectId, ExternalJobId)`. |
 
@@ -139,7 +139,7 @@ All of them get `ProjectId int NOT NULL`, with a foreign key to `Projects`, unle
 | `JobOccurrenceLog` | Copied from the occurrence. `search_logs` and `summarize_logs` scan logs, and a join to occurrences on every scan is too expensive. |
 | `FailedOccurrence` | Copied from the job. |
 | `WorkflowRun` | Copied from the workflow. |
-| `MilvaionApiKey` | **Nullable.** `NULL` means an instance key, which only a super admin can create. It is used by the CLI and Terraform to manage projects themselves. |
+| `FulowApiKey` | **Nullable.** `NULL` means an instance key, which only a super admin can create. It is used by the CLI and Terraform to manage projects themselves. |
 | `MetricReport` | **Nullable.** `NULL` means an instance-wide report, visible only at instance level. |
 | `ActivityLog` | **Nullable.** `NULL` for instance actions such as user or role changes. |
 | `InternalNotification` | **Nullable.** Notifications about project resources carry the project, so the panel can filter. |
@@ -157,7 +157,7 @@ public interface IProjectScoped
 }
 ```
 
-This is an additive change to `Milvasoft.Milvaion.Sdk`. Worker code never constructs these entities, so it does not affect workers.
+This is an additive change to `Milvasoft.Fulow.Sdk`. Worker code never constructs these entities, so it does not affect workers.
 
 ### Indexes
 
@@ -173,7 +173,7 @@ Every list screen filters by project first, so the existing list indexes get `Pr
 | `WorkflowRuns` | `(ProjectId, CreatedAt DESC)`; `(ProjectId, Status)` |
 | `MetricReports` | `(ProjectId, MetricType, GeneratedAt DESC)` |
 | `ScheduledJobs` (external) | unique `(ProjectId, ExternalJobId)` where `IsExternal` |
-| `MilvaionApiKeys` | `(ProjectId)` |
+| `FulowApiKeys` | `(ProjectId)` |
 | `ActivityLogs` | `(ProjectId, ActivityDate DESC)` |
 
 Lookups by primary key (job by id, occurrence by id) do not need `ProjectId` in the index. The filter is applied to the single row found.
@@ -182,10 +182,10 @@ On the large tables, indexes are created with `CREATE INDEX CONCURRENTLY` in a s
 
 ### The EF query filter
 
-The filter lives in `MilvaionDbContext`, not in the repository, because a large share of reads go through the context directly.
+The filter lives in `FulowDbContext`, not in the repository, because a large share of reads go through the context directly.
 
 ```csharp
-public class MilvaionDbContext(DbContextOptions options, IProjectContext projectContext) : MilvaBulkDbContext(options)
+public class FulowDbContext(DbContextOptions options, IProjectContext projectContext) : MilvaBulkDbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -246,11 +246,11 @@ There is no downtime beyond the usual rolling restart. Old API instances cannot 
 In order, first match wins:
 
 1. **API key bound to a project.** The key's project is the request's project. If the request also sends a project header naming a different project, it is rejected with `403`. A project key cannot be pointed at another project.
-2. **Header `X-Milvaion-Project: <slug>`.** Used by the dashboard, the CLI, Terraform and MCP clients.
+2. **Header `X-Fulow-Project: <slug>`.** Used by the dashboard, the CLI, Terraform and MCP clients.
 3. **Query string `?project=<slug>`.** Only for the SignalR handshake and file downloads, where a browser cannot set headers.
 4. **Nothing sent.** The request falls back to the Default project. This keeps every existing client, script and MCP configuration working unchanged.
 
-   An instance option, `MilvaionConfig:Projects:RequireExplicitProject`, turns this fallback off once all clients have been updated.
+   An instance option, `FulowConfig:Projects:RequireExplicitProject`, turns this fallback off once all clients have been updated.
 
 **Why a header and not a route segment** (`/api/v1/projects/{slug}/jobs`): a route segment changes every URL, breaks every existing client, the OpenAPI document, the CLI and the Terraform provider, and still needs the same middleware. A header is additive. It also matches how MCP clients are configured: a fixed URL plus a set of headers.
 
@@ -283,12 +283,12 @@ The membership cache entry is deleted whenever a membership or role changes. The
     "payments-leads": "payments:Project Owner",
     "sre": "*:Project Viewer"
   },
-  "ProjectGroupPattern": "milvaion-{project}-{role}"
+  "ProjectGroupPattern": "fulow-{project}-{role}"
 }
 ```
 
 - `ProjectMappings` maps an IdP group to `project-slug:role-name`. The project `*` means every project.
-- `ProjectGroupPattern` is an optional convention. A group `milvaion-payments-editor` becomes a membership in `payments` with the role whose slug is `editor` (`owner`, `editor` and `viewer` are the seeded role slugs).
+- `ProjectGroupPattern` is an optional convention. A group `fulow-payments-editor` becomes a membership in `payments` with the role whose slug is `editor` (`owner`, `editor` and `viewer` are the seeded role slugs).
 - Memberships derived this way get `Source = Oidc/Ldap` and are replaced at each sign-in, exactly as external roles are today. A group that names a project that does not exist is logged and ignored. Projects are never auto-created from groups.
 - LDAP gains `ProjectMappings` even though it has no `RoleMappings` today. The pattern option is the natural fit for LDAP group naming.
 
@@ -303,7 +303,7 @@ The membership cache entry is deleted whenever a membership or role changes. The
 
 The MCP tools need no per-tool change for scoping. Every tool calls a MediatR handler, and the handler runs under the request's `IProjectContext`, so the EF filter applies. The work in this area is:
 
-- **Configuration:** an MCP client connects with a project API key, which is the recommended setup and pins the connection to that project, or with a user token plus `X-Milvaion-Project`. The portal page gets an example of each.
+- **Configuration:** an MCP client connects with a project API key, which is the recommended setup and pins the connection to that project, or with a user token plus `X-Fulow-Project`. The portal page gets an example of each.
 - **Two new tools.** `list_projects` returns the projects the caller can see. `get_current_project` returns the project the connection is bound to. Without these, an assistant cannot tell which project its answers describe.
 - **Tool output** for overview and stats tools includes the project slug, so answers are never ambiguous.
 - **Instance-level tools** stay instance-level: `get_system_health`, `get_resource_usage`, `get_queue_stats`, `get_database_statistics` and `get_configuration`. They keep their current `SystemAdministration` permission checks. A project key does not hold those permissions, so they return `403` to project-scoped callers. A separate, project-filtered queue view is listed under [Decisions](#decisions).
@@ -330,7 +330,7 @@ Every SDK gains one optional setting:
 | Java | `project` |
 | PHP | `project` |
 | Rust, Ruby | `project` |
-| All | environment variable `MILVAION_PROJECT` |
+| All | environment variable `FULOW_PROJECT` |
 
 It is sent as a new optional top-level field, `Project` (the slug), in `WorkerDiscoveryRequest`, and in `ExternalJobRegistrationMessage` and `ExternalJobOccurrenceMessage`. The API already deserialises case-insensitively and ignores unknown fields, and a missing field reads as `null`:
 
@@ -347,10 +347,10 @@ Today a worker proves nothing beyond broker access. Any worker can claim any `Wo
 **Recommendation: a project worker token.**
 
 - Project owners create **worker tokens** in project settings. A worker token is a project API key with a fixed, non-editable scope, `Worker.Register`, that grants no REST permissions.
-- The worker sends it as `ProjectToken` in the registration message. The SDK setting is `Worker:ProjectToken`, and the environment variable is `MILVAION_PROJECT_TOKEN`.
+- The worker sends it as `ProjectToken` in the registration message. The SDK setting is `Worker:ProjectToken`, and the environment variable is `FULOW_PROJECT_TOKEN`.
 - `WorkerAutoDiscoveryService` validates it with the same code as `ApiKeyAuthenticationHandler`: signature, revocation, expiry, version and project match. Then it records the registration under that project.
 - A registration that names a non-Default project without a valid token is rejected and logged. Its jobs are not routed. The dashboard shows the rejection under the project's workers page as "rejected registrations", so the cause is visible.
-- **Default project registrations need no token**, which keeps old workers working. An option, `MilvaionConfig:Projects:RequireWorkerTokenForDefault`, closes that door once all workers are updated.
+- **Default project registrations need no token**, which keeps old workers working. An option, `FulowConfig:Projects:RequireWorkerTokenForDefault`, closes that door once all workers are updated.
 
 **Status, log and heartbeat messages** stay on the shared queues without a token in each message. The API trusts them by checking that the occurrence named in a status or log message was dispatched to a worker in the same project as the occurrence. It already loads the occurrence row to apply a status change. The occurrence id is a GUIDv7 that only the consumer of that job's queue ever sees. A worker outside the project cannot learn ids it could forge updates for, because it cannot bind to the project's queues (see the broker section below).
 
@@ -372,7 +372,7 @@ A user-supplied routing pattern override (`JobConsumers:*:RoutingPattern`) in a 
 
 The routing-key prefix makes per-project broker permissions possible without being required:
 
-- **Recommended for teams that do not trust each other's workers:** give each project its own RabbitMQ user, with permission regexes limited to its own queues (`^scheduled_jobs_queue\.payments\..*`) plus write access to the shared status, log, heartbeat and registration queues. Add RabbitMQ topic authorisation on `jobs.topic` limited to `^payments\..*`. The broker then enforces that a payments worker can neither bind to nor read another project's jobs. The portal docs give the exact `rabbitmqctl set_permissions` and `set_topic_permissions` commands. Milvaion does not manage broker users itself. That stays with the operator, as broker credentials do today.
+- **Recommended for teams that do not trust each other's workers:** give each project its own RabbitMQ user, with permission regexes limited to its own queues (`^scheduled_jobs_queue\.payments\..*`) plus write access to the shared status, log, heartbeat and registration queues. Add RabbitMQ topic authorisation on `jobs.topic` limited to `^payments\..*`. The broker then enforces that a payments worker can neither bind to nor read another project's jobs. The portal docs give the exact `rabbitmqctl set_permissions` and `set_topic_permissions` commands. Fulow does not manage broker users itself. That stays with the operator, as broker credentials do today.
 - **Per-project virtual hosts** were considered and rejected for the default design. The API would need one connection and one set of consumers per vhost, and creating a project would require the RabbitMQ management API. They remain available to operators who run a separate deployment per tenant.
 
 ### Redis access by workers
@@ -440,7 +440,7 @@ The Maintenance worker's `RedisCleanupJob` scans `running_jobs_by_worker:*`. Its
 ## Dashboard UX
 
 - **Project switcher** at the top of the sidebar, above the menu. It shows the current project's name and a dropdown of the user's projects with a search box. Super admins also get **"All projects"**, a read-only aggregate view, at the top of the list.
-- The current project lives in the URL as a prefix, `/p/{slug}/jobs`, so links can be shared and opened in another tab without confusion. It is also kept in `localStorage` as the last-used project. The API client (`services/api.js`) sends `X-Milvaion-Project` from the URL on every request.
+- The current project lives in the URL as a prefix, `/p/{slug}/jobs`, so links can be shared and opened in another tab without confusion. It is also kept in `localStorage` as the last-used project. The API client (`services/api.js`) sends `X-Fulow-Project` from the URL on every request.
 - Users with exactly one project never see a switcher. The Default-only installation looks exactly as it does today.
 - **Project settings** page (Project Owner):
   - General: name, description, archive, pause scheduling.
@@ -451,7 +451,7 @@ The Maintenance worker's `RedisCleanupJob` scans `running_jobs_by_worker:*`. Its
   - Quotas: read-only for project owners, editable by super admins.
 - **Instance settings** (super admin) gains a **Projects** page: list, create, archive, delete (only when empty), and member counts. Users, roles, branding and system administration stay where they are.
 - **"All projects" view:** the job, occurrence and failure lists gain a Project column and filter. Create and edit actions are disabled in this view, because a write must happen inside a project.
-- The **Workers** page shows only the current project's workers, and its "how to connect" snippet includes `MILVAION_PROJECT` and `MILVAION_PROJECT_TOKEN`.
+- The **Workers** page shows only the current project's workers, and its "how to connect" snippet includes `FULOW_PROJECT` and `FULOW_PROJECT_TOKEN`.
 - The **job form** worker dropdown lists only the current project's workers. That falls out of the scoped worker query.
 
 ## Limits and Quotas
@@ -492,7 +492,7 @@ The dashboard shows usage against each quota on the project settings page. Phase
 
 ### Tests
 
-**Unit tests** (`tests/Milvaion.UnitTests`):
+**Unit tests** (`tests/Fulow.UnitTests`):
 
 - `ProjectContext` state machine. Unresolved means the filter value is `-1`, and `System` requires an explicit scope.
 - Claims transformation: member, non-member, super admin, project API key with matching and mismatching header, instance key, archived project.
@@ -502,12 +502,12 @@ The dashboard shows usage against each quota on the project settings page. Phase
 - A reflection test: every entity that has a `ProjectId` property implements `IProjectScoped`, and every `IProjectScoped` entity has the named filter.
 - A reflection test: every method marked as raw SQL is in the reviewed list.
 
-**Integration tests** (`tests/Milvaion.IntegrationTests`, Testcontainers). One fixture seeds **two projects, A and B**, each with jobs, a workflow, occurrences with logs, failures, a report, an API key, a worker registration and an activity log entry. It also creates a user who is a member of A only. Following the repository's rule, no test builds a second host with `WithWebHostBuilder`. Everything runs in the shared host, and switching project is just a header.
+**Integration tests** (`tests/Fulow.IntegrationTests`, Testcontainers). One fixture seeds **two projects, A and B**, each with jobs, a workflow, occurrences with logs, failures, a report, an API key, a worker registration and an activity log entry. It also creates a user who is a member of A only. Following the repository's rule, no test builds a second host with `WithWebHostBuilder`. Everything runs in the shared host, and switching project is just a header.
 
 - **Generated leakage test:** enumerate every `GET` endpoint from the API's endpoint data source and every MCP tool from the MCP server's tool list. Call each as the A-only user, and as A's API key. Assert that no id seeded for B appears anywhere in the response body. A new endpoint or tool is covered automatically. One that cannot be called generically must be added to an explicit exclusion list with a reason, which a reviewer will see.
 - **Direct access:** `GET`, `PUT`, `DELETE`, trigger and cancel on B's resources by id as an A member return `404`, and B's rows are unchanged afterwards.
 - **Bulk operations:** `delete_occurrences` and `resolve_failures` with a mix of A and B ids affect only A's.
-- **Header tampering:** an A key with `X-Milvaion-Project: b` gets `403`. A user who is not a member of B gets `403` with that header.
+- **Header tampering:** an A key with `X-Fulow-Project: b` gets `403`. A user who is not a member of B gets `403` with that header.
 - **Workflows:** creating a workflow in A that references a B job is rejected.
 - **Workers:** a registration naming B without a token is rejected. With A's token naming B it is rejected. With B's token it is accepted. A status update for a B occurrence sent by an A worker is ignored.
 - **SignalR:** an A member receives no events for B occurrences, and `SubscribeToOccurrence(bOccurrenceId)` fails.
@@ -534,7 +534,7 @@ Sizes are rough, for one developer who knows the codebase. S is up to 2 days, M 
 - Claims transformation, header resolution, Default fallback.
 - Project-qualified worker and stats Redis keys (moved to phase 2, see below).
 - Cross-project test suite, run with two projects created directly in the test fixture.
-- Ships with project creation **disabled** behind `MilvaionConfig:Projects:Enabled=false`. Production installations run the new code on the Default project only. This is the riskiest phase, and it is shipped with no visible change.
+- Ships with project creation **disabled** behind `FulowConfig:Projects:Enabled=false`. Production installations run the new code on the Default project only. This is the riskiest phase, and it is shipped with no visible change.
 
 **Phase 2: projects visible (L)**
 
@@ -559,7 +559,7 @@ Sizes are rough, for one developer who knows the codebase. S is up to 2 days, M 
 - Quotas and usage display.
 - Per-project retention in the Maintenance worker.
 - "All projects" view.
-- CLI and Terraform provider support: a `project` setting and `milvaion_project` and `milvaion_project_member` resources. This needs the CLI and Terraform work happening in parallel to land first.
+- CLI and Terraform provider support: a `project` setting and `fulow_project` and `fulow_project_member` resources. This needs the CLI and Terraform work happening in parallel to land first.
 
 **Phase 4: optional**
 
@@ -581,7 +581,7 @@ switched off exactly as it was, or avoids work that has no effect until projects
 |---|---|---|
 | The migration splits roles that mix instance and project permissions, and seeds the Owner, Editor and Viewer project roles. | No data is changed. The same rule is applied at request time: with projects enabled, the project permissions of a user's global roles apply in the Default project only, and other projects use the role of the membership. `Role.Scope` exists, and every existing role is `Instance`. | Splitting the roles would change the Roles and Users pages, which have no project UI yet. The split and the seeded roles ship with the membership UI in phase 2. |
 | Project-qualified worker and stats keys in Redis. | Unchanged keys. Workers do not declare a project before phase 2, so every worker belongs to the Default project. Requests in any other project see no workers, and the dashboard and list counts for other projects are counted from the database instead of the instance-wide Redis counters. | No benefit before workers can declare a project, and it would conflict with the parallel transport work. |
-| Project-leading indexes on every project table. | Created on `ScheduledJobs`, `Workflows`, `FailedOccurrences`, `MetricReports`, `MilvaionApiKeys`, `ActivityLogs` and (unique with the name) `ExclusionCalendars`. Not created yet on `JobOccurrences`, `JobOccurrenceLogs` and `WorkflowRuns`. Their foreign keys are created in SQL and are not part of the EF model, because EF would otherwise add an index on `ProjectId` alone. | While projects are disabled the filter is bypassed (every row is in the Default project), so these indexes would only slow down writes on the busiest tables. |
+| Project-leading indexes on every project table. | Created on `ScheduledJobs`, `Workflows`, `FailedOccurrences`, `MetricReports`, `FulowApiKeys`, `ActivityLogs` and (unique with the name) `ExclusionCalendars`. Not created yet on `JobOccurrences`, `JobOccurrenceLogs` and `WorkflowRuns`. Their foreign keys are created in SQL and are not part of the EF model, because EF would otherwise add an index on `ProjectId` alone. | While projects are disabled the filter is bypassed (every row is in the Default project), so these indexes would only slow down writes on the busiest tables. |
 | The filter always applies. | While projects are disabled, a resolved request bypasses the filter. Unresolved requests still match nothing. | Every row is in the Default project, so the filter could only add cost to every query. |
 | `ActivityLogManagement` is both an instance and a project permission. | It is a project permission. Activity is recorded in the project of the request. | The instance-wide view of all projects' activity comes with the "All projects" view. |
 | The `DEFAULT 1` of the `ProjectId` columns is dropped in a follow-up release. | Still the plan. It is kept on the NOT NULL columns because the Reporter worker inserts `MetricReports` with raw SQL, and the column was already dropped from the two nullable columns. | Raw SQL writers would otherwise fail. |
@@ -600,7 +600,7 @@ Delivered in 2.0 (branch `v2-projects`):
 
 - Project API (`/projects`): list, detail with usage, create, update, archive, restore, delete, members, project role options, move plan and move, and the runtime switch. `ProjectManagement.*` (instance) and `ProjectMemberManagement.*` (project) permissions.
 - **Roles are not split.** Decision 1 is applied at request time as in phase 1: the project permissions of a user's instance roles apply in the Default project only. Splitting them would change what every 1.6 user can do the moment they upgrade. Project roles exist (`Role.Scope`), three are seeded, and the role form chooses the scope.
-- **The switch** is `AppSettingsDocument.Projects.Enabled`, read through `IProjectsFeature`; `MilvaionConfig:Projects:Enabled` wins when it is set. While projects are off the filter is bypassed only as long as no project other than Default exists.
+- **The switch** is `AppSettingsDocument.Projects.Enabled`, read through `IProjectsFeature`; `FulowConfig:Projects:Enabled` wins when it is set. While projects are off the filter is bypassed only as long as no project other than Default exists.
 - OIDC and LDAP project mappings live in the provider's role mappings (`IdentityProviderRoleMapping.Projects`, `ProjectMappings` in configuration). `ProjectGroupPattern` was not built.
 - **Moving** (decision 6 is revisited): `ProjectMovePlanner` plans, `ProjectAdministration` executes in one transaction with `ExecuteUpdate`, outside the save rules, which still refuse any other change of `ProjectId`. Dangling references refuse the move.
 - **Archived projects** pause schedules: the dispatcher postpones their due jobs by a minute, cron workflows are skipped.

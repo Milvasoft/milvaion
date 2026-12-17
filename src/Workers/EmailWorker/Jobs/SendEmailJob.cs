@@ -1,7 +1,7 @@
 ﻿using EmailWorker.Services;
-using Milvasoft.Milvaion.Sdk.Utils;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Utils;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using System.Text.Json;
 
 namespace EmailWorker.Jobs;
@@ -134,8 +134,8 @@ public class SendEmailJob(IEmailSender emailSender) : IAsyncJobWithResult<EmailJ
                 continue;
             }
 
-            if (!MilvaionFileRef.TryParse(reference, out var parsed))
-                throw new PermanentJobException($"Attachment file '{reference}' is not a file ref (milvaion://...). An expression such as {{{{ steps.export.result.ref }}}} gives one.");
+            if (!FulowFileRef.TryParse(reference, out var parsed))
+                throw new PermanentJobException($"Attachment file '{reference}' is not a file ref (fulow://...). An expression such as {{{{ steps.export.result.ref }}}} gives one.");
 
             if (!context.Files.IsAvailable)
                 throw new PermanentJobException("This worker cannot read stored files: set Worker:Files (or the HTTP gateway settings) to attach them.");

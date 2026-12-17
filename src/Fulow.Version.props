@@ -1,0 +1,25 @@
+<Project>
+  <!--
+    Stamps the assembly with the version in a VERSION file, the same file the image builds tag with.
+    By default the file next to the project is read; a project can point FulowVersionFile at another one.
+    Version, AssemblyVersion, FileVersion and InformationalVersion all come from it, so nothing has to be
+    kept in step by hand. A suffix such as 2.0.0-rc.1 stays in Version and InformationalVersion and is left
+    out of the numeric AssemblyVersion and FileVersion.
+  -->
+  <PropertyGroup>
+    <FulowVersionFile Condition="'$(FulowVersionFile)' == ''">$(MSBuildProjectDirectory)/VERSION</FulowVersionFile>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="Exists('$(FulowVersionFile)')">
+    <FulowVersion>$([System.IO.File]::ReadAllText('$(FulowVersionFile)').Trim())</FulowVersion>
+    <FulowNumericVersion>$([System.Text.RegularExpressions.Regex]::Match('$(FulowVersion)', '^\d+(\.\d+){0,3}').Value)</FulowNumericVersion>
+    <Version>$(FulowVersion)</Version>
+    <AssemblyVersion>$(FulowNumericVersion)</AssemblyVersion>
+    <FileVersion>$(FulowNumericVersion)</FileVersion>
+    <InformationalVersion>$(FulowVersion)</InformationalVersion>
+  </PropertyGroup>
+
+  <Target Name="FulowCheckVersionFile" BeforeTargets="BeforeBuild" Condition="!Exists('$(FulowVersionFile)')">
+    <Error Text="The version file $(FulowVersionFile) does not exist." />
+  </Target>
+</Project>

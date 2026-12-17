@@ -1,6 +1,6 @@
 # Worker SDK Reference
 
-Complete reference documentation for the Milvaion Worker SDK.
+Complete reference documentation for the Fulow Worker SDK.
 
 ## Table of Contents
 
@@ -23,7 +23,7 @@ Complete reference documentation for the Milvaion Worker SDK.
 
 ## Overview
 
-The Milvaion Worker SDK enables .NET applications to execute scheduled jobs dispatched by the Milvaion Scheduler API. It provides:
+The Fulow Worker SDK enables .NET applications to execute scheduled jobs dispatched by the Fulow Scheduler API. It provides:
 
 - **Automatic Job Discovery** - Scans assemblies for `IJob` implementations
 - **RabbitMQ Integration** - Consumes jobs with configurable parallelism
@@ -39,13 +39,13 @@ The Milvaion Worker SDK enables .NET applications to execute scheduled jobs disp
 ### NuGet Package
 
 ```bash
-dotnet add package Milvasoft.Milvaion.Sdk.Worker
+dotnet add package Milvasoft.Fulow.Sdk.Worker
 ```
 
 Or via Package Manager Console:
 
 ```powershell
-Install-Package Milvasoft.Milvaion.Sdk.Worker
+Install-Package Milvasoft.Fulow.Sdk.Worker
 ```
 
 ### Project Template
@@ -54,13 +54,13 @@ For quick setup, use the project template:
 
 ```bash
 # Install template
-dotnet new install Milvasoft.Templates.Milvaion
+dotnet new install Milvasoft.Templates.Fulow
 
 # Create Console Worker
-dotnet new milvaion-console-worker -n MyCompany.MyWorker
+dotnet new fulow-console-worker -n MyCompany.MyWorker
 
 # Create API Worker (with health endpoints)
-dotnet new milvaion-api-worker -n MyCompany.MyWorker
+dotnet new fulow-api-worker -n MyCompany.MyWorker
 ```
 
 ---
@@ -71,7 +71,7 @@ dotnet new milvaion-api-worker -n MyCompany.MyWorker
 
 ```csharp
 using System.Text.Json;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
 
 public class SendEmailJob : IAsyncJob
 {
@@ -135,7 +135,7 @@ public class EmailJobData
       "ConnectionString": "localhost:6379",
       "Password": "",
       "Database": 0,
-      "CancellationChannel": "Milvaion:JobScheduler:cancellation_channel"
+      "CancellationChannel": "Fulow:JobScheduler:cancellation_channel"
     },
     "Heartbeat": {
       "Enabled": true,
@@ -160,18 +160,18 @@ public class EmailJobData
 **Program.cs:**
 ```csharp
 using Microsoft.Extensions.Hosting;
-using Milvasoft.Milvaion.Sdk.Worker.Extensions;
+using Milvasoft.Fulow.Sdk.Worker.Extensions;
 
 var builder = Host.CreateApplicationBuilder(args);
 
 // Register your services
 builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 
-// Register Milvaion Worker SDK
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+// Register Fulow Worker SDK
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 var host = builder.Build();
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();
 ```
 
 ### 4. Run the Worker
@@ -258,14 +258,14 @@ When a job implements `IAsyncJob<TData>` (or another typed interface), the worke
 | `[Description("...")]` | `description` | help text under the field |
 | `[DefaultValue(...)]` | `default` | used by "Generate example" |
 | `[DynamicEnum("Config:Key")]` | `enum` from the worker configuration | drop-down |
-| `[CodeEditor("sql", Dialect = "postgresql")]` | `x-milvaion-editor: { "kind": "sql", "dialect": "postgresql" }` | code editor for the field |
+| `[CodeEditor("sql", Dialect = "postgresql")]` | `x-fulow-editor: { "kind": "sql", "dialect": "postgresql" }` | code editor for the field |
 
 ### Code editor hints
 
 Mark a string property with `[CodeEditor]` to get a code editor (syntax highlighting, line numbers, Tab indents) for it in the job form instead of editing it only inside the raw job data JSON:
 
 ```csharp
-using Milvasoft.Milvaion.Sdk.Worker.Attributes;
+using Milvasoft.Fulow.Sdk.Worker.Attributes;
 
 public class ReportJobData
 {
@@ -416,7 +416,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
 // Register Worker SDK (must be last)
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 ```
 
 ### Service Lifetime
@@ -475,7 +475,7 @@ builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
     "ConnectionString": "localhost:6379",
     "Password": "",
     "Database": 0,
-    "CancellationChannel": "Milvaion:JobScheduler:cancellation_channel"
+    "CancellationChannel": "Fulow:JobScheduler:cancellation_channel"
   }
 }
 ```
@@ -772,7 +772,7 @@ readinessProbe:
 
 ### API Worker (HTTP Endpoints)
 
-Use `milvaion-api-worker` template for HTTP health endpoints:
+Use `fulow-api-worker` template for HTTP health endpoints:
 
 ```yaml
 livenessProbe:
@@ -794,7 +794,7 @@ readinessProbe:
 Manually register jobs instead of auto-discovery:
 
 ```csharp
-builder.Services.AddMilvaionWorker(builder.Configuration)
+builder.Services.AddFulowWorker(builder.Configuration)
     .AddJob<SendEmailJob>()
     .AddJob<ProcessOrderJob>()
     .AddJob<GenerateReportJob>();
@@ -805,10 +805,10 @@ builder.Services.AddMilvaionWorker(builder.Configuration)
 Run multiple logical workers in one process:
 
 ```csharp
-builder.Services.AddMilvaionWorker(builder.Configuration, "email-worker")
+builder.Services.AddFulowWorker(builder.Configuration, "email-worker")
     .AddJob<SendEmailJob>();
 
-builder.Services.AddMilvaionWorker(builder.Configuration, "report-worker")
+builder.Services.AddFulowWorker(builder.Configuration, "report-worker")
     .AddJob<GenerateReportJob>();
 ```
 

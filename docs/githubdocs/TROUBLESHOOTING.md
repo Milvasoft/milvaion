@@ -1,6 +1,6 @@
 # Troubleshooting Guide
 
-This guide helps diagnose and resolve common issues when working with Milvaion.
+This guide helps diagnose and resolve common issues when working with Fulow.
 
 ## Table of Contents
 
@@ -28,10 +28,10 @@ docker compose ps
 curl http://localhost:5000/api/v1/healthcheck/ready
 
 # Check PostgreSQL
-docker exec -it milvaion-postgres pg_isready -U postgres
+docker exec -it fulow-postgres pg_isready -U postgres
 
 # Check Redis
-docker exec -it milvaion-redis redis-cli ping
+docker exec -it fulow-redis redis-cli ping
 
 # Check RabbitMQ
 curl -u guest:guest http://localhost:15672/api/health/checks/alarms
@@ -41,16 +41,16 @@ curl -u guest:guest http://localhost:15672/api/health/checks/alarms
 
 ```bash
 # API logs
-docker logs milvaion-api --tail 100 -f
+docker logs fulow-api --tail 100 -f
 
 # Worker logs
 docker logs sample-worker --tail 100 -f
 
 # PostgreSQL logs
-docker logs milvaion-postgres --tail 50
+docker logs fulow-postgres --tail 50
 
 # RabbitMQ logs
-docker logs milvaion-rabbitmq --tail 50
+docker logs fulow-rabbitmq --tail 50
 
 # View Seq logs
 # Open: http://localhost:5341
@@ -79,7 +79,7 @@ docker ps | grep postgres
 
 2. **Check container health:**
 ```bash
-docker inspect milvaion-postgres | grep -A 5 "Health"
+docker inspect fulow-postgres | grep -A 5 "Health"
 ```
 
 3. **Restart container:**
@@ -89,13 +89,13 @@ docker compose restart postgres
 
 4. **Check logs for errors:**
 ```bash
-docker logs milvaion-postgres
+docker logs fulow-postgres
 ```
 
 5. **Verify connection string:**
 ```bash
 # Test connection
-docker exec -it milvaion-postgres psql -U postgres -d MilvaionDb -c "SELECT 1;"
+docker exec -it fulow-postgres psql -U postgres -d FulowDb -c "SELECT 1;"
 ```
 
 #### Problem: "Password authentication failed"
@@ -105,12 +105,12 @@ docker exec -it milvaion-postgres psql -U postgres -d MilvaionDb -c "SELECT 1;"
 1. **Verify credentials in appsettings.json**
 2. **Check environment variables:**
 ```bash
-docker exec milvaion-postgres env | grep POSTGRES
+docker exec fulow-postgres env | grep POSTGRES
 ```
 
 3. **Reset password:**
 ```bash
-docker exec -it milvaion-postgres psql -U postgres
+docker exec -it fulow-postgres psql -U postgres
 ALTER USER postgres WITH PASSWORD 'postgres123';
 ```
 
@@ -125,7 +125,7 @@ Npgsql.PostgresException: relation "ScheduledJobs" does not exist
 
 1. **Apply migrations:**
 ```bash
-cd src/Milvaion.Api
+cd src/Fulow.Api
 dotnet ef database update
 ```
 
@@ -151,12 +151,12 @@ dotnet ef database update
 1. **Check container status:**
 ```bash
 docker ps | grep redis
-docker logs milvaion-redis
+docker logs fulow-redis
 ```
 
 2. **Test connection:**
 ```bash
-docker exec -it milvaion-redis redis-cli ping
+docker exec -it fulow-redis redis-cli ping
 # Should return: PONG
 ```
 
@@ -168,7 +168,7 @@ docker compose restart redis
 4. **Check connection string in config:**
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "Redis": {
       "ConnectionString": "redis:6379",
       "Database": 0
@@ -188,7 +188,7 @@ NOAUTH Authentication required
 
 1. **Check if password is required:**
 ```bash
-docker exec -it milvaion-redis redis-cli CONFIG GET requirepass
+docker exec -it fulow-redis redis-cli CONFIG GET requirepass
 ```
 
 2. **Update connection string with password:**
@@ -202,17 +202,17 @@ redis:6379,password=your_password
 
 1. **Check database number:**
 ```bash
-docker exec -it milvaion-redis redis-cli
+docker exec -it fulow-redis redis-cli
 SELECT 0
-KEYS Milvaion:JobScheduler:*
+KEYS Fulow:JobScheduler:*
 ```
 
 2. **Verify key prefix in config:**
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "Redis": {
-      "KeyPrefix": "Milvaion:JobScheduler:"
+      "KeyPrefix": "Fulow:JobScheduler:"
     }
   }
 }
@@ -229,12 +229,12 @@ KEYS Milvaion:JobScheduler:*
 1. **Check container status:**
 ```bash
 docker ps | grep rabbitmq
-docker logs milvaion-rabbitmq
+docker logs fulow-rabbitmq
 ```
 
 2. **Wait for startup (can take 30-60 seconds):**
 ```bash
-docker logs milvaion-rabbitmq | grep "Server startup complete"
+docker logs fulow-rabbitmq | grep "Server startup complete"
 ```
 
 3. **Test connection:**
@@ -264,15 +264,15 @@ Channel closed: NOT_FOUND
 
 2. **Verify queue bindings:**
    - Expected queues:
-     - `milvaion.job.{workerId}`
-     - `milvaion.status`
-     - `milvaion.logs`
-     - `milvaion.dlq`
+     - `fulow.job.{workerId}`
+     - `fulow.status`
+     - `fulow.logs`
+     - `fulow.dlq`
 
 3. **Recreate queues (development only):**
 ```bash
 docker compose down
-docker volume rm milvaion_rabbitmq_data
+docker volume rm fulow_rabbitmq_data
 docker compose up -d
 ```
 
@@ -322,12 +322,12 @@ The application failed to start
 
 1. **Check logs:**
 ```bash
-docker logs milvaion-api
+docker logs fulow-api
 ```
 
 2. **Verify configuration:**
 ```bash
-docker exec milvaion-api env | grep -E "ConnectionStrings|MilvaionConfig"
+docker exec fulow-api env | grep -E "ConnectionStrings|FulowConfig"
 ```
 
 3. **Check port conflicts:**
@@ -342,7 +342,7 @@ lsof -i :5000
 4. **Validate appsettings.json:**
 ```bash
 # Check for JSON syntax errors
-cat src/Milvaion.Api/appsettings.json | jq .
+cat src/Fulow.Api/appsettings.json | jq .
 ```
 
 ### Problem: 401 Unauthorized
@@ -403,7 +403,7 @@ No 'Access-Control-Allow-Origin' header is present
 
 **Solutions:**
 
-Milvaion uses **configuration-based CORS** via `appsettings.json`. No code changes required.
+Fulow uses **configuration-based CORS** via `appsettings.json`. No code changes required.
 
 #### 1. Public/Production Configuration
 
@@ -539,8 +539,8 @@ cat appsettings.json | jq '.Worker.WorkerId'
 ```
 
 2. **Check RabbitMQ bindings:**
-   - Management UI ? Queues ? `milvaion.job.{workerId}`
-   - Should have binding from `milvaion.job` exchange
+   - Management UI ? Queues ? `fulow.job.{workerId}`
+   - Should have binding from `fulow.job` exchange
 
 3. **Verify worker is connected:**
    - Check RabbitMQ Management UI ? Connections
@@ -663,15 +663,15 @@ that are active and recurring but hold no run time at all. Such a job will never
 because no occurrence is ever created, nothing else in the product reports it:
 
 ```bash
-curl -H "X-ApiKey: $MILVAION_API_KEY" \
+curl -H "X-ApiKey: $FULOW_API_KEY" \
   "http://localhost:5000/api/v1/jobs/upcoming?onlyProblems=true"
 ```
 
 Or read the sorted set directly:
 
 ```bash
-docker exec -it milvaion-redis redis-cli
-ZRANGE Milvaion:JobScheduler:schedule 0 -1 WITHSCORES
+docker exec -it fulow-redis redis-cli
+ZRANGE Fulow:JobScheduler:schedule 0 -1 WITHSCORES
 ```
 
 Do not use the job's `executeAt` field for this — it is the configured start time, not the
@@ -679,7 +679,7 @@ next run, and is in the past for every recurring job that has run at least once.
 
 3. **Check dispatcher is running:**
 ```bash
-docker logs milvaion-api | grep "Dispatcher"
+docker logs fulow-api | grep "Dispatcher"
 ```
 
 4. **Manually trigger job:**
@@ -713,7 +713,7 @@ var data = JsonSerializer.Deserialize<MyJobData>(jobDataString);
 4. **Check auto-disable:**
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "JobAutoDisable": {
       "Enabled": true,
       "ConsecutiveFailureThreshold": 5
@@ -732,13 +732,13 @@ var data = JsonSerializer.Deserialize<MyJobData>(jobDataString);
 
 1. **Check zombie detector:**
 ```bash
-docker logs milvaion-api | grep "Zombie"
+docker logs fulow-api | grep "Zombie"
 ```
 
 2. **Verify zombie detector is enabled:**
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "ZombieOccurrenceDetector": {
       "Enabled": true,
       "CheckIntervalSeconds": 300,
@@ -768,14 +768,14 @@ WHERE "Id" = 'occurrence-id' AND "Status" = 1;
 
 2. **Verify only one dispatcher is running:**
 ```bash
-docker ps | grep milvaion-api
+docker ps | grep fulow-api
 # Should see only one instance with dispatcher lock
 ```
 
 3. **Check Redis locks:**
 ```bash
-docker exec -it milvaion-redis redis-cli
-KEYS Milvaion:JobScheduler:locks:*
+docker exec -it fulow-redis redis-cli
+KEYS Fulow:JobScheduler:locks:*
 ```
 
 ---
@@ -788,7 +788,7 @@ KEYS Milvaion:JobScheduler:locks:*
 
 1. **Check query execution time in logs:**
 ```bash
-docker logs milvaion-api | grep "CommandExecuted"
+docker logs fulow-api | grep "CommandExecuted"
 ```
 
 2. **Verify indexes exist:**
@@ -845,7 +845,7 @@ await using var connection = new NpgsqlConnection(connectionString);
 ```sql
 SELECT count(*) 
 FROM pg_stat_activity 
-WHERE datname = 'MilvaionDb';
+WHERE datname = 'FulowDb';
 ```
 
 ### Problem: Migration conflicts
@@ -1014,7 +1014,7 @@ No migration or manual cleanup is needed beyond the `CompletedAt` column.
 **Verify after deploying:**
 
 ```bash
-curl -H "X-ApiKey: $MILVAION_API_KEY" \
+curl -H "X-ApiKey: $FULOW_API_KEY" \
   "http://localhost:5000/api/v1/jobs/upcoming?withinHours=24"
 ```
 
@@ -1070,7 +1070,7 @@ healthcheck:
 
 3. **Check container logs:**
 ```bash
-docker inspect milvaion-api | grep -A 10 "Health"
+docker inspect fulow-api | grep -A 10 "Health"
 ```
 
 ### Problem: Kubernetes pods crashing
@@ -1079,8 +1079,8 @@ docker inspect milvaion-api | grep -A 10 "Health"
 
 1. **Check pod logs:**
 ```bash
-kubectl logs -f milvaion-api-xxx
-kubectl logs -f milvaion-api-xxx --previous
+kubectl logs -f fulow-api-xxx
+kubectl logs -f fulow-api-xxx --previous
 ```
 
 2. **Check resource limits:**
@@ -1117,7 +1117,7 @@ readinessProbe:
 
 1. **Verify environment variables:**
 ```bash
-docker exec milvaion-api env | grep MilvaionConfig
+docker exec fulow-api env | grep FulowConfig
 ```
 
 2. **Check precedence (highest to lowest):**
@@ -1129,10 +1129,10 @@ docker exec milvaion-api env | grep MilvaionConfig
 3. **Use correct format for nested config:**
 ```bash
 # Correct
-MilvaionConfig__Redis__ConnectionString=redis:6379
+FulowConfig__Redis__ConnectionString=redis:6379
 
 # Incorrect
-MilvaionConfig.Redis.ConnectionString=redis:6379
+FulowConfig.Redis.ConnectionString=redis:6379
 ```
 
 ---
@@ -1143,23 +1143,23 @@ MilvaionConfig.Redis.ConnectionString=redis:6379
 
 1. ? Check this troubleshooting guide
 2. ? Review logs (API, Worker, Infrastructure)
-3. ? Search existing [GitHub Issues](https://github.com/Milvasoft/milvaion/issues)
+3. ? Search existing [GitHub Issues](https://github.com/Milvasoft/fulow/issues)
 4. ? Check [Documentation](../portaldocs/00-guide.md)
 
 ### Where to Get Help
 
 | Issue Type | Where to Ask |
 |------------|-------------|
-| **Bug Report** | [GitHub Issues](https://github.com/Milvasoft/milvaion/issues/new?template=bug_report.md) |
-| **Feature Request** | [GitHub Issues](https://github.com/Milvasoft/milvaion/issues/new?template=feature_request.md) |
-| **Question** | [GitHub Discussions](https://github.com/Milvasoft/milvaion/discussions) |
+| **Bug Report** | [GitHub Issues](https://github.com/Milvasoft/fulow/issues/new?template=bug_report.md) |
+| **Feature Request** | [GitHub Issues](https://github.com/Milvasoft/fulow/issues/new?template=feature_request.md) |
+| **Question** | [GitHub Discussions](https://github.com/Milvasoft/fulow/discussions) |
 | **Security Issue** | [Security Policy](./SECURITY.md) |
 
 ### Information to Include
 
 When asking for help, include:
 
-1. **Milvaion version:** `docker image ls | grep milvaion`
+1. **Fulow version:** `docker image ls | grep fulow`
 2. **Environment:** Development / Production / Docker / Kubernetes
 3. **Error messages:** Complete stack traces
 4. **Logs:** Relevant portions (sanitize sensitive data)
@@ -1171,7 +1171,7 @@ When asking for help, include:
 
 ```markdown
 ## Environment
-- Milvaion Version: 1.0.0
+- Fulow Version: 1.0.0
 - .NET Version: 10.0
 - OS: Ubuntu 22.04
 - Deployment: Docker Compose
@@ -1218,7 +1218,7 @@ Worker logs:
 ## Additional Context
 - Job was working yesterday
 - No recent configuration changes
-- Redis shows job in schedule: `ZRANGE Milvaion:JobScheduler:schedule 0 -1`
+- Redis shows job in schedule: `ZRANGE Fulow:JobScheduler:schedule 0 -1`
 ```
 
 ---

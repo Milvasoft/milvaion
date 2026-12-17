@@ -2,23 +2,23 @@
 id: configuration
 title: Configuration
 sidebar_position: 6
-description: Complete configuration reference for Milvaion API, workers, and infrastructure.
+description: Complete configuration reference for Fulow API, workers, and infrastructure.
 ---
 
 # Configuration Reference
 
-This page documents all configuration options for Milvaion API and Workers.
+This page documents all configuration options for Fulow API and Workers.
 
-## Milvaion API Configuration
+## Fulow API Configuration
 
 ### appsettings.json Structure
 
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnectionString": "Host=your_host;Port=5432;Database=MilvaionDb;Username=your_username;Password=your_password;Pooling=true;Minimum Pool Size=20;Maximum Pool Size=100;Connection Lifetime=900;Connection Idle Lifetime=180;Command Timeout=30;Include Error Detail=true"
+    "DefaultConnectionString": "Host=your_host;Port=5432;Database=FulowDb;Username=your_username;Password=your_password;Pooling=true;Minimum Pool Size=20;Maximum Pool Size=100;Connection Lifetime=900;Connection Idle Lifetime=180;Command Timeout=30;Include Error Detail=true"
   },
-  "MilvaionConfig": {
+  "FulowConfig": {
     "Logging": {
       "Seq": {
         "Enabled": true,
@@ -28,10 +28,10 @@ This page documents all configuration options for Milvaion API and Workers.
     "OpenTelemetry": {
       "Enabled": true,
       "ExportPath": "/api/metrics",
-      "Service": "milvaion-backend",
-      "Environment": "milvaion-test",
+      "Service": "fulow-backend",
+      "Environment": "fulow-test",
       "Job": "app-metrics",
-      "Instance": "milvaion-test",
+      "Instance": "fulow-test",
       "CollectorUrl": "http://grafana-alloy:4317"
     },
     "Redis": {
@@ -40,7 +40,7 @@ This page documents all configuration options for Milvaion API and Workers.
       "Database": 0,
       "ConnectTimeout": 5000,
       "SyncTimeout": 5000,
-      "KeyPrefix": "Milvaion:JobScheduler:",
+      "KeyPrefix": "Fulow:JobScheduler:",
       "DefaultLockTtlSeconds": 600
     },
     "RabbitMQ": {
@@ -113,7 +113,7 @@ The Prometheus endpoint (`ExportPath`, `/api/metrics`) has no authentication, be
 |---------|---------|-------------|
 | `ScrapeAllowedNetworks` | `127.0.0.0/8`, `::1/128`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7` | Networks Prometheus may scrape from, in CIDR notation. |
 
-An in-cluster Prometheus (the Helm chart's ServiceMonitor) or one on the same Docker network scrapes the pod or container directly and keeps working. To scrape from elsewhere, list that network: `MilvaionConfig__OpenTelemetry__ScrapeAllowedNetworks__0=203.0.113.0/24`. To allow everyone, as earlier versions did, set `__0=0.0.0.0/0` and `__1=::/0`. Do not route `/api/metrics` through a public ingress.
+An in-cluster Prometheus (the Helm chart's ServiceMonitor) or one on the same Docker network scrapes the pod or container directly and keeps working. To scrape from elsewhere, list that network: `FulowConfig__OpenTelemetry__ScrapeAllowedNetworks__0=203.0.113.0/24`. To allow everyone, as earlier versions did, set `__0=0.0.0.0/0` and `__1=::/0`. Do not route `/api/metrics` through a public ingress.
 
 ### CORS and Security Headers
 
@@ -130,7 +130,7 @@ The API and the panel are served from the same origin, so the shipped `Cors:Defa
 
 `Cors__DefaultPolicy=AllowAll` restores the earlier behaviour (any origin). `appsettings.Development.json` keeps `AllowAll` for local development.
 
-Every response carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'` and `Referrer-Policy: no-referrer`, so the panel cannot be framed by another site. To embed the panel in another site, set `MilvaionConfig__SecurityHeaders__Enabled=false` and set the headers you need at your reverse proxy.
+Every response carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'` and `Referrer-Policy: no-referrer`, so the panel cannot be framed by another site. To embed the panel in another site, set `FulowConfig__SecurityHeaders__Enabled=false` and set the headers you need at your reverse proxy.
 
 ### Coordination
 
@@ -138,7 +138,7 @@ API instances share locks, the schedule, dashboard counters and the worker regis
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `Coordination:Type` | `Redis` | `Redis` or `Postgres`. With `Postgres` this state is kept in the application database (`DefaultConnectionString`), the `MilvaionConfig:Redis` section is not needed and the Redis health check is not registered. Independent of `Transport:Type`. |
+| `Coordination:Type` | `Redis` | `Redis` or `Postgres`. With `Postgres` this state is kept in the application database (`DefaultConnectionString`), the `FulowConfig:Redis` section is not needed and the Redis health check is not registered. Independent of `Transport:Type`. |
 
 With `Postgres`:
 
@@ -160,7 +160,7 @@ Used when `Coordination:Type` is `Redis`.
 | `Database` | `0` | Redis database index (0-15) |
 | `ConnectTimeout` | `5000` | Connection timeout in milliseconds |
 | `SyncTimeout` | `5000` | Sync timeout for Redis operations in milliseconds. |
-| `KeyPrefix` | `Milvaion:JobScheduler:` | Prefix applied to **every** key this application writes: the schedule, job cache, locks, the worker registry and its per-instance counters, and API key entries. Two deployments sharing one Redis instance must use different prefixes, or they will overwrite each other's state. Workers must be given the matching `Worker:Redis:KeyPrefix`. |
+| `KeyPrefix` | `Fulow:JobScheduler:` | Prefix applied to **every** key this application writes: the schedule, job cache, locks, the worker registry and its per-instance counters, and API key entries. Two deployments sharing one Redis instance must use different prefixes, or they will overwrite each other's state. Workers must be given the matching `Worker:Redis:KeyPrefix`. |
 | `DefaultLockTtlSeconds` | `600` | Default lock TTL in seconds. |
 
 #### Why the key prefix matters
@@ -174,11 +174,11 @@ scoped to that namespace is enough to keep it separate from every other one shar
 instance:
 
 ```
-ACL SETUSER tenant-a on >secret ~Milvaion:TenantA:* +@all
-ACL SETUSER tenant-b on >secret ~Milvaion:TenantB:* +@all
+ACL SETUSER tenant-a on >secret ~Fulow:TenantA:* +@all
+ACL SETUSER tenant-b on >secret ~Fulow:TenantB:* +@all
 ```
 
-This only holds if **no key escapes the prefix**. Every key Milvaion writes is built from
+This only holds if **no key escapes the prefix**. Every key Fulow writes is built from
 `KeyPrefix` — the schedule, the job cache, the locks, the worker registry with its
 per-instance counters, and the cached API keys — precisely so that a single pattern covers the
 whole footprint. A workload writing outside it would be reachable by every tenant, or by none.
@@ -191,11 +191,11 @@ never publishes to and silently stops honouring cancellations.
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `Transport:Type` | `RabbitMQ` | `RabbitMQ`, `Kafka` or `Postgres`. With `RabbitMQ` and `Kafka`, every worker must use the same one (`Worker:Transport:Type`). With `Kafka`, the RabbitMQ settings below are ignored and the `MilvaionConfig:Kafka` section applies; see [Using Kafka](34-using-kafka.md) for its settings. |
+| `Transport:Type` | `RabbitMQ` | `RabbitMQ`, `Kafka` or `Postgres`. With `RabbitMQ` and `Kafka`, every worker must use the same one (`Worker:Transport:Type`). With `Kafka`, the RabbitMQ settings below are ignored and the `FulowConfig:Kafka` section applies; see [Using Kafka](34-using-kafka.md) for its settings. |
 
 #### PostgreSQL transport
 
-With `Transport:Type` set to `Postgres`, messages are kept in a queue table of the application database and no broker is needed. The `MilvaionConfig:RabbitMQ` and `MilvaionConfig:Kafka` sections are ignored. Workers never connect to the database: they use the [worker gateway](37-worker-gateway.md). RabbitMQ and Kafka workers cannot receive jobs on this transport.
+With `Transport:Type` set to `Postgres`, messages are kept in a queue table of the application database and no broker is needed. The `FulowConfig:RabbitMQ` and `FulowConfig:Kafka` sections are ignored. Workers never connect to the database: they use the [worker gateway](37-worker-gateway.md). RabbitMQ and Kafka workers cannot receive jobs on this transport.
 
 | Setting | Default | Description |
 |---------|---------|-------------|
@@ -287,11 +287,11 @@ Delivery is at least once. Dead job messages go to the failed occurrence queue; 
 
 ### Notifike Delivery Configuration
 
-Milvaion can hand its e-mail alerts and internal notifications to Notifike, the company's notification service, over Notifike's HTTP integration API. It sits under `MilvaionConfig:Notifike`, is **off by default**, and is read at startup. While it is off, or if the base URL or API key is missing or invalid, the local paths work as before.
+Fulow can hand its e-mail alerts and internal notifications to Notifike, the company's notification service, over Notifike's HTTP integration API. It sits under `FulowConfig:Notifike`, is **off by default**, and is read at startup. While it is off, or if the base URL or API key is missing or invalid, the local paths work as before.
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "Notifike": {
       "Enabled": false,
       "SendOnlyInProduction": true,
@@ -309,23 +309,23 @@ Milvaion can hand its e-mail alerts and internal notifications to Notifike, the 
 | `Enabled` | `false` | Turns Notifike delivery on. |
 | `SendOnlyInProduction` | `true` | Uses Notifike only in the production environment; elsewhere the local paths apply. |
 | `BaseUrl` | empty | Base address of the Notifike API. |
-| `ApiKey` | empty | Key of the Notifike application, sent in the `X-Api-Key` header. Keep it out of source control, for example with `MilvaionConfig__Notifike__ApiKey`. It is never logged or shown in the configuration screens. |
+| `ApiKey` | empty | Key of the Notifike application, sent in the `X-Api-Key` header. Keep it out of source control, for example with `FulowConfig__Notifike__ApiKey`. It is never logged or shown in the configuration screens. |
 | `UseForEmail` | `true` | Sends e-mail alerts through Notifike (`POST /api/v1.0/notifications/send`) instead of SMTP. |
 | `UseForInternalNotifications` | `true` | Also puts internal notifications in the recipients' Notifike in-app boxes (`POST /api/v1.0/inApp/send`), with the user name as `UserKey`. |
 
 What changes when it is on:
 
-- **E-mail alerts** go to the `Alerting:Channels:Email:DefaultRecipients` list without using the SMTP settings. The Email channel must still be enabled. A Notifike failure is reported as a failed channel; Milvaion does not fall back to SMTP.
-- **Internal notifications** are still stored locally, because Milvaion's own notification screens read those rows. The Notifike box receives a copy, and a Notifike failure does not affect the local notification.
+- **E-mail alerts** go to the `Alerting:Channels:Email:DefaultRecipients` list without using the SMTP settings. The Email channel must still be enabled. A Notifike failure is reported as a failed channel; Fulow does not fall back to SMTP.
+- **Internal notifications** are still stored locally, because Fulow's own notification screens read those rows. The Notifike box receives a copy, and a Notifike failure does not affect the local notification.
 - **The Email Worker** is not affected. Its jobs choose an SMTP configuration and can set From, Cc, Bcc, Reply-To, custom headers, receipts and inline images, which Notifike has no equivalent for.
 
 ### Crewhall Alert Channel Configuration
 
-Crewhall is an optional alert channel that posts alerts to a Crewhall chat through an incoming webhook. It sits under `MilvaionConfig:Alerting:Channels:Crewhall`, next to the other channels described in the [Alerting guide](./19-alerting.md), and is **off by default**. An enabled channel without a valid webhook URL for its default chat skips the alert.
+Crewhall is an optional alert channel that posts alerts to a Crewhall chat through an incoming webhook. It sits under `FulowConfig:Alerting:Channels:Crewhall`, next to the other channels described in the [Alerting guide](./19-alerting.md), and is **off by default**. An enabled channel without a valid webhook URL for its default chat skips the alert.
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "Alerting": {
       "Channels": {
         "Crewhall": {
@@ -351,27 +351,27 @@ Crewhall is an optional alert channel that posts alerts to a Crewhall chat throu
 | `SendOnlyInProduction` | global `SendOnlyInProduction` | Sends only in the production environment. When unset, the global alerting setting applies. |
 | `DefaultChat` | `alerts` | Name of the entry in `Chats` that receives alerts. Shown in the configuration screens. |
 | `Chats[].Chat` | - | Name of the chat entry. |
-| `Chats[].WebhookUrl` | - | Incoming webhook URL from the chat's webhook settings in Crewhall. The key is part of the URL, so treat it as a secret, for example with `MilvaionConfig__Alerting__Channels__Crewhall__Chats__0__WebhookUrl`. It is never logged or shown in the configuration screens. |
+| `Chats[].WebhookUrl` | - | Incoming webhook URL from the chat's webhook settings in Crewhall. The key is part of the URL, so treat it as a secret, for example with `FulowConfig__Alerting__Channels__Crewhall__Chats__0__WebhookUrl`. It is never logged or shown in the configuration screens. |
 
-Alerts are posted as cards. Crewhall accepts 60 requests a minute per webhook; requests over that limit are reported as a failed channel and are not retried. The "View Details" button needs an absolute link, so set `Alerting:MilvaionAppUrl` to get it.
+Alerts are posted as cards. Crewhall accepts 60 requests a minute per webhook; requests over that limit are reported as a failed channel and are not retried. The "View Details" button needs an absolute link, so set `Alerting:FulowAppUrl` to get it.
 
 Fresh installations route alerts to `Crewhall` from the `Routes` lists in appsettings. On an existing installation the routing already lives in the database, so select `Crewhall` per alert on the Settings screen.
 
 ### BasePath Configuration
 
-Milvaion API supports hosting under a configurable sub-path (e.g. `/milvaion`) so that both the UI and the backend API can be scoped to a URL prefix. This is useful when deploying behind a reverse proxy alongside other services.
+Fulow API supports hosting under a configurable sub-path (e.g. `/fulow`) so that both the UI and the backend API can be scoped to a URL prefix. This is useful when deploying behind a reverse proxy alongside other services.
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `BasePath` | `""` | URL prefix **this application receives requests on**, applied as the ASP.NET path base. Leave empty to host at the root. Example: `/milvaion` |
+| `BasePath` | `""` | URL prefix **this application receives requests on**, applied as the ASP.NET path base. Leave empty to host at the root. Example: `/fulow` |
 | `PublicBasePath` | `""` | URL prefix **the browser addresses the application on**, when it differs from `BasePath`. Empty means "same as `BasePath`", which is correct unless a reverse proxy strips the prefix before forwarding. |
 
 When `BasePath` is set:
 
-- The REST API is available at `{BasePath}/api/v1/...` (e.g. `/milvaion/api/v1/jobs`)
+- The REST API is available at `{BasePath}/api/v1/...` (e.g. `/fulow/api/v1/jobs`)
 - The SignalR hub is available at `{BasePath}/hubs/jobs`
-- The Prometheus metrics endpoint is available at `{BasePath}` plus `MilvaionConfig:OpenTelemetry:ExportPath` (`/api/metrics` in the shipped settings)
-- The Scalar/OpenAPI documentation is available at `{BasePath}/api/documentation`, when `MilvaionConfig:Developer:ApiDocsEnabled` is `true`
+- The Prometheus metrics endpoint is available at `{BasePath}` plus `FulowConfig:OpenTelemetry:ExportPath` (`/api/metrics` in the shipped settings)
+- The Scalar/OpenAPI documentation is available at `{BasePath}/api/documentation`, when `FulowConfig:Developer:ApiDocsEnabled` is `true`
 - The SPA (UI) is served at `{BasePath}` and all sub-routes fall back to the SPA index
 
 When `BasePath` is empty or not set, the application is hosted at the root (`/`).
@@ -393,13 +393,13 @@ never rebuilding it.
 
 #### Behind a prefix-stripping reverse proxy
 
-Some proxies remove the prefix before forwarding, so the browser asks for `/milvaion/jobs`
+Some proxies remove the prefix before forwarding, so the browser asks for `/fulow/jobs`
 while the application receives `/jobs`. The two values then differ:
 
 ```yaml
 environment:
-  - MilvaionConfig__BasePath=              # what this application receives: the root
-  - MilvaionConfig__PublicBasePath=/milvaion   # what the browser uses
+  - FulowConfig__BasePath=              # what this application receives: the root
+  - FulowConfig__PublicBasePath=/fulow   # what the browser uses
 ```
 
 `PublicBasePath` drives everything the browser resolves — asset URLs, the router basename, and
@@ -413,8 +413,8 @@ Keeping the prefix end to end is simpler: configure the proxy to pass it through
 
 ```json
 {
-  "MilvaionConfig": {
-    "BasePath": "/milvaion"
+  "FulowConfig": {
+    "BasePath": "/fulow"
   }
 }
 ```
@@ -422,41 +422,41 @@ Keeping the prefix end to end is simpler: configure the proxy to pass it through
 #### Environment Variable Override
 
 ```bash
-MilvaionConfig__BasePath=/milvaion
+FulowConfig__BasePath=/fulow
 ```
 
 #### Docker / docker-compose
 
 ```yaml
 services:
-  milvaion-api:
-    image: milvasoft/milvaion-api:latest   # pull from Docker Hub, no rebuild needed
+  fulow-api:
+    image: milvasoft/fulow-api:latest   # pull from Docker Hub, no rebuild needed
     environment:
-      - MilvaionConfig__BasePath=/milvaion
+      - FulowConfig__BasePath=/fulow
 ```
 
 To revert to root hosting, remove the override or set it to empty:
 
 ```yaml
 environment:
-  - MilvaionConfig__BasePath=
+  - FulowConfig__BasePath=
 ```
 
 ---
 
 ### Authentication Configuration (SSO)
 
-Milvaion can federate login to an external identity provider in addition to local username/password. Both providers live under `MilvaionConfig:Authentication` and are **off by default**; values are read at startup, so changing them requires a restart. See the [Security guide](./12-security.md) for the full setup and the identity-ownership model.
+Fulow can federate login to an external identity provider in addition to local username/password. Both providers live under `FulowConfig:Authentication` and are **off by default**; values are read at startup, so changing them requires a restart. See the [Security guide](./12-security.md) for the full setup and the identity-ownership model.
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "Authentication": {
       "InactiveUserRetentionDays": 90,
       "Oidc": {
         "Enabled": false,
-        "Authority": "https://keycloak.example.com/realms/milvaion",
-        "ClientId": "milvaion-spa",
+        "Authority": "https://keycloak.example.com/realms/fulow",
+        "ClientId": "fulow-spa",
         "RequireHttpsMetadata": true
       },
       "Ldap": {
@@ -479,7 +479,7 @@ Milvaion can federate login to an external identity provider in addition to loca
 
 > Providers can also be managed in the panel, without a restart. A panel provider named `Oidc` or `Ldap` replaces the one configured here. See the [Security guide](./12-security.md#managing-providers-in-the-panel).
 
-> Identity (name, email, group membership) is owned by the provider; the **permission set** of each mirrored role is assigned inside Milvaion. Full field reference for OIDC and LDAP is in the [Security guide](./12-security.md#external-identity-providers-sso).
+> Identity (name, email, group membership) is owned by the provider; the **permission set** of each mirrored role is assigned inside Fulow. Full field reference for OIDC and LDAP is in the [Security guide](./12-security.md#external-identity-providers-sso).
 
 ### Projects Configuration
 
@@ -489,7 +489,7 @@ Projects are switched on and off at runtime by a super admin, in **Settings → 
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "Projects": {
       "Enabled": true,
       "RequireExplicitProject": false,
@@ -501,7 +501,7 @@ Projects are switched on and off at runtime by a super admin, in **Settings → 
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `Projects:Enabled` | not set | Not set: the switch in Settings decides (off until turned on). `true` or `false`: wins over the switch. While projects are off every request runs in the Default project and permissions work as before projects. While they are on the API reads the project of each request from the `X-Milvaion-Project` header (or the project of the api key) and applies permissions per project. |
+| `Projects:Enabled` | not set | Not set: the switch in Settings decides (off until turned on). `true` or `false`: wins over the switch. While projects are off every request runs in the Default project and permissions work as before projects. While they are on the API reads the project of each request from the `X-Fulow-Project` header (or the project of the api key) and applies permissions per project. |
 | `Projects:RequireExplicitProject` | `false` | When `true` and projects are on, users must name the project in every request. When `false`, a request without the header runs in the Default project. |
 | `Projects:CacheSeconds` | `30` | How long project and membership lookups are cached in memory by each API instance. |
 
@@ -535,7 +535,7 @@ Projects are switched on and off at runtime by a super admin, in **Settings → 
       "ConnectionString": "redis:6379",
       "Password": "",
       "Database": 0,
-      "CancellationChannel": "Milvaion:JobScheduler:cancellation_channel"
+      "CancellationChannel": "Fulow:JobScheduler:cancellation_channel"
     },
     "Heartbeat": {
       "Enabled": true,
@@ -589,7 +589,7 @@ Projects are switched on and off at runtime by a super admin, in **Settings → 
 | `Password` | `guest` | Password |
 | `VirtualHost` | `/` | Virtual host |
 | `RoutingKeyPattern` | `#` | Queue binding pattern. Don't recommended setting up routing patterns. The scheduler and worker will determine this automatically at runtime. |
-| `QueueType` | `Classic` | RabbitMQ queue type used when declaring queues. Accepted values: `Classic`, `Quorum`. Must match the API's `MilvaionConfig:RabbitMQ:QueueType` setting for shared queues, otherwise RabbitMQ rejects the redeclare with a `PRECONDITION_FAILED` error. |
+| `QueueType` | `Classic` | RabbitMQ queue type used when declaring queues. Accepted values: `Classic`, `Quorum`. Must match the API's `FulowConfig:RabbitMQ:QueueType` setting for shared queues, otherwise RabbitMQ rejects the redeclare with a `PRECONDITION_FAILED` error. |
 | `PublisherConfirms` | `true` | Whether the worker's publishing channels — status updates, logs, registration, heartbeat, retry and dead-letter republishes — wait for the broker's acknowledgement. Independent of the API's setting: unlike `QueueType`, this is a per-channel client concern and the two sides do not have to agree. |
 
 
@@ -600,7 +600,7 @@ Projects are switched on and off at runtime by a super admin, in **Settings → 
 | `ConnectionString` | `localhost:6379` | Redis server |
 | `Password` | `""` | Redis password |
 | `Database` | `0` | Redis database index |
-| `KeyPrefix` | `Milvaion:JobScheduler:` | Prefix used to build the cancellation pub/sub channel name (`{KeyPrefix}cancellation_channel`). Must match the API's `MilvaionConfig:Redis:KeyPrefix` setting so cancellation signals reach the worker. |
+| `KeyPrefix` | `Fulow:JobScheduler:` | Prefix used to build the cancellation pub/sub channel name (`{KeyPrefix}cancellation_channel`). Must match the API's `FulowConfig:Redis:KeyPrefix` setting so cancellation signals reach the worker. |
 | `CancellationChannel` | `{KeyPrefix}cancellation_channel` | Redis pub/sub cancellation channel. Optional explicit override; if not set, it's derived from `KeyPrefix`. If you set this explicitly, you must set the matching value in the scheduler config too. |
 
 ### Heartbeat Settings
@@ -667,16 +667,16 @@ Both API and Workers support environment variable overrides using double-undersc
 ConnectionStrings__DefaultConnectionString=Host=db.prod.local;...
 
 # Redis
-MilvaionConfig__Redis__ConnectionString=redis.prod.local:6379
-MilvaionConfig__Redis__Password=secretpassword
+FulowConfig__Redis__ConnectionString=redis.prod.local:6379
+FulowConfig__Redis__Password=secretpassword
 
 # RabbitMQ
-MilvaionConfig__RabbitMQ__Host=rabbitmq.prod.local
-MilvaionConfig__RabbitMQ__Username=milvaion
-MilvaionConfig__RabbitMQ__Password=secretpassword
+FulowConfig__RabbitMQ__Host=rabbitmq.prod.local
+FulowConfig__RabbitMQ__Username=fulow
+FulowConfig__RabbitMQ__Password=secretpassword
 
 # Dispatcher
-MilvaionConfig__JobDispatcher__PollingIntervalSeconds=2
+FulowConfig__JobDispatcher__PollingIntervalSeconds=2
 ```
 
 ### Worker Environment Variables
@@ -703,12 +703,12 @@ JobConsumers__SendEmailJob__ExecutionTimeoutSeconds=120
 
 ```yaml
 services:
-  milvaion-api:
-    image: milvasoft/milvaion-api:latest
+  fulow-api:
+    image: milvasoft/fulow-api:latest
     environment:
       - ConnectionStrings__DefaultConnectionString=Host=postgres;...
-      - MilvaionConfig__Redis__ConnectionString=redis:6379
-      - MilvaionConfig__RabbitMQ__Host=rabbitmq
+      - FulowConfig__Redis__ConnectionString=redis:6379
+      - FulowConfig__RabbitMQ__Host=rabbitmq
 
   email-worker:
     image: my-company/email-worker:latest

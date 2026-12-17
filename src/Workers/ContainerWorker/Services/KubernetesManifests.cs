@@ -1,6 +1,6 @@
 using ContainerWorker.Jobs;
 using ContainerWorker.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -28,7 +28,7 @@ public static partial class KubernetesManifests
     /// <summary>
     /// Label holding the occurrence that created an object.
     /// </summary>
-    public const string OccurrenceLabel = "milvaion.io/occurrence";
+    public const string OccurrenceLabel = "fulow.dev/occurrence";
 
     /// <summary>
     /// Name of the container of a generated Job.
@@ -38,7 +38,7 @@ public static partial class KubernetesManifests
     /// <summary>
     /// Name of the volume holding the input files.
     /// </summary>
-    public const string InputFilesVolume = "milvaion-files";
+    public const string InputFilesVolume = "fulow-files";
 
     /// <summary>
     /// Annotation <c>kubectl rollout restart</c> sets on the pod template.
@@ -384,7 +384,7 @@ public static partial class KubernetesManifests
             clean = clean[..30].Trim('-');
 
         if (clean.Length == 0 || !char.IsAsciiLetterLower(clean[0]))
-            clean = "milvaion" + (clean.Length > 0 ? "-" + clean : string.Empty);
+            clean = "fulow" + (clean.Length > 0 ? "-" + clean : string.Empty);
 
         randomSuffix ??= Guid.NewGuid().ToString("N")[..5];
 
@@ -483,7 +483,7 @@ public static partial class KubernetesManifests
 
             if (configMapName != null)
             {
-                var mountPath = string.IsNullOrWhiteSpace(options.InputFilesPath) ? "/milvaion/files" : options.InputFilesPath.TrimEnd('/');
+                var mountPath = string.IsNullOrWhiteSpace(options.InputFilesPath) ? "/fulow/files" : options.InputFilesPath.TrimEnd('/');
 
                 container["volumeMounts"] = new JsonArray(new JsonObject { ["name"] = InputFilesVolume, ["mountPath"] = mountPath, ["readOnly"] = true });
                 podSpec["volumes"] = new JsonArray(new JsonObject { ["name"] = InputFilesVolume, ["configMap"] = new JsonObject { ["name"] = configMapName } });
@@ -702,7 +702,7 @@ public static partial class KubernetesManifests
             labels[key] = value ?? string.Empty;
         }
 
-        labels[ManagedByLabel] = "milvaion";
+        labels[ManagedByLabel] = "fulow";
         labels[OccurrenceLabel] = occurrenceId.ToString("N");
 
         return labels;

@@ -86,7 +86,7 @@ folder), `?` one character, `{a,b}` alternatives, `[abc]` and `[!abc]` character
   "MaxPresignExpirySeconds": 604800,
   "UrlSource": { "Enabled": true, "AllowedHosts": [], "BlockPrivateNetworks": true, "MaxBytes": 1073741824, "TimeoutSeconds": 300 },
   "Connections": {
-    "Minio": { "Provider": "S3", "Endpoint": "http://minio:9000", "ForcePathStyle": true, "AccessKey": "...", "SecretKey": "...", "DefaultBucket": "milvaion" },
+    "Minio": { "Provider": "S3", "Endpoint": "http://minio:9000", "ForcePathStyle": true, "AccessKey": "...", "SecretKey": "...", "DefaultBucket": "fulow" },
     "Aws": { "Provider": "S3", "Region": "eu-central-1", "DefaultBucket": "my-bucket" },
     "R2": { "Provider": "S3", "Endpoint": "https://<account>.r2.cloudflarestorage.com", "Region": "auto", "AccessKey": "...", "SecretKey": "..." },
     "GcsInterop": { "Provider": "S3", "Endpoint": "https://storage.googleapis.com", "AccessKey": "<HMAC key>", "SecretKey": "<HMAC secret>" },
@@ -117,11 +117,11 @@ Configuration values can come from environment variables, e.g. `StorageWorker__C
 ### Docker
 
 ```bash
-docker build -f src/Workers/StorageWorker/Dockerfile -t milvaion-storage-worker .
-docker run -d --name storage-worker --network milvaion_milvaion-network \
+docker build -f src/Workers/StorageWorker/Dockerfile -t fulow-storage-worker .
+docker run -d --name storage-worker --network fulow_fulow-network \
   -v storage-work:/data/storage \
   -e StorageWorker__Connections__Minio__SecretKey=... \
-  milvaion-storage-worker
+  fulow-storage-worker
 ```
 
 ### Development

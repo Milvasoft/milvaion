@@ -1,0 +1,51 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>disable</Nullable>
+		<PlatformTarget>AnyCPU</PlatformTarget>
+		<IsPackable>true</IsPackable>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Quartz.Extensions.DependencyInjection" Version="3.*" />
+		<PackageReference Include="RabbitMQ.Client" Version="7.3.0" />
+		<PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Milvasoft.Fulow.Sdk.Worker\Milvasoft.Fulow.Sdk.Worker.csproj" />
+		<ProjectReference Include="..\Milvasoft.Fulow.Sdk\Milvasoft.Fulow.Sdk.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="logo.png" Pack="true" PackagePath="\" />
+		<None Include="packagereadme.md" Pack="true" PackagePath="\" />
+	</ItemGroup>
+
+	<PropertyGroup>
+		<PackageVersion>11.10.0</PackageVersion>
+		<!-- The assembly carries the package version, which workers report as their SDK version. -->
+		<Version>$(PackageVersion)</Version>
+		<Authors>Milvasoft Corporation</Authors>
+		<Copyright>Milvasoft Yazılım Bilişim Araştırma Geliştirme Danışmanlık Sanayi ve Ticaret Ltd.Şti.</Copyright>
+		<RepositoryUrl>https://github.com/Milvasoft/fulow-api</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
+		<PackageProjectUrl>https://github.com/Milvasoft/fulow-api</PackageProjectUrl>
+		<GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+
+		<PackageId>Milvasoft.Fulow.Sdk.Worker.Quartz</PackageId>
+		<Product>Milvasoft.Fulow.Sdk.Worker.Quartz</Product>
+		<Description>Quartz.NET integration for Fulow Worker SDK.</Description>
+		<PackageTags>schedule,recurring,worker,distributed,quartz</PackageTags>
+		<PackageIcon>logo.png</PackageIcon>
+		<PackageReadmeFile>packagereadme.md</PackageReadmeFile>
+		<PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<None Include="..\..\..\LICENSE" Pack="true" PackagePath="\" Visible="false" />
+	</ItemGroup>
+
+</Project>

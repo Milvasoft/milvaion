@@ -1,0 +1,84 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Fulow.Application.Interfaces.Coordination;
+using Fulow.Application.Utils.Models.Options;
+using Fulow.Infrastructure.Services.Redis;
+using Fulow.IntegrationTests.TestBase;
+using StackExchange.Redis;
+using Xunit.Abstractions;
+
+namespace Fulow.IntegrationTests.Services;
+
+/// <summary>
+/// Base class for Redis service integration tests.
+/// Provides access to Redis services and cleanup utilities.
+/// </summary>
+public abstract class RedisServiceTestBase(CustomWebApplicationFactory factory, ITestOutputHelper output) : IntegrationTestBase(factory, output)
+{
+    /// <summary>
+    /// The key prefix the services under test are configured with.
+    ///
+    /// Every key the services write is namespaced with it, so a test that reaches into Redis directly has to
+    /// build its keys the same way. Read from configuration rather than repeated as a literal: a test holding
+    /// its own copy of the prefix would keep passing against a key nothing else uses if the setting changed.
+    /// </summary>
+    protected string RedisKeyPrefix => _serviceProvider.GetRequiredService<IOptions<RedisOptions>>().Value.KeyPrefix;
+
+    /// <summary>
+    /// Gets the Redis connection multiplexer.
+    /// </summary>
+    protected IConnectionMultiplexer GetRedisConnection() => _serviceProvider.GetRequiredService<IConnectionMultiplexer>();
+
+    /// <summary>
+    /// Gets the Redis database instance.
+    /// </summary>
+    protected IDatabase GetRedisDatabase() => GetRedisConnection().GetDatabase();
+
+    /// <summary>
+    /// Gets the Redis lock service.
+    /// </summary>
+    protected ILockService GetRedisLockService() => _serviceProvider.GetRequiredService<ILockService>();
+
+    /// <summary>
+    /// Gets the Redis scheduler service.
+    /// </summary>
+    protected ISchedulerStore GetRedisSchedulerService() => _serviceProvider.GetRequiredService<ISchedulerStore>();
+
+    /// <summary>
+    /// Gets the Redis stats service.
+    /// </summary>
+    protected IStatsStore GetRedisStatsService() => _serviceProvider.GetRequiredService<IStatsStore>();
+
+    /// <summary>
+    /// Gets the Redis worker service.
+    /// </summary>
+    protected IWorkerStore GetRedisWorkerService() => _serviceProvider.GetRequiredService<IWorkerStore>();
+
+    /// <summary>
+    /// Gets the Redis cancellation service.
+    /// </summary>
+    protected ICancellationBus GetRedisCancellationService() => _serviceProvider.GetRequiredService<ICancellationBus>();
+
+    /// <summary>
+    /// Gets the Redis connection service.
+    /// </summary>
+    protected RedisConnectionService GetRedisConnectionService() => _serviceProvider.GetRequiredService<RedisConnectionService>();
+
+    /// <summary>
+    /// Deletes all keys in the current Redis database to ensure clean test state.
+    /// Uses SCAN + DEL instead of FLUSHDB to avoid requiring admin mode.
+    /// </summary>
+    protected async Task FlushRedisAsync()
+    {
+        var db = GetRedisDatabase();
+        var server = GetRedisConnection().GetServers().First();
+
+        var keys = new List<RedisKey>();
+
+        await foreach (var key in server.KeysAsync(database: db.Database, pattern: "*", pageSize: 500))
+            keys.Add(key);
+
+        if (keys.Count > 0)
+            await db.KeyDeleteAsync([.. keys]);
+    }
+}

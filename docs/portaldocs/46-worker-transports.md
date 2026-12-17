@@ -3,13 +3,13 @@ id: worker-transports
 title: "Choosing a Worker Transport"
 sidebar_label: "Worker Transports"
 sidebar_position: 136
-description: "When to connect Milvaion workers directly to RabbitMQ or Kafka, over the HTTP worker gateway, or over one gRPC stream."
-keywords: [milvaion worker transport, grpc worker, http worker gateway, rabbitmq, kafka, http2, nginx grpc, ingress grpc]
+description: "When to connect Fulow workers directly to RabbitMQ or Kafka, over the HTTP worker gateway, or over one gRPC stream."
+keywords: [fulow worker transport, grpc worker, http worker gateway, rabbitmq, kafka, http2, nginx grpc, ingress grpc]
 ---
 
 # Choosing a Worker Transport
 
-A .NET worker reaches Milvaion in one of three ways, chosen with `Worker:Transport:Type`:
+A .NET worker reaches Fulow in one of three ways, chosen with `Worker:Transport:Type`:
 
 | | Direct (`RabbitMQ`, `Kafka`) | `Http` | `Grpc` |
 |---|---|---|---|
@@ -43,7 +43,7 @@ The gRPC endpoint is off by default. It works when the API runs on the PostgreSQ
 answers `UNAVAILABLE`.
 
 ```json
-"MilvaionConfig": { "Transport": { "Type": "Postgres" } },
+"FulowConfig": { "Transport": { "Type": "Postgres" } },
 "WorkerGateway": {
   "Grpc": { "Enabled": true }
 }
@@ -51,7 +51,7 @@ answers `UNAVAILABLE`.
 
 | Setting (`WorkerGateway:Grpc:`) | Default | Description |
 |---|---|---|
-| `Enabled` | `false` | Maps the endpoint `/milvaion.worker.v1.WorkerGateway/` (under `MilvaionConfig:BasePath`, if set) |
+| `Enabled` | `false` | Maps the endpoint `/fulow.worker.v1.WorkerGateway/` (under `FulowConfig:BasePath`, if set) |
 | `MaxMessageBytes` | `16777216` | Largest frame, received or sent. A larger job body or log batch ends the stream |
 | `MaxStreamMinutes` | `30` | The API ends a stream after this long (plus up to 10 %), and the worker reconnects and is authenticated again, so a revoked key does not keep a stream open. `0` = never |
 | `LeaseWaitSeconds` | `20` | How long one lease request waits on the queue before it is made again (1 to 30) |
@@ -60,7 +60,7 @@ answers `UNAVAILABLE`.
 | `HelloTimeoutSeconds` | `30` | How long a new stream may take to send its first frame |
 | `MaxCreditsPerStream` | `1000` | Most free slots one worker instance may offer |
 
-The contract is `Protos/worker_gateway.proto` in the `Milvasoft.Milvaion.Sdk` package, so workers in other languages can
+The contract is `Protos/worker_gateway.proto` in the `Milvasoft.Fulow.Sdk` package, so workers in other languages can
 generate a client from it.
 
 ## Switching a worker to gRPC
@@ -70,13 +70,13 @@ generate a client from it.
   "WorkerId": "email-worker",
   "Transport": { "Type": "Grpc" },
   "Grpc": {
-    "Endpoint": "https://milvaion.example.com",
+    "Endpoint": "https://fulow.example.com",
     "ApiKey": "<api key>"
   }
 }
 ```
 
-As environment variables: `Worker__Transport__Type=Grpc`, `Worker__Grpc__Endpoint=https://milvaion.example.com`,
+As environment variables: `Worker__Transport__Type=Grpc`, `Worker__Grpc__Endpoint=https://fulow.example.com`,
 `Worker__Grpc__ApiKey=<api key>`. The worker then uses no broker and no Redis; other `Worker` settings stay as they are.
 
 | Setting (`Worker:Grpc:`) | Default | Description |
@@ -127,7 +127,7 @@ As environment variables: `Worker__Transport__Type=Grpc`, `Worker__Grpc__Endpoin
 
 ## Gateway on RabbitMQ
 
-With `MilvaionConfig:Transport:Type=RabbitMQ` (and Redis for coordination) the gateway works as a bridge. For each
+With `FulowConfig:Transport:Type=RabbitMQ` (and Redis for coordination) the gateway works as a bridge. For each
 gateway worker the API does what a direct worker would do:
 
 - **Queues**: on registration it declares the worker's job queues, bound to the jobs exchange with the worker's routing
@@ -183,8 +183,8 @@ server {
     http2 on;                       # nginx 1.25.1+; older: listen 443 ssl http2;
 
     # gRPC worker gateway (add the base path in front if the API has one)
-    location /milvaion.worker.v1.WorkerGateway/ {
-        grpc_pass grpc://milvaion-api:8081;   # the Http2-only Kestrel endpoint; grpcs:// if Kestrel has TLS
+    location /fulow.worker.v1.WorkerGateway/ {
+        grpc_pass grpc://fulow-api:8081;   # the Http2-only Kestrel endpoint; grpcs:// if Kestrel has TLS
         grpc_read_timeout 1h;                 # a stream is open for MaxStreamMinutes; the default 60s would cut idle ones
         grpc_send_timeout 1h;
         client_body_timeout 1h;
@@ -193,7 +193,7 @@ server {
     }
 
     location / {
-        proxy_pass http://milvaion-api:8080;
+        proxy_pass http://fulow-api:8080;
     }
 }
 ```
@@ -210,7 +210,7 @@ Use a second Ingress for the gRPC path, since the backend protocol is per Ingres
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: milvaion-grpc
+  name: fulow-grpc
   annotations:
     nginx.ingress.kubernetes.io/backend-protocol: "GRPC"      # "GRPCS" if Kestrel has TLS
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
@@ -221,17 +221,17 @@ metadata:
 spec:
   ingressClassName: nginx
   tls:
-    - hosts: [milvaion.example.com]
-      secretName: milvaion-tls
+    - hosts: [fulow.example.com]
+      secretName: fulow-tls
   rules:
-    - host: milvaion.example.com
+    - host: fulow.example.com
       http:
         paths:
-          - path: /milvaion.worker.v1.WorkerGateway
+          - path: /fulow.worker.v1.WorkerGateway
             pathType: Prefix
             backend:
               service:
-                name: milvaion-api
+                name: fulow-api
                 port:
                   number: 8081     # the Http2-only endpoint
 ```

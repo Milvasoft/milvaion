@@ -3,22 +3,22 @@ id: mcp-server
 title: "MCP Server"
 sidebar_label: "MCP Server"
 sidebar_position: 122
-description: "Connect Claude Code, Cursor or GitHub Copilot to Milvaion over the Model Context Protocol and ask about jobs, failures and workers in plain language."
-keywords: [milvaion mcp, model context protocol, claude code, cursor, copilot, ai job scheduler]
+description: "Connect Claude Code, Cursor or GitHub Copilot to Fulow over the Model Context Protocol and ask about jobs, failures and workers in plain language."
+keywords: [fulow mcp, model context protocol, claude code, cursor, copilot, ai job scheduler]
 ---
 
 # MCP Server
 
-Milvaion exposes a [Model Context Protocol](https://modelcontextprotocol.io/) server at `/mcp`. Point an AI coding assistant at it and you can ask things like *"which jobs failed last night and why?"* instead of clicking through the dashboard.
+Fulow exposes a [Model Context Protocol](https://modelcontextprotocol.io/) server at `/mcp`. Point an AI coding assistant at it and you can ask things like *"which jobs failed last night and why?"* instead of clicking through the dashboard.
 
 ## Which Way Round Does This Work?
 
 This is the part people usually get backwards, so it is worth being explicit.
 
 ```text
-Your machine                          Your Milvaion server
+Your machine                          Your Fulow server
 ┌────────────────────────┐           ┌──────────────────┐
-│ Claude Code / Cursor / │           │  Milvaion API    │
+│ Claude Code / Cursor / │           │  Fulow API    │
 │ Copilot                │ ──MCP──▶  │  /mcp            │
 │                        │           │                  │
 │ • the model runs here  │ ◀──JSON── │ • jobs           │
@@ -27,9 +27,9 @@ Your machine                          Your Milvaion server
 └────────────────────────┘           └──────────────────┘
 ```
 
-**The MCP server never calls a language model.** It is the data source; the model lives entirely in your editor, on your subscription. (Milvaion's own AI features, the [AI assistant](36-ai-assistant.md) and the [AI worker](35-ai-worker.md), use the AI connections you add in the panel; the MCP server does not need any.)
+**The MCP server never calls a language model.** It is the data source; the model lives entirely in your editor, on your subscription. (Fulow's own AI features, the [AI assistant](36-ai-assistant.md) and the [AI worker](35-ai-worker.md), use the AI connections you add in the panel; the MCP server does not need any.)
 
-The only credential involved is a **Milvaion api key**, which your editor uses to authenticate to Milvaion.
+The only credential involved is a **Fulow api key**, which your editor uses to authenticate to Fulow.
 
 ## Setup
 
@@ -46,7 +46,7 @@ With this set the assistant can investigate anything and change nothing. Add `Sc
 
 ### 2. Register the server in your client
 
-Milvaion is a **remote HTTP** MCP server, so any client that supports streamable HTTP transport can connect. What differs between clients is the config file location and, annoyingly, the key names.
+Fulow is a **remote HTTP** MCP server, so any client that supports streamable HTTP transport can connect. What differs between clients is the config file location and, annoyingly, the key names.
 
 | Client | Config location | Top-level key | URL field |
 |--------|-----------------|---------------|-----------|
@@ -67,9 +67,9 @@ Getting `servers` and `mcpServers` the wrong way round, or `url` instead of `ser
 No file editing needed:
 
 ```bash
-claude mcp add --transport http milvaion \
-  https://milvaion.yourcompany.com/mcp \
-  --header "X-ApiKey: $MILVAION_API_KEY"
+claude mcp add --transport http fulow \
+  https://fulow.yourcompany.com/mcp \
+  --header "X-ApiKey: $FULOW_API_KEY"
 ```
 
 Add `--scope project` to write it to `.mcp.json` and share it with the team. Verify with `claude mcp list`, or type `/mcp` inside a session to see the tool list.
@@ -81,9 +81,9 @@ Add `--scope project` to write it to `.mcp.json` and share it with the team. Ver
 ```json
 {
   "mcpServers": {
-    "milvaion": {
+    "fulow": {
       "type": "http",
-      "url": "https://milvaion.yourcompany.com/mcp",
+      "url": "https://fulow.yourcompany.com/mcp",
       "headers": {
         "X-ApiKey": "your-api-key"
       }
@@ -100,18 +100,18 @@ Add `--scope project` to write it to `.mcp.json` and share it with the team. Ver
 {
   "inputs": [
     {
-      "id": "milvaion-key",
+      "id": "fulow-key",
       "type": "promptString",
-      "description": "Milvaion api key",
+      "description": "Fulow api key",
       "password": true
     }
   ],
   "servers": {
-    "milvaion": {
+    "fulow": {
       "type": "http",
-      "url": "https://milvaion.yourcompany.com/mcp",
+      "url": "https://fulow.yourcompany.com/mcp",
       "headers": {
-        "X-ApiKey": "${input:milvaion-key}"
+        "X-ApiKey": "${input:fulow-key}"
       }
     }
   }
@@ -133,8 +133,8 @@ MCP tools do not appear in Copilot's default Ask mode. Switch the chat to **Agen
 ```json
 {
   "mcpServers": {
-    "milvaion": {
-      "serverUrl": "https://milvaion.yourcompany.com/mcp",
+    "fulow": {
+      "serverUrl": "https://fulow.yourcompany.com/mcp",
       "headers": {
         "X-ApiKey": "your-api-key"
       }
@@ -150,10 +150,10 @@ MCP tools do not appear in Copilot's default Ask mode. Switch the chat to **Agen
 ```json
 {
   "mcpServers": {
-    "milvaion": {
-      "httpUrl": "https://milvaion.yourcompany.com/mcp",
+    "fulow": {
+      "httpUrl": "https://fulow.yourcompany.com/mcp",
       "headers": {
-        "X-ApiKey": "${MILVAION_API_KEY}"
+        "X-ApiKey": "${FULOW_API_KEY}"
       }
     }
   }
@@ -174,14 +174,14 @@ Two options:
 ```json
 {
   "mcpServers": {
-    "milvaion": {
+    "fulow": {
       "command": "npx",
       "args": [
         "-y", "mcp-remote",
         "http://localhost:5000/mcp",
-        "--header", "X-ApiKey:${MILVAION_API_KEY}"
+        "--header", "X-ApiKey:${FULOW_API_KEY}"
       ],
-      "env": { "MILVAION_API_KEY": "your-api-key" }
+      "env": { "FULOW_API_KEY": "your-api-key" }
     }
   }
 }
@@ -201,7 +201,7 @@ Settings → Connectors → **Advanced → Developer mode**, then add a connecto
 
 :::
 
-For a read-only Milvaion key the Plus/Pro restriction does not matter much, since the fifteen reading tools are the ones you would grant anyway.
+For a read-only Fulow key the Plus/Pro restriction does not matter much, since the fifteen reading tools are the ones you would grant anyway.
 
 #### Google AI Studio
 
@@ -261,7 +261,7 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `get_database_statistics` | Size, index efficiency, cache hit ratio, bloat | `SystemAdministration.List` |
 | `get_resource_usage` | CPU, memory and disk of the API process, optionally per background service | `SystemAdministration.List` |
 | `get_configuration` | Effective scheduler configuration | `SystemAdministration.List` |
-| `list_notifications` | Alerts Milvaion itself raised | `InternalNotificationManagement.List` |
+| `list_notifications` | Alerts Fulow itself raised | `InternalNotificationManagement.List` |
 | `list_permissions` | The permission catalog, for explaining what to grant | `PermissionManagement.List` |
 | `get_settings` | Branding, alert rules and the available notification channels | `SystemAdministration.Detail` |
 | `list_projects` | The [projects](41-projects.md) the caller can work in, with its role in each, and the current one | none |
@@ -368,7 +368,7 @@ A workflow that is exposed as a tool appears in the tool list of its project as 
 
 ### Projects
 
-Every tool answers for one [project](41-projects.md): the project of the API key, or the one a sign-in token names in the `X-Milvaion-Project` header (the Default project without it). The connection is stateless, so a tool cannot switch it to another project. To work in another project, connect with a key created there, or register a second server with another header. `list_projects` and `get_current_project` tell the assistant where it is.
+Every tool answers for one [project](41-projects.md): the project of the API key, or the one a sign-in token names in the `X-Fulow-Project` header (the Default project without it). The connection is stateless, so a tool cannot switch it to another project. To work in another project, connect with a key created there, or register a second server with another header. `list_projects` and `get_current_project` tell the assistant where it is.
 
 ## Security Model
 
@@ -402,7 +402,7 @@ List the tools:
 curl -X POST http://localhost:5000/mcp \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
-  -H "X-ApiKey: $MILVAION_API_KEY" \
+  -H "X-ApiKey: $FULOW_API_KEY" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
@@ -412,7 +412,7 @@ Call one:
 curl -X POST http://localhost:5000/mcp \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
-  -H "X-ApiKey: $MILVAION_API_KEY" \
+  -H "X-ApiKey: $FULOW_API_KEY" \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_overview","arguments":{}}}'
 ```
 
@@ -432,7 +432,7 @@ Without the header the same request returns 401, which is the quickest confirmat
 
 The server runs in **stateless** mode, so any API replica can serve any request and no sticky sessions are needed behind a load balancer. Server-initiated features that depend on a persistent session — sampling, elicitation, roots — are therefore not available.
 
-If Milvaion is behind a reverse proxy, make sure `/mcp` is forwarded and that `Content-Type` and `Accept` headers survive the hop.
+If Fulow is behind a reverse proxy, make sure `/mcp` is forwarded and that `Content-Type` and `Accept` headers survive the hop.
 
 ## Next Steps
 

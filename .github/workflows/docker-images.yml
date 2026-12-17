@@ -9,14 +9,14 @@ on:
   push:
     branches: [ master ]
     paths:
-      - 'src/Milvaion.Api/**'
-      - 'src/Milvaion.Ai/**'
-      - 'src/Milvaion.Application/**'
-      - 'src/Milvaion.Domain/**'
-      - 'src/Milvaion.Infrastructure/**'
-      - 'src/MilvaionUI/**'
+      - 'src/Fulow.Api/**'
+      - 'src/Fulow.Ai/**'
+      - 'src/Fulow.Application/**'
+      - 'src/Fulow.Domain/**'
+      - 'src/Fulow.Infrastructure/**'
+      - 'src/FulowUI/**'
       - '**/Directory.Build.props'
-      - 'src/Milvaion.Api/VERSION'
+      - 'src/Fulow.Api/VERSION'
       - 'src/Workers/AiWorker/**'
       - 'src/Sdk/**'
       - 'src/Workers/CloudJobsWorker/**'
@@ -26,7 +26,7 @@ on:
       - 'src/Workers/FileTransferWorker/**'
       - 'src/Workers/SampleHangfireWorker/**'
       - 'src/Workers/HttpWorker/**'
-      - 'src/Workers/MilvaionMaintenanceWorker/**'
+      - 'src/Workers/FulowMaintenanceWorker/**'
       - 'src/Workers/MessagingWorker/**'
       - 'src/Workers/NoSqlWorker/**'
       - 'src/Workers/SampleQuartzWorker/**'
@@ -71,9 +71,9 @@ jobs:
           # One line per image: its key, then the paths that rebuild it. A pattern ending in /** matches the folder,
           # one starting with **/ matches that file name anywhere, anything else is an exact path.
           map=$(cat <<'EOF'
-          api src/Milvaion.Api/** src/Milvaion.Ai/** src/Milvaion.Application/** src/Milvaion.Domain/** src/Milvaion.Infrastructure/** src/MilvaionUI/** **/Directory.Build.props
-          ui src/MilvaionUI/** src/Milvaion.Api/VERSION
-          ai-worker src/Workers/AiWorker/** src/Milvaion.Ai/** src/Sdk/** **/Directory.Build.props
+          api src/Fulow.Api/** src/Fulow.Ai/** src/Fulow.Application/** src/Fulow.Domain/** src/Fulow.Infrastructure/** src/FulowUI/** **/Directory.Build.props
+          ui src/FulowUI/** src/Fulow.Api/VERSION
+          ai-worker src/Workers/AiWorker/** src/Fulow.Ai/** src/Sdk/** **/Directory.Build.props
           cloud-jobs-worker src/Workers/CloudJobsWorker/** src/Sdk/** **/Directory.Build.props
           command-worker src/Workers/CommandWorker/** src/Sdk/** **/Directory.Build.props
           container-worker src/Workers/ContainerWorker/** src/Sdk/** **/Directory.Build.props
@@ -81,7 +81,7 @@ jobs:
           file-transfer-worker src/Workers/FileTransferWorker/** src/Sdk/** **/Directory.Build.props
           sample-hangfire-worker src/Workers/SampleHangfireWorker/** src/Sdk/** **/Directory.Build.props
           http-worker src/Workers/HttpWorker/** src/Sdk/** **/Directory.Build.props
-          maintenance-worker src/Workers/MilvaionMaintenanceWorker/** src/Sdk/** **/Directory.Build.props
+          maintenance-worker src/Workers/FulowMaintenanceWorker/** src/Sdk/** **/Directory.Build.props
           messaging-worker src/Workers/MessagingWorker/** src/Sdk/** **/Directory.Build.props
           nosql-worker src/Workers/NoSqlWorker/** src/Sdk/** **/Directory.Build.props
           sample-quartz-worker src/Workers/SampleQuartzWorker/** src/Sdk/** **/Directory.Build.props

@@ -126,7 +126,7 @@ Anyone who can create a job for the SQL Worker can run any SQL the connection's 
 
 A column whose unquoted name is one of the refused words (for example a SQL Server column named `Set`) has to be quoted: `[Set]`, `"set"` or `` `set` ``.
 
-Do not give the SQL Worker a connection to Milvaion's own database. Anyone who can create a job would then read or change Milvaion's users, roles and secrets.
+Do not give the SQL Worker a connection to Fulow's own database. Anyone who can create a job would then read or change Fulow's users, roles and secrets.
 
 ### Job Data Schema
 
@@ -438,7 +438,7 @@ The SQL Worker can be deployed as a Docker container:
 # docker-compose.yml
 services:
   sql-worker:
-    image: milvasoft/milvaion-sql-worker:latest
+    image: milvasoft/fulow-sql-worker:latest
     environment:
       - Worker__WorkerId=sql-worker-01
       - Worker__RabbitMQ__Host=rabbitmq

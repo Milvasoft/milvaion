@@ -1,7 +1,7 @@
 ﻿#!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Builds and pushes Milvaion Scheduler API Docker image.
+    Builds and pushes Fulow Scheduler API Docker image.
 
 .PARAMETER Registry
     Docker registry URL (e.g., ghcr.io/milvasoft, milvasoft.azurecr.io)
@@ -37,11 +37,11 @@ function Write-Step { Write-Host "`n🔹 $args" -ForegroundColor Yellow }
 
 # Paths
 $rootDir = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$dockerfile = Join-Path $rootDir "src/Milvaion.Api/Dockerfile"
+$dockerfile = Join-Path $rootDir "src/Fulow.Api/Dockerfile"
 
 Write-Host @"
 ╔═══════════════════════════════════════════════════════════╗
-║           Milvaion Scheduler API Build Script            ║
+║           Fulow Scheduler API Build Script            ║
 ╠═══════════════════════════════════════════════════════════╣
 ║  Registry: $Registry
 ║  Tag:      $Tag
@@ -51,7 +51,7 @@ Write-Host @"
 
 # Build Docker Image
 Write-Step "Building Docker image..."
-$imageName = "$Registry/milvaion-api:$Tag"
+$imageName = "$Registry/fulow-api:$Tag"
 
 Write-Info "Building $imageName..."
 Push-Location $rootDir
@@ -67,7 +67,7 @@ Write-Success "Image built successfully"
 # Tag as latest
 if ($Tag -ne "latest") {
     Write-Step "Tagging image as 'latest'..."
-    docker tag $imageName "$Registry/milvaion-api:latest"
+    docker tag $imageName "$Registry/fulow-api:latest"
     Write-Success "Image tagged as 'latest'"
 }
 
@@ -84,8 +84,8 @@ if (-not $SkipPush) {
     }
 
     if ($Tag -ne "latest") {
-        Write-Info "Pushing $Registry/milvaion-api:latest..."
-        docker push "$Registry/milvaion-api:latest"
+        Write-Info "Pushing $Registry/fulow-api:latest..."
+        docker push "$Registry/fulow-api:latest"
 
         if ($LASTEXITCODE -ne 0) {
             Write-Error "Docker push (latest) failed"

@@ -4,7 +4,7 @@ title: "Browser Steps in Workflows"
 sidebar_label: "Browser Steps in Workflows"
 sidebar_position: 142
 description: "Start a headless browser in a container from a workflow, scrape pages through it with WebScrapeJob, send the result on and remove the browser."
-keywords: [milvaion browser, headless chrome, service container, web scraping workflow, webscrapejob, browser endpoint]
+keywords: [fulow browser, headless chrome, service container, web scraping workflow, webscrapejob, browser endpoint]
 ---
 # Browser Steps in Workflows
 
@@ -12,7 +12,7 @@ A workflow can start its own headless browser, scrape pages through it and remov
 
 1. **Container Worker** `StartServiceContainerJob` starts a container that keeps running (for example `chromedp/headless-shell`), waits until its port answers and returns its address.
 2. **HTTP Worker** `WebScrapeJob` loads the pages in that browser: its `browserEndpoint` is the address of the first step.
-3. Any step uses the result, for example a Google Chat message through a [connector](/docs/milvaion/2.0/connectors).
+3. Any step uses the result, for example a Google Chat message through a [connector](/docs/fulow/2.0/connectors).
 4. `StopServiceContainerJob` removes the browser. If no step removes it, the Container Worker does once its lifetime ends.
 
 An HTTP Worker that has a browser of its own (`HttpWorker:Browser:Endpoint`) does not need the first and last steps. A browser per workflow is useful when only some workflows need one, when a run should not share a browser with others, or when the browser needs its own settings.
@@ -76,7 +76,7 @@ The HTTP Worker connects only to browsers its configuration allows, since it doe
 | `10.0.0.12` or `chrome` | A host on any port. |
 | `*` | Any address. |
 
-Empty (the default) refuses every `browserEndpoint`. A refused address fails the step with the reason, and nothing is loaded. The HTTP Worker's [security settings](/docs/milvaion/2.0/http-worker#worker-security-settings) still apply to every page and request the browser loads.
+Empty (the default) refuses every `browserEndpoint`. A refused address fails the step with the reason, and nothing is loaded. The HTTP Worker's [security settings](/docs/fulow/2.0/http-worker#worker-security-settings) still apply to every page and request the browser loads.
 
 ## Stop It
 

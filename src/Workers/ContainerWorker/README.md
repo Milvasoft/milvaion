@@ -1,6 +1,6 @@
 # Container Worker
 
-Built-in Milvaion worker for containers and Kubernetes, like Kestra's `docker.Run` and `kubernetes.*` tasks. It runs a container to completion on a Docker host, runs a Kubernetes Job, applies manifests and restarts workloads, with Milvaion's scheduling, live logs, retries, timeouts and alerts.
+Built-in Fulow worker for containers and Kubernetes, like Kestra's `docker.Run` and `kubernetes.*` tasks. It runs a container to completion on a Docker host, runs a Kubernetes Job, applies manifests and restarts workloads, with Fulow's scheduling, live logs, retries, timeouts and alerts.
 
 | Job | Like | What it does |
 |---|---|---|
@@ -11,7 +11,7 @@ Built-in Milvaion worker for containers and Kubernetes, like Kestra's `docker.Ru
 | `KubectlApplyJob` | `kubectl apply --server-side` | Applies one or more manifests with server-side apply. |
 | `RolloutRestartJob` | `kubectl rollout restart` + `status` | Restarts a Deployment, StatefulSet or DaemonSet and waits for the rollout. |
 
-Output lines go to the occurrence log. A line `::milvaion-output::{"key": value}` on standard output (or Kestra's `::{"outputs":{...}}::`) becomes part of the job result instead, so workflow steps can use it.
+Output lines go to the occurrence log. A line `::fulow-output::{"key": value}` on standard output (or Kestra's `::{"outputs":{...}}::`) becomes part of the job result instead, so workflow steps can use it.
 
 ### RunContainerJob
 
@@ -26,7 +26,7 @@ Output lines go to the occurrence log. A line `::milvaion-output::{"key": value}
   "memoryLimit": "1g",
   "cpuLimit": 1,
   "timeoutSeconds": 1800,
-  "outputsFile": "/milvaion/outputs.json"
+  "outputsFile": "/fulow/outputs.json"
 }
 ```
 
@@ -35,7 +35,7 @@ Output lines go to the occurrence log. A line `::milvaion-output::{"key": value}
 | `image` | required | Image; `:latest` when no tag is given. |
 | `entrypoint`, `command` | image's | One item per argument; nothing goes through a shell. |
 | `environment` | | Variables; values may hold `{{secret:name}}`. |
-| `inputFiles` | | Files copied in under `/milvaion/files` (configurable) before the start. |
+| `inputFiles` | | Files copied in under `/fulow/files` (configurable) before the start. |
 | `volumes` | | `host:container[:ro]` mounts; only if the worker allows host mounts, below its allowed paths. |
 | `workingDirectory`, `user` | image's | |
 | `pullPolicy` | `IfNotPresent` | `IfNotPresent`, `Always` or `Never`. |
@@ -64,7 +64,7 @@ The endpoint is the container's address on its Docker network, or `http://<Adver
   "namespace": "batch",
   "image": "busybox:1.37",
   "command": ["sh", "-c"],
-  "args": ["echo processing; echo '::milvaion-output::{\"rows\": 10}'"],
+  "args": ["echo processing; echo '::fulow-output::{\"rows\": 10}'"],
   "environment": { "MODE": "full" },
   "inputFiles": { "query.sql": "select 1" },
   "cpuRequest": "100m",
@@ -77,8 +77,8 @@ The endpoint is the container's address on its Docker network, or `http://<Adver
 
 Or, if `Kubernetes:AllowRawJobManifest` is on, `"manifest"` with a complete batch/v1 Job in YAML; its name is replaced by a generated one and it must be in the job's namespace.
 
-- The Job is named `<namePrefix><occurrence>-<random>` and labelled `app.kubernetes.io/managed-by=milvaion` and `milvaion.io/occurrence=<id>`.
-- Input files go into a ConfigMap owned by the Job, mounted read-only at `/milvaion/files`.
+- The Job is named `<namePrefix><occurrence>-<random>` and labelled `app.kubernetes.io/managed-by=fulow` and `fulow.dev/occurrence=<id>`.
+- Input files go into a ConfigMap owned by the Job, mounted read-only at `/fulow/files`.
 - Pods run with `restartPolicy: Never`, and without a service account token unless an allowed `serviceAccountName` is set.
 - Pods stuck in `Pending` longer than `PodStartTimeoutSeconds` (or with a fatal reason such as `InvalidImageName`) fail the job.
 - Environment values are stored in the Job object, so anyone who can read Jobs in the namespace can read them. For secrets, use a Kubernetes Secret through a raw manifest.
@@ -96,7 +96,7 @@ Result: `JobName`, `Namespace`, `Pods`, `ExitCode`, `Outputs`, `Output`, `Durati
 }
 ```
 
-Every document is checked first (allowed kind, allowed namespace, valid name); if one fails, nothing is applied. Objects are applied in order with server-side apply as field manager `milvaion`. Result: `Applied` (kind, name, namespace of each) and `DryRun`.
+Every document is checked first (allowed kind, allowed namespace, valid name); if one fails, nothing is applied. Objects are applied in order with server-side apply as field manager `fulow`. Result: `Applied` (kind, name, namespace of each) and `DryRun`.
 
 Resource names are derived from the kind (`NetworkPolicy` → `networkpolicies`). Custom resources with irregular plurals are not supported.
 
@@ -130,7 +130,7 @@ Sets the `kubectl.kubernetes.io/restartedAt` annotation on the pod template, the
 | `Docker:NoNewPrivileges` | `true` | Sets `no-new-privileges`. |
 | `Docker:DropCapabilities` | `false` | Drops every capability (some images need some). |
 | `Docker:KeepContainers` | `false` | Keeps containers for debugging. |
-| `Docker:InputFilesPath` | `/milvaion/files` | Where input files go. |
+| `Docker:InputFilesPath` | `/fulow/files` | Where input files go. |
 | `Kubernetes:Enabled` | `false` | Turns the Kubernetes jobs on. |
 | `Kubernetes:ConfigMode` | `Auto` | `Auto`, `InCluster` or `KubeConfig`. |
 | `Kubernetes:KubeConfigPath`, `Context` | `KUBECONFIG` / `~/.kube/config`, current context | For `KubeConfig` mode. |
@@ -142,11 +142,11 @@ Sets the `kubectl.kubernetes.io/restartedAt` annotation on the pod template, the
 | `Kubernetes:AllowedApplyKinds` | ConfigMap, Secret, Service, Deployment, StatefulSet, DaemonSet, Job, CronJob, Ingress, HorizontalPodAutoscaler, PersistentVolumeClaim, ServiceAccount, PodDisruptionBudget, NetworkPolicy | Kinds that may be applied; `*` = any. No RBAC or cluster-wide kinds by default. |
 | `Kubernetes:AllowRolloutRestart` | `true` | Turns `RolloutRestartJob` on or off. |
 | `Kubernetes:AllowedServiceAccounts` | empty | Service accounts job pods may run as. |
-| `Kubernetes:FieldManager` | `milvaion` | Field manager for apply and patches. |
+| `Kubernetes:FieldManager` | `fulow` | Field manager for apply and patches. |
 | `Kubernetes:JobTtlSecondsAfterFinished` | 600 | TTL set on created Jobs, a safety net if the worker does not delete them. |
 | `Kubernetes:PollIntervalSeconds` | 2 | Seconds between status checks. |
 | `Kubernetes:PodStartTimeoutSeconds` | 600 | Seconds a pod may stay Pending. |
-| `Kubernetes:InputFilesPath` | `/milvaion/files` | Where input files are mounted. |
+| `Kubernetes:InputFilesPath` | `/fulow/files` | Where input files are mounted. |
 
 The worker checks the configuration at startup and refuses to start if it is broken.
 
@@ -154,13 +154,13 @@ The worker checks the configuration at startup and refuses to start if it is bro
 
 - **The Docker socket is root on the Docker host.** Anyone who can create a `RunContainerJob` can run any image the prefixes allow. Restrict `AllowedImagePrefixes`, keep `AllowHostMounts` off, and prefer a socket proxy or a dedicated Docker host. Containers never run privileged and never get the host network.
 - **The Kubernetes jobs act as the worker's identity.** Give its service account (or kubeconfig user) only the rights the jobs need in the allowed namespaces: create/get/list/delete Jobs, Pods (get/list), pods/log (get), ConfigMaps (create/delete); patch on the kinds you allow to apply; get and patch Deployments, StatefulSets and DaemonSets for restarts. The worker's allow lists are a second fence, not the first.
-- **Secrets** come from Milvaion's secret references (`{{secret:name}}`) in job data, resolved only when the job is sent to this worker. Commands, arguments and environment values are never logged; registry passwords go only to the Docker Engine.
+- **Secrets** come from Fulow's secret references (`{{secret:name}}`) in job data, resolved only when the job is sent to this worker. Commands, arguments and environment values are never logged; registry passwords go only to the Docker Engine.
 
 ### Running it
 
 ```yaml
 container-worker:
-  image: milvasoft/milvaion-container-worker:latest
+  image: milvasoft/fulow-container-worker:latest
   volumes:
     - /var/run/docker.sock:/var/run/docker.sock
     # - ./kubeconfig:/app/kubeconfig:ro   # for Kubernetes:ConfigMode KubeConfig

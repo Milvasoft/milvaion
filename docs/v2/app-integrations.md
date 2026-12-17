@@ -6,7 +6,7 @@ Everything here is built on [connectors](connectors.md): an app is a connector d
 
 ## Phase 1: app cards (built-in connectors and the Apps palette)
 
-**New built-in connectors**, JSON files in `src/Milvaion.Application/Connectors/BuiltIn/`:
+**New built-in connectors**, JSON files in `src/Fulow.Application/Connectors/BuiltIn/`:
 
 | Key | Actions | Auth |
 |---|---|---|
@@ -41,18 +41,18 @@ The definition names the provider, the scopes and extra authorize parameters onl
 
 Built-in schemes: `gmail` and `google-calendar` (provider `google`), `instagram` and `whatsapp` (provider `meta`). The token and API-key schemes stay next to them.
 
-**OAuth clients** are per install, in `MilvaionConfig:Connectors:OAuth`:
+**OAuth clients** are per install, in `FulowConfig:Connectors:OAuth`:
 
 ```json
 "Connectors": { "OAuth": {
-  "CallbackBaseUrl": "https://milvaion.example.com",
+  "CallbackBaseUrl": "https://fulow.example.com",
   "StateMinutes": 10,
   "Providers": {
     "google": { "ClientId": "...", "ClientSecret": "..." },
     "meta":   { "ClientId": "...", "ClientSecret": "..." } } } }
 ```
 
-`google` and `meta` know their addresses (`AuthorizeUrl`, `TokenUrl`, `UserInfoUrl`, `AccountProperty` can still be set). Without `CallbackBaseUrl` the callback is built from the request's scheme, host and path base. The redirect URI to register with the provider is `<CallbackBaseUrl>/api/v1/connectors/oauth/callback`; the Connectors page shows it. A provider without a client id is not offered. Milvaion Cloud can ship its own verified clients later; self-hosted installs never depend on ours.
+`google` and `meta` know their addresses (`AuthorizeUrl`, `TokenUrl`, `UserInfoUrl`, `AccountProperty` can still be set). Without `CallbackBaseUrl` the callback is built from the request's scheme, host and path base. The redirect URI to register with the provider is `<CallbackBaseUrl>/api/v1/connectors/oauth/callback`; the Connectors page shows it. A provider without a client id is not offered. Fulow Cloud can ship its own verified clients later; self-hosted installs never depend on ours.
 
 **Flow**
 
@@ -89,7 +89,7 @@ A webhook trigger takes a preset in its `config`:
 
 The trigger's `secretName` is the signing secret (the Meta app secret, Stripe's `whsec_…`, GitHub's webhook secret) and is required with a preset. `events` filters by event name (`*` and `prefix.*` work); empty takes every event.
 
-| Preset | What Milvaion does |
+| Preset | What Fulow does |
 |---|---|
 | `meta` (WhatsApp, Instagram, Messenger) | Answers `GET /hooks/<token>?hub.mode=subscribe&hub.verify_token=…&hub.challenge=…` itself: if the verify token equals the secret `verifyTokenSecret` names, it returns the challenge as plain text, else 403. Checks `X-Hub-Signature-256` (HMAC-SHA256 of the body with the app secret) on POST. Splits `entry[].changes[]` (or `entry[].messaging[]`) into one run each; the event name is the change's `field`. |
 | `stripe` | Checks `Stripe-Signature` (`t=…,v1=…`, any `v1` may match, 5 minute tolerance). One run per event; the name is `type`, the dedupe key the event id. |
@@ -101,5 +101,5 @@ A preset webhook always acknowledges at once with `{ runs, ignored, duplicates }
 
 1. Gmail send: add a small, safe body helper (for example a `mime` body type that builds the message from `to`, `subject`, `text` and refuses line breaks in header fields), or keep `raw` with `base64()`?
 2. Phase 2 uses one OAuth client per install (configuration). Is a per-project client (settings page, more flexible for agencies) needed later?
-3. Phase 2: should Milvaion Cloud go through Google verification and the CASA assessment for Gmail read scopes, or offer only `gmail.send` at first?
+3. Phase 2: should Fulow Cloud go through Google verification and the CASA assessment for Gmail read scopes, or offer only `gmail.send` at first?
 4. Should apps also show up as trigger cards in the same palette section ("When a new comment arrives"), or stay on the triggers panel?

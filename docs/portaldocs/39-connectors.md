@@ -4,7 +4,7 @@ title: "Connectors"
 sidebar_label: "Connectors"
 sidebar_position: 129
 description: "Call Gmail, Google Calendar, WhatsApp, Instagram, Discord, Notion, Stripe, Crewhall, Supabase, Cloud Firestore, Slack, Teams, Telegram, Google Chat, Google Sheets, GitHub, Jira or any HTTP API from jobs and workflows, sign in with Google or Meta, and start workflows from new items or service webhooks."
-keywords: [milvaion connectors, slack job, jira job, github job, gmail workflow, whatsapp workflow, instagram workflow, stripe webhook, oauth sign-in, openapi import, workflow integrations]
+keywords: [fulow connectors, slack job, jira job, github job, gmail workflow, whatsapp workflow, instagram workflow, stripe webhook, oauth sign-in, openapi import, workflow integrations]
 ---
 
 # Connectors
@@ -54,14 +54,14 @@ Permissions: `ConnectorManagement.List`, `.Create`, `.Update` and `.Delete`, per
 
 ## Sign-in Connections (OAuth)
 
-Gmail and Google Calendar offer **Sign in with Google**, WhatsApp and Instagram **Sign in with Facebook**. Nobody pastes a token: the user signs in to the service and Milvaion keeps what it needs.
+Gmail and Google Calendar offer **Sign in with Google**, WhatsApp and Instagram **Sign in with Facebook**. Nobody pastes a token: the user signs in to the service and Fulow keeps what it needs.
 
-**What the administrator sets up.** Milvaion ships no OAuth clients; each install registers its own at Google or Meta and puts it in `MilvaionConfig:Connectors:OAuth`:
+**What the administrator sets up.** Fulow ships no OAuth clients; each install registers its own at Google or Meta and puts it in `FulowConfig:Connectors:OAuth`:
 
 ```json
 "Connectors": {
   "OAuth": {
-    "CallbackBaseUrl": "https://milvaion.example.com",
+    "CallbackBaseUrl": "https://fulow.example.com",
     "StateMinutes": 10,
     "Providers": {
       "google": { "ClientId": "...", "ClientSecret": "..." },
@@ -83,7 +83,7 @@ The redirect URI to register at the provider is `<CallbackBaseUrl>/api/v1/connec
 **Signing in.**
 
 1. Create a connection and choose the sign-in authentication. Saving it opens the provider's sign-in page; **Sign in with …** on the connection does the same later. Starting a sign-in needs `ConnectorManagement.Update` and `SecretManagement.Update` (`POST /api/v1/connectors/connection/oauth/start`).
-2. After the sign-in the provider returns to the callback. Milvaion stores the refresh token (for Meta, a long-lived token) as a project secret named `connector-<connection>-oauth` and shows the account on the connection (**Signed in as …**).
+2. After the sign-in the provider returns to the callback. Fulow stores the refresh token (for Meta, a long-lived token) as a project secret named `connector-<connection>-oauth` and shows the account on the connection (**Signed in as …**).
 3. When a job is sent, the API gets a short-lived access token and the HTTP worker receives only `Authorization: Bearer <access token>`. The worker never sees the refresh token or the client secret.
 4. When the provider takes the access back, jobs that use the connection fail with "Sign in again" and the connection shows it. A new sign-in clears it.
 
@@ -181,9 +181,9 @@ Example: a Gmail `newMessages` trigger gives the message id; a step with `getMes
 
 ## Service Webhooks
 
-A [webhook trigger](20-workflows.md#webhook) can be set up for a service with **Sent by**. Milvaion then checks that service's own signature instead of Milvaion's and splits its deliveries into runs.
+A [webhook trigger](20-workflows.md#webhook) can be set up for a service with **Sent by**. Fulow then checks that service's own signature instead of Fulow's and splits its deliveries into runs.
 
-| Preset | Signing secret | What Milvaion does |
+| Preset | Signing secret | What Fulow does |
 |--------|----------------|--------------------|
 | `meta` (WhatsApp, Instagram, Facebook pages) | The app secret | Answers Meta's verification request (`GET /hooks/<token>?hub.mode=subscribe&hub.verify_token=…&hub.challenge=…`) when the verify token equals the secret named in **Verify token (secret)**, else `403`. Checks `X-Hub-Signature-256`. Starts one run per change in `entry[].changes[]` (or `entry[].messaging[]`); the event name is the change's `field`. |
 | `stripe` | The endpoint's signing secret (`whsec_…`) | Checks `Stripe-Signature` with a 5 minute tolerance. One run per event; the event name is its `type`. |

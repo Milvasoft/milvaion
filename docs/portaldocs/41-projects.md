@@ -3,8 +3,8 @@ id: projects
 title: "Projects"
 sidebar_label: "Projects"
 sidebar_position: 131
-description: "Let several teams share one Milvaion installation: each project keeps its own jobs, workflows, executions, secrets, connections and API keys, with members and project roles."
-keywords: [milvaion projects, multi-team, tenancy, project members, project roles, move jobs between projects]
+description: "Let several teams share one Fulow installation: each project keeps its own jobs, workflows, executions, secrets, connections and API keys, with members and project roles."
+keywords: [fulow projects, multi-team, tenancy, project members, project roles, move jobs between projects]
 ---
 
 # Projects
@@ -19,9 +19,9 @@ Projects separate teams inside one organisation that share an operator. They are
 
 Projects are off until a super admin turns them on in **Settings → Projects**. While they are off, every request runs in the Default project and permissions work exactly as they did before projects.
 
-The configuration key `MilvaionConfig:Projects:Enabled` wins over the switch when it is set:
+The configuration key `FulowConfig:Projects:Enabled` wins over the switch when it is set:
 
-| `MilvaionConfig:Projects:Enabled` | Switch in Settings | Projects |
+| `FulowConfig:Projects:Enabled` | Switch in Settings | Projects |
 |---|---|---|
 | not set | off (default) | off |
 | not set | on | on |
@@ -43,13 +43,13 @@ Other settings in the same section of the configuration:
 
 The project switcher at the top of the sidebar shows the current project. It appears once projects are on and you can work in more than one. Choose another project and the page you are on loads that project's data; live updates on the page follow too.
 
-Behind the scenes the dashboard names the project in the `X-Milvaion-Project` header of every request. Other clients do the same:
+Behind the scenes the dashboard names the project in the `X-Fulow-Project` header of every request. Other clients do the same:
 
 | Client | How it chooses the project |
 |---|---|
 | Dashboard | The project switcher. |
 | An API key | The key's own project. A header that names another project is refused with `403`. |
-| A user's token (scripts, the CLI, MCP with a sign-in token) | The `X-Milvaion-Project` header with the project's slug. Without it, the Default project. |
+| A user's token (scripts, the CLI, MCP with a sign-in token) | The `X-Fulow-Project` header with the project's slug. Without it, the Default project. |
 | SignalR | `?project=<slug>` on the hub URL. |
 | [MCP](25-mcp-server.md) | Like the API: the key's project, or the header. `list_projects` and `get_current_project` tell an assistant where it is. |
 
@@ -64,7 +64,7 @@ There are two kinds of roles, chosen when the role is created in **Settings → 
 | Instance | Any permission | To users directly, in **Settings → Users**. Its project permissions apply in the Default project. |
 | Project | Project permissions only (jobs, workflows, secrets, keys and so on) | To the members of a project, in **Settings → Projects → Members**. It applies in that project only. |
 
-Milvaion creates three project roles the first time it starts with projects support. You can change or delete them; a deleted one is not created again.
+Fulow creates three project roles the first time it starts with projects support. You can change or delete them; a deleted one is not created again.
 
 | Role | Permissions |
 |---|---|
@@ -108,7 +108,7 @@ For providers in the configuration files, use `ProjectMappings` next to `RoleMap
 
 ```json
 "Oidc": {
-  "RoleMappings": { "milvaion-admins": "Operators" },
+  "RoleMappings": { "fulow-admins": "Operators" },
   "ProjectMappings": {
     "retail-devs": "retail:Project Editor",
     "sre": "*:Project Viewer"

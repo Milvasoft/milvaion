@@ -1,7 +1,7 @@
 #!/bin/bash
 
 #
-# Milvaion SQL Worker Docker Build Script
+# Fulow SQL Worker Docker Build Script
 # Builds and pushes the SQL Worker Docker image to a registry.
 #
 # Usage:
@@ -78,7 +78,7 @@ DOCKERFILE="$ROOT_DIR/src/Workers/SqlWorker/Dockerfile"
 
 echo ""
 echo -e "${MAGENTA}===============================================================${NC}"
-echo -e "${MAGENTA}           Milvaion SQL Worker Build Script${NC}"
+echo -e "${MAGENTA}           Fulow SQL Worker Build Script${NC}"
 echo -e "${MAGENTA}===============================================================${NC}"
 echo -e "${MAGENTA}  Registry: $REGISTRY${NC}"
 echo -e "${MAGENTA}  Tag:      $TAG${NC}"
@@ -94,7 +94,7 @@ fi
 
 # Build Docker Image
 print_step "Building Docker image..."
-IMAGE_NAME="$REGISTRY/milvaion-sql-worker:$TAG"
+IMAGE_NAME="$REGISTRY/fulow-sql-worker:$TAG"
 
 print_info "Building $IMAGE_NAME..."
 cd "$ROOT_DIR"
@@ -105,7 +105,7 @@ print_success "Image built successfully"
 # Tag as latest
 if [ "$TAG" != "latest" ]; then
     print_step "Tagging image as 'latest'..."
-    docker tag "$IMAGE_NAME" "$REGISTRY/milvaion-sql-worker:latest"
+    docker tag "$IMAGE_NAME" "$REGISTRY/fulow-sql-worker:latest"
     print_success "Image tagged as 'latest'"
 fi
 
@@ -117,8 +117,8 @@ if [ "$SKIP_PUSH" = false ]; then
     docker push "$IMAGE_NAME"
 
     if [ "$TAG" != "latest" ]; then
-        print_info "Pushing $REGISTRY/milvaion-sql-worker:latest..."
-        docker push "$REGISTRY/milvaion-sql-worker:latest"
+        print_info "Pushing $REGISTRY/fulow-sql-worker:latest..."
+        docker push "$REGISTRY/fulow-sql-worker:latest"
     fi
 
     print_success "Image pushed to registry"
@@ -136,7 +136,7 @@ echo -e "${GREEN}===============================================================
 echo ""
 echo -e "${CYAN}[INFO] Next steps:${NC}"
 echo "  Deploy with Docker:"
-echo "     docker run -d --network milvaion_network $IMAGE_NAME"
+echo "     docker run -d --network fulow_network $IMAGE_NAME"
 echo ""
 echo "  Or with Docker Compose:"
 echo "     docker-compose up -d sql-worker"

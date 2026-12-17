@@ -1,4 +1,4 @@
-# Milvaion standalone: PostgreSQL and the API, nothing else. Workers connect to the API over HTTP.
+# Fulow standalone: PostgreSQL and the API, nothing else. Workers connect to the API over HTTP.
 #
 #   docker compose -f standalone.yml up -d
 #   docker compose -f standalone.yml logs api | grep 'setup token'
@@ -7,7 +7,7 @@
 # Every secret is generated on the first start and kept in Docker volumes. No password has a default.
 # Deleting the *secrets* volumes while keeping postgres_data locks the API out of its database.
 
-name: milvaion
+name: fulow
 
 x-secrets-script: &secrets-script
   - |
@@ -40,17 +40,17 @@ x-secrets-script: &secrets-script
     }
     value postgres | publish /secrets/postgres/password
     publish /secrets/api/api.env <<EOF
-    ConnectionStrings__DefaultConnectionString='Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=$$(value postgres);Pooling=true;Maximum Pool Size=80;Command Timeout=30'
+    ConnectionStrings__DefaultConnectionString='Host=postgres;Port=5432;Database=FulowDb;Username=postgres;Password=$$(value postgres);Pooling=true;Maximum Pool Size=80;Command Timeout=30'
     Milvasoft__Identity__Token__SymmetricPublicKey='$$(value jwt)'
-    MilvaionConfig__ApiKey__Secret='$$(value apikey)'
-    MilvaionConfig__Secrets__Database__EncryptionKey='$$(value encryption)'
+    FulowConfig__ApiKey__Secret='$$(value apikey)'
+    FulowConfig__Secrets__Database__EncryptionKey='$$(value encryption)'
     Milvasoft__FileOperations__Json__EncryptionKey='$$(value file)'
     FileStore__S3__AccessKey='$$(value s3access)'
     FileStore__S3__SecretKey='$$(value s3secret)'
     FileStore__SigningKey='$$(value filesign)'
     EOF
     publish /secrets/seaweedfs/s3.json <<EOF
-    {"identities":[{"name":"milvaion","credentials":[{"accessKey":"$$(value s3access)","secretKey":"$$(value s3secret)"}],"actions":["Admin","Read","Write","List","Tagging"]}]}
+    {"identities":[{"name":"fulow","credentials":[{"accessKey":"$$(value s3access)","secretKey":"$$(value s3secret)"}],"actions":["Admin","Read","Write","List","Tagging"]}]}
     EOF
     chmod 0755 /secrets/postgres /secrets/api /secrets/seaweedfs
 
@@ -70,19 +70,19 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: MilvaionDb
+      POSTGRES_DB: FulowDb
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD_FILE: /run/milvaion/password
+      POSTGRES_PASSWORD_FILE: /run/fulow/password
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - secrets_postgres:/run/milvaion:ro
+      - secrets_postgres:/run/fulow:ro
     depends_on:
       secrets:
         condition: service_completed_successfully
     restart: unless-stopped
     shm_size: 256mb
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d MilvaionDb"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d FulowDb"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -109,27 +109,27 @@ services:
       start_period: 30s
 
   api:
-    image: milvasoft/milvaion-api:${MILVAION_VERSION:-2.8.0}
-    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/api.env; set +a; exec dotnet Milvaion.Api.dll"]
+    image: milvasoft/fulow-api:${FULOW_VERSION:-2.8.0}
+    entrypoint: ["sh", "-c", "set -a; . /run/fulow/api.env; set +a; exec dotnet Fulow.Api.dll"]
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:5000
       MILVA_ENV: prod
-      MilvaionConfig__Coordination__Type: Postgres
-      MilvaionConfig__Transport__Type: Postgres
-      MilvaionConfig__Logging__Seq__Enabled: "false"
+      FulowConfig__Coordination__Type: Postgres
+      FulowConfig__Transport__Type: Postgres
+      FulowConfig__Logging__Seq__Enabled: "false"
       # Files of jobs and workflows in SeaweedFS. DirectAccess off: the API signs its own URLs and passes the bytes
       # through, because SeaweedFS is not reachable from browsers and workers outside this network.
       FileStore__Provider: S3
       FileStore__S3__ServiceUrl: http://seaweedfs:8333
-      FileStore__S3__Bucket: milvaion-files
+      FileStore__S3__Bucket: fulow-files
       FileStore__S3__CreateBucket: "true"
       FileStore__DirectAccess: "false"
     ports:
       # Loopback only. Put a TLS reverse proxy in front before workers on other machines connect.
-      - "${MILVAION_BIND:-127.0.0.1}:${MILVAION_PORT:-5000}:5000"
+      - "${FULOW_BIND:-127.0.0.1}:${FULOW_PORT:-5000}:5000"
     volumes:
-      - secrets_api:/run/milvaion:ro
+      - secrets_api:/run/fulow:ro
     depends_on:
       postgres:
         condition: service_healthy

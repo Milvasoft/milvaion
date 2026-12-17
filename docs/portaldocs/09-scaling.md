@@ -2,17 +2,17 @@
 id: scaling
 title: Scaling
 sidebar_position: 9
-description: Horizontal and vertical scaling strategies for Milvaion components.
+description: Horizontal and vertical scaling strategies for Fulow components.
 ---
 
 
 # Scaling Guide
 
-This guide covers strategies for scaling Milvaion horizontally and vertically to handle increasing workloads.
+This guide covers strategies for scaling Fulow horizontally and vertically to handle increasing workloads.
 
 ## Scaling Overview
 
-Milvaion is designed for horizontal scaling:
+Fulow is designed for horizontal scaling:
 
 | Component | Scaling Type | Strategy |
 |-----------|-------------|----------|
@@ -113,8 +113,8 @@ The API is **stateless** – scale by adding instances:
 ```yaml
 # docker-compose.yml
 services:
-  milvaion-api:
-    image: milvasoft/milvaion-api:latest
+  fulow-api:
+    image: milvasoft/fulow-api:latest
     deploy:
       replicas: 3
 ```
@@ -124,7 +124,7 @@ services:
 **NGINX example:**
 
 ```nginx
-upstream milvaion_api {
+upstream fulow_api {
     least_conn;
     server api-1:5000;
     server api-2:5000;
@@ -135,7 +135,7 @@ server {
     listen 80;
 
     location / {
-        proxy_pass http://milvaion_api;
+        proxy_pass http://fulow_api;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -148,7 +148,7 @@ server {
 
 ### Dispatcher Leader Election
 
-Only **one dispatcher** should be active. Milvaion uses Redis distributed locking:
+Only **one dispatcher** should be active. Fulow uses Redis distributed locking:
 
 ```
 1. Each API instance attempts to acquire dispatcher lock
@@ -161,7 +161,7 @@ Configure lock TTL:
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "JobDispatcher": {
       "LockTtlSeconds": 600
     }

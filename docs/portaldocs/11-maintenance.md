@@ -8,7 +8,7 @@ description: Database cleanup, retention policies, and long-term maintenance tas
 
 # Database Maintenance
 
-This guide covers database cleanup, retention policies, and optimization for Milvaion.
+This guide covers database cleanup, retention policies, and optimization for Fulow.
 
 ## Why Maintenance Matters
 
@@ -191,7 +191,7 @@ DROP TABLE "JobOccurrences_2024_01";
 
 ### Required Indexes
 
-Milvaion creates these automatically:
+Fulow creates these automatically:
 
 ```sql
 -- Job ID lookup
@@ -244,7 +244,7 @@ ON "JobOccurrenceLogs" USING gin ("Message" gin_trgm_ops);
 ```
 
 Left opt-in because a GIN index on a high-write table costs on every insert, and log
-inserts are the highest-volume writes Milvaion makes.
+inserts are the highest-volume writes Fulow makes.
 
 ### Check for Missing Indexes
 
@@ -361,16 +361,16 @@ END as status;
 
 ```bash
 # Create backup before large delete operations
-pg_dump -h localhost -U milvaion -t JobOccurrences MilvaionDb > backup_occurrences.sql
+pg_dump -h localhost -U fulow -t JobOccurrences FulowDb > backup_occurrences.sql
 ```
 
 ### Exclude Large Tables from Daily Backups
 
 ```bash
 # Backup without occurrence data (structure only)
-pg_dump -h localhost -U milvaion \
+pg_dump -h localhost -U fulow \
   --exclude-table-data='JobOccurrences' \
-  MilvaionDb > backup_without_occurrences.sql
+  FulowDb > backup_without_occurrences.sql
 ```
 
 ---

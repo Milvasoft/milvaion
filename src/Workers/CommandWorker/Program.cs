@@ -5,9 +5,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker;
-using Milvasoft.Milvaion.Sdk.Worker.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Utils;
+using Milvasoft.Fulow.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker.Options;
+using Milvasoft.Fulow.Sdk.Worker.Utils;
 using Serilog;
 using Serilog.Debugging;
 
@@ -40,13 +40,13 @@ builder.Services.AddSerilog((sp, loggerConfig) =>
 
 builder.Services.Configure<CommandWorkerOptions>(builder.Configuration.GetSection(CommandWorkerOptions.SectionKey));
 
-// Offer the configured command names in the dashboard's job data form (must be before AddMilvaionWorkerWithJobs)
+// Offer the configured command names in the dashboard's job data form (must be before AddFulowWorkerWithJobs)
 var configuredCommands = builder.Configuration.GetSection(CommandWorkerOptions.SectionKey).Get<CommandWorkerOptions>()?.Commands;
 
 JobDataTypeHelper.RegisterDynamicEnumValues(CommandJobData.CommandsConfigKey, configuredCommands?.Keys ?? Enumerable.Empty<string>());
 
 // Register Worker SDK with auto job discovery and consumer registration
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 // Add health checks
 builder.Services.AddFileHealthCheck(builder.Configuration);
@@ -64,4 +64,4 @@ Console.WriteLine($"CommandWorker: {commandOptions.Commands.Count} command(s) co
 if (commandOptions.AllowAdHocCommands)
     Console.WriteLine("WARNING: CommandWorker:AllowAdHocCommands is on. Anyone who can create a job can run any program this worker's user can.");
 
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();

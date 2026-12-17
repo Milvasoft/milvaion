@@ -2,13 +2,13 @@
 id: local-job-testing
 title: Local Job Testing
 sidebar_position: 23
-description: Test your job implementations locally without RabbitMQ, Redis, or a running Milvaion environment.
+description: Test your job implementations locally without RabbitMQ, Redis, or a running Fulow environment.
 ---
 
 
 # Local Job Testing
 
-This guide explains how to unit-test your job implementations locally. The `Milvasoft.Milvaion.Sdk.Worker` package lets you execute any job and inspect its result without a running RabbitMQ, Redis, or database.
+This guide explains how to unit-test your job implementations locally. The `Milvasoft.Fulow.Sdk.Worker` package lets you execute any job and inspect its result without a running RabbitMQ, Redis, or database.
 
 ## Why Test Locally?
 
@@ -25,7 +25,7 @@ This cycle is slow and requires a live environment for every iteration. Local te
 | **RabbitMQ** | Not required | Required |
 | **Redis** | Not required | Required |
 | **Database** | Not required | Required |
-| **Milvaion API** | Not required | Required |
+| **Fulow API** | Not required | Required |
 | **Feedback speed** | Milliseconds | Minutes |
 | **Debugger** | Full support | Not available |
 | **Result inspection** | Programmatic | Dashboard only |
@@ -36,7 +36,7 @@ This cycle is slow and requires a live environment for every iteration. Local te
 
 ## Template — Pre-configured Test Project
 
-If you created your worker from the **Milvaion Worker Template**, a test project is already included. You don't need to create or configure anything.
+If you created your worker from the **Fulow Worker Template**, a test project is already included. You don't need to create or configure anything.
 
 The template generates the following structure out of the box:
 
@@ -85,7 +85,7 @@ Add the testing SDK and a reference to your worker project:
 
 ```bash
 dotnet add reference ../MyWorker/MyWorker.csproj
-dotnet add package Milvasoft.Milvaion.Sdk.Worker
+dotnet add package Milvasoft.Fulow.Sdk.Worker
 dotnet add package FluentAssertions
 ```
 
@@ -105,7 +105,7 @@ Your `.csproj` should look like:
 	<PackageReference Include="xunit" Version="2.9.3" />
 	<PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
 	<PackageReference Include="FluentAssertions" Version="7.0.0" />
-	<PackageReference Include="Milvasoft.Milvaion.Sdk.Worker" Version="11.2.1" />
+	<PackageReference Include="Milvasoft.Fulow.Sdk.Worker" Version="11.2.1" />
   </ItemGroup>
 
   <ItemGroup>
@@ -119,10 +119,10 @@ Your `.csproj` should look like:
 
 ## JobTestRunner API
 
-`JobTestRunner` is a fluent builder that wraps `JobExecutor` — the same component that runs your jobs in production. It is in the `Milvasoft.Milvaion.Sdk.Worker.Testing` namespace:
+`JobTestRunner` is a fluent builder that wraps `JobExecutor` — the same component that runs your jobs in production. It is in the `Milvasoft.Fulow.Sdk.Worker.Testing` namespace:
 
 ```csharp
-using Milvasoft.Milvaion.Sdk.Worker.Testing;
+using Milvasoft.Fulow.Sdk.Worker.Testing;
 ```
 
 ### Builder Methods
@@ -437,7 +437,7 @@ public class MyJobTests(ITestOutputHelper output)
 }
 ```
 
-> **Note**: `result.Logs` contains every entry written by `context.LogInformation()`, `context.LogWarning()`, and `context.LogError()` — the same entries that appear in the Milvaion dashboard occurrence detail view.
+> **Note**: `result.Logs` contains every entry written by `context.LogInformation()`, `context.LogWarning()`, and `context.LogError()` — the same entries that appear in the Fulow dashboard occurrence detail view.
 
 ---
 

@@ -4,12 +4,12 @@ title: "Apps"
 sidebar_label: "Apps"
 sidebar_position: 139.5
 description: "Build a small internal tool on top of your workflows: forms, buttons, tables, charts, values and run lists on one page, published at its own address, open to anyone, signed-in users or chosen roles."
-keywords: [milvaion apps, app builder, internal tools, workflow ui, dashboard, retool alternative, windmill apps]
+keywords: [fulow apps, app builder, internal tools, workflow ui, dashboard, retool alternative, windmill apps]
 ---
 
 # Apps
 
-An **app** is a page made of components that run your workflows and show what they made: a form that starts a refund, a button that re-syncs a customer, a table of the latest results, a chart of a counter, the last ten runs. You build it by dragging components onto a grid; no code. People use it at its own address, without opening Milvaion's dashboard.
+An **app** is a page made of components that run your workflows and show what they made: a form that starts a refund, a button that re-syncs a customer, a table of the latest results, a chart of a counter, the last ten runs. You build it by dragging components onto a grid; no code. People use it at its own address, without opening Fulow's dashboard.
 
 Open **Apps** in the sidebar → **New app**, give it a name, and the designer opens.
 
@@ -53,12 +53,12 @@ After a form or a button runs, the page reads again the components that show its
 
 ## Publishing and Access
 
-An app has its own address, `https://<milvaion>/a/<token>`. The address is shown **once**, when the app is made; copy it then. **Settings → New address** makes another one and stops the old one at once.
+An app has its own address, `https://<fulow>/a/<token>`. The address is shown **once**, when the app is made; copy it then. **Settings → New address** makes another one and stops the old one at once.
 
 | Setting | Meaning |
 |---|---|
 | **Published** | The address answers only while the app is published. A new app starts as a draft. |
-| **Who can open it** | **Anyone with the address**; **Signed-in users** of this Milvaion; or **Users with a role**: one of the roles you list, held in the whole instance or in the app's project. |
+| **Who can open it** | **Anyone with the address**; **Signed-in users** of this Fulow; or **Users with a role**: one of the roles you list, held in the whole instance or in the app's project. |
 | **Sites that may embed it** | Up to 20 origins (such as `https://intranet.example.com`) that may show the app in a frame. Empty allows any site. |
 
 A visitor who must sign in sees a **Sign in** button and comes back to the app afterwards.
@@ -66,7 +66,7 @@ A visitor who must sign in sees a **Sign in** button and comes back to the app a
 Add `?embed=1` to the address to drop the header and margins, for example inside a frame on your intranet:
 
 ```html
-<iframe src="https://<milvaion>/a/<token>?embed=1" title="Refunds" style="width:100%;min-height:600px;border:0"></iframe>
+<iframe src="https://<fulow>/a/<token>?embed=1" title="Refunds" style="width:100%;min-height:600px;border:0"></iframe>
 ```
 
 The address dialog shows this line ready to copy.

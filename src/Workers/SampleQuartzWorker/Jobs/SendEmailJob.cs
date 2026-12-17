@@ -1,6 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
-using Milvasoft.Milvaion.Sdk.Domain.JsonModels;
-using Milvasoft.Milvaion.Sdk.Worker.RabbitMQ;
+using Milvasoft.Fulow.Sdk.Domain.JsonModels;
+using Milvasoft.Fulow.Sdk.Worker.RabbitMQ;
 using Quartz;
 using System.Text.Json;
 
@@ -8,7 +8,7 @@ namespace SampleQuartzWorker.Jobs;
 
 /// <summary>
 /// Sample Quartz job that simulates sending an email.
-/// Demonstrates job data usage, error handling, and Milvaion log publishing.
+/// Demonstrates job data usage, error handling, and Fulow log publishing.
 /// </summary>
 #pragma warning disable CA1873 // Avoid potentially expensive logging
 public class SendEmailJob(ILogger<SendEmailJob> logger, ILogPublisher logPublisher) : IJob
@@ -20,9 +20,9 @@ public class SendEmailJob(ILogger<SendEmailJob> logger, ILogPublisher logPublish
     {
         var dataMap = context.MergedJobDataMap;
 
-        // Get Milvaion tracking info from JobDataMap (set by MilvaionJobListener)
-        var correlationIdStr = dataMap.GetString("Milvaion_CorrelationId");
-        var workerId = dataMap.GetString("Milvaion_WorkerId") ?? "quartz-worker";
+        // Get Fulow tracking info from JobDataMap (set by FulowJobListener)
+        var correlationIdStr = dataMap.GetString("Fulow_CorrelationId");
+        var workerId = dataMap.GetString("Fulow_WorkerId") ?? "quartz-worker";
         var correlationId = Guid.TryParse(correlationIdStr, out var cid) ? cid : Guid.Empty;
 
         var recipient = dataMap.GetString("Recipient") ?? "unknown@example.com";
@@ -30,7 +30,7 @@ public class SendEmailJob(ILogger<SendEmailJob> logger, ILogPublisher logPublish
 
         _logger.LogInformation("📧 Sending email to {Recipient} with subject: {Subject}", recipient, subject);
 
-        // Publish log to Milvaion
+        // Publish log to Fulow
         await PublishLogAsync(correlationId, workerId, LogLevel.Information, $"Starting email send to {recipient}", new { Recipient = recipient, Subject = subject });
 
         // Simulate email sending delay
@@ -96,7 +96,7 @@ public class SendEmailJob(ILogger<SendEmailJob> logger, ILogPublisher logPublish
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to publish log to Milvaion");
+            _logger.LogWarning(ex, "Failed to publish log to Fulow");
         }
     }
 }

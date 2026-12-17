@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Builds and pushes both Milvaion API and Worker Docker images.
+    Builds and pushes both Fulow API and Worker Docker images.
 
 .PARAMETER Registry
     Docker registry URL (e.g., milvasoft, ghcr.io/milvasoft)
@@ -49,7 +49,7 @@ $ErrorActionPreference = "Stop"
 
 Write-Host @"
 ===============================================================
-              Milvaion Build All - Docker Hub
+              Fulow Build All - Docker Hub
 ===============================================================
   Registry: $Registry
   Tag:      $Tag
@@ -72,7 +72,7 @@ if (-not $SkipWorker) { $totalSteps++ }
 # Build API
 if (-not $SkipApi) {
     $currentStep++
-    Write-Host "`n[$currentStep/$totalSteps] Building Milvaion API..." -ForegroundColor Yellow
+    Write-Host "`n[$currentStep/$totalSteps] Building Fulow API..." -ForegroundColor Yellow
 
     $params = @{
         Registry = $Registry
@@ -94,7 +94,7 @@ if (-not $SkipApi) {
 # Build Worker
 if (-not $SkipWorker) {
     $currentStep++
-    Write-Host "`n[$currentStep/$totalSteps] Building Milvaion Worker..." -ForegroundColor Yellow
+    Write-Host "`n[$currentStep/$totalSteps] Building Fulow Worker..." -ForegroundColor Yellow
 
     $params = @{
         Registry = $Registry
@@ -119,18 +119,18 @@ Write-Host @"
 ===============================================================
                    All Builds Complete!
 ===============================================================
-$(if (-not $SkipApi) { "  [OK] API:    $Registry/milvaion-api:$Tag" })
-$(if (-not $SkipWorker) { "  [OK] Worker: $Registry/milvaion-sampleworker:$Tag" })
+$(if (-not $SkipApi) { "  [OK] API:    $Registry/fulow-api:$Tag" })
+$(if (-not $SkipWorker) { "  [OK] Worker: $Registry/fulow-sampleworker:$Tag" })
 ===============================================================
 "@ -ForegroundColor Green
 
 if (-not $SkipPush) {
     Write-Host "`n[INFO] Images available on Docker Hub:" -ForegroundColor Cyan
     if (-not $SkipApi) {
-        Write-Host "  docker pull $Registry/milvaion-api:$Tag" -ForegroundColor White
+        Write-Host "  docker pull $Registry/fulow-api:$Tag" -ForegroundColor White
     }
     if (-not $SkipWorker) {
-        Write-Host "  docker pull $Registry/milvaion-sampleworker:$Tag" -ForegroundColor White
+        Write-Host "  docker pull $Registry/fulow-sampleworker:$Tag" -ForegroundColor White
     }
 }
 

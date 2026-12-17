@@ -1,0 +1,393 @@
+/**
+ * ============================================================
+ *  Fulow Design System — Vercel-style
+ *  Reusable component utility classes
+ *  Import via: import './design-system.css'
+ * ============================================================
+ *
+ *  Color Tokens (CSS variables)
+ *  ─────────────────────────────────────────────────────────
+ *  Background
+ *    --bg-primary      : page background
+ *    --bg-secondary    : surface (sidebar, headers)
+ *    --bg-tertiary     : elevated surface
+ *    --bg-hover        : hover state overlay
+ *    --bg-card         : card background (alias of --surface-1)
+ *
+ *  Surfaces (prefer these for new work)
+ *    --surface-0       : page            dark #0a0a0a / light #f4f4f5
+ *    --surface-1       : card / panel    dark #111111 / light #ffffff
+ *    --surface-2       : box nested in a card   dark #161616 / light #f7f7f8
+ *    --surface-3       : hover / selected / track   dark #1f1f1f / light #efeff1
+ *    --card-shadow, --card-shadow-hover : resting and hover shadow of a card
+ *
+ *  Text
+ *    --text-primary    : headings, strong content
+ *    --text-secondary  : body text, descriptions
+ *    --text-muted      : captions, labels, placeholders
+ *
+ *  Border
+ *    --border-color    : default border (very subtle)
+ *    --border-light    : hovered / focused border
+ *
+ *  Accent
+ *    --accent-color    : #456882 (dark) / #456882 (light)
+ *    --accent-hover    : #1B3C53 (dark) / #1B3C53 (light)
+ *    --accent-gradient : #456882 — solid blue, no gradient
+ *    --accent-glow     : rgba(69,104,130,0.12) — subtle focus ring
+ *
+ *  Semantic
+ *    --success-color   : #10b981
+ *    --warning-color   : #f59e0b
+ *    --error-color     : #ef4444
+ *    --info-color      : #3b82f6
+ *
+ *  Shadow
+ *    --shadow-sm / --shadow-md / --shadow-lg  (popovers, menus, modals)
+ *
+ *  Typography Scale
+ *  ─────────────────────────────────────────────────────────
+ *    --text-xs    : 0.75rem  (12px) — labels, captions
+ *    --text-sm    : 0.8125rem(13px) — body, inputs, buttons
+ *    --text-base  : 0.9375rem(15px) — default body
+ *    --text-lg    : 1.125rem (18px) — section titles
+ *    --text-xl    : 1.375rem (22px) — page subtitles
+ *    --text-2xl   : 1.75rem  (28px) — page titles
+ *    --text-3xl   : 2.25rem  (36px) — hero headings
+ *
+ *  Spacing Scale
+ *  ─────────────────────────────────────────────────────────
+ *    --space-1 : 4px    --space-6 : 24px
+ *    --space-2 : 8px    --space-8 : 32px
+ *    --space-3 : 12px   --space-10: 40px
+ *    --space-4 : 16px   --space-12: 48px
+ *    --space-5 : 20px
+ *
+ *  Border Radius Scale
+ *  ─────────────────────────────────────────────────────────
+ *    --radius-xs   : 4px
+ *    --radius-sm   : 6px
+ *    --radius-md   : 8px    ← buttons, inputs, small cards
+ *    --radius-lg   : 12px   ← cards, panels, stat tiles
+ *    --radius-xl   : 16px   ← modals
+ *    --radius-full : 9999px ← pills, badges
+ *
+ *  Transitions
+ *  ─────────────────────────────────────────────────────────
+ *    --transition-fast : 120ms ease
+ *    --transition-base : 180ms ease
+ *    --transition-slow : 300ms ease
+ * ============================================================
+ */
+
+/* ── Buttons ─────────────────────────────────────────────── */
+
+/* Primary — gradient fill, white text */
+.ds-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.5rem 1.125rem;
+  background: var(--accent-gradient);
+  color: #ffffff;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: opacity var(--transition-base), box-shadow var(--transition-base);
+}
+
+.ds-btn-primary:hover {
+  opacity: 0.88;
+  color: #ffffff;
+}
+
+.ds-btn-primary:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.ds-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Secondary — bordered, transparent bg */
+.ds-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.5rem 1.125rem;
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--transition-base), border-color var(--transition-base), color var(--transition-base);
+}
+
+.ds-btn-secondary:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--border-light);
+  color: var(--text-primary);
+}
+
+.ds-btn-secondary:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.ds-btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Danger — destructive action */
+.ds-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.5rem 1.125rem;
+  background: rgba(239, 68, 68, 0.08);
+  color: var(--error-color);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--transition-base), box-shadow var(--transition-base);
+}
+
+.ds-btn-danger:hover {
+  background-color: rgba(239, 68, 68, 0.14);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+}
+
+/* Ghost — icon-only or minimal action */
+.ds-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.375rem;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color var(--transition-base), border-color var(--transition-base), color var(--transition-base);
+}
+
+.ds-btn-ghost:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+/* Size modifiers */
+.ds-btn-sm {
+  padding: 0.3rem 0.75rem;
+  font-size: var(--text-xs);
+  border-radius: var(--radius-sm);
+}
+
+.ds-btn-lg {
+  padding: 0.625rem 1.5rem;
+  font-size: var(--text-base);
+  border-radius: var(--radius-lg);
+}
+
+/* ── Cards ───────────────────────────────────────────────── */
+
+.ds-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--card-shadow);
+}
+
+.ds-card-hover {
+  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+}
+
+.ds-card-hover:hover {
+  border-color: var(--accent-color);
+  box-shadow: var(--card-shadow-hover);
+}
+
+.ds-card-header {
+  padding: var(--space-6);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.ds-card-title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.ds-card-body {
+  padding: var(--space-6);
+}
+
+/* ── Inputs ──────────────────────────────────────────────── */
+
+.ds-input {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+}
+
+.ds-input::placeholder {
+  color: var(--text-muted);
+}
+
+.ds-input:focus {
+  outline: none;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.ds-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ds-label {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: var(--space-2);
+}
+
+.ds-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.ds-hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-top: var(--space-1);
+}
+
+/* ── Badges ──────────────────────────────────────────────── */
+
+.ds-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.625rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+}
+
+.ds-badge-accent   { background: rgba(69,104,130,0.1);  color: var(--accent-text); border-color: rgba(69,104,130,0.2); }
+.ds-badge-success  { background: rgba(16,185,129,0.1);  color: #10b981;             border-color: rgba(16,185,129,0.2); }
+.ds-badge-warning  { background: rgba(245,158,11,0.1);  color: #f59e0b;             border-color: rgba(245,158,11,0.2); }
+.ds-badge-error    { background: rgba(239,68,68,0.1);   color: #ef4444;             border-color: rgba(239,68,68,0.2); }
+.ds-badge-info     { background: rgba(148,163,184,0.1); color: #94a3b8;             border-color: rgba(148,163,184,0.2); }
+.ds-badge-neutral  { background: rgba(113,113,122,0.1); color: #71717a;             border-color: rgba(113,113,122,0.2); }
+
+/* ── Alert / Banner ──────────────────────────────────────── */
+
+.ds-alert {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  font-size: var(--text-sm);
+}
+
+.ds-alert-warning { border-color: rgba(245,158,11,0.25); background: rgba(245,158,11,0.06); }
+.ds-alert-error   { border-color: rgba(239,68,68,0.25);  background: rgba(239,68,68,0.06); }
+.ds-alert-success { border-color: rgba(16,185,129,0.25); background: rgba(16,185,129,0.06); }
+.ds-alert-info    { border-color: rgba(148,163,184,0.25); background: rgba(148,163,184,0.06); }
+
+/* ── Divider ─────────────────────────────────────────────── */
+
+.ds-divider {
+  width: 100%;
+  height: 1px;
+  background: var(--border-color);
+  border: none;
+  margin: var(--space-6) 0;
+}
+
+/* ── Typography utilities ────────────────────────────────── */
+
+.ds-heading-1 { font-size: var(--text-3xl); font-weight: 700; letter-spacing: -0.04em; line-height: 1.15; }
+.ds-heading-2 { font-size: var(--text-2xl); font-weight: 700; letter-spacing: -0.03em; line-height: 1.2;  }
+.ds-heading-3 { font-size: var(--text-xl);  font-weight: 600; letter-spacing: -0.02em; line-height: 1.3;  }
+.ds-heading-4 { font-size: var(--text-lg);  font-weight: 600; letter-spacing: -0.01em; line-height: 1.4;  }
+
+.ds-text-primary   { color: var(--text-primary); }
+.ds-text-secondary { color: var(--text-secondary); }
+.ds-text-muted     { color: var(--text-muted); }
+
+.ds-mono {
+  font-family: 'Courier New', 'Fira Code', monospace;
+  font-size: 0.9em;
+  background: rgba(var(--overlay-rgb), 0.06);
+  padding: 0.15em 0.4em;
+  border-radius: var(--radius-xs);
+  border: 1px solid rgba(var(--overlay-rgb), 0.1);
+}
+
+/* ── Layout helpers ──────────────────────────────────────── */
+
+.ds-page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+.ds-section {
+  margin-bottom: var(--space-8);
+}
+
+.ds-stack { display: flex; flex-direction: column; gap: var(--space-4); }
+.ds-stack-sm { display: flex; flex-direction: column; gap: var(--space-2); }
+.ds-stack-lg { display: flex; flex-direction: column; gap: var(--space-6); }
+
+.ds-row { display: flex; align-items: center; gap: var(--space-3); }
+.ds-row-between { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }

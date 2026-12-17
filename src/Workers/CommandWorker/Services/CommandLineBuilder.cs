@@ -1,6 +1,6 @@
 using CommandWorker.Jobs;
 using CommandWorker.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -65,7 +65,7 @@ public static partial class CommandLineBuilder
             environment[key] = Substitute(value ?? string.Empty, values);
 
         foreach (var (key, value) in values)
-            environment[$"MILVAION_PARAM_{key.ToUpperInvariant()}"] = value;
+            environment[$"FULOW_PARAM_{key.ToUpperInvariant()}"] = value;
 
         return new PreparedCommand(name,
                                    definition.FileName,

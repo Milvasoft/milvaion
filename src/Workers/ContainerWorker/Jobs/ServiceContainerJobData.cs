@@ -1,4 +1,4 @@
-using Milvasoft.Milvaion.Sdk.Worker.Attributes;
+using Milvasoft.Fulow.Sdk.Worker.Attributes;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
@@ -50,7 +50,7 @@ public class StartServiceContainerJobData
     /// <summary>
     /// Files copied into the container before it starts, relative path to content.
     /// </summary>
-    [Description("Files copied into the container before it starts, relative path -> content (under /milvaion/files by default)")]
+    [Description("Files copied into the container before it starts, relative path -> content (under /fulow/files by default)")]
     public Dictionary<string, string> InputFiles { get; set; }
 
     /// <summary>

@@ -1,8 +1,8 @@
 using MessagingWorker.Options;
 using MessagingWorker.Services;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Exceptions;
 
@@ -10,7 +10,7 @@ namespace MessagingWorker.Jobs;
 
 /// <summary>
 /// Publishes messages to a RabbitMQ exchange (Kestra amqp.Publish) with publisher confirms. Uses its own connection,
-/// never the RabbitMQ connection Milvaion's worker SDK keeps.
+/// never the RabbitMQ connection Fulow's worker SDK keeps.
 /// </summary>
 public class RabbitMqPublishJob(IOptions<MessagingWorkerOptions> options) : IAsyncJobWithResult<RabbitMqPublishJobData, PublishResult>
 {
@@ -202,7 +202,7 @@ public static class RabbitMqSettings
     /// </summary>
     public static ConnectionFactory CreateFactory(RabbitMqConnection connection)
     {
-        var factory = new ConnectionFactory { ClientProvidedName = "milvaion-messaging-worker" };
+        var factory = new ConnectionFactory { ClientProvidedName = "fulow-messaging-worker" };
 
         if (!string.IsNullOrWhiteSpace(connection.Uri))
         {

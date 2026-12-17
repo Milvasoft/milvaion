@@ -1,16 +1,16 @@
 ﻿# Development stack. Everything except the API is published on 127.0.0.1 only; remove the prefix from a port
 # mapping if a worker on another machine has to reach that service.
 # The defaults below are development values: set POSTGRES_PASSWORD, SEQ_ADMIN_PASSWORD, GRAFANA_ADMIN_PASSWORD and
-# MILVAION_ROOT_PASSWORD (a .env file next to this one works) before exposing this stack to anyone.
+# FULOW_ROOT_PASSWORD (a .env file next to this one works) before exposing this stack to anyone.
 # pgweb gives full database access and only starts with: docker compose --profile debug up -d
 
 services:
   # PostgreSQL Database
   postgres:
     image: postgres:16-alpine
-    container_name: milvaion-postgres
+    container_name: fulow-postgres
     environment:
-      POSTGRES_DB: MilvaionDb
+      POSTGRES_DB: FulowDb
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
     ports:
@@ -54,13 +54,13 @@ services:
       - "-c"
       - "max_worker_processes=8"
     networks:
-      - milvaion-network
+      - fulow-network
     restart: unless-stopped
     shm_size: 1gb
     mem_limit: 12096m
     mem_reservation: 2048m
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d MilvaionDb"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d FulowDb"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -69,13 +69,13 @@ services:
   # Redis Cache & Scheduler
   redis:
     image: redis:7-alpine
-    container_name: milvaion-redis
+    container_name: fulow-redis
     ports:
       - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     networks:
-      - milvaion-network
+      - fulow-network
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -86,7 +86,7 @@ services:
   # RabbitMQ Message Broker
   rabbitmq:
     image: rabbitmq:3-management-alpine
-    container_name: milvaion-rabbitmq
+    container_name: fulow-rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
@@ -96,7 +96,7 @@ services:
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     networks:
-      - milvaion-network
+      - fulow-network
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
@@ -107,7 +107,7 @@ services:
   # Seq log server
   seq:
     image: datalust/seq:2026.1
-    container_name: milvaion-seq
+    container_name: fulow-seq
     environment:
       - SEQ_FIRSTRUN_ADMINPASSWORD=${SEQ_FIRSTRUN_ADMINPASSWORD:?copy .env.example to .env}
       - ACCEPT_EULA=Y
@@ -116,29 +116,29 @@ services:
     volumes:
       - seq_data:/data
     networks:
-      - milvaion-network
+      - fulow-network
     restart: unless-stopped
     labels:
-      - "com.milvaion.service=seq"
-      - "com.milvaion.description=Seq logging server"
+      - "com.fulow.service=seq"
+      - "com.fulow.description=Seq logging server"
 
-  # Milvaion API (Producer/Scheduler)
-  milvaion-api:
+  # Fulow API (Producer/Scheduler)
+  fulow-api:
     build:
       context: .
-      dockerfile: src/Milvaion.Api/Dockerfile
-    container_name: milvaion-api
+      dockerfile: src/Fulow.Api/Dockerfile
+    container_name: fulow-api
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_URLS=http://+:5000
-      - MILVAION_ROOT_PASSWORD=${MILVAION_ROOT_PASSWORD:?copy .env.example to .env}
-      - ConnectionStrings__DefaultConnectionString=Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=${POSTGRES_PASSWORD:?copy .env.example to .env};Pooling=true;Minimum Pool Size=20;Maximum Pool Size=100;Connection Lifetime=900;Connection Idle Lifetime=180;Command Timeout=30
-      - MilvaionConfig__RabbitMQ__Username=${RABBITMQ_DEFAULT_USER:-guest}
-      - MilvaionConfig__RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS:-guest}
-      - MilvaionConfig__ApiKey__Secret=${MILVAION_API_KEY_SECRET:-}
-      - Milvasoft__Identity__Token__SymmetricPublicKey=${MILVAION_JWT_SIGNING_KEY:-}
-      - MilvaionConfig__Developer__EndpointsEnabled=${MILVAION_DEVELOPER_ENDPOINTS_ENABLED:-false}
-      - MilvaionConfig__Developer__ApiDocsEnabled=${MILVAION_API_DOCS_ENABLED:-false}
+      - FULOW_ROOT_PASSWORD=${FULOW_ROOT_PASSWORD:?copy .env.example to .env}
+      - ConnectionStrings__DefaultConnectionString=Host=postgres;Port=5432;Database=FulowDb;Username=postgres;Password=${POSTGRES_PASSWORD:?copy .env.example to .env};Pooling=true;Minimum Pool Size=20;Maximum Pool Size=100;Connection Lifetime=900;Connection Idle Lifetime=180;Command Timeout=30
+      - FulowConfig__RabbitMQ__Username=${RABBITMQ_DEFAULT_USER:-guest}
+      - FulowConfig__RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS:-guest}
+      - FulowConfig__ApiKey__Secret=${FULOW_API_KEY_SECRET:-}
+      - Milvasoft__Identity__Token__SymmetricPublicKey=${FULOW_JWT_SIGNING_KEY:-}
+      - FulowConfig__Developer__EndpointsEnabled=${FULOW_DEVELOPER_ENDPOINTS_ENABLED:-false}
+      - FulowConfig__Developer__ApiDocsEnabled=${FULOW_API_DOCS_ENABLED:-false}
       - MILVA_ENV=dev
     ports:
       - "5000:5000"  # API + React SPA (http://localhost:5000)
@@ -150,13 +150,13 @@ services:
       rabbitmq:
         condition: service_healthy
     networks:
-      - milvaion-network
+      - fulow-network
     restart: unless-stopped
     mem_limit: 2048m
     stop_grace_period: 30s  # Allow time for graceful shutdown
     labels:
-      - "com.milvaion.service=api"
-      - "com.milvaion.description=Milvaion API with embedded React UI"
+      - "com.fulow.service=api"
+      - "com.fulow.description=Fulow API with embedded React UI"
 
   # SampleWorker (Job Executor) - Scalable
   test-worker:
@@ -174,7 +174,7 @@ services:
       - Worker__RabbitMQ__StatusUpdatesQueueName=job_status_updates_queue
       - Worker__RabbitMQ__ExchangeName=jobs.topic
       - Worker__Redis__ConnectionString=redis:6379
-      - "Worker__Redis__CancellationChannel=Milvaion:JobScheduler:cancellation_channel"
+      - "Worker__Redis__CancellationChannel=Fulow:JobScheduler:cancellation_channel"
       - Worker__Heartbeat__Enabled=true
       - Worker__Heartbeat__IntervalSeconds=30
     depends_on:
@@ -182,10 +182,10 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      milvaion-api:
+      fulow-api:
         condition: service_started
     networks:
-      - milvaion-network
+      - fulow-network
     restart: unless-stopped
     mem_limit: 1024m
     stop_grace_period: 60s  # Allow time for running jobs to complete
@@ -196,7 +196,7 @@ services:
   # Prometheus - Metrics Collector
   prometheus:
     image: prom/prometheus:v3.16.0
-    container_name: milvaion-prometheus
+    container_name: fulow-prometheus
     ports:
       - "127.0.0.1:9090:9090"
     volumes:
@@ -207,19 +207,19 @@ services:
       - '--storage.tsdb.path=/prometheus'
       - '--storage.tsdb.retention.time=15d'
     networks:
-      - milvaion-network
+      - fulow-network
     restart: unless-stopped
     depends_on:
-      milvaion-api:
+      fulow-api:
         condition: service_started
     labels:
-      - "com.milvaion.service=prometheus"
-      - "com.milvaion.description=Prometheus metrics collector"
+      - "com.fulow.service=prometheus"
+      - "com.fulow.description=Prometheus metrics collector"
 
   # Grafana - Metrics Visualization
   grafana:
     image: grafana/grafana:13.3.0
-    container_name: milvaion-grafana
+    container_name: fulow-grafana
     environment:
       - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?copy .env.example to .env}
@@ -231,19 +231,19 @@ services:
       - grafana_data:/var/lib/grafana
       - ./build/grafana/provisioning:/etc/grafana/provisioning:ro
     networks:
-      - milvaion-network
+      - fulow-network
     restart: unless-stopped
     depends_on:
       - prometheus
     labels:
-      - "com.milvaion.service=grafana"
-      - "com.milvaion.description=Grafana metrics dashboard"
+      - "com.fulow.service=grafana"
+      - "com.fulow.description=Grafana metrics dashboard"
 
   # Database browser without authentication of its own. Only started with --profile debug.
   pgweb:
     image: sosedoff/pgweb:0.17.0
     profiles: ["debug"]
-    container_name: milvaion-pgweb
+    container_name: fulow-pgweb
     depends_on:
       postgres:
         condition: service_healthy
@@ -252,7 +252,7 @@ services:
     ports:
       - "127.0.0.1:8082:8081"
     networks:
-      - milvaion-network
+      - fulow-network
     restart: unless-stopped
 
 volumes:
@@ -270,5 +270,5 @@ volumes:
     driver: local
 
 networks:
-  milvaion-network:
+  fulow-network:
     driver: bridge

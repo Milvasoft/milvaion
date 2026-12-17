@@ -2,8 +2,8 @@ using FileTransferWorker.Options;
 using FileTransferWorker.Services;
 using FileTransferWorker.Services.Endpoints;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 
 namespace FileTransferWorker.Jobs;
 

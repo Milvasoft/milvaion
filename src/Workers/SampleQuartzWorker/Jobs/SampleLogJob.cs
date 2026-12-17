@@ -5,7 +5,7 @@ namespace SampleQuartzWorker.Jobs;
 
 /// <summary>
 /// Sample Quartz job that logs a message periodically.
-/// This job is automatically reported to Milvaion for monitoring.
+/// This job is automatically reported to Fulow for monitoring.
 /// </summary>
 [DisallowConcurrentExecution]
 public class SampleLogJob(ILogger<SampleLogJob> logger) : IJob

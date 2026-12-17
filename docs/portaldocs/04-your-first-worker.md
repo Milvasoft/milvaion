@@ -2,32 +2,32 @@
 id: your-first-worker
 title: Your First Worker
 sidebar_position: 4
-description: Step-by-step guide to creating your first Milvaion worker.
+description: Step-by-step guide to creating your first Fulow worker.
 ---
 
 
 # Your First Worker With .Net
 
-This guide walks you through creating a custom .Net Milvaion worker from scratch. By the end, you'll have a working worker with a custom job that you can deploy.
+This guide walks you through creating a custom .Net Fulow worker from scratch. By the end, you'll have a working worker with a custom job that you can deploy.
 
 ## Prerequisites
 
 - **.NET 11 SDK** installed
-- **Milvaion stack running** (see [Quick Start](02-quick-start.md))
+- **Fulow stack running** (see [Quick Start](02-quick-start.md))
 - Basic C# knowledge
 
 ## Step 1: Install the Worker Template
 
-Milvaion provides project templates for quick setup:
+Fulow provides project templates for quick setup:
 
 ```bash
-dotnet new install Milvasoft.Templates.Milvaion
+dotnet new install Milvasoft.Templates.Fulow
 ```
 
 Verify installation:
 
 ```bash
-dotnet new list milvaion
+dotnet new list fulow
 ```
 
 You should see:
@@ -35,14 +35,14 @@ You should see:
 ```
 Template Name            Short Name               Language  Tags
 -----------------------  -----------------------  --------  -----------------------
-Milvaion Api Worker      milvaion-api-worker      [C#]      Api/Worker/Milvaion
-Milvaion Console Worker  milvaion-console-worker  [C#]      Console/Worker/Milvaion
+Fulow Api Worker      fulow-api-worker      [C#]      Api/Worker/Fulow
+Fulow Console Worker  fulow-console-worker  [C#]      Console/Worker/Fulow
 ```
 
 ## Step 2: Create a New Worker Project
 
 ```bash
-dotnet new milvaion-console-worker -n MyCompany.BillingWorker
+dotnet new fulow-console-worker -n MyCompany.BillingWorker
 cd MyCompany.BillingWorker
 ```
 
@@ -63,7 +63,7 @@ MyCompany.BillingWorker/
 
 ## Step 3: Configure the Worker
 
-Edit `appsettings.json` to point to your Milvaion infrastructure:
+Edit `appsettings.json` to point to your Fulow infrastructure:
 
 ```json
 {
@@ -89,7 +89,7 @@ Edit `appsettings.json` to point to your Milvaion infrastructure:
       "ConnectionString": "redis:6379",
       "Password": "",
       "Database": 0,
-      "CancellationChannel": "Milvaion:JobScheduler:cancellation_channel"
+      "CancellationChannel": "Fulow:JobScheduler:cancellation_channel"
     },
     "Heartbeat": {
       "Enabled": true,
@@ -133,7 +133,7 @@ Create `Jobs/GenerateInvoiceJob.cs`:
 
 ```csharp
 using System.Text.Json;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
 
 namespace MyCompany.BillingWorker.Jobs;
 
@@ -208,13 +208,13 @@ dotnet run
 Expected output:
 
 ```
-info: Milvaion.Sdk.Worker[0]
+info: Fulow.Sdk.Worker[0]
       Registered job: GenerateInvoiceJob → MyCompany.BillingWorker.Jobs.GenerateInvoiceJob
-info: Milvaion.Worker.Job[0]
+info: Fulow.Worker.Job[0]
       Starting invoice generation job
-info: Milvaion.Worker.Job[0]
+info: Fulow.Worker.Job[0]
       Generating invoice for OrderId: 12345
-info: Milvaion.Worker.Job[0]
+info: Fulow.Worker.Job[0]
       Invoice successfully generated for OrderId: 12345
 ```
 
@@ -226,9 +226,9 @@ Build and run:
 docker build -t my-billing-worker .
 
 docker run -d --name billing-worker \
-  --network milvaion_default \
-  -e Worker__RabbitMQ__Host=milvaion-rabbitmq \
-  -e Worker__Redis__ConnectionString=milvaion-redis:6379 \
+  --network fulow_default \
+  -e Worker__RabbitMQ__Host=fulow-rabbitmq \
+  -e Worker__Redis__ConnectionString=fulow-redis:6379 \
   my-billing-worker
 ```
 
@@ -238,7 +238,7 @@ docker run -d --name billing-worker \
 
 ```bash
 curl -X POST http://localhost:5000/api/v1/jobs/job \
-  -H "X-ApiKey: $MILVAION_API_KEY" \
+  -H "X-ApiKey: $FULOW_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "displayName": "Generate Invoice",
@@ -254,7 +254,7 @@ curl -X POST http://localhost:5000/api/v1/jobs/job \
 
 ```bash
 curl -X POST http://localhost:5000/api/v1/jobs/job/trigger \
-  -H "X-ApiKey: $MILVAION_API_KEY" \
+  -H "X-ApiKey: $FULOW_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"jobId": "YOUR_JOB_ID", "reason": "Testing", "force": true}'
 ```
@@ -281,15 +281,15 @@ dotnet run
 
 ```csharp
 using Microsoft.Extensions.Hosting;
-using Milvasoft.Milvaion.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker;
 
 var builder = Host.CreateApplicationBuilder(args);
 
 // Register Worker SDK - auto-discovers IJob implementations
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 var host = builder.Build();
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();
 ```
 
 ### IJobContext
@@ -371,10 +371,10 @@ var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddScoped<IBillingService, InvoiceService>();
 
 // Register Worker SDK
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 var host = builder.Build();
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();
 
 ```
 
@@ -448,14 +448,14 @@ public async Task ExecuteAsync(IJobContext context)
 
 ## Converting an Existing Project to a Worker
 
-If you already have a .NET project and want to add Milvaion Worker functionality, follow these steps:
+If you already have a .NET project and want to add Fulow Worker functionality, follow these steps:
 
 ### Step 1: Install the Worker SDK Package
 
-Add the `Milvasoft.Milvaion.Sdk.Worker` NuGet package to your existing project:
+Add the `Milvasoft.Fulow.Sdk.Worker` NuGet package to your existing project:
 
 ```bash
-dotnet add package Milvasoft.Milvaion.Sdk.Worker
+dotnet add package Milvasoft.Fulow.Sdk.Worker
 ```
 
 ### Step 2: Add Worker Configuration
@@ -481,7 +481,7 @@ Add the Worker SDK configuration to your existing `appsettings.json`:
       "ConnectionString": "localhost:6379",
       "Password": "",
       "Database": 0,
-      "CancellationChannel": "Milvaion:JobScheduler:cancellation_channel"
+      "CancellationChannel": "Fulow:JobScheduler:cancellation_channel"
     },
     "Heartbeat": {
       "Enabled": true,
@@ -514,20 +514,20 @@ Add the Worker SDK configuration to your existing `appsettings.json`:
 Register Worker services to your existing startup configuration:
 
 ```csharp
-using Milvasoft.Milvaion.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Your existing service registrations
 
 // Add Worker SDK with automatic job discovery
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 var app = builder.Build();
 
 // Your existing configurations
 
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();
 ```
 
 ## What's Next?

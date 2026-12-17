@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Builds and pushes Milvaion SQL Worker Docker image.
+    Builds and pushes Fulow SQL Worker Docker image.
 
 .PARAMETER Registry
     Docker registry URL (e.g., ghcr.io/milvasoft, milvasoft.azurecr.io)
@@ -44,7 +44,7 @@ $dockerfile = Join-Path $rootDir "src/Workers/SqlWorker/Dockerfile"
 
 Write-Host @"
 ===============================================================
-           Milvaion SQL Worker Build Script
+           Fulow SQL Worker Build Script
 ===============================================================
   Registry: $Registry
   Tag:      $Tag
@@ -60,7 +60,7 @@ if (-not (Test-Path $dockerfile)) {
 
 # Build Docker Image
 Write-Step "Building Docker image..."
-$imageName = "$Registry/milvaion-sql-worker:$Tag"
+$imageName = "$Registry/fulow-sql-worker:$Tag"
 
 Write-Info "Building $imageName..."
 Push-Location $rootDir
@@ -77,7 +77,7 @@ Write-Success "Image built successfully"
 # Tag as latest
 if ($Tag -ne "latest") {
     Write-Step "Tagging image as 'latest'..."
-    docker tag $imageName "$Registry/milvaion-sql-worker:latest"
+    docker tag $imageName "$Registry/fulow-sql-worker:latest"
     Write-Success "Image tagged as 'latest'"
 }
 
@@ -94,8 +94,8 @@ if (-not $SkipPush) {
     }
 
     if ($Tag -ne "latest") {
-        Write-Info "Pushing $Registry/milvaion-sql-worker:latest..."
-        docker push "$Registry/milvaion-sql-worker:latest"
+        Write-Info "Pushing $Registry/fulow-sql-worker:latest..."
+        docker push "$Registry/fulow-sql-worker:latest"
 
         if ($LASTEXITCODE -ne 0) {
             Write-Error "Docker push (latest) failed"
@@ -120,7 +120,7 @@ Write-Host @"
 
 Write-Host "`n[INFO] Next steps:" -ForegroundColor Cyan
 Write-Host "  Deploy with Docker:" -ForegroundColor White
-Write-Host "     docker run -d --network milvaion_network $imageName" -ForegroundColor Gray
+Write-Host "     docker run -d --network fulow_network $imageName" -ForegroundColor Gray
 Write-Host "`n  Or with Docker Compose:" -ForegroundColor White
 Write-Host "     docker-compose up -d sql-worker" -ForegroundColor Gray
 

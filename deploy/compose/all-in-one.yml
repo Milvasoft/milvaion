@@ -1,4 +1,4 @@
-# Milvaion all-in-one: PostgreSQL, Redis, RabbitMQ, the API and the built-in workers.
+# Fulow all-in-one: PostgreSQL, Redis, RabbitMQ, the API and the built-in workers.
 #
 #   docker compose -f all-in-one.yml up -d
 #   docker compose -f all-in-one.yml logs api | grep 'setup token'
@@ -8,7 +8,7 @@
 # Deleting the *secrets* volumes while keeping the data volumes locks the services out of their data.
 # The command worker runs shell commands and only starts with: --profile command
 
-name: milvaion-all-in-one
+name: fulow-all-in-one
 
 x-secrets-script: &secrets-script
   - |
@@ -45,20 +45,20 @@ x-secrets-script: &secrets-script
     value redis | publish /secrets/redis/password
     value rabbitmq | publish /secrets/rabbitmq/password
     publish /secrets/api/api.env <<EOF
-    ConnectionStrings__DefaultConnectionString='Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=$$(value postgres);Pooling=true;Maximum Pool Size=80;Command Timeout=30'
+    ConnectionStrings__DefaultConnectionString='Host=postgres;Port=5432;Database=FulowDb;Username=postgres;Password=$$(value postgres);Pooling=true;Maximum Pool Size=80;Command Timeout=30'
     Milvasoft__Identity__Token__SymmetricPublicKey='$$(value jwt)'
-    MilvaionConfig__ApiKey__Secret='$$(value apikey)'
-    MilvaionConfig__Secrets__Database__EncryptionKey='$$(value encryption)'
+    FulowConfig__ApiKey__Secret='$$(value apikey)'
+    FulowConfig__Secrets__Database__EncryptionKey='$$(value encryption)'
     Milvasoft__FileOperations__Json__EncryptionKey='$$(value file)'
-    MilvaionConfig__Redis__Password='$$(value redis)'
-    MilvaionConfig__RabbitMQ__Password='$$(value rabbitmq)'
+    FulowConfig__Redis__Password='$$(value redis)'
+    FulowConfig__RabbitMQ__Password='$$(value rabbitmq)'
     Milvasoft__Caching__Redis__ConnectionString='redis:6379,password=$$(value redis)'
     FileStore__S3__AccessKey='$$(value s3access)'
     FileStore__S3__SecretKey='$$(value s3secret)'
     FileStore__SigningKey='$$(value filesign)'
     EOF
     publish /secrets/seaweedfs/s3.json <<EOF
-    {"identities":[{"name":"milvaion","credentials":[{"accessKey":"$$(value s3access)","secretKey":"$$(value s3secret)"}],"actions":["Admin","Read","Write","List","Tagging"]}]}
+    {"identities":[{"name":"fulow","credentials":[{"accessKey":"$$(value s3access)","secretKey":"$$(value s3secret)"}],"actions":["Admin","Read","Write","List","Tagging"]}]}
     EOF
     publish /secrets/worker/worker.env <<EOF
     Worker__RabbitMQ__Password='$$(value rabbitmq)'
@@ -67,9 +67,9 @@ x-secrets-script: &secrets-script
     publish /secrets/worker-db/worker.env <<EOF
     Worker__RabbitMQ__Password='$$(value rabbitmq)'
     Worker__Redis__Password='$$(value redis)'
-    MaintenanceConfig__DatabaseConnectionString='Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=$$(value postgres);Command Timeout=300'
+    MaintenanceConfig__DatabaseConnectionString='Host=postgres;Port=5432;Database=FulowDb;Username=postgres;Password=$$(value postgres);Command Timeout=300'
     MaintenanceConfig__RedisConnectionString='redis:6379,password=$$(value redis)'
-    Reporter__DatabaseConnectionString='Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=$$(value postgres);Command Timeout=300'
+    Reporter__DatabaseConnectionString='Host=postgres;Port=5432;Database=FulowDb;Username=postgres;Password=$$(value postgres);Command Timeout=300'
     EOF
     chmod 0755 /secrets/postgres /secrets/redis /secrets/rabbitmq /secrets/api /secrets/worker /secrets/worker-db /secrets/seaweedfs
 
@@ -84,14 +84,14 @@ x-worker: &worker
   environment: &worker-environment
     Worker__RabbitMQ__Host: rabbitmq
     Worker__RabbitMQ__Port: "5672"
-    Worker__RabbitMQ__Username: milvaion
+    Worker__RabbitMQ__Username: fulow
     Worker__Redis__ConnectionString: redis:6379
     # context.Files in jobs: the API and a key with WorkerGateway.Connect (create it in the dashboard).
     Worker__Files__ApiBaseUrl: http://api:5000
-    Worker__Files__ApiKey: ${MILVAION_FILES_API_KEY:-}
+    Worker__Files__ApiKey: ${FULOW_FILES_API_KEY:-}
     Logging__Seq__Enabled: "false"
   volumes:
-    - secrets_worker:/run/milvaion:ro
+    - secrets_worker:/run/fulow:ro
   restart: unless-stopped
   stop_grace_period: 60s
 
@@ -115,19 +115,19 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: MilvaionDb
+      POSTGRES_DB: FulowDb
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD_FILE: /run/milvaion/password
+      POSTGRES_PASSWORD_FILE: /run/fulow/password
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - secrets_postgres:/run/milvaion:ro
+      - secrets_postgres:/run/fulow:ro
     depends_on:
       secrets:
         condition: service_completed_successfully
     restart: unless-stopped
     shm_size: 256mb
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d MilvaionDb"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d FulowDb"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -142,18 +142,18 @@ services:
       - sh
       - -c
       - |
-        printf 'requirepass %s\nappendonly yes\ndir /data\n' "$$(cat /run/milvaion/password)" > /tmp/redis.conf
+        printf 'requirepass %s\nappendonly yes\ndir /data\n' "$$(cat /run/fulow/password)" > /tmp/redis.conf
         chmod 0644 /tmp/redis.conf
         exec docker-entrypoint.sh redis-server /tmp/redis.conf
     volumes:
       - redis_data:/data
-      - secrets_redis:/run/milvaion:ro
+      - secrets_redis:/run/fulow:ro
     depends_on:
       secrets:
         condition: service_completed_successfully
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/milvaion/password)\" redis-cli ping | grep -q PONG"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/fulow/password)\" redis-cli ping | grep -q PONG"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -162,12 +162,12 @@ services:
     image: rabbitmq:3-management-alpine
     # The data directory is named after the host.
     hostname: rabbitmq
-    entrypoint: ["sh", "-c", "RABBITMQ_DEFAULT_PASS=\"$$(cat /run/milvaion/password)\"; export RABBITMQ_DEFAULT_PASS; exec docker-entrypoint.sh rabbitmq-server"]
+    entrypoint: ["sh", "-c", "RABBITMQ_DEFAULT_PASS=\"$$(cat /run/fulow/password)\"; export RABBITMQ_DEFAULT_PASS; exec docker-entrypoint.sh rabbitmq-server"]
     environment:
-      RABBITMQ_DEFAULT_USER: milvaion
+      RABBITMQ_DEFAULT_USER: fulow
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
-      - secrets_rabbitmq:/run/milvaion:ro
+      - secrets_rabbitmq:/run/fulow:ro
     depends_on:
       secrets:
         condition: service_completed_successfully
@@ -200,29 +200,29 @@ services:
       start_period: 30s
 
   api:
-    image: milvasoft/milvaion-api:${MILVAION_VERSION:-2.8.0}
-    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/api.env; set +a; exec dotnet Milvaion.Api.dll"]
+    image: milvasoft/fulow-api:${FULOW_VERSION:-2.8.0}
+    entrypoint: ["sh", "-c", "set -a; . /run/fulow/api.env; set +a; exec dotnet Fulow.Api.dll"]
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:5000
       MILVA_ENV: prod
-      MilvaionConfig__Redis__ConnectionString: redis:6379
-      MilvaionConfig__RabbitMQ__Host: rabbitmq
-      MilvaionConfig__RabbitMQ__Port: "5672"
-      MilvaionConfig__RabbitMQ__Username: milvaion
-      MilvaionConfig__Logging__Seq__Enabled: "false"
+      FulowConfig__Redis__ConnectionString: redis:6379
+      FulowConfig__RabbitMQ__Host: rabbitmq
+      FulowConfig__RabbitMQ__Port: "5672"
+      FulowConfig__RabbitMQ__Username: fulow
+      FulowConfig__Logging__Seq__Enabled: "false"
       # Files of jobs and workflows in SeaweedFS. DirectAccess off: the API signs its own URLs and passes the bytes
       # through, because SeaweedFS is reachable neither from browsers nor under the same name from every worker.
       FileStore__Provider: S3
       FileStore__S3__ServiceUrl: http://seaweedfs:8333
-      FileStore__S3__Bucket: milvaion-files
+      FileStore__S3__Bucket: fulow-files
       FileStore__S3__CreateBucket: "true"
       FileStore__DirectAccess: "false"
     ports:
       # Loopback only. Put a TLS reverse proxy in front before opening it to a network.
-      - "${MILVAION_BIND:-127.0.0.1}:${MILVAION_PORT:-5000}:5000"
+      - "${FULOW_BIND:-127.0.0.1}:${FULOW_PORT:-5000}:5000"
     volumes:
-      - secrets_api:/run/milvaion:ro
+      - secrets_api:/run/fulow:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -237,42 +237,42 @@ services:
 
   http-worker:
     <<: *worker
-    image: milvasoft/milvaion-http-worker:${MILVAION_WORKER_VERSION:-2.7.1}
-    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet HttpWorker.dll"]
+    image: milvasoft/fulow-http-worker:${FULOW_WORKER_VERSION:-2.7.1}
+    entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet HttpWorker.dll"]
 
   sql-worker:
     <<: *worker
-    image: milvasoft/milvaion-sql-worker:${MILVAION_WORKER_VERSION:-2.7.1}
-    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet SqlWorker.dll"]
+    image: milvasoft/fulow-sql-worker:${FULOW_WORKER_VERSION:-2.7.1}
+    entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet SqlWorker.dll"]
 
   email-worker:
     <<: *worker
-    image: milvasoft/milvaion-email-worker:${MILVAION_WORKER_VERSION:-2.7.1}
-    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet EmailWorker.dll"]
+    image: milvasoft/fulow-email-worker:${FULOW_WORKER_VERSION:-2.7.1}
+    entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet EmailWorker.dll"]
 
   ai-worker:
     <<: *worker
-    image: milvasoft/milvaion-ai-worker:${MILVAION_WORKER_VERSION:-2.7.1}
-    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet AiWorker.dll"]
+    image: milvasoft/fulow-ai-worker:${FULOW_WORKER_VERSION:-2.7.1}
+    entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet AiWorker.dll"]
 
   maintenance-worker:
     <<: *worker
-    image: milvasoft/milvaion-maintenance-worker:${MILVAION_WORKER_VERSION:-2.7.1}
-    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet MilvaionMaintenanceWorker.dll"]
+    image: milvasoft/fulow-maintenance-worker:${FULOW_WORKER_VERSION:-2.7.1}
+    entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet FulowMaintenanceWorker.dll"]
     volumes:
-      - secrets_worker_db:/run/milvaion:ro
+      - secrets_worker_db:/run/fulow:ro
 
   reporter-worker:
     <<: *worker
-    image: milvasoft/milvaion-reporter-worker:${MILVAION_WORKER_VERSION:-2.7.1}
-    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet ReporterWorker.dll"]
+    image: milvasoft/fulow-reporter-worker:${FULOW_WORKER_VERSION:-2.7.1}
+    entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet ReporterWorker.dll"]
     volumes:
-      - secrets_worker_db:/run/milvaion:ro
+      - secrets_worker_db:/run/fulow:ro
 
   command-worker:
     <<: *worker
-    image: milvasoft/milvaion-command-worker:${MILVAION_WORKER_VERSION:-2.7.1}
-    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet CommandWorker.dll"]
+    image: milvasoft/fulow-command-worker:${FULOW_WORKER_VERSION:-2.7.1}
+    entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet CommandWorker.dll"]
     profiles: ["command"]
 
 volumes:

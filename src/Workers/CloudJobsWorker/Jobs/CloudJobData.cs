@@ -1,5 +1,5 @@
 using CloudJobsWorker.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Attributes;
+using Milvasoft.Fulow.Sdk.Worker.Attributes;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
@@ -279,10 +279,10 @@ public class AwsEcsRunTaskJobData : WaitableJobDataBase
     [Description("Container overrides: command and environment per container")]
     public List<EcsContainerOverride> ContainerOverrides { get; set; }
 
-    /// <summary>StartedBy tag of the task. Default: milvaion.</summary>
-    [DefaultValue("milvaion")]
+    /// <summary>StartedBy tag of the task. Default: fulow.</summary>
+    [DefaultValue("fulow")]
     [Description("StartedBy tag")]
-    public string StartedBy { get; set; } = "milvaion";
+    public string StartedBy { get; set; } = "fulow";
 }
 
 #endregion

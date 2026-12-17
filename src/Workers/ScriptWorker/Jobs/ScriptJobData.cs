@@ -1,4 +1,4 @@
-using Milvasoft.Milvaion.Sdk.Worker.Attributes;
+using Milvasoft.Fulow.Sdk.Worker.Attributes;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
@@ -11,7 +11,7 @@ namespace ScriptWorker.Jobs;
 /// </summary>
 /// <remarks>
 /// Values in <see cref="Environment"/>, <see cref="Arguments"/> and <see cref="InputFiles"/> may hold
-/// <c>{{secret:name}}</c> references; Milvaion puts the secret in only when it sends the job to this worker.
+/// <c>{{secret:name}}</c> references; Fulow puts the secret in only when it sends the job to this worker.
 /// </remarks>
 [JobDataForm("script")]
 public class ScriptJobData
@@ -28,7 +28,7 @@ public class ScriptJobData
     /// The code to run. It is saved as <c>main.py</c>, <c>main.js</c>, <c>main.ps1</c>, <c>main.sh</c> or <c>main.cs</c>
     /// in the run's working folder and started with the language's interpreter.
     /// </summary>
-    [Description("Code to run. Print a line ::milvaion-output::{\"key\": value} or write $MILVAION_OUTPUTS_FILE (a JSON object) to return outputs.")]
+    [Description("Code to run. Print a line ::fulow-output::{\"key\": value} or write $FULOW_OUTPUTS_FILE (a JSON object) to return outputs.")]
     [CodeEditor(EditorKinds.Python, Selectable = true)]
     public string Code { get; set; }
 
@@ -47,7 +47,7 @@ public class ScriptJobData
     public List<string> Dependencies { get; set; }
 
     /// <summary>
-    /// Environment variables of the run. Names starting with <c>MILVAION_</c> are reserved.
+    /// Environment variables of the run. Names starting with <c>FULOW_</c> are reserved.
     /// </summary>
     [Description("Environment variables, e.g. { \"API_TOKEN\": \"{{secret:api-token}}\" }")]
     public Dictionary<string, string> Environment { get; set; }
@@ -173,7 +173,7 @@ public class ScriptResult
     public int ExitCode { get; set; }
 
     /// <summary>
-    /// Values the script returned through <c>::milvaion-output::</c> lines or the outputs file. Workflow steps can use them.
+    /// Values the script returned through <c>::fulow-output::</c> lines or the outputs file. Workflow steps can use them.
     /// </summary>
     public Dictionary<string, JsonElement> Outputs { get; set; } = [];
 

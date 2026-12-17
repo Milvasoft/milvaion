@@ -63,7 +63,7 @@ Requests are made by the HTTP worker, so `HttpWorker:Security` applies to them. 
 
 One action per operation. JSON or YAML documents, from an upload or from a URL. YAML anchors and aliases are refused outright, which rules out alias bombs; other tags than the standard ones too. A URL is fetched through the outbound address guard of the project notification channels: no private, loopback or link-local address, no redirects, no proxy.
 
-Limits: 5 MB, 64 levels, 500 operations, 2 000 `$ref` resolutions and 20 000 schema nodes after inlining. A `$ref` must point into the document (`#/…`). A `$ref` that contains itself becomes an open schema. Header parameters that Milvaion or HTTP own (`Authorization`, `Host`, `Cookie`, …) are left out.
+Limits: 5 MB, 64 levels, 500 operations, 2 000 `$ref` resolutions and 20 000 schema nodes after inlining. A `$ref` must point into the document (`#/…`). A `$ref` that contains itself becomes an open schema. Header parameters that Fulow or HTTP own (`Authorization`, `Host`, `Cookie`, …) are left out.
 
 A second import under the same key adds a version. Existing jobs keep the version they name. The base URL is copied into each connection, so a new version cannot send secrets to another host.
 

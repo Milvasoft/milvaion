@@ -4,11 +4,11 @@ title: "Event Triggers"
 sidebar_label: "Event Triggers"
 sidebar_position: 139.7
 description: "Start workflow runs from database changes (PostgreSQL CDC), message brokers (RabbitMQ, Kafka, SQS, Service Bus, MQTT, NATS, Redis Streams, Google Pub/Sub), WebSocket streams and files in SFTP, S3, Azure Blob or Google Cloud Storage."
-keywords: [milvaion triggers, postgres cdc, logical replication trigger, mqtt trigger, nats jetstream, redis streams, google pub/sub, websocket trigger, azure blob trigger, gcs trigger, event driven workflow]
+keywords: [fulow triggers, postgres cdc, logical replication trigger, mqtt trigger, nats jetstream, redis streams, google pub/sub, websocket trigger, azure blob trigger, gcs trigger, event driven workflow]
 ---
 # Event Triggers
 
-An event trigger starts a run of a workflow when something happens outside Milvaion: a row changes in a database, a message arrives on a broker, a WebSocket server sends something, or a file lands in a folder or bucket. Triggers are set on a workflow's **Triggers** tab, by the API, by the CLI, by [Git sync](#git-sync), or by the [MCP tools](#mcp-tools).
+An event trigger starts a run of a workflow when something happens outside Fulow: a row changes in a database, a message arrives on a broker, a WebSocket server sends something, or a file lands in a folder or bucket. Triggers are set on a workflow's **Triggers** tab, by the API, by the CLI, by [Git sync](#git-sync), or by the [MCP tools](#mcp-tools).
 
 This page covers the kinds that read a stream or a store. Webhooks, flow, polling, email, forms, chat and endpoints are described in [Workflows](20-workflows.md#trigger-kinds).
 
@@ -23,7 +23,7 @@ This page covers the kinds that read a stream or a store. Webhooks, flow, pollin
 
 A trigger never holds a password, key or connection string. Every setting whose name ends in `Secret` (`connectionSecret`, `passwordSecret`, `secretKeySecret` ...) and every value under `secretHeaders` is the **name** of a project secret. The value is read when the trigger connects and is never written to a run's input, a log or an export.
 
-In files (Git sync, `milvaion apply`) these names are written as `secret://name`. A file with a plain value in one of these fields is refused, so a password pasted into a file is never taken for a secret name.
+In files (Git sync, `fulow apply`) these names are written as `secret://name`. A file with a plain value in one of these fields is refused, so a password pasted into a file is never taken for a secret name.
 
 ## Delivery and Run Modes
 
@@ -36,7 +36,7 @@ In files (Git sync, `milvaion apply`) these names are written as `secret://name`
 | `maxConcurrentRuns` | 5 | Runs of the trigger that may be active at once. When the limit is reached the trigger stops reading, and the broker or database keeps the rest. |
 | `bodyFormat` | `json` | `json` parses the body, falling back to text; `text` keeps it as text; `base64` for binary bodies. Not used by `Database`. |
 
-A message is acknowledged only after its run was created. A message whose run could not be created is given back to the broker and comes again. A trigger runs on one Milvaion instance at a time; when that instance stops, another one takes it over.
+A message is acknowledged only after its run was created. A message whose run could not be created is given back to the broker and comes again. A trigger runs on one Fulow instance at a time; when that instance stops, another one takes it over.
 
 ## Database Changes (PostgreSQL)
 
@@ -58,8 +58,8 @@ A `Database` trigger starts a run for every row inserted, updated or deleted in 
 | `connectionSecret` | Name of a secret holding a PostgreSQL connection string. |
 | `tables` | Up to 100 tables, `schema.table` or `table` (schema `public`). |
 | `operations` | Any of `insert`, `update`, `delete`, `truncate`. Empty means insert, update and delete. |
-| `publication` | Optional. A publication you made yourself; by default the trigger makes `milvaion_<trigger id>` for the tables. |
-| `slot` | Optional. A replication slot you made yourself; by default the trigger makes `milvaion_<trigger id>`. |
+| `publication` | Optional. A publication you made yourself; by default the trigger makes `fulow_<trigger id>` for the tables. |
+| `slot` | Optional. A replication slot you made yourself; by default the trigger makes `fulow_<trigger id>`. |
 
 ### What the database needs
 
@@ -69,8 +69,8 @@ A `Database` trigger starts a run for every row inserted, updated or deleted in 
 
 ```sql
 ALTER SYSTEM SET wal_level = logical;   -- then restart PostgreSQL
-CREATE ROLE milvaion_cdc WITH LOGIN REPLICATION PASSWORD '...';
-GRANT SELECT ON public.orders TO milvaion_cdc;
+CREATE ROLE fulow_cdc WITH LOGIN REPLICATION PASSWORD '...';
+GRANT SELECT ON public.orders TO fulow_cdc;
 ```
 
 ### The event
@@ -99,7 +99,7 @@ The slot keeps the position of the last change whose run was created, and the tr
 A slot makes PostgreSQL keep WAL until it is read. So:
 
 - **Turning a trigger off keeps its slot.** WAL grows while it is off; turn it on again or delete it.
-- **Deleting a trigger drops the slot and the publication it made.** If the database cannot be reached at that moment, the delete still succeeds and its message names the slot to drop by hand (`SELECT pg_drop_replication_slot('milvaion_...')`).
+- **Deleting a trigger drops the slot and the publication it made.** If the database cannot be reached at that moment, the delete still succeeds and its message names the slot to drop by hand (`SELECT pg_drop_replication_slot('fulow_...')`).
 - Slots and publications you named yourself are never dropped.
 
 **Test** on the Triggers tab checks the connection, the `wal_level` and the slot, and tells whether the slot already exists and where it will go on.
@@ -128,7 +128,7 @@ A `WebSocket` trigger keeps a connection open to a server and starts a run for e
 ```json
 {
   "url": "wss://stream.example.com/v1/prices",
-  "headers": { "X-Client": "milvaion" },
+  "headers": { "X-Client": "fulow" },
   "secretHeaders": { "Authorization": "price-feed-token" },
   "initialMessages": ["{\"op\":\"subscribe\",\"channel\":\"prices\"}"],
   "subprotocol": "v1",
@@ -180,7 +180,7 @@ Secret fields are always `secret://name`. A pull refuses a trigger file with a p
 
 ## CLI
 
-`milvaion apply` manages triggers in the `triggers` list of a `kind: Workflow` document. Besides webhooks, any kind can be given with `kind` and `config`:
+`fulow apply` manages triggers in the `triggers` list of a `kind: Workflow` document. Besides webhooks, any kind can be given with `kind` and `config`:
 
 ```yaml
   triggers:
@@ -199,7 +199,7 @@ Secret fields are always `secret://name`. A pull refuses a trigger file with a p
         passwordSecret: secret://mqtt-password
 ```
 
-`milvaion export` writes secret fields as `secret://name`, and `apply` refuses a plain value in them. A trigger whose `kind` changes is deleted and made again; a change of `config` updates it in place.
+`fulow export` writes secret fields as `secret://name`, and `apply` refuses a plain value in them. A trigger whose `kind` changes is deleted and made again; a change of `config` updates it in place.
 
 ## MCP Tools
 

@@ -2,7 +2,7 @@ using FileTransferWorker.Jobs;
 using FileTransferWorker.Options;
 using FluentFTP;
 using FluentFTP.Exceptions;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using System.Net.Security;
 
 namespace FileTransferWorker.Services.Endpoints;

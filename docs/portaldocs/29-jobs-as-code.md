@@ -3,19 +3,19 @@ id: jobs-as-code
 title: "Jobs as Code"
 sidebar_label: "Jobs as Code"
 sidebar_position: 125
-description: "Keep Milvaion jobs and workflows in version control, promote them from test to prod and apply them from CI with the milvaion CLI or the Terraform provider."
-keywords: [milvaion cli, milvaion terraform, jobs as code, workflows as code, gitops scheduler, terraform job scheduler, yaml jobs, promote test to prod]
+description: "Keep Fulow jobs and workflows in version control, promote them from test to prod and apply them from CI with the fulow CLI or the Terraform provider."
+keywords: [fulow cli, fulow terraform, jobs as code, workflows as code, gitops scheduler, terraform job scheduler, yaml jobs, promote test to prod]
 ---
 
 # Jobs as Code
 
 Clicking jobs and workflows together in the dashboard is fine for one environment. Once you have staging and production, or several teams, you want their definitions in Git: reviewed in pull requests, applied by CI, the same in every environment.
 
-Milvaion offers two ways to do that. Both use the regular REST API with an [api key](./24-api-keys.md), so they need nothing extra on the server.
+Fulow offers two ways to do that. Both use the regular REST API with an [api key](./24-api-keys.md), so they need nothing extra on the server.
 
-| | **milvaion CLI** | **Terraform provider** |
+| | **fulow CLI** | **Terraform provider** |
 |---|---|---|
-| Definitions | YAML files (`apiVersion: milvaion/v1`) | HCL, `milvaion_job` resources; `milvaion_workflow` takes the same workflow YAML |
+| Definitions | YAML files (`apiVersion: fulow/v1`) | HCL, `fulow_job` resources; `fulow_workflow` takes the same workflow YAML |
 | State | None. Jobs and workflows are matched by name on every run | Terraform state |
 | Good for | Teams without Terraform, quick scripts, CI checks | Teams that already manage infrastructure with Terraform |
 | Also does | `get`, `trigger`, `logs`, `export` | Data sources for jobs and workers |
@@ -29,50 +29,50 @@ Create a key under **Settings → API keys** with these permissions:
 | Use | Permissions |
 |-----|-------------|
 | `apply`, `diff`, Terraform | `ScheduledJobManagement.List`, `.Detail`, `.Create`, `.Update`, `.Delete` |
-| Workflows in `apply`, `diff`, `export`, `milvaion_workflow` | `WorkflowManagement.List`, `.Detail`, `.Create`, `.Update`, `.Delete`, plus `ScheduledJobManagement.List` to find the jobs steps run |
+| Workflows in `apply`, `diff`, `export`, `fulow_workflow` | `WorkflowManagement.List`, `.Detail`, `.Create`, `.Update`, `.Delete`, plus `ScheduledJobManagement.List` to find the jobs steps run |
 | Webhook triggers of workflows | `WorkflowManagement.Trigger` as well |
-| `get workers`, `milvaion_worker` | `WorkerManagement.List`, `WorkerManagement.Detail` |
+| `get workers`, `fulow_worker` | `WorkerManagement.List`, `WorkerManagement.Detail` |
 | `trigger` | `ScheduledJobManagement.Trigger` |
 | `jobs enable`, `jobs disable` | `ScheduledJobManagement.BulkSetActive` (plus `.List` to find jobs by name) |
 | `get occurrences`, `logs` | `ScheduledJobManagement.List`, `.Detail` |
 
-A drift check in CI (`milvaion diff --exit-code`) only needs `List` and `Detail`.
+A drift check in CI (`fulow diff --exit-code`) only needs `List` and `Detail`.
 
 An api key works in the project it was created in. Give each environment, and each project, its own key.
 
-## The milvaion CLI
+## The fulow CLI
 
 ### Install
 
-Download the archive for your platform from the [GitHub releases](https://github.com/Milvasoft/milvaion/releases) tagged `cli-v*`, extract `milvaion` and put it on your `PATH`. Each release has a checksums file to verify the download.
+Download the archive for your platform from the [GitHub releases](https://github.com/Milvasoft/fulow/releases) tagged `cli-v*`, extract `fulow` and put it on your `PATH`. Each release has a checksums file to verify the download.
 
 With Go installed you can also build it from source:
 
 ```bash
-go install github.com/Milvasoft/milvaion/tools/milvaion-cli@latest
+go install github.com/Milvasoft/fulow/tools/fulow-cli@latest
 ```
 
-That installs the binary as `milvaion-cli`; rename it to `milvaion` if you like.
+That installs the binary as `fulow-cli`; rename it to `fulow` if you like.
 
 ### Log In
 
 ```bash
-milvaion login --url https://milvaion.example.com --api-key "$KEY"
+fulow login --url https://fulow.example.com --api-key "$KEY"
 ```
 
-`login` checks the key and saves the URL and key to `milvaion/config.yaml` in your user config directory (`~/.config` on Linux, `~/Library/Application Support` on macOS, `%AppData%` on Windows), readable only by you. Set `MILVAION_CONFIG` to use another file. To keep the key out of your shell history, pipe it in with `--api-key-stdin`.
+`login` checks the key and saves the URL and key to `fulow/config.yaml` in your user config directory (`~/.config` on Linux, `~/Library/Application Support` on macOS, `%AppData%` on Windows), readable only by you. Set `FULOW_CONFIG` to use another file. To keep the key out of your shell history, pipe it in with `--api-key-stdin`.
 
 In CI, skip `login` and set environment variables instead. They override the saved login:
 
 ```bash
-export MILVAION_URL=https://milvaion.example.com
-export MILVAION_API_KEY=...
+export FULOW_URL=https://fulow.example.com
+export FULOW_API_KEY=...
 ```
 
 ### Describe Jobs in YAML
 
 ```yaml
-apiVersion: milvaion/v1
+apiVersion: fulow/v1
 kind: Job
 metadata:
   name: nightly-invoice-report      # the job's display name, and the key apply matches on
@@ -98,7 +98,7 @@ spec:
 Put several jobs in one file, either as YAML documents separated by `---`, or as a list:
 
 ```yaml
-apiVersion: milvaion/v1
+apiVersion: fulow/v1
 kind: JobList
 items:
   - metadata: {name: cleanup-temp-files}
@@ -114,7 +114,7 @@ items:
       active: false
 ```
 
-Run `milvaion schema` for the full field list. The fields are:
+Run `fulow schema` for the full field list. The fields are:
 
 | Field | Notes |
 |-------|-------|
@@ -140,7 +140,7 @@ Leaving out any other field means "the default": removing `description` from the
 ### Preview and Apply
 
 ```bash
-milvaion diff -f jobs/
+fulow diff -f jobs/
 ```
 
 ```text
@@ -157,7 +157,7 @@ Plan: 1 to create, 1 to update, 0 to replace, 0 to delete, 4 unchanged.
 ```
 
 ```bash
-milvaion apply -f jobs/
+fulow apply -f jobs/
 ```
 
 `-f` takes a file, a directory of `.yaml`/`.yml` files, or `-` for standard input, and can be repeated. Running `apply` twice with the same files changes nothing the second time.
@@ -172,16 +172,16 @@ The new job has a new id. Before deleting the old job, `apply` points every work
 
 ### Pruning
 
-Every job that `apply` creates or updates gets the tag `managed-by:milvaion-cli`. With `--prune`, `apply` deletes jobs that carry that tag but are no longer in the files:
+Every job that `apply` creates or updates gets the tag `managed-by:fulow-cli`. With `--prune`, `apply` deletes jobs that carry that tag but are no longer in the files:
 
 ```bash
-milvaion apply -f jobs/ --prune
+fulow apply -f jobs/ --prune
 ```
 
-Jobs made in the dashboard do not have the tag, so `--prune` never touches them. When several repositories manage jobs on the same Milvaion, give each its own tag so one repository's prune cannot delete another's jobs:
+Jobs made in the dashboard do not have the tag, so `--prune` never touches them. When several repositories manage jobs on the same Fulow, give each its own tag so one repository's prune cannot delete another's jobs:
 
 ```bash
-milvaion apply -f jobs/ --prune --managed-tag managed-by:billing-repo
+fulow apply -f jobs/ --prune --managed-tag managed-by:billing-repo
 ```
 
 The tag shows up in the dashboard like any other tag. `export` and `diff` hide it.
@@ -189,11 +189,11 @@ The tag shows up in the dashboard like any other tag. `export` and `diff` hide i
 ### Adopting Existing Jobs
 
 ```bash
-milvaion export > jobs.yaml
-milvaion apply -f jobs.yaml
+fulow export > jobs.yaml
+fulow apply -f jobs.yaml
 ```
 
-`export` writes the current jobs as `milvaion/v1` YAML, leaving out defaults. The first `apply` of that file only adds the managed tag. From then on, edit the file instead of the dashboard.
+`export` writes the current jobs as `fulow/v1` YAML, leaving out defaults. The first `apply` of that file only adds the managed tag. From then on, edit the file instead of the dashboard.
 
 `export` takes `--kind job|workflow|all` (default `job`), `--name` (repeatable), `--tag`, `--managed`, and `-o file.yaml`. Jobs reported by external schedulers are left out unless you pass `--include-external`.
 
@@ -202,8 +202,8 @@ milvaion apply -f jobs.yaml
 `diff --exit-code` exits `0` when the server matches the files and `2` when it does not:
 
 ```yaml
-# .github/workflows/milvaion-jobs.yml
-name: Milvaion jobs
+# .github/workflows/fulow-jobs.yml
+name: Fulow jobs
 on:
   pull_request:
     paths: ['jobs/**']
@@ -215,40 +215,40 @@ jobs:
   jobs:
     runs-on: ubuntu-latest
     env:
-      MILVAION_URL: ${{ vars.MILVAION_URL }}
-      MILVAION_API_KEY: ${{ secrets.MILVAION_API_KEY }}
+      FULOW_URL: ${{ vars.FULOW_URL }}
+      FULOW_API_KEY: ${{ secrets.FULOW_API_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install milvaion
+      - name: Install fulow
         run: |
-          curl -sSL https://github.com/Milvasoft/milvaion/releases/download/cli-v1.0.0/milvaion_1.0.0_linux_amd64.tar.gz | tar xz milvaion
-          sudo mv milvaion /usr/local/bin/
+          curl -sSL https://github.com/Milvasoft/fulow/releases/download/cli-v1.0.0/fulow_1.0.0_linux_amd64.tar.gz | tar xz fulow
+          sudo mv fulow /usr/local/bin/
       - name: Show changes
-        run: milvaion diff -f jobs/
+        run: fulow diff -f jobs/
       - name: Apply
         if: github.event_name == 'push'
-        run: milvaion apply -f jobs/ --prune
+        run: fulow apply -f jobs/ --prune
 ```
 
 ### Everyday Commands
 
 ```bash
-milvaion get jobs                     # --tag, --search, -o json|yaml
-milvaion get workers
-milvaion get occurrences --job nightly-invoice-report --status Failed --limit 10
+fulow get jobs                     # --tag, --search, -o json|yaml
+fulow get workers
+fulow get occurrences --job nightly-invoice-report --status Failed --limit 10
 
-milvaion trigger nightly-invoice-report                 # prints the occurrence id
-milvaion trigger nightly-invoice-report --follow        # streams logs; exits 1 if the run fails
-milvaion trigger nightly-invoice-report --data '{"format":"csv"}' --reason "rerun for audit"
+fulow trigger nightly-invoice-report                 # prints the occurrence id
+fulow trigger nightly-invoice-report --follow        # streams logs; exits 1 if the run fails
+fulow trigger nightly-invoice-report --data '{"format":"csv"}' --reason "rerun for audit"
 
-milvaion logs 01a1d6f5-857c-7b21-995d-93ea2aea8ab5
-milvaion logs --job nightly-invoice-report -f           # newest run, follow until it finishes
+fulow logs 01a1d6f5-857c-7b21-995d-93ea2aea8ab5
+fulow logs --job nightly-invoice-report -f           # newest run, follow until it finishes
 
-milvaion jobs disable --all                             # every job of the project, in one request
-milvaion jobs disable --tag billing                     # every job with the tag
-milvaion jobs disable --worker reporter-worker          # every job of the worker
-milvaion jobs enable nightly-invoice-report cleanup-temp-files
-milvaion jobs enable --all
+fulow jobs disable --all                             # every job of the project, in one request
+fulow jobs disable --tag billing                     # every job with the tag
+fulow jobs disable --worker reporter-worker          # every job of the worker
+fulow jobs enable nightly-invoice-report cleanup-temp-files
+fulow jobs enable --all
 ```
 
 `jobs disable` and `jobs enable` switch many jobs at once through `PUT /api/v1/jobs/active`, the same operation as the bulk action on the Jobs page. External jobs (Hangfire, Quartz.NET) are never switched. Disabled jobs leave the schedule at once; enabled recurring jobs resume at their next cron time, not at a time in the past. The operation is recorded once in the activity log. A later `apply` puts `active` back to what the files say, so use it for incidents and rollbacks, and change the files for anything permanent.
@@ -260,7 +260,7 @@ Wherever a command takes a job, you can pass its name or its id.
 Workflows go in the same files as jobs. A `kind: Workflow` document holds everything the designer edits: the settings, the schedule, the input schema, the canvas notes, the steps and edges, and the webhook triggers.
 
 ```yaml
-apiVersion: milvaion/v1
+apiVersion: fulow/v1
 kind: Workflow
 metadata:
   name: nightly-etl            # the key apply matches on
@@ -309,7 +309,7 @@ Nothing in the file is a server id, so the same file works on every server:
 | A trigger | `name` |
 | A secret | its name. Each environment's project needs a secret with that name; its value never leaves the server. |
 
-`milvaion schema` lists the job fields. For workflows, `milvaion export --kind workflow` against a server where the workflow exists is the quickest way to get a correct file: every value equal to the API default is left out, so the export stays short.
+`fulow schema` lists the job fields. For workflows, `fulow export --kind workflow` against a server where the workflow exists is the quickest way to get a correct file: every value equal to the API default is left out, so the export stays short.
 
 Some things stay on the server when the file leaves them out:
 
@@ -342,12 +342,12 @@ Export writes them the same way. A trigger whose `kind` changes is deleted and m
 The server shows a trigger's token once, when the trigger is created, and every environment has its own. Tokens are never exported and never printed, and neither is the trigger's URL path, which contains the token. Pass `--trigger-tokens-file` to save the tokens of the triggers an apply creates to a file only you can read; otherwise rotate the token in the dashboard when you need it.
 
 ```bash
-milvaion apply -f workflows/ --trigger-tokens-file ~/milvaion-tokens.json
+fulow apply -f workflows/ --trigger-tokens-file ~/fulow-tokens.json
 ```
 
 ### Conflicts
 
-Apply never overwrites somebody else's change silently. It records a fingerprint of what it left on the server in a tag (`milvaion-applied:...`, hidden from exports), and refuses to change a workflow when:
+Apply never overwrites somebody else's change silently. It records a fingerprint of what it left on the server in a tag (`fulow-applied:...`, hidden from exports), and refuses to change a workflow when:
 
 - the workflow was changed on the server since the last apply (moving steps in the designer, or editing notes or triggers the file does not manage, does not count),
 - the workflow was not created by apply and differs from the file, or
@@ -372,14 +372,14 @@ Look at the diff, bring the change into the file if it should stay, and run appl
 
 ### Projects
 
-An api key belongs to one project and always works there. `--project` (or `MILVAION_PROJECT`) sends the project's slug in the `X-Milvaion-Project` header as a safety check: when projects are enabled, the API refuses every request whose key belongs to another project, so a key mix-up cannot change the wrong project. Nothing is changed:
+An api key belongs to one project and always works there. `--project` (or `FULOW_PROJECT`) sends the project's slug in the `X-Fulow-Project` header as a safety check: when projects are enabled, the API refuses every request whose key belongs to another project, so a key mix-up cannot change the wrong project. Nothing is changed:
 
 ```text
 Error: listing jobs: forbidden (403): This api key belongs to another project.
 ```
 
 ```bash
-milvaion --project billing apply -f billing/
+fulow --project billing apply -f billing/
 ```
 
 ## Promoting from Test to Prod
@@ -387,7 +387,7 @@ milvaion --project billing apply -f billing/
 Because files hold names instead of ids, promotion is applying the same files to the next environment. A typical repository:
 
 ```text
-milvaion/
+fulow/
   jobs.yaml          # kind: JobList
   workflows/
     nightly-etl.yaml # kind: Workflow
@@ -396,26 +396,26 @@ milvaion/
 **1. Bring what exists in test under version control.** Run once, against test:
 
 ```bash
-export MILVAION_URL=https://milvaion-test.example.com MILVAION_API_KEY="$TEST_KEY"
-milvaion export --kind all -o milvaion/all.yaml
-milvaion apply -f milvaion/              # adopts them: only adds the bookkeeping tags
+export FULOW_URL=https://fulow-test.example.com FULOW_API_KEY="$TEST_KEY"
+fulow export --kind all -o fulow/all.yaml
+fulow apply -f fulow/              # adopts them: only adds the bookkeeping tags
 ```
 
 **2. Change things in a pull request,** or change them in the test dashboard and export again. `diff` shows what each environment would get:
 
 ```bash
-MILVAION_URL=https://milvaion-test.example.com MILVAION_API_KEY="$TEST_KEY" milvaion diff -f milvaion/
-MILVAION_URL=https://milvaion.example.com      MILVAION_API_KEY="$PROD_KEY" milvaion diff -f milvaion/
+FULOW_URL=https://fulow-test.example.com FULOW_API_KEY="$TEST_KEY" fulow diff -f fulow/
+FULOW_URL=https://fulow.example.com      FULOW_API_KEY="$PROD_KEY" fulow diff -f fulow/
 ```
 
 **3. Apply to test, then to prod,** for example from GitHub Actions with one environment per stage, so prod waits for an approval:
 
 ```yaml
-# .github/workflows/milvaion.yml
+# .github/workflows/fulow.yml
 on:
   push:
     branches: [main]
-    paths: ['milvaion/**']
+    paths: ['fulow/**']
 
 jobs:
   apply:
@@ -423,19 +423,19 @@ jobs:
       max-parallel: 1
       matrix:
         stage: [test, prod]
-    environment: ${{ matrix.stage }}      # MILVAION_URL and MILVAION_API_KEY are environment secrets
+    environment: ${{ matrix.stage }}      # FULOW_URL and FULOW_API_KEY are environment secrets
     runs-on: ubuntu-latest
     env:
-      MILVAION_URL: ${{ secrets.MILVAION_URL }}
-      MILVAION_API_KEY: ${{ secrets.MILVAION_API_KEY }}
+      FULOW_URL: ${{ secrets.FULOW_URL }}
+      FULOW_API_KEY: ${{ secrets.FULOW_API_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install milvaion
+      - name: Install fulow
         run: |
-          curl -sSL https://github.com/Milvasoft/milvaion/releases/download/cli-v1.0.0/milvaion_1.0.0_linux_amd64.tar.gz | tar xz milvaion
-          sudo mv milvaion /usr/local/bin/
-      - run: milvaion apply -f milvaion/ --dry-run
-      - run: milvaion apply -f milvaion/ --prune
+          curl -sSL https://github.com/Milvasoft/fulow/releases/download/cli-v1.0.0/fulow_1.0.0_linux_amd64.tar.gz | tar xz fulow
+          sudo mv fulow /usr/local/bin/
+      - run: fulow apply -f fulow/ --dry-run
+      - run: fulow apply -f fulow/ --prune
 ```
 
 What has to exist in prod before the first apply:
@@ -448,15 +448,15 @@ A workflow that somebody changed in prod by hand stops the promotion with a conf
 
 ## Importing from Other Schedulers
 
-`milvaion import` moves jobs and workflows from other tools into the key's project (see [Importing](44-importing.md) for what each source maps to):
+`fulow import` moves jobs and workflows from other tools into the key's project (see [Importing](44-importing.md) for what each source maps to):
 
 ```bash
-milvaion import n8n ./n8n-exports --dry-run          # the plan; nothing changes
-milvaion import n8n ./n8n-exports                    # create everything that can be imported
-milvaion import crontab crontab.txt --time-zone Europe/Istanbul
-milvaion import kubernetes ./manifests --key job:billing/invoice-export
-milvaion import hangfire hash.csv --target-worker billing-port --files-out stubs.zip
-kubectl get cronjobs -A -o json | milvaion import k8s -
+fulow import n8n ./n8n-exports --dry-run          # the plan; nothing changes
+fulow import n8n ./n8n-exports                    # create everything that can be imported
+fulow import crontab crontab.txt --time-zone Europe/Istanbul
+fulow import kubernetes ./manifests --key job:billing/invoice-export
+fulow import hangfire hash.csv --target-worker billing-port --files-out stubs.zip
+kubectl get cronjobs -A -o json | fulow import k8s -
 ```
 
 | Flag | Meaning |
@@ -472,7 +472,7 @@ kubectl get cronjobs -A -o json | milvaion import k8s -
 
 `<file|dir>` may be repeated; directories are read recursively, hidden files are skipped, `-` reads standard input. The key needs `ImportManagement.Plan` for `--dry-run` and `--files-out`, and `ImportManagement.Apply` plus `ScheduledJobManagement.Create` and `WorkflowManagement.Create` (and `.Update`, and `WorkflowManagement.Trigger` for webhook triggers) to import.
 
-Importing the same files again does not duplicate anything: unchanged items are skipped, changed ones updated in place, and items changed in the dashboard since are left alone. Imported items are not managed by `apply`; export them (`milvaion export`) to bring them under version control.
+Importing the same files again does not duplicate anything: unchanged items are skipped, changed ones updated in place, and items changed in the dashboard since are left alone. Imported items are not managed by `apply`; export them (`fulow export`) to bring them under version control.
 
 ## The Terraform Provider
 
@@ -481,33 +481,33 @@ Importing the same files again does not duplicate anything: unchanged items are 
 ```hcl
 terraform {
   required_providers {
-    milvaion = {
-      source  = "milvasoft/milvaion"
+    fulow = {
+      source  = "milvasoft/fulow"
       version = "~> 1.0"
     }
   }
 }
 
-provider "milvaion" {
-  url = "https://milvaion.example.com"
-  # api_key = var.milvaion_api_key   # or set MILVAION_API_KEY
+provider "fulow" {
+  url = "https://fulow.example.com"
+  # api_key = var.fulow_api_key   # or set FULOW_API_KEY
 }
 ```
 
-`url` and `api_key` fall back to `MILVAION_URL` and `MILVAION_API_KEY`. Keep the key out of `.tf` files.
+`url` and `api_key` fall back to `FULOW_URL` and `FULOW_API_KEY`. Keep the key out of `.tf` files.
 
 ### Define Jobs
 
 ```hcl
-data "milvaion_worker" "reporter" {
+data "fulow_worker" "reporter" {
   worker_id = "reporter-worker"
 }
 
-resource "milvaion_job" "invoice_report" {
+resource "fulow_job" "invoice_report" {
   name              = "nightly-invoice-report"
   description       = "Sends yesterday's invoices to finance"
   tags              = ["billing", "reports"]
-  worker_id         = data.milvaion_worker.reporter.worker_id
+  worker_id         = data.fulow_worker.reporter.worker_id
   job_name          = "InvoiceReportJob"
   cron_expression   = "0 0 2 * * *"
   time_zone         = "Europe/Istanbul"
@@ -528,7 +528,7 @@ resource "milvaion_job" "invoice_report" {
   lifecycle {
     # Fail the plan early if the worker does not offer this job type.
     precondition {
-      condition     = contains(data.milvaion_worker.reporter.job_names, "InvoiceReportJob")
+      condition     = contains(data.fulow_worker.reporter.job_names, "InvoiceReportJob")
       error_message = "reporter-worker does not offer InvoiceReportJob."
     }
   }
@@ -549,31 +549,31 @@ resource "milvaion_job" "invoice_report" {
 | `zombie_timeout_minutes`, `execution_timeout_seconds` | Leave out to use the defaults. |
 | `auto_disable` | Leave it out to keep whatever the server has. Removing it later stops managing it; it does not reset it. |
 
-Terraform tracks jobs by id, not by name, so renaming a `milvaion_job` updates it in place and keeps its history.
+Terraform tracks jobs by id, not by name, so renaming a `fulow_job` updates it in place and keeps its history.
 
-**Replacements.** A change to `worker_id`, `is_external` or `external_job_id` shows in the plan as an update with a warning, and `id` becomes `(known after apply)`. The provider does the replacement itself, the way `milvaion apply` does, rather than letting Terraform destroy the job and create it again: it creates the new job, points every workflow step that runs the old job at it (in every workflow on the server, whether Terraform manages it or not), and only then deletes the old job. Workflows keep running and `milvaion_workflow` shows no drift. Runs recorded under the old job are not moved. An unpublished workflow draft still runs the old job, and apply warns about it. If pointing a workflow at the new job fails, the old job is kept and apply fails with its id; delete it by hand once no workflow runs it. `lifecycle { create_before_destroy = true }` is not needed.
+**Replacements.** A change to `worker_id`, `is_external` or `external_job_id` shows in the plan as an update with a warning, and `id` becomes `(known after apply)`. The provider does the replacement itself, the way `fulow apply` does, rather than letting Terraform destroy the job and create it again: it creates the new job, points every workflow step that runs the old job at it (in every workflow on the server, whether Terraform manages it or not), and only then deletes the old job. Workflows keep running and `fulow_workflow` shows no drift. Runs recorded under the old job are not moved. An unpublished workflow draft still runs the old job, and apply warns about it. If pointing a workflow at the new job fails, the old job is kept and apply fails with its id; delete it by hand once no workflow runs it. `lifecycle { create_before_destroy = true }` is not needed.
 
 ### Define Workflows
 
-`milvaion_workflow` takes the same `kind: Workflow` YAML as the CLI, so a file can move between the two tools, and `milvaion export --kind workflow --name ...` writes one.
+`fulow_workflow` takes the same `kind: Workflow` YAML as the CLI, so a file can move between the two tools, and `fulow export --kind workflow --name ...` writes one.
 
 ```hcl
-resource "milvaion_job" "extract" {
+resource "fulow_job" "extract" {
   name            = "etl-extract"
   worker_id       = "sql-worker"
   job_name        = "SqlQueryJob"
   cron_expression = "0 0 0 1 1 *"
 }
 
-resource "milvaion_workflow" "nightly_etl" {
+resource "fulow_workflow" "nightly_etl" {
   manifest = file("${path.module}/workflows/nightly-etl.yaml")
 
   # Steps find jobs by name; make Terraform create the jobs first.
-  depends_on = [milvaion_job.extract]
+  depends_on = [fulow_job.extract]
 }
 
 output "nightly_etl_hook_token" {
-  value     = milvaion_workflow.nightly_etl.trigger_tokens["from-ci"]
+  value     = fulow_workflow.nightly_etl.trigger_tokens["from-ci"]
   sensitive = true
 }
 ```
@@ -590,42 +590,42 @@ When the workflow drifts, the refresh puts the server's version of what the mani
 ### Import Existing Jobs
 
 ```bash
-terraform import milvaion_job.invoice_report 01a1d6f5-59e0-7465-9423-a145e95a45a1
+terraform import fulow_job.invoice_report 01a1d6f5-59e0-7465-9423-a145e95a45a1
 ```
 
 Or, with Terraform 1.5 and later:
 
 ```hcl
 import {
-  to = milvaion_job.invoice_report
+  to = fulow_job.invoice_report
   id = "01a1d6f5-59e0-7465-9423-a145e95a45a1"
 }
 ```
 
-`milvaion get jobs` lists the ids.
+`fulow get jobs` lists the ids.
 
 ### Data Sources
 
 ```hcl
 # Look a job up by name (it must be unique) or by id.
-data "milvaion_job" "cleanup" {
+data "fulow_job" "cleanup" {
   name = "cleanup-temp-files"
 }
 
 # A registered worker: status, version, job_names, routing_patterns, instance_count.
-data "milvaion_worker" "maintenance" {
+data "fulow_worker" "maintenance" {
   worker_id = "maintenance-worker"
 }
 
 output "cleanup_schedule" {
-  value = data.milvaion_job.cleanup.cron_expression
+  value = data.fulow_job.cleanup.cron_expression
 }
 ```
 
 ## Things to Know
 
-- **Cron has six fields.** Milvaion cron expressions start with seconds: `0 */5 * * * *` is every five minutes. Both tools reject five-field expressions before calling the API.
-- **Workers must be running.** Milvaion checks that the worker exists, is active and offers the job type when a job is created. Start the worker before you apply.
+- **Cron has six fields.** Fulow cron expressions start with seconds: `0 */5 * * * *` is every five minutes. Both tools reject five-field expressions before calling the API.
+- **Workers must be running.** Fulow checks that the worker exists, is active and offers the job type when a job is created. Start the worker before you apply.
 - **Times are UTC.** `executeAt` / `execute_at` accept any offset and store UTC. A cron expression runs in UTC unless the job has a `timeZone` / `time_zone`.
 - **Edits in the dashboard are drift.** For jobs, the next `apply` puts the file's values back. Pausing a job in the dashboard during an incident is fine, but expect the next deploy to switch it on again unless the file says `active: false`. For workflows, apply refuses instead (see [Conflicts](#conflicts)).
 - **Renaming is a new workflow for the CLI.** The CLI matches by name, so a renamed workflow is created again; delete the old one, or let `--prune` do it. Terraform tracks the id and renames in place.

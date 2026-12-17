@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Recorded failure demo: starts a Milvaion stack built from this checkout, injects failures (a worker killed mid-job,
-// the API killed, PostgreSQL restarted), records the Milvaion dashboard and a status panel with headless Chrome, and
+// Recorded failure demo: starts a Fulow stack built from this checkout, injects failures (a worker killed mid-job,
+// the API killed, PostgreSQL restarted), records the Fulow dashboard and a status panel with headless Chrome, and
 // renders a 1080p video with captions using ffmpeg.
 //
-//   node tools/chaos-demo/run-demo.mjs --out E:\project-medias\milvaion\cikti\2026-12-03_chaos-demo
+//   node tools/chaos-demo/run-demo.mjs --out E:\project-medias\fulow\cikti\2026-12-03_chaos-demo
 //
 // Needs Docker, Chrome and ffmpeg. Options: --skip-build (reuse the images), --keep (leave the stack running),
-// --chrome <path>. The stack uses the compose project "milvaion-chaos-demo" and port 5610; nothing else is touched.
+// --chrome <path>. The stack uses the compose project "fulow-chaos-demo" and port 5610; nothing else is touched.
 
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -27,7 +27,7 @@ const ledgerDir = join(outDir, 'ledger');
 const apiPort = Number(option('--api-port', '5610'));
 const panelPort = Number(option('--panel-port', '5612'));
 const debugPort = Number(option('--debug-port', '9339'));
-const project = 'milvaion-chaos-demo';
+const project = 'fulow-chaos-demo';
 const composeFile = join(here, 'docker-compose.yml');
 const api = `http://127.0.0.1:${apiPort}`;
 const password = `Demo-${Math.random().toString(36).slice(2)}!Aa1`;
@@ -57,13 +57,13 @@ const container = (service) => `${project}-${service}-1`;
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 function sql(query) {
-  const r = run('docker', ['exec', container('postgres'), 'psql', '-U', 'postgres', '-d', 'MilvaionDb', '-At', '-F', '|', '-c', query], { quiet: true, allowFail: true });
+  const r = run('docker', ['exec', container('postgres'), 'psql', '-U', 'postgres', '-d', 'FulowDb', '-At', '-F', '|', '-c', query], { quiet: true, allowFail: true });
   if (r.status !== 0) throw new Error(r.stderr);
   return r.stdout.trim().split('\n').filter(Boolean).map(l => l.split('|'));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Milvaion API
+// Fulow API
 
 let token = null;
 
@@ -229,8 +229,8 @@ async function main() {
 
   if (!flag('--skip-build')) {
     console.log('Building images from this checkout...');
-    run('docker', ['build', '-f', join(repo, 'src/Milvaion.Api/Dockerfile'), '-t', 'milvaion-chaos-demo/api:local', repo]);
-    run('docker', ['build', '-f', join(here, 'worker.Dockerfile'), '-t', 'milvaion-chaos-demo/worker:local', repo]);
+    run('docker', ['build', '-f', join(repo, 'src/Fulow.Api/Dockerfile'), '-t', 'fulow-chaos-demo/api:local', repo]);
+    run('docker', ['build', '-f', join(here, 'worker.Dockerfile'), '-t', 'fulow-chaos-demo/worker:local', repo]);
   }
 
   console.log('Starting the stack...');
@@ -239,7 +239,7 @@ async function main() {
   await waitFor('the API', live, 300000);
 
   const logs = run('docker', ['logs', container('api')], { quiet: true }).stdout + '';
-  const setupToken = /Milvaion setup token: ([0-9a-f]+)/.exec(logs)?.[1];
+  const setupToken = /Fulow setup token: ([0-9a-f]+)/.exec(logs)?.[1];
   if (!setupToken) throw new Error('No setup token in the API log');
 
   await call('POST', 'setup/complete', { token: setupToken, password }, false);
@@ -273,7 +273,7 @@ async function main() {
   // Sign the dashboard in the way the login page does, then open the executions list.
   await ui.go(`${api}/login`);
   await sleep(3000);
-  await ui.eval(`localStorage.setItem('accessToken', ${JSON.stringify(token)}); localStorage.setItem('refreshToken', ${JSON.stringify(login.token.refreshToken)}); localStorage.setItem('user', JSON.stringify({ id: 1, username: 'rootuser' })); localStorage.setItem('milvaion-theme', 'dark'); true`);
+  await ui.eval(`localStorage.setItem('accessToken', ${JSON.stringify(token)}); localStorage.setItem('refreshToken', ${JSON.stringify(login.token.refreshToken)}); localStorage.setItem('user', JSON.stringify({ id: 1, username: 'rootuser' })); localStorage.setItem('fulow-theme', 'dark'); true`);
   await ui.go(`${api}/executions`);
   await sleep(4000);
 
@@ -457,7 +457,7 @@ ${lines.join('\n')}
   writeFileSync(join(framesDir, 'panel.ffconcat'), list(timeline.main, s => s.panel, mainEnd));
   writeFileSync(join(framesDir, 'summary.ffconcat'), list(timeline.summary, s => s.file, summaryEnd));
 
-  const video = join(outDir, 'milvaion-chaos-demo.mp4');
+  const video = join(outDir, 'fulow-chaos-demo.mp4');
   const assPath = join(outDir, 'captions.ass').replace(/\\/g, '/').replace(/^([A-Za-z]):/, '$1\\:');
 
   run('ffmpeg', ['-y',

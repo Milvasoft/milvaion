@@ -3,13 +3,13 @@ id: using-kafka
 title: "Using Kafka"
 sidebar_label: "Using Kafka"
 sidebar_position: 126
-description: "Run Milvaion on Apache Kafka instead of RabbitMQ: settings for the API and workers, topics, retries, monitoring and deployment."
-keywords: [milvaion kafka, kafka job scheduler, kafka worker, kafka transport, kraft, consumer lag, rabbitmq alternative]
+description: "Run Fulow on Apache Kafka instead of RabbitMQ: settings for the API and workers, topics, retries, monitoring and deployment."
+keywords: [fulow kafka, kafka job scheduler, kafka worker, kafka transport, kraft, consumer lag, rabbitmq alternative]
 ---
 
 # Using Kafka
 
-Milvaion sends jobs to workers, and receives their status updates, logs and heartbeats, through a message broker. RabbitMQ is the default. If your company already runs Apache Kafka, Milvaion can use it instead, so you do not have to operate a second broker.
+Fulow sends jobs to workers, and receives their status updates, logs and heartbeats, through a message broker. RabbitMQ is the default. If your company already runs Apache Kafka, Fulow can use it instead, so you do not have to operate a second broker.
 
 You choose the broker per deployment. The API and every worker must use the same one.
 
@@ -32,7 +32,7 @@ Set the transport and point the API at your cluster. In `appsettings.json`:
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "Transport": { "Type": "Kafka" },
     "Kafka": {
       "BootstrapServers": "kafka-1:9092,kafka-2:9092",
@@ -47,15 +47,15 @@ Set the transport and point the API at your cluster. In `appsettings.json`:
 Or with environment variables:
 
 ```bash
-MilvaionConfig__Transport__Type=Kafka
-MilvaionConfig__Kafka__BootstrapServers=kafka-1:9092,kafka-2:9092
+FulowConfig__Transport__Type=Kafka
+FulowConfig__Kafka__BootstrapServers=kafka-1:9092,kafka-2:9092
 ```
 
 With Kafka selected, the RabbitMQ settings are ignored and RabbitMQ does not have to run.
 
 ### All Kafka settings
 
-The same settings exist on the API (`MilvaionConfig:Kafka`) and on .NET workers (`Worker:Kafka`).
+The same settings exist on the API (`FulowConfig:Kafka`) and on .NET workers (`Worker:Kafka`).
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -67,8 +67,8 @@ The same settings exist on the API (`MilvaionConfig:Kafka`) and on .NET workers 
 | `SslCertificateLocation` / `SslKeyLocation` / `SslKeyPassword` | empty | Client certificate for mutual TLS |
 | `TopicPrefix` | empty | Put in front of every topic and consumer group name, for example `prod.`. Use the same value everywhere. |
 | `AutoCreateTopics` | `true` | Create missing topics at startup |
-| `NumPartitions` | `12` | Partitions of the topics Milvaion creates |
-| `ReplicationFactor` | `-1` | Replicas of the topics Milvaion creates. `-1` means the broker's default. |
+| `NumPartitions` | `12` | Partitions of the topics Fulow creates |
+| `ReplicationFactor` | `-1` | Replicas of the topics Fulow creates. `-1` means the broker's default. |
 | `MaxInFlightPerPartition` | worker's `MaxParallelJobs` | Workers only. How many jobs of one partition may run at the same time. |
 | `LagWarningThreshold` / `LagCriticalThreshold` | `5000` / `10000` | API only. Consumer lag at which the monitoring page shows a warning or a critical state. |
 
@@ -79,7 +79,7 @@ A typical secured cluster:
   "BootstrapServers": "kafka.example.com:9093",
   "SecurityProtocol": "SaslSsl",
   "SaslMechanism": "ScramSha512",
-  "SaslUsername": "milvaion",
+  "SaslUsername": "fulow",
   "SaslPassword": "from-a-secret",
   "TopicPrefix": "prod."
 }
@@ -103,23 +103,23 @@ Set the same two things in the worker's `appsettings.json`:
 
 Nothing changes in your job classes. A Kafka worker creates its own topics at startup, registers with the API and starts reading jobs.
 
-Each worker id gets one topic, `milvaion.jobs.{worker-id}`. All job types of that worker share it, and the worker picks the right job class from the message, as it does on RabbitMQ. Routing patterns are still sent to the API, but on Kafka they do not decide where a job goes: the job's worker id does.
+Each worker id gets one topic, `fulow.jobs.{worker-id}`. All job types of that worker share it, and the worker picks the right job class from the message, as it does on RabbitMQ. Routing patterns are still sent to the API, but on Kafka they do not decide where a job goes: the job's worker id does.
 
 ## Configure Node.js, Go, Java, Python, PHP, Rust and Ruby workers
 
 These SDKs take a transport option or read environment variables:
 
 ```bash
-MILVAION_TRANSPORT=kafka
-MILVAION_KAFKA_BOOTSTRAP_SERVERS=kafka-1:9092,kafka-2:9092
-MILVAION_KAFKA_TOPIC_PREFIX=prod.
+FULOW_TRANSPORT=kafka
+FULOW_KAFKA_BOOTSTRAP_SERVERS=kafka-1:9092,kafka-2:9092
+FULOW_KAFKA_TOPIC_PREFIX=prod.
 ```
 
 Each SDK's README lists the remaining options, such as SASL and TLS. In some languages the Kafka client is an optional dependency, so RabbitMQ-only workers do not pull it in:
 
 | SDK | Add Kafka support |
 |---|---|
-| Python | `pip install "milvaion-worker[kafka]"` |
+| Python | `pip install "fulow-worker[kafka]"` |
 | PHP | Install the `rdkafka` PHP extension (`pecl install rdkafka`, needs librdkafka) |
 | Rust | Enable the `kafka` Cargo feature |
 | Ruby | Add `gem "rdkafka"` to your Gemfile |
@@ -128,18 +128,18 @@ Node.js, Go and Java include the Kafka client already.
 
 ## Topics
 
-Milvaion creates these topics (shown without a prefix):
+Fulow creates these topics (shown without a prefix):
 
 | Topic | Carries |
 |---|---|
-| `milvaion.jobs.{worker}` | Jobs for one worker |
-| `milvaion.jobs.{worker}.retry` | Jobs waiting for their next retry |
-| `milvaion.status` | Status updates |
-| `milvaion.logs` | Job logs |
-| `milvaion.heartbeats` | Worker heartbeats |
-| `milvaion.registrations` | Worker registrations |
-| `milvaion.dlq` | Jobs that failed for good (dead letter topic) |
-| `milvaion.external.registrations`, `milvaion.external.occurrences` | Reserved for external scheduler adapters |
+| `fulow.jobs.{worker}` | Jobs for one worker |
+| `fulow.jobs.{worker}.retry` | Jobs waiting for their next retry |
+| `fulow.status` | Status updates |
+| `fulow.logs` | Job logs |
+| `fulow.heartbeats` | Worker heartbeats |
+| `fulow.registrations` | Worker registrations |
+| `fulow.dlq` | Jobs that failed for good (dead letter topic) |
+| `fulow.external.registrations`, `fulow.external.occurrences` | Reserved for external scheduler adapters |
 
 If your cluster does not let applications create topics, set `AutoCreateTopics` to `false` and create them yourself, including one job topic and one retry topic per worker id.
 
@@ -149,7 +149,7 @@ The number of partitions limits how many copies of a worker can share the work. 
 
 A failed job is retried the same number of times as on RabbitMQ, with the same growing delay. The difference is where it waits: the worker writes the job to the worker's retry topic with the time it may run again, and frees its slot. Any copy of the worker picks it up when it is due. A retry never runs early. It can run a little late when several retries with different delays sit in the same partition.
 
-When the retries run out, or the job fails permanently, the job goes to `milvaion.dlq`. The API reads it from there and you find it under **Failed Occurrences**, exactly as with RabbitMQ.
+When the retries run out, or the job fails permanently, the job goes to `fulow.dlq`. The API reads it from there and you find it under **Failed Occurrences**, exactly as with RabbitMQ.
 
 ## Delivery guarantees
 
@@ -185,8 +185,8 @@ kafka:
   bootstrapServers: kafka-0.kafka:9093,kafka-1.kafka:9093
   securityProtocol: SaslSsl
   saslMechanism: ScramSha512
-  username: milvaion
-  existingSecret: milvaion-kafka
+  username: fulow
+  existingSecret: fulow-kafka
   existingSecretPasswordKey: kafka-password
   topicPrefix: prod.
 ```
@@ -199,4 +199,4 @@ Switching moves no messages. Pause the dispatcher (Monitoring → Emergency stop
 
 ## Learn more
 
-The design and the full wire format, for anyone writing a worker in another language, are in [KAFKA-TRANSPORT.md](https://github.com/Milvasoft/milvaion/blob/master/docs/githubdocs/KAFKA-TRANSPORT.md).
+The design and the full wire format, for anyone writing a worker in another language, are in [KAFKA-TRANSPORT.md](https://github.com/Milvasoft/fulow/blob/master/docs/githubdocs/KAFKA-TRANSPORT.md).

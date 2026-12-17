@@ -7,11 +7,11 @@
           <Format>cobertura</Format>
           <Exclude>
             <!-- EF Core Migrations (auto-generated) -->
-            [*]Milvaion.Api.Migrations.*,
+            [*]Fulow.Api.Migrations.*,
             <!-- GlobalUsings (no logic) -->
             [*]*.GlobalUsings*,
             <!-- Worker templates -->
-            [Milvasoft.Templates.Milvaion*]*
+            [Milvasoft.Templates.Fulow*]*
           </Exclude>
           <ExcludeByFile>
             <!-- EF Core Migrations -->

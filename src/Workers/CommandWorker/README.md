@@ -1,8 +1,8 @@
 # Command Worker
 
-Built-in Milvaion worker for running scripts and programs. Full documentation: [Command Worker](../../../docs/portaldocs/27-command-worker.md).
+Built-in Fulow worker for running scripts and programs. Full documentation: [Command Worker](../../../docs/portaldocs/27-command-worker.md).
 
-The Command Worker runs scripts and programs as Milvaion jobs: a Python script, a PHP artisan command, a Bash backup, a Go binary, anything the worker's machine or container can execute. You get everything Milvaion gives other jobs without writing an SDK integration:
+The Command Worker runs scripts and programs as Fulow jobs: a Python script, a PHP artisan command, a Bash backup, a Go binary, anything the worker's machine or container can execute. You get everything Fulow gives other jobs without writing an SDK integration:
 
 - scheduling
 - live logs
@@ -95,10 +95,10 @@ Treat this worker like a remote shell for the commands you list.
 - **Only listed commands run.** Job data cannot name a program unless `AllowAdHocCommands` is on.
 - **Parameters cannot inject commands.** Each argument is passed to the program as one item and never parsed by a shell, so a value like `x; rm -rf /` arrives as that literal text. A parameter job data sets that the command does not declare fails the job.
 - **Give every parameter a `Pattern`.** Do this especially for values that end up in a path or in an argument the program interprets.
-- **Do not put parameters inside a shell line.** If a command runs `/bin/sh -c "..."`, putting `{name}` inside that string would let a value break out. Every parameter is also exported as `MILVAION_PARAM_<NAME>`, so read it from there, quoted:
+- **Do not put parameters inside a shell line.** If a command runs `/bin/sh -c "..."`, putting `{name}` inside that string would let a value break out. Every parameter is also exported as `FULOW_PARAM_<NAME>`, so read it from there, quoted:
 
   ```json
-  "Arguments": ["-c", "pg_dump \"$MILVAION_PARAM_DATABASE\" | gzip > /backups/out.gz"]
+  "Arguments": ["-c", "pg_dump \"$FULOW_PARAM_DATABASE\" | gzip > /backups/out.gz"]
   ```
 
 - **Limit the worker's own access.** Run it as an unprivileged user (the Docker image does) and mount only what the commands need.
@@ -106,15 +106,15 @@ Treat this worker like a remote shell for the commands you list.
 
 ### Running it
 
-The Docker image `milvasoft/milvaion-command-worker` contains the .NET runtime and a standard Ubuntu userland. Add your scripts and the tools they need with your own image:
+The Docker image `milvasoft/fulow-command-worker` contains the .NET runtime and a standard Ubuntu userland. Add your scripts and the tools they need with your own image:
 
 ```dockerfile
-FROM milvasoft/milvaion-command-worker:latest
+FROM milvasoft/fulow-command-worker:latest
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends python3 postgresql-client && rm -rf /var/lib/apt/lists/*
 COPY scripts/ /scripts/
 COPY appsettings.json /app/appsettings.json
-USER milvaion
+USER fulow
 ```
 
 The worker runs up to `JobConsumers:CommandExecutionJob:MaxParallelJobs` commands at once (default 8). Set the timeout and retries for all commands under `JobConsumers:CommandExecutionJob`, or set a timeout per job in the dashboard.

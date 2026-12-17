@@ -1,4 +1,4 @@
-using Milvasoft.Milvaion.Sdk.Worker.Attributes;
+using Milvasoft.Fulow.Sdk.Worker.Attributes;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
@@ -135,11 +135,11 @@ public class EmailAttachment
     public string ContentBase64 { get; set; }
 
     /// <summary>
-    /// A file of the file store (milvaion://...), such as what a workflow's Write file step returned in
+    /// A file of the file store (fulow://...), such as what a workflow's Write file step returned in
     /// <c>steps.&lt;key&gt;.result.ref</c>. The worker downloads it; it takes the place of <see cref="ContentBase64"/>.
     /// </summary>
     [FileInput(MaxSizeMb = 25)]
-    [Description("A stored file (milvaion://...) to attach, e.g. {{ steps.export.result.ref }}")]
+    [Description("A stored file (fulow://...) to attach, e.g. {{ steps.export.result.ref }}")]
     public string File { get; set; }
 
     /// <summary>

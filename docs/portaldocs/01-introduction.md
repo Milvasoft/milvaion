@@ -2,22 +2,22 @@
 id: introduction
 title: Introduction
 sidebar_position: 10
-description: What Milvaion is, what teams build with it, when it fits and how it works.
+description: What Fulow is, what teams build with it, when it fits and how it works.
 ---
 
 <p align="center">
-  <img src={require('./src/logo256.png').default} alt="Milvaion" />
+  <img src={require('./src/logo256.png').default} alt="Fulow" />
 </p>
 
 # Introduction
 
-Milvaion is a **self-hosted workflow platform with a distributed job engine underneath**. You build a workflow on a canvas, start it from a schedule, a webhook, a form, a chat, an HTTP endpoint or a new item in another app, and every step runs on a worker you host. The same engine runs plain scheduled jobs, so one installation covers both the automations your team clicks together and the background jobs your services depend on.
+Fulow is a **self-hosted workflow platform with a distributed job engine underneath**. You build a workflow on a canvas, start it from a schedule, a webhook, a form, a chat, an HTTP endpoint or a new item in another app, and every step runs on a worker you host. The same engine runs plain scheduled jobs, so one installation covers both the automations your team clicks together and the background jobs your services depend on.
 
 It is open source under the Apache License 2.0, with every feature free.
 
 :::tip Already using Hangfire or Quartz.NET?
 
-You do not have to migrate. Milvaion plugs into your existing scheduler in **two lines of code** and gives you a unified dashboard, execution history, metrics and alerting across every service, without touching your job code.
+You do not have to migrate. Fulow plugs into your existing scheduler in **two lines of code** and gives you a unified dashboard, execution history, metrics and alerting across every service, without touching your job code.
 
 **→ [Hangfire & Quartz.NET Integration](./18-external-scheduler.md)**
 
@@ -25,7 +25,7 @@ You do not have to migrate. Milvaion plugs into your existing scheduler in **two
 
 ## What Teams Build With It
 
-| You want | In Milvaion |
+| You want | In Fulow |
 |----------|-------------|
 | **Automations between apps** | A new Stripe payment or Jira issue starts a run that writes to Google Sheets and posts to Slack, Teams or WhatsApp ([Connectors](./39-connectors.md)) |
 | **An API without writing a service** | A workflow served as an HTTP endpoint of your project, with a generated OpenAPI document ([Workflow Endpoints](./50-workflow-endpoints.md)) |
@@ -33,7 +33,7 @@ You do not have to migrate. Milvaion plugs into your existing scheduler in **two
 | **Data pipelines** | Read a file or a database, transform the rows, load them elsewhere, on a schedule ([Workflows](./20-workflows.md)) |
 | **Background jobs** | Cron jobs with retries, timeouts and dead-lettering, written in .NET, Node.js, Go, Python, Java, PHP, Rust or Ruby |
 
-## What Problem Does Milvaion Solve?
+## What Problem Does Fulow Solve?
 
 Most automation tools run every step inside their own process, and most job schedulers run jobs inside the process that schedules them. That works until:
 
@@ -42,11 +42,11 @@ Most automation tools run every step inside their own process, and most job sche
 - A step needs different hardware (a GPU, more memory) or has to run inside a network the tool cannot reach
 - You want to scale execution separately from the dashboard
 
-Milvaion keeps **deciding what runs** apart from **running it**:
+Fulow keeps **deciding what runs** apart from **running it**:
 
 ```
 ┌─────────────────────┐        ┌─────────────────┐       ┌─────────────────┐
-│    Milvaion API     │        │ RabbitMQ/Kafka  │       │    Workers      │
+│    Fulow API     │        │ RabbitMQ/Kafka  │       │    Workers      │
 │                     │──────▶│  or HTTP/gRPC   │──────▶│  (your hosts)   │
 │ • Workflow engine   │        │                 │       │                 │
 │ • Triggers & cron   │        │ • Job messages  │       │ • Built-in jobs │
@@ -57,11 +57,11 @@ Milvaion keeps **deciding what runs** apart from **running it**:
 
 Every workflow step keeps its own input, output, logs and retries, so a failed step can be rerun without starting the workflow again.
 
-## When Should You Use Milvaion?
+## When Should You Use Fulow?
 
 ### Good Fit ✅
 
-| Scenario | Why Milvaion Works |
+| Scenario | Why Fulow Works |
 |----------|-------------------|
 | **Self-hosted automation** | Workflows, app connections and secrets stay on your own servers |
 | **Workflows that need real jobs** | Steps run as jobs on workers, with retry policies, timeouts and a dead letter queue |
@@ -76,9 +76,9 @@ Every workflow step keeps its own input, output, logs and retries, so a failed s
 
 | Scenario | Better Alternative |
 |----------|-------------------|
-| **Simple in-process background tasks** | Use `BackgroundService` or Hangfire; you can still [add Milvaion monitoring](./18-external-scheduler.md) on top |
-| **Real-time event streaming** | Use dedicated event streaming (Kafka, Azure Event Hubs); Milvaion can start a workflow from a queue message |
-| **Sub-second scheduling** | Milvaion dispatches at one-second resolution at best |
+| **Simple in-process background tasks** | Use `BackgroundService` or Hangfire; you can still [add Fulow monitoring](./18-external-scheduler.md) on top |
+| **Real-time event streaming** | Use dedicated event streaming (Kafka, Azure Event Hubs); Fulow can start a workflow from a queue message |
+| **Sub-second scheduling** | Fulow dispatches at one-second resolution at best |
 
 A single server is fine: `deploy/compose/standalone.yml` runs only the API and PostgreSQL, and workers connect to the API over HTTP.
 
@@ -117,7 +117,7 @@ A plain scheduled job follows steps 4 to 7.
 ### Apps and AI
 - **[Connectors](./39-connectors.md)**: Gmail, Google Sheets, WhatsApp, Slack, Teams, Notion, Stripe, GitHub, Jira, Supabase and more, as steps and triggers
 - **Agent steps** with Claude, OpenAI or Gemini, using your jobs, workflows and MCP tools
-- **[Knowledge bases](./48-knowledge-bases.md)** searched by meaning, stored in Milvaion's own PostgreSQL
+- **[Knowledge bases](./48-knowledge-bases.md)** searched by meaning, stored in Fulow's own PostgreSQL
 - **[AI worker](./35-ai-worker.md)**, [evaluations](./38-ai-evaluations.md) and an [assistant](./36-ai-assistant.md) in the dashboard
 - **[MCP server](./25-mcp-server.md)**: connect Claude Code, Cursor or GitHub Copilot and ask about jobs and workflows
 
@@ -141,12 +141,12 @@ A plain scheduled job follows steps 4 to 7.
 ### Developers and Teams
 - **Simple `IAsyncJob` interface** with DI, auto-discovery and cancellation
 - **[Workers in other languages](./26-other-language-workers.md)**: Node.js, Go, Python, Java, PHP, Rust and Ruby
-- **[Jobs as code](./29-jobs-as-code.md)** with the `milvaion` CLI or Terraform
+- **[Jobs as code](./29-jobs-as-code.md)** with the `fulow` CLI or Terraform
 - **Role-based access**, SSO (OIDC, LDAP), [projects](./41-projects.md) and [API keys](./24-api-keys.md)
 
 ## Comparison with Alternatives
 
-| Feature | Milvaion | n8n | Hangfire | Quartz.NET |
+| Feature | Fulow | n8n | Hangfire | Quartz.NET |
 |---------|----------|-----|----------|------------|
 | **Visual workflow builder** | ✅ | ✅ | ❌ | ❌ |
 | **Where steps run** | Workers you host, any language | Inside n8n | Same process | Same process |
@@ -160,13 +160,13 @@ A plain scheduled job follows steps 4 to 7.
 
 :::note Not an either/or
 
-Milvaion is not only a replacement: it also **monitors Hangfire and Quartz.NET** and **imports from n8n, Kestra and crontab**. Start with what you already run and move pieces over when it pays off.
+Fulow is not only a replacement: it also **monitors Hangfire and Quartz.NET** and **imports from n8n, Kestra and crontab**. Start with what you already run and move pieces over when it pays off.
 
 :::
 
 ## Next Steps
 
-- **[Quick Start](02-quick-start.md)** - Run Milvaion locally in a few minutes
+- **[Quick Start](02-quick-start.md)** - Run Fulow locally in a few minutes
 - **[Workflows](20-workflows.md)** - Build your first workflow
 - **[Connectors](39-connectors.md)** - Connect your apps
 - **[Hangfire & Quartz.NET Integration](./18-external-scheduler.md)** - Already have a scheduler? Start here

@@ -4,7 +4,7 @@ title: "Time Zones"
 sidebar_label: "Time Zones"
 sidebar_position: 57
 description: "Run a job at a local wall clock time in any IANA time zone, with predictable behaviour when daylight saving time starts and ends."
-keywords: [milvaion time zone, cron time zone, daylight saving time, dst, iana time zone]
+keywords: [fulow time zone, cron time zone, daylight saving time, dst, iana time zone]
 ---
 
 # Time Zones
@@ -34,7 +34,7 @@ When you change the zone of an existing job, its next run moves to the same wall
 
 ## Daylight saving time
 
-Twice a year, in zones that observe daylight saving time, the wall clock jumps. Milvaion follows the wall clock:
+Twice a year, in zones that observe daylight saving time, the wall clock jumps. Fulow follows the wall clock:
 
 | Transition | Example | What happens |
 |------------|---------|--------------|

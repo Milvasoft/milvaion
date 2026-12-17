@@ -42,7 +42,7 @@ public sealed record OutputCapture(OutputCaptureStatus Status, IReadOnlyList<str
 /// <summary>
 /// Collects the outputs a container returns. A container returns outputs in either of two ways:
 /// <list type="bullet">
-/// <item>a line <c>::milvaion-output::{"key": value, ...}</c> on standard output (Kestra's <c>::{"outputs":{...}}::</c> is also understood);</item>
+/// <item>a line <c>::fulow-output::{"key": value, ...}</c> on standard output (Kestra's <c>::{"outputs":{...}}::</c> is also understood);</item>
 /// <item>a JSON object written to the outputs file named in the job data.</item>
 /// </list>
 /// Keys are merged in the order they arrive; a later value for a key replaces the earlier one.
@@ -52,7 +52,7 @@ public sealed class ContainerOutputs(int maxBytes)
     /// <summary>
     /// Prefix of an output line.
     /// </summary>
-    public const string LinePrefix = "::milvaion-output::";
+    public const string LinePrefix = "::fulow-output::";
 
     private const string _kestraPrefix = "::{";
     private const string _kestraSuffix = "}::";

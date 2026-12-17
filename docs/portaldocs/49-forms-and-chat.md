@@ -4,12 +4,12 @@ title: "Forms and Chat"
 sidebar_label: "Forms and Chat"
 sidebar_position: 139
 description: "Let anyone with a link start a workflow from a public form, or talk to it on a chat page or a chat widget on your own site. No sign-in, no code."
-keywords: [milvaion form trigger, chat trigger, chat widget, public form, chatbot, workflow chat, embed chat]
+keywords: [fulow form trigger, chat trigger, chat widget, public form, chatbot, workflow chat, embed chat]
 ---
 
 # Forms and Chat
 
-Two trigger kinds give a workflow a public page that needs no Milvaion account:
+Two trigger kinds give a workflow a public page that needs no Fulow account:
 
 - **Form**: a page with the fields of the workflow's input. Each submission starts a run.
 - **Chat**: a chat page, and a widget for your own site. Each message starts a run, and the reply of the run is shown as the answer.
@@ -40,8 +40,8 @@ Open the workflow → **Triggers** → **Add trigger**, and pick **Form** or **C
 
 After saving, the dialog shows the page address with copy and open buttons:
 
-- Form: `https://<milvaion>/f/<token>`
-- Chat: `https://<milvaion>/c/<token>`
+- Form: `https://<fulow>/f/<token>`
+- Chat: `https://<fulow>/c/<token>`
 
 Add `?embed=1` to drop the outer margins and the header, for example inside your own page layout.
 
@@ -72,7 +72,7 @@ Under the form's settings, **Design** opens the form designer on the right. Its 
 - **Conditional fields**: **Show when** shows a field only when another field *is* or *is not* a value, *is filled* or *is empty*. A hidden field is not sent, and its `required` rule does not apply.
 - **File fields**: set a `string` field's control to **File** to make it an upload. Choose the accepted types (such as `.pdf,image/*`) and the largest size (1 to 100 MB, 10 by default).
 
-An uploaded file goes into the [file store](./files) before the form is sent; the field's value in the run input is its `milvaion://` reference, which steps read like any other stored file. Uploads are kept for 7 days unless a run keeps them longer, and a form only accepts files uploaded through its own page within the last day.
+An uploaded file goes into the [file store](./files) before the form is sent; the field's value in the run input is its `fulow://` reference, which steps read like any other stored file. Uploads are kept for 7 days unless a run keeps them longer, and a form only accepts files uploaded through its own page within the last day.
 
 ## Chat
 
@@ -94,7 +94,7 @@ A typical chat workflow is a single **Agent** node with:
 Put one line on any page of your site:
 
 ```html
-<script src="https://<milvaion>/milvaion-chat.js" data-token="<token>" data-title="Support" async></script>
+<script src="https://<fulow>/fulow-chat.js" data-token="<token>" data-title="Support" async></script>
 ```
 
 | Attribute | Meaning |

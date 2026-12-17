@@ -1,7 +1,7 @@
 using Dapper;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Domain;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Domain;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
 using Npgsql;
 using ReporterWorker.Models;
 using ReporterWorker.Options;

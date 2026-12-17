@@ -4,7 +4,7 @@ title: "Workflow Endpoints"
 sidebar_label: "Workflow Endpoints"
 sidebar_position: 140
 description: "Serve a workflow as an HTTP endpoint of your project, with its own method, path parameters, optional API key and a generated OpenAPI document. Build an API without writing a service."
-keywords: [milvaion endpoint, workflow api, no-code api, http trigger, openapi, rest endpoint, webhook response]
+keywords: [fulow endpoint, workflow api, no-code api, http trigger, openapi, rest endpoint, webhook response]
 ---
 
 # Workflow Endpoints
@@ -12,7 +12,7 @@ keywords: [milvaion endpoint, workflow api, no-code api, http trigger, openapi, 
 An **Endpoint** trigger serves a workflow at an address of its own, such as:
 
 ```text
-GET https://<milvaion>/api/v1/endpoints/<project>/orders/42
+GET https://<fulow>/api/v1/endpoints/<project>/orders/42
 ```
 
 The request becomes the run input, the run's result becomes the response. Together with HTTP, SQL, connector and knowledge steps this is enough to build a small API without writing and hosting a service.
@@ -47,7 +47,7 @@ The project part of the address is the project's slug (`default` when projects a
 ## Calling an Endpoint
 
 ```bash
-curl -X POST "https://<milvaion>/api/v1/endpoints/default/support/ask" \
+curl -X POST "https://<fulow>/api/v1/endpoints/default/support/ask" \
   -H "Authorization: Bearer $KEY" \
   -H "Content-Type: application/json" \
   -d '{"question": "How do I reset my password?"}'
@@ -70,7 +70,7 @@ The input is built from three places, later ones winning on the same name:
 | Status | When | Body |
 |---|---|---|
 | 200 | The run completed in time | The result, or its response field |
-| 202 | The run is still going when the wait ends | The run id; also in the `X-Milvaion-Run` header |
+| 202 | The run is still going when the wait ends | The run id; also in the `X-Fulow-Run` header |
 | 400 | The body is not valid JSON or not a JSON object | Error |
 | 401 | The key is missing or wrong | Error |
 | 404 | No endpoint has this path | Error |
@@ -81,7 +81,7 @@ The input is built from three places, later ones winning on the same name:
 | 429 | The rate limit was reached | Error |
 | 500 | The run failed or was cancelled | Error |
 
-Once a run has started, the response carries its id in `X-Milvaion-Run`, so a call can be found in **Runs**.
+Once a run has started, the response carries its id in `X-Fulow-Run`, so a call can be found in **Runs**.
 
 ### What the result is
 
@@ -95,7 +95,7 @@ The document itself is at `GET /api/v1/endpoints/openapi.json` and needs a signe
 
 ## Speed
 
-Steps that run inside Milvaion (inline tasks, transforms, conditions, files, knowledge and agent steps) hand work to each other at once, without waiting for a polling interval. A short workflow typically answers in well under a second, plus the time its own calls take. Steps that go to a worker through the message broker add the broker round trip.
+Steps that run inside Fulow (inline tasks, transforms, conditions, files, knowledge and agent steps) hand work to each other at once, without waiting for a polling interval. A short workflow typically answers in well under a second, plus the time its own calls take. Steps that go to a worker through the message broker add the broker round trip.
 
 ## Security
 

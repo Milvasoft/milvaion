@@ -8,7 +8,7 @@
     <UserSecretsId>dotnet-FileTransferWorker-$(MSBuildProjectName)</UserSecretsId>
   </PropertyGroup>
 
-  <Import Project="../../Milvaion.Version.props" />
+  <Import Project="../../Fulow.Version.props" />
 
   <ItemGroup>
     <PackageReference Include="FluentFTP" Version="55.1.0" />
@@ -24,7 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Sdk\Milvasoft.Milvaion.Sdk.Worker\Milvasoft.Milvaion.Sdk.Worker.csproj" />
+    <ProjectReference Include="..\..\Sdk\Milvasoft.Fulow.Sdk.Worker\Milvasoft.Fulow.Sdk.Worker.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -5,8 +5,8 @@ using Amazon.SQS.Model;
 using MessagingWorker.Options;
 using MessagingWorker.Services;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using System.Text;
 
 namespace MessagingWorker.Jobs;

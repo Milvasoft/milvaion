@@ -4,7 +4,7 @@ title: "Keyboard Shortcuts"
 sidebar_label: "Keyboard Shortcuts"
 sidebar_position: 141
 description: "Find any job, workflow, worker, trigger, connection or knowledge base with the command palette (Ctrl+K), and move around the dashboard from the keyboard."
-keywords: [milvaion shortcuts, command palette, ctrl+k, global search, keyboard navigation, dashboard search]
+keywords: [fulow shortcuts, command palette, ctrl+k, global search, keyboard navigation, dashboard search]
 ---
 
 # Keyboard Shortcuts

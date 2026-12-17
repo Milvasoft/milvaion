@@ -7,13 +7,13 @@ description: Enterprise features including user, role, and permission management
 
 # Enterprise Features
 
-Milvaion includes a comprehensive set of enterprise features for managing access control, tracking user activities, auditing changes, and generating automated performance reports. This document covers the built-in identity and compliance infrastructure alongside the metric reporting system.
+Fulow includes a comprehensive set of enterprise features for managing access control, tracking user activities, auditing changes, and generating automated performance reports. This document covers the built-in identity and compliance infrastructure alongside the metric reporting system.
 
 ---
 
 ## User Management
 
-Milvaion provides a full user management system with role-based access control. Users are managed through the `UsersController` API and the Dashboard UI.
+Fulow provides a full user management system with role-based access control. Users are managed through the `UsersController` API and the Dashboard UI.
 
 ### User Types
 
@@ -146,7 +146,7 @@ All role endpoints require **Manager** user type and the corresponding `RoleMana
 
 ## Permission Management
 
-Milvaion uses a code-first permission system. Permissions are defined in `PermissionCatalog` as static constants organized into groups. They are migrated to the database via the `/permissions/migrate` endpoint and assigned to roles.
+Fulow uses a code-first permission system. Permissions are defined in `PermissionCatalog` as static constants organized into groups. They are migrated to the database via the `/permissions/migrate` endpoint and assigned to roles.
 
 ### Permission Groups
 
@@ -231,7 +231,7 @@ PermissionCatalog (C# code)
 
 ## Activity Tracking
 
-Milvaion automatically tracks user activities for compliance and auditing purposes. When a user performs a create, update, or delete operation, an `ActivityLog` record is created in the database.
+Fulow automatically tracks user activities for compliance and auditing purposes. When a user performs a create, update, or delete operation, an `ActivityLog` record is created in the database.
 
 ### How It Works
 
@@ -327,7 +327,7 @@ Activity logs are cleaned up by the **ActivityLogCleanupJob** of the [Maintenanc
 
 ## Auditing
 
-Beyond activity tracking, Milvaion provides entity-level audit fields on all core entities. These are populated automatically by the framework's auditing infrastructure.
+Beyond activity tracking, Fulow provides entity-level audit fields on all core entities. These are populated automatically by the framework's auditing infrastructure.
 
 ### Audit Fields
 
@@ -410,7 +410,7 @@ Users can manage their own accounts through the `AccountController`. These endpo
 
 ## Metric Reports
 
-Milvaion includes an automated reporting system that generates metric reports about your job scheduling infrastructure. Reports are produced periodically by the **ReporterWorker** and stored in the database. You can view, filter, and manage them through the API and the Dashboard UI.
+Fulow includes an automated reporting system that generates metric reports about your job scheduling infrastructure. Reports are produced periodically by the **ReporterWorker** and stored in the database. You can view, filter, and manage them through the API and the Dashboard UI.
 
 ### Overview
 
@@ -430,7 +430,7 @@ Milvaion includes an automated reporting system that generates metric reports ab
 └──────────────┘         └────────────┘         └──────┬────────┘
                                                        │
                                               ┌────────▼────────┐
-                                              │   Milvaion API  │
+                                              │   Fulow API  │
                                               │ MetricReports   │
                                               │   Controller    │
                                               └────────┬────────┘
@@ -443,12 +443,12 @@ Milvaion includes an automated reporting system that generates metric reports ab
 
 1. **ReporterWorker** queries `JobOccurrences`, `ScheduledJobs`, and `WorkflowRuns`
 2. Computes aggregated metrics and writes a `MetricReport` record with a JSON `Data` payload
-3. **Milvaion API** exposes CRUD endpoints through `MetricReportsController`
+3. **Fulow API** exposes CRUD endpoints through `MetricReportsController`
 4. **Dashboard UI** fetches the latest report per type and renders interactive charts
 
 ### Metric Types
 
-Milvaion provides 10 built-in metric report types, grouped into three categories:
+Fulow provides 10 built-in metric report types, grouped into three categories:
 
 #### Job Metrics
 
@@ -649,7 +649,7 @@ Each metric type stores its data as a JSON payload in the `Data` field. Below ar
 
 ### Dashboard UI
 
-The Milvaion Dashboard includes a dedicated **Reports** section with two main views.
+The Fulow Dashboard includes a dedicated **Reports** section with two main views.
 
 #### Report Dashboard
 

@@ -39,15 +39,15 @@ jobs:
 
       - name: Restore dependencies
         run: |
-          dotnet restore src/Milvaion.Api/Milvaion.Api.csproj
-          dotnet restore tests/Milvaion.UnitTests/Milvaion.UnitTests.csproj
-          dotnet restore tests/Milvaion.IntegrationTests/Milvaion.IntegrationTests.csproj
+          dotnet restore src/Fulow.Api/Fulow.Api.csproj
+          dotnet restore tests/Fulow.UnitTests/Fulow.UnitTests.csproj
+          dotnet restore tests/Fulow.IntegrationTests/Fulow.IntegrationTests.csproj
 
       - name: Build projects
         run: |
-          dotnet build src/Milvaion.Api/Milvaion.Api.csproj --no-restore --configuration Release
-          dotnet build tests/Milvaion.UnitTests/Milvaion.UnitTests.csproj --no-restore --configuration Release
-          dotnet build tests/Milvaion.IntegrationTests/Milvaion.IntegrationTests.csproj --no-restore --configuration Release
+          dotnet build src/Fulow.Api/Fulow.Api.csproj --no-restore --configuration Release
+          dotnet build tests/Fulow.UnitTests/Fulow.UnitTests.csproj --no-restore --configuration Release
+          dotnet build tests/Fulow.IntegrationTests/Fulow.IntegrationTests.csproj --no-restore --configuration Release
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -86,18 +86,18 @@ jobs:
 
       - name: Restore dependencies
         run: |
-          dotnet restore tests/Milvaion.UnitTests/Milvaion.UnitTests.csproj
+          dotnet restore tests/Fulow.UnitTests/Fulow.UnitTests.csproj
           dotnet restore tests/SampleWorker.Tests/SampleWorker.Tests.csproj
-          dotnet restore tests/Milvaion.Operator.Tests/Milvaion.Operator.Tests.csproj
+          dotnet restore tests/Fulow.Operator.Tests/Fulow.Operator.Tests.csproj
 
       - name: Run Unit Tests
-        run: dotnet test tests/Milvaion.UnitTests/Milvaion.UnitTests.csproj --no-restore --configuration Release --logger "trx;LogFileName=unit-test-results.trx" --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings --results-directory ./TestResults
+        run: dotnet test tests/Fulow.UnitTests/Fulow.UnitTests.csproj --no-restore --configuration Release --logger "trx;LogFileName=unit-test-results.trx" --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings --results-directory ./TestResults
 
       - name: Run SampleWorker Tests
         run: dotnet test tests/SampleWorker.Tests/SampleWorker.Tests.csproj --no-restore --configuration Release --logger "trx;LogFileName=sample-worker-test-results.trx" --results-directory ./TestResults
 
       - name: Run Operator Tests
-        run: dotnet test tests/Milvaion.Operator.Tests/Milvaion.Operator.Tests.csproj --no-restore --configuration Release --logger "trx;LogFileName=operator-test-results.trx" --results-directory ./TestResults
+        run: dotnet test tests/Fulow.Operator.Tests/Fulow.Operator.Tests.csproj --no-restore --configuration Release --logger "trx;LogFileName=operator-test-results.trx" --results-directory ./TestResults
 
       - name: Upload Unit Test Results
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -143,10 +143,10 @@ jobs:
             ${{ runner.os }}-nuget-
 
       - name: Restore dependencies
-        run: dotnet restore tests/Milvaion.IntegrationTests/Milvaion.IntegrationTests.csproj
+        run: dotnet restore tests/Fulow.IntegrationTests/Fulow.IntegrationTests.csproj
 
       - name: Run Integration Tests
-        run: dotnet test tests/Milvaion.IntegrationTests/Milvaion.IntegrationTests.csproj --no-restore --configuration Release --logger "trx;LogFileName=integration-test-results.trx" --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings --results-directory ./TestResults
+        run: dotnet test tests/Fulow.IntegrationTests/Fulow.IntegrationTests.csproj --no-restore --configuration Release --logger "trx;LogFileName=integration-test-results.trx" --collect:"XPlat Code Coverage" --settings tests/coverage.runsettings --results-directory ./TestResults
 
       - name: Upload Integration Test Results
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -170,7 +170,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: src/MilvaionUI
+        working-directory: src/FulowUI
 
     steps:
       - name: Checkout code
@@ -181,7 +181,7 @@ jobs:
         with:
           node-version: '20'
           cache: npm
-          cache-dependency-path: src/MilvaionUI/package-lock.json
+          cache-dependency-path: src/FulowUI/package-lock.json
 
       - name: Install dependencies
         run: npm ci

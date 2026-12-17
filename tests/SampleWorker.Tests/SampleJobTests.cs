@@ -1,7 +1,7 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
-using Milvasoft.Milvaion.Sdk.Domain.Enums;
-using Milvasoft.Milvaion.Sdk.Worker.Testing;
+using Milvasoft.Fulow.Sdk.Domain.Enums;
+using Milvasoft.Fulow.Sdk.Worker.Testing;
 
 namespace SampleWorker.Tests;
 

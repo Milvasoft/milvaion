@@ -1,5 +1,5 @@
 @echo off
-REM Quick Docker build script for Milvaion API
+REM Quick Docker build script for Fulow API
 REM Usage: build.bat [TAG] [--skip-push]
 
 SET REGISTRY=milvasoft
@@ -10,7 +10,7 @@ IF "%TAG%"=="" SET TAG=latest
 IF "%2"=="--skip-push" SET SKIP_PUSH=-SkipPush
 
 echo ========================================
-echo   Milvaion API - Docker Hub Build
+echo   Fulow API - Docker Hub Build
 echo ========================================
 echo   Registry: %REGISTRY%
 echo   Tag:      %TAG%
@@ -30,10 +30,10 @@ IF %ERRORLEVEL% NEQ 0 (
 echo.
 echo [SUCCESS] Build complete!
 echo.
-echo Image: %REGISTRY%/milvaion-api:%TAG%
+echo Image: %REGISTRY%/fulow-api:%TAG%
 echo.
 IF NOT DEFINED SKIP_PUSH (
-    echo Pull with: docker pull %REGISTRY%/milvaion-api:%TAG%
+    echo Pull with: docker pull %REGISTRY%/fulow-api:%TAG%
 )
 echo.
 pause

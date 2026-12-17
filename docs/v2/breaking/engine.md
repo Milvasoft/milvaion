@@ -51,7 +51,7 @@ What changes for upgraded workflows:
 - Every API instance runs the engine; the workflow engine lock is gone. Runs are claimed in the database, so the engine needs PostgreSQL 9.5 or later (`SKIP LOCKED`), which every supported version has.
 - A step finishing wakes its run at once. A change made directly in the database, without the API, is seen after at most `SweepIntervalSeconds` (30). Before, every run was looked at on every poll.
 - Outcomes of Condition, Switch, Merge and Delay nodes are recorded and not evaluated again. A condition with `now()` keeps its first answer.
-- New settings under `MilvaionConfig:WorkflowEngine`: `SweepIntervalSeconds` (30), `ClaimSeconds` (60), `BatchSize` (100).
+- New settings under `FulowConfig:WorkflowEngine`: `SweepIntervalSeconds` (30), `ClaimSeconds` (60), `BatchSize` (100).
 - Runs started before the upgrade continue: they get their step runs on their first pass.
 
 ## New node types
@@ -85,7 +85,7 @@ What changes for upgraded workflows:
 
 ## Agents and tools
 
-- A new hosted service, the agent service, runs the Agent nodes. It follows `MilvaionConfig:WorkflowEngine:Enabled` and its polling interval; a model call may take up to `MilvaionConfig:Agents:ModelTimeoutSeconds`, which lengthens its claims.
+- A new hosted service, the agent service, runs the Agent nodes. It follows `FulowConfig:WorkflowEngine:Enabled` and its polling interval; a model call may take up to `FulowConfig:Agents:ModelTimeoutSeconds`, which lengthens its claims.
 - The agents of workflows start jobs and workflows. The jobs are occurrences of the job like a manual trigger, with the model's arguments merged into the job's data (fields the job's data has only when the tool's input schema names them) and the id of the agent's run as their correlation id; they are not steps of the run.
 - Workflows have `exposeAsTool` (default `false`, not versioned): whether AI clients may start the workflow as a tool.
 

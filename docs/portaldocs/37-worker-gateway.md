@@ -3,13 +3,13 @@ id: worker-gateway
 title: "Worker Gateway"
 sidebar_label: "Worker Gateway"
 sidebar_position: 128
-description: "Connect Milvaion workers over HTTP with an API key, without RabbitMQ, Kafka or Redis."
-keywords: [milvaion worker gateway, http worker, standalone, postgres only, job lease api]
+description: "Connect Fulow workers over HTTP with an API key, without RabbitMQ, Kafka or Redis."
+keywords: [fulow worker gateway, http worker, standalone, postgres only, job lease api]
 ---
 
 # Worker Gateway
 
-With `MilvaionConfig:Transport:Type` set to `Postgres`, workers connect to the API over HTTP instead of to a broker. They need the API's address and an API key, and no access to the database. With `RabbitMQ` the API bridges the gateway to the broker (see [Gateway on RabbitMQ](46-worker-transports.md#gateway-on-rabbitmq)); HTTP workers need `WorkerGateway:RabbitMQ:AllowHttp=true` there. On Kafka the gateway answers `503`.
+With `FulowConfig:Transport:Type` set to `Postgres`, workers connect to the API over HTTP instead of to a broker. They need the API's address and an API key, and no access to the database. With `RabbitMQ` the API bridges the gateway to the broker (see [Gateway on RabbitMQ](46-worker-transports.md#gateway-on-rabbitmq)); HTTP workers need `WorkerGateway:RabbitMQ:AllowHttp=true` there. On Kafka the gateway answers `503`.
 
 ## API key
 
@@ -61,7 +61,7 @@ Set the transport of the worker SDK to `Http`. The worker then uses no broker an
   "WorkerId": "email-worker",
   "Transport": { "Type": "Http" },
   "Http": {
-    "BaseUrl": "https://milvaion.example.com",
+    "BaseUrl": "https://fulow.example.com",
     "ApiKey": "<api key>"
   }
 }
@@ -82,4 +82,4 @@ The same gateway also serves workers over one gRPC stream (HTTP/2) per instance,
 
 ## Other languages
 
-The Node.js, Python, Go, Java, Rust, PHP and Ruby SDKs have the same transport. Set it to `http` and give the base URL and the API key; each SDK's README lists its option names. They also read `MILVAION_BASE_URL` and `MILVAION_API_KEY` from the environment. In Rust it is behind the `http` cargo feature. A PHP worker runs one job at a time, so it asks for cancellations of its running job every 2 seconds instead of waiting for them.
+The Node.js, Python, Go, Java, Rust, PHP and Ruby SDKs have the same transport. Set it to `http` and give the base URL and the API key; each SDK's README lists its option names. They also read `FULOW_BASE_URL` and `FULOW_API_KEY` from the environment. In Rust it is behind the `http` cargo feature. A PHP worker runs one job at a time, so it asks for cancellations of its running job every 2 seconds instead of waiting for them.

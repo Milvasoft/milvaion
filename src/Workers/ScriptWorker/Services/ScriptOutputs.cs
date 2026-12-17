@@ -42,8 +42,8 @@ public sealed record OutputCapture(OutputCaptureStatus Status, IReadOnlyList<str
 /// <summary>
 /// Collects the outputs a script returns. A script returns outputs in either of two ways:
 /// <list type="bullet">
-/// <item>a line <c>::milvaion-output::{"key": value, ...}</c> on standard output (Kestra's <c>::{"outputs":{...}}::</c> is also understood);</item>
-/// <item>a JSON object written to the file named by <c>MILVAION_OUTPUTS_FILE</c>.</item>
+/// <item>a line <c>::fulow-output::{"key": value, ...}</c> on standard output (Kestra's <c>::{"outputs":{...}}::</c> is also understood);</item>
+/// <item>a JSON object written to the file named by <c>FULOW_OUTPUTS_FILE</c>.</item>
 /// </list>
 /// Keys are merged in the order they arrive; a later value for a key replaces the earlier one.
 /// </summary>
@@ -52,7 +52,7 @@ public sealed class ScriptOutputs(int maxBytes)
     /// <summary>
     /// Prefix of an output line.
     /// </summary>
-    public const string LinePrefix = "::milvaion-output::";
+    public const string LinePrefix = "::fulow-output::";
 
     private const string _kestraPrefix = "::{";
     private const string _kestraSuffix = "}::";

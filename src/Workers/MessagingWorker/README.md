@@ -6,7 +6,7 @@ Kestra's `kafka.Produce`, `amqp.Publish`, `aws.sqs.Publish`, `gcp.pubsub.Publish
 
 Every publish job waits for the transport's delivery confirmation (Kafka acks, RabbitMQ publisher confirms, SQS batch
 results, Pub/Sub message ids, Service Bus/Event Hubs send, JetStream acks, MQTT QoS 1/2 acks, Redis entry ids) and
-returns what each message got. The RabbitMQ and Redis clients here are separate from the connections Milvaion itself uses.
+returns what each message got. The RabbitMQ and Redis clients here are separate from the connections Fulow itself uses.
 
 ## Jobs
 
@@ -36,7 +36,7 @@ Every publish job takes `Messages` (a list) or a single message given by the top
   "ConnectionName": "Main",
   "Topic": "orders",
   "Messages": [
-    { "Body": { "orderId": 42 }, "Key": "42", "Headers": { "source": "milvaion" } },
+    { "Body": { "orderId": 42 }, "Key": "42", "Headers": { "source": "fulow" } },
     { "Body": "AAEC", "BodyEncoding": "Base64" }
   ]
 }
@@ -106,8 +106,8 @@ credentials, and `EmulatorHost` targets the emulator.
 ## Running
 
 ```bash
-docker build -f src/Workers/MessagingWorker/Dockerfile -t milvaion-messaging-worker .
-docker run -d --name messaging-worker --network milvaion_milvaion-network milvaion-messaging-worker
+docker build -f src/Workers/MessagingWorker/Dockerfile -t fulow-messaging-worker .
+docker run -d --name messaging-worker --network fulow_fulow-network fulow-messaging-worker
 
 cd src/Workers/MessagingWorker && dotnet run
 ```

@@ -1,8 +1,8 @@
 using MessagingWorker.Options;
 using MessagingWorker.Services;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using MQTTnet;
 using MQTTnet.Formatter;
 using MQTTnet.Protocol;
@@ -45,7 +45,7 @@ public class NatsPublishJob(IOptions<MessagingWorkerOptions> options) : IAsyncJo
 
         context.LogInformation($"Publishing {messages.Count} message(s) to NATS subject '{data.Subject}'{(data.JetStream ? " through JetStream" : "")}");
 
-        await using var nats = new NatsConnection(NatsOpts.Default with { Url = connection.Url, Name = "milvaion-messaging-worker", AuthOpts = auth });
+        await using var nats = new NatsConnection(NatsOpts.Default with { Url = connection.Url, Name = "fulow-messaging-worker", AuthOpts = auth });
         await nats.ConnectAsync();
 
         var jetStream = data.JetStream ? nats.CreateJetStreamContext() : null;
@@ -128,7 +128,7 @@ public class MqttPublishJob(IOptions<MessagingWorkerOptions> options) : IAsyncJo
         var tls = connection.UseTls == true;
         var builder = new MqttClientOptionsBuilder()
             .WithTcpServer(connection.Host, connection.Port ?? (tls ? 8883 : 1883))
-            .WithClientId(string.IsNullOrWhiteSpace(connection.ClientId) ? $"milvaion-{context.OccurrenceId:N}" : connection.ClientId)
+            .WithClientId(string.IsNullOrWhiteSpace(connection.ClientId) ? $"fulow-{context.OccurrenceId:N}" : connection.ClientId)
             .WithProtocolVersion(version)
             .WithCleanStart(true)
             .WithTimeout(TimeSpan.FromSeconds(30));
@@ -216,7 +216,7 @@ public static class MqttSettings
 }
 
 /// <summary>
-/// Adds entries to a Redis stream (Kestra redis stream add / XADD). Uses its own connection, never Milvaion's Redis.
+/// Adds entries to a Redis stream (Kestra redis stream add / XADD). Uses its own connection, never Fulow's Redis.
 /// </summary>
 public class RedisStreamAddJob(IOptions<MessagingWorkerOptions> options) : IAsyncJobWithResult<RedisStreamAddJobData, PublishResult>
 {
@@ -239,7 +239,7 @@ public class RedisStreamAddJob(IOptions<MessagingWorkerOptions> options) : IAsyn
         context.LogInformation($"Adding {messages.Count} entr(y/ies) to Redis stream '{data.Stream}'");
 
         var configuration = ConfigurationOptions.Parse(connection.ConnectionString);
-        configuration.ClientName = "milvaion-messaging-worker";
+        configuration.ClientName = "fulow-messaging-worker";
         configuration.AbortOnConnectFail = true;
 
         await using var redis = await ConnectionMultiplexer.ConnectAsync(configuration);

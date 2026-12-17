@@ -49,7 +49,7 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo -e "${CYAN}===============================================================${NC}"
-echo -e "${CYAN}              Milvaion Build All - Docker Hub              ${NC}"
+echo -e "${CYAN}              Fulow Build All - Docker Hub              ${NC}"
 echo -e "${CYAN}===============================================================${NC}"
 echo -e "${CYAN}  Registry: $REGISTRY"
 echo -e "${CYAN}  Tag:      $TAG"
@@ -67,7 +67,7 @@ CURRENT_STEP=0
 # Build API
 if [ "$SKIP_API" = false ]; then
     ((CURRENT_STEP++))
-    echo -e "\n${YELLOW}[$CURRENT_STEP/$TOTAL_STEPS] Building Milvaion API...${NC}"
+    echo -e "\n${YELLOW}[$CURRENT_STEP/$TOTAL_STEPS] Building Fulow API...${NC}"
     
     if [ "$SKIP_PUSH" = true ]; then
         bash "$SCRIPT_DIR/build-api.sh" -r "$REGISTRY" -t "$TAG" --skip-push
@@ -84,7 +84,7 @@ fi
 # Build Worker
 if [ "$SKIP_WORKER" = false ]; then
     ((CURRENT_STEP++))
-    echo -e "\n${YELLOW}[$CURRENT_STEP/$TOTAL_STEPS] Building Milvaion Worker...${NC}"
+    echo -e "\n${YELLOW}[$CURRENT_STEP/$TOTAL_STEPS] Building Fulow Worker...${NC}"
     
     if [ "$SKIP_PUSH" = true ]; then
         bash "$SCRIPT_DIR/build-worker.sh" -r "$REGISTRY" -t "$TAG" --skip-push
@@ -102,14 +102,14 @@ fi
 echo -e "\n${GREEN}===============================================================${NC}"
 echo -e "${GREEN}                   All Builds Complete!                   ${NC}"
 echo -e "${GREEN}===============================================================${NC}"
-[ "$SKIP_API" = false ] && echo -e "${GREEN}  [OK] API:    $REGISTRY/milvaion-api:$TAG"
-[ "$SKIP_WORKER" = false ] && echo -e "${GREEN}  [OK] Worker: $REGISTRY/milvaion-sampleworker:$TAG"
+[ "$SKIP_API" = false ] && echo -e "${GREEN}  [OK] API:    $REGISTRY/fulow-api:$TAG"
+[ "$SKIP_WORKER" = false ] && echo -e "${GREEN}  [OK] Worker: $REGISTRY/fulow-sampleworker:$TAG"
 echo -e "${GREEN}===============================================================${NC}"
 
 if [ "$SKIP_PUSH" = false ]; then
     echo -e "\n${CYAN}[INFO] Images available on Docker Hub:${NC}"
-    [ "$SKIP_API" = false ] && echo -e "  docker pull $REGISTRY/milvaion-api:$TAG"
-    [ "$SKIP_WORKER" = false ] && echo -e "  docker pull $REGISTRY/milvaion-sampleworker:$TAG"
+    [ "$SKIP_API" = false ] && echo -e "  docker pull $REGISTRY/fulow-api:$TAG"
+    [ "$SKIP_WORKER" = false ] && echo -e "  docker pull $REGISTRY/fulow-sampleworker:$TAG"
 fi
 
 echo -e "\n${CYAN}[INFO] Deploy with Docker Compose:${NC}"

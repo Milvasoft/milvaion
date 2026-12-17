@@ -1,4 +1,4 @@
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using ScriptWorker.Jobs;
 using ScriptWorker.Options;
 using System.Text;
@@ -90,7 +90,7 @@ public static partial class ScriptPlanBuilder
     /// <summary>
     /// Folder of the worker's own files (dependencies, run script, home) in the working folder.
     /// </summary>
-    public const string InternalFolder = ".milvaion";
+    public const string InternalFolder = ".fulow";
 
     /// <summary>
     /// Folder inside <see cref="InternalFolder"/> packages are installed into.
@@ -387,8 +387,8 @@ public static partial class ScriptPlanBuilder
             if (string.IsNullOrEmpty(name) || !VariableNameRegex().IsMatch(name))
                 throw new PermanentJobException($"Environment variable name '{name}' is invalid. Use letters, digits and '_', not starting with a digit.");
 
-            if (name.StartsWith("MILVAION_", StringComparison.OrdinalIgnoreCase))
-                throw new PermanentJobException($"Environment variable '{name}' is reserved; names starting with MILVAION_ are set by the worker.");
+            if (name.StartsWith("FULOW_", StringComparison.OrdinalIgnoreCase))
+                throw new PermanentJobException($"Environment variable '{name}' is reserved; names starting with FULOW_ are set by the worker.");
 
             if (value != null && value.Contains('\0'))
                 throw new PermanentJobException($"Environment variable '{name}' contains a NUL character.");
@@ -396,8 +396,8 @@ public static partial class ScriptPlanBuilder
             environment[name] = value ?? string.Empty;
         }
 
-        environment["MILVAION_WORK_DIR"] = workDir;
-        environment["MILVAION_OUTPUTS_FILE"] = Combine(workDir, OutputsFileName, posix);
+        environment["FULOW_WORK_DIR"] = workDir;
+        environment["FULOW_OUTPUTS_FILE"] = Combine(workDir, OutputsFileName, posix);
 
         if (isContainer)
             environment["HOME"] = Combine(workDir, HomeFolder, posix);

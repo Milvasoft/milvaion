@@ -5,8 +5,8 @@ using Grpc.Core;
 using MessagingWorker.Options;
 using MessagingWorker.Services;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 
 namespace MessagingWorker.Jobs;
 

@@ -1,11 +1,11 @@
 using ContainerWorker.Services;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
 using System.Text;
 
 namespace ContainerWorker.Jobs;
 
 /// <summary>
-/// Sends container output lines to the occurrence log, takes <c>::milvaion-output::</c> lines as outputs, and keeps the
+/// Sends container output lines to the occurrence log, takes <c>::fulow-output::</c> lines as outputs, and keeps the
 /// end of standard output and standard error for the result and the failure message.
 /// </summary>
 public sealed class OutputLogger(IJobContext context, int maxLoggedLines, int maxOutputBytes, int stdoutTailChars)

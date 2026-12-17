@@ -1,0 +1,192 @@
+{
+  "view": {
+    "stillRunning": "仍在运行。完成后结果会出现在运行列表中。",
+    "started": "已开始。",
+    "done": "已完成。",
+    "again": "再次提交",
+    "yes": "是",
+    "no": "否",
+    "run": "运行",
+    "noData": "暂无数据。",
+    "noValue": "暂无值。",
+    "noRuns": "暂无运行。",
+    "empty": "此应用还没有组件。",
+    "loading": "加载中…",
+    "refresh": "刷新",
+    "signIn": "请登录后打开此应用。",
+    "signInAction": "登录"
+  },
+  "status": {
+    "Pending": "等待中",
+    "Running": "运行中",
+    "Completed": "已完成",
+    "Failed": "失败",
+    "Cancelled": "已取消"
+  },
+  "list": {
+    "title": "应用",
+    "create": "新建应用",
+    "search": "搜索应用",
+    "emptyTitle": "还没有应用",
+    "emptyText": "应用是一个由表单、按钮、表格和图表组成的页面，用于运行工作流并展示其结果。可将其发布到独立地址，供没有 Fulow 账号的人使用。",
+    "createFirst": "创建第一个应用",
+    "columns": {
+      "app": "应用",
+      "components": "组件",
+      "access": "谁可以打开",
+      "state": "状态"
+    },
+    "published": "已发布",
+    "draft": "草稿",
+    "footerNoun": "个应用",
+    "total_other": "{{count}} 个应用"
+  },
+  "access": {
+    "Public": "任何拥有地址的人",
+    "SignedIn": "已登录用户",
+    "Roles": "拥有角色的用户"
+  },
+  "form": {
+    "nameRequired": "请填写应用名称。",
+    "createTitle": "新建应用",
+    "name": "名称",
+    "namePlaceholder": "客户退款",
+    "descriptionHint": "显示在页面顶部名称下方。",
+    "create": "创建并设计"
+  },
+  "errors": {
+    "loadList": "无法加载应用。",
+    "save": "无法保存应用。",
+    "delete": "无法删除应用。",
+    "load": "无法加载应用。",
+    "preview": "无法加载预览。"
+  },
+  "delete": {
+    "title": "删除应用",
+    "message": "删除应用“{{name}}”？其地址将失效。工作流会保留。"
+  },
+  "toast": {
+    "deleted": "应用已删除。",
+    "saved": "应用已保存。"
+  },
+  "types": {
+    "text": "文本",
+    "form": "表单",
+    "button": "按钮",
+    "table": "表格",
+    "chart": "图表",
+    "kv": "值",
+    "runs": "运行列表"
+  },
+  "typeHints": {
+    "text": "标题、段落或备注。",
+    "form": "工作流的输入表单；提交后开始运行。",
+    "button": "以固定输入启动工作流。",
+    "table": "来自运行结果、表单或存储值的行。",
+    "chart": "柱状图、折线图或饼图。",
+    "kv": "键/值存储中的一个值。",
+    "runs": "工作流的最近运行。"
+  },
+  "settings": {
+    "chooseWorkflow": "选择工作流",
+    "inputInvalid": "请输入一个 JSON 对象。",
+    "title": "标题",
+    "titleHint": "显示在组件上方。留空则不显示。",
+    "width": "宽度：{{columns}} 列中的 {{width}} 列",
+    "widthHint": "只要宽度能放进十二列的一行，组件就并排显示。在手机上每个组件占满一行。",
+    "variant": "样式",
+    "text": "文本",
+    "workflow": "工作流",
+    "workflowHint": {
+      "form": "表单会询问此工作流的输入。",
+      "button": "按钮会启动此工作流。",
+      "runs": "列表显示此工作流的最近运行。"
+    },
+    "label": "按钮文字",
+    "labelHint": "按钮上的文字。留空：运行；表单为提交。",
+    "confirm": "运行前确认",
+    "confirmHint": "运行开始前访客需回答“是”的问题。留空则不询问。",
+    "input": "输入",
+    "inputHint": "按钮启动工作流时使用的输入，JSON 对象。",
+    "wait": "等待结果并显示",
+    "waitHint": "页面等待运行结束并显示结果。关闭时页面只提示运行已开始。",
+    "timeout": "最长等待（秒）",
+    "timeoutHint": "1 到 60 秒；留空为 30。更长的运行会继续，并出现在运行列表中。",
+    "source": "数据",
+    "sourceHint": "行的来源：工作流最近一次完成的运行、本页某个表单或按钮的结果，或键/值存储中的值。",
+    "sourceComponent": "表单或按钮",
+    "chooseComponent": "选择表单或按钮",
+    "namespace": "命名空间",
+    "namespaceHint": "键/值存储的命名空间。留空为 default。",
+    "key": "键",
+    "path": "数据中的路径",
+    "pathHint": "用点连接的键，指向要显示的部分，例如 items 或 order.lines。留空显示全部。",
+    "columns": "列",
+    "columnsHint": "要显示的行键，用逗号分隔。留空显示全部键。",
+    "chartType": "图表",
+    "xField": "标签",
+    "xFieldHint": "每行中其值作为柱、点或扇区标签的键。",
+    "yFields": "数值",
+    "yFieldsHint": "数字的键，用逗号分隔；每个为一个系列（饼图使用第一个）。",
+    "limit": "显示的运行数",
+    "appTitle": "应用设置",
+    "published": "已发布",
+    "publishedHint": "仅在应用已发布时地址才会响应。",
+    "access": "谁可以打开",
+    "accessHint": "任何拥有地址的人；此 Fulow 的任何已登录用户；或在实例或本项目中拥有下列角色之一的用户。",
+    "roles": "角色",
+    "rolesHint": "拥有其中任一角色的用户可以打开应用。",
+    "origins": "允许嵌入的网站",
+    "originsHint": "可在框架中显示应用的网站地址，每行一个。留空表示任何网站。",
+    "address": "地址",
+    "addressHint": "地址只在创建应用或更换地址时显示一次。新地址会使旧地址失效。",
+    "rotate": "新地址",
+    "rotateConfirm": "生成新地址？当前地址将立即失效。"
+  },
+  "variants": {
+    "heading": "标题",
+    "body": "段落",
+    "note": "备注"
+  },
+  "sources": {
+    "lastRun": "工作流的最近运行",
+    "component": "表单或按钮的结果",
+    "kv": "键/值存储"
+  },
+  "charts": {
+    "bar": "柱状",
+    "line": "折线",
+    "pie": "饼图"
+  },
+  "designer": {
+    "remove": "移除",
+    "back": "返回应用列表",
+    "untitled": "未命名应用",
+    "unsaved": "未保存的更改",
+    "design": "设计",
+    "preview": "预览",
+    "settings": "设置",
+    "previewSaved": "预览显示的是已保存的应用。保存后可查看更改。",
+    "palette": "组件",
+    "paletteHint": "将组件拖到页面上，或点击添加到末尾。拖动组件可调整顺序。",
+    "empty": "将组件拖到这里来构建页面。",
+    "narrower": "变窄",
+    "wider": "变宽",
+    "fixProblems_other": "保存前请修正 {{count}} 个组件。"
+  },
+  "problems": {
+    "workflow": "请选择工作流。",
+    "text": "请填写文本。",
+    "key": "请填写键。",
+    "component": "请选择表单或按钮。",
+    "chart": "请填写标签和数值。"
+  },
+  "address": {
+    "title": "应用的地址",
+    "warning": "请立即复制地址。它只显示一次；可在设置中生成新地址。",
+    "url": "地址",
+    "embed": "嵌入到其他网站",
+    "embedHint": "将此框架放入其他网站的页面。可在应用设置中限制允许嵌入的网站。",
+    "done": "完成"
+  }
+}

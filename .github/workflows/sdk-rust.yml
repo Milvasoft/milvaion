@@ -53,14 +53,14 @@ jobs:
 
     defaults:
       run:
-        working-directory: sdks/rust/milvaion-worker
+        working-directory: sdks/rust/fulow-worker
 
     env:
       CARGO_TERM_COLOR: always
       # The integration test starts RabbitMQ and Redis with Docker; fail instead of skipping it.
-      MILVAION_TEST_REQUIRE_BROKERS: '1'
+      FULOW_TEST_REQUIRE_BROKERS: '1'
       # The Kafka integration tests use the service above.
-      MILVAION_KAFKA_BROKERS: localhost:9092
+      FULOW_KAFKA_BROKERS: localhost:9092
 
     steps:
       - name: Checkout code
@@ -75,7 +75,7 @@ jobs:
       - name: Cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          workspaces: sdks/rust/milvaion-worker
+          workspaces: sdks/rust/fulow-worker
 
       - name: Check formatting
         if: matrix.rust == 'stable'

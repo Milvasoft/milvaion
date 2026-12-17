@@ -5,9 +5,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker;
-using Milvasoft.Milvaion.Sdk.Worker.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Utils;
+using Milvasoft.Fulow.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker.Options;
+using Milvasoft.Fulow.Sdk.Worker.Utils;
 using Serilog;
 using Serilog.Debugging;
 
@@ -41,7 +41,7 @@ builder.Services.AddSerilog((sp, loggerConfig) =>
 // Configure Email Worker options
 builder.Services.Configure<EmailWorkerOptions>(builder.Configuration.GetSection(EmailWorkerOptions.SectionKey));
 
-// Register dynamic enum values for SMTP config names (must be before AddMilvaionWorkerWithJobs)
+// Register dynamic enum values for SMTP config names (must be before AddFulowWorkerWithJobs)
 var emailWorkerConfig = builder.Configuration.GetSection(EmailWorkerOptions.SectionKey).Get<EmailWorkerOptions>();
 
 if (emailWorkerConfig?.SmtpConfigs?.Count > 0)
@@ -59,7 +59,7 @@ else
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 
 // Register Worker SDK with auto job discovery and consumer registration
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 // Add health checks
 builder.Services.AddFileHealthCheck(builder.Configuration);
@@ -67,4 +67,4 @@ builder.Services.AddFileHealthCheck(builder.Configuration);
 // Build and run
 var host = builder.Build();
 
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();

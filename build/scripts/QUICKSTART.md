@@ -1,6 +1,6 @@
 # ?? Quick Start - Docker Hub Push
 
-Complete guide to building and pushing Milvaion images to Docker Hub.
+Complete guide to building and pushing Fulow images to Docker Hub.
 
 ## 1?? Login to Docker Hub
 
@@ -54,27 +54,27 @@ cd build
 ## 3?? Verify on Docker Hub
 
 ### API Image
-Visit: https://hub.docker.com/r/milvasoft/milvaion-api/tags
+Visit: https://hub.docker.com/r/milvasoft/fulow-api/tags
 
 You should see:
-- `milvasoft/milvaion-api:1.0.0`
-- `milvasoft/milvaion-api:latest`
+- `milvasoft/fulow-api:1.0.0`
+- `milvasoft/fulow-api:latest`
 
 ### Worker Image
-Visit: https://hub.docker.com/r/milvasoft/milvaion-sampleworker/tags
+Visit: https://hub.docker.com/r/milvasoft/fulow-sampleworker/tags
 
 You should see:
-- `milvasoft/milvaion-sampleworker:1.0.0`
-- `milvasoft/milvaion-sampleworker:latest`
+- `milvasoft/fulow-sampleworker:1.0.0`
+- `milvasoft/fulow-sampleworker:latest`
 
 ## 4?? Test Pull
 
 ```bash
 # Pull API
-docker pull milvasoft/milvaion-api:1.0.0
+docker pull milvasoft/fulow-api:1.0.0
 
 # Pull Worker
-docker pull milvasoft/milvaion-sampleworker:1.0.0
+docker pull milvasoft/fulow-sampleworker:1.0.0
 ```
 
 ## ?? Common Commands
@@ -105,17 +105,17 @@ docker pull milvasoft/milvaion-sampleworker:1.0.0
 
 ```bash
 # View local images
-docker images | grep milvaion
+docker images | grep fulow
 
 # Remove old images
-docker rmi milvasoft/milvaion-api:old-tag
-docker rmi milvasoft/milvaion-sampleworker:old-tag
+docker rmi milvasoft/fulow-api:old-tag
+docker rmi milvasoft/fulow-sampleworker:old-tag
 
 # View image details
-docker inspect milvasoft/milvaion-api:1.0.0
+docker inspect milvasoft/fulow-api:1.0.0
 
 # Check image size
-docker images milvasoft/milvaion-api:1.0.0 --format "{{.Size}}"
+docker images milvasoft/fulow-api:1.0.0 --format "{{.Size}}"
 ```
 
 ## ?? Deploy After Push
@@ -128,8 +128,8 @@ Create `docker-compose.yml`:
 version: '3.8'
 
 services:
-  milvaion-api:
-    image: milvasoft/milvaion-api:1.0.0
+  fulow-api:
+    image: milvasoft/fulow-api:1.0.0
     ports:
       - "5000:5000"
     environment:
@@ -139,8 +139,8 @@ services:
       - redis
       - rabbitmq
 
-  milvaion-sampleworker:
-    image: milvasoft/milvaion-sampleworker:1.0.0
+  fulow-sampleworker:
+    image: milvasoft/fulow-sampleworker:1.0.0
     environment:
       - Worker__WorkerId=worker-01
       - Worker__RabbitMQ__Host=rabbitmq
@@ -155,7 +155,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_PASSWORD: yourpass
-      POSTGRES_DB: milvaion
+      POSTGRES_DB: fulow
 
   redis:
     image: redis:7-alpine
@@ -175,26 +175,26 @@ docker-compose up -d
 
 ```bash
 # Start infrastructure
-docker network create milvaion-net
-docker run -d --name postgres --network milvaion-net postgres:16-alpine
-docker run -d --name redis --network milvaion-net redis:7-alpine
-docker run -d --name rabbitmq --network milvaion-net -p 15672:15672 rabbitmq:3-management-alpine
+docker network create fulow-net
+docker run -d --name postgres --network fulow-net postgres:16-alpine
+docker run -d --name redis --network fulow-net redis:7-alpine
+docker run -d --name rabbitmq --network fulow-net -p 15672:15672 rabbitmq:3-management-alpine
 
 # Start API
 docker run -d \
-  --name milvaion-api \
-  --network milvaion-net \
+  --name fulow-api \
+  --network fulow-net \
   -p 5000:5000 \
   -e ASPNETCORE_ENVIRONMENT=Production \
-  milvasoft/milvaion-api:1.0.0
+  milvasoft/fulow-api:1.0.0
 
 # Start Workers (scale to 4)
 for i in {1..4}; do
   docker run -d \
     --name worker-$i \
-    --network milvaion-net \
+    --network fulow-net \
     -e Worker__WorkerId=worker-$i \
-    milvasoft/milvaion-sampleworker:1.0.0
+    milvasoft/fulow-sampleworker:1.0.0
 done
 ```
 
@@ -202,10 +202,10 @@ done
 
 ```bash
 # With Docker Compose
-docker-compose up --scale milvaion-sampleworker=8 -d
+docker-compose up --scale fulow-sampleworker=8 -d
 
 # With Docker Swarm
-docker service scale milvaion-sampleworker=8
+docker service scale fulow-sampleworker=8
 ```
 
 ## ?? Using Access Token (Recommended)
@@ -213,7 +213,7 @@ docker service scale milvaion-sampleworker=8
 ### Create Token
 1. Go to: https://hub.docker.com/settings/security
 2. Click "New Access Token"
-3. Give it a name (e.g., "milvaion-ci")
+3. Give it a name (e.g., "fulow-ci")
 4. Copy the token
 
 ### Login with Token
@@ -282,7 +282,7 @@ docker login -u milvasoft
 docker ps
 
 # Check Dockerfiles exist
-ls src/Milvaion.Api/Dockerfile
+ls src/Fulow.Api/Dockerfile
 ls src/Workers/SampleWorker/Dockerfile
 
 # Check disk space
@@ -308,11 +308,11 @@ Docker Hub free tier has rate limits. Solutions:
 
 ```bash
 # Check current size
-docker images | grep milvaion
+docker images | grep fulow
 
 # Expected sizes (compressed):
-# - milvaion-api: ~250-300 MB
-# - milvaion-sampleworker: ~150-200 MB
+# - fulow-api: ~250-300 MB
+# - fulow-sampleworker: ~150-200 MB
 
 # Clean up build cache
 docker builder prune -a
@@ -344,12 +344,12 @@ After successful build and push:
 
 ### Docker Hub Images
 
-- **API:** https://hub.docker.com/r/milvasoft/milvaion-api
+- **API:** https://hub.docker.com/r/milvasoft/fulow-api
   - Tags: `latest`, `1.0.0`
   - Size: ~250-300 MB
   - Pulls: Public
 
-- **Worker:** https://hub.docker.com/r/milvasoft/milvaion-sampleworker
+- **Worker:** https://hub.docker.com/r/milvasoft/fulow-sampleworker
   - Tags: `latest`, `1.0.0`
   - Size: ~150-200 MB
   - Pulls: Public
@@ -358,18 +358,18 @@ After successful build and push:
 
 ```bash
 $ docker images | grep milvasoft
-milvasoft/milvaion-api      1.0.0    abc123def456   2 minutes ago   287MB
-milvasoft/milvaion-api      latest   abc123def456   2 minutes ago   287MB
-milvasoft/milvaion-sampleworker   1.0.0    def456abc789   5 minutes ago   178MB
-milvasoft/milvaion-sampleworker   latest   def456abc789   5 minutes ago   178MB
+milvasoft/fulow-api      1.0.0    abc123def456   2 minutes ago   287MB
+milvasoft/fulow-api      latest   abc123def456   2 minutes ago   287MB
+milvasoft/fulow-sampleworker   1.0.0    def456abc789   5 minutes ago   178MB
+milvasoft/fulow-sampleworker   latest   def456abc789   5 minutes ago   178MB
 ```
 
 ## ?? Next Steps
 
 1. **Test the images:**
    ```bash
-   docker pull milvasoft/milvaion-api:1.0.0
-   docker run -p 5000:5000 milvasoft/milvaion-api:1.0.0
+   docker pull milvasoft/fulow-api:1.0.0
+   docker run -p 5000:5000 milvasoft/fulow-api:1.0.0
    ```
 
 2. **Deploy to production:**
@@ -385,14 +385,14 @@ milvasoft/milvaion-sampleworker   latest   def456abc789   5 minutes ago   178MB
 4. **Monitor deployments:**
    ```bash
    docker ps
-   docker logs milvaion-api
+   docker logs fulow-api
    docker stats
    ```
 
 ## ?? Links
 
-- **Docker Hub - API:** https://hub.docker.com/r/milvasoft/milvaion-api
-- **Docker Hub - Worker:** https://hub.docker.com/r/milvasoft/milvaion-sampleworker
-- **Milvaion Docs:** https://github.com/milvasoft/milvaion-api
+- **Docker Hub - API:** https://hub.docker.com/r/milvasoft/fulow-api
+- **Docker Hub - Worker:** https://hub.docker.com/r/milvasoft/fulow-sampleworker
+- **Fulow Docs:** https://github.com/milvasoft/fulow-api
 - **Docker Docs:** https://docs.docker.com/
 - **Docker Hub Docs:** https://docs.docker.com/docker-hub/

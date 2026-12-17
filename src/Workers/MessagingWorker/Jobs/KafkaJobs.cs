@@ -2,8 +2,8 @@ using Confluent.Kafka;
 using MessagingWorker.Options;
 using MessagingWorker.Services;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 
 namespace MessagingWorker.Jobs;
 
@@ -207,7 +207,7 @@ public static class KafkaSettings
         var config = new ClientConfig
         {
             BootstrapServers = connection.BootstrapServers,
-            ClientId = string.IsNullOrWhiteSpace(connection.ClientId) ? "milvaion-messaging-worker" : connection.ClientId
+            ClientId = string.IsNullOrWhiteSpace(connection.ClientId) ? "fulow-messaging-worker" : connection.ClientId
         };
 
         if (!string.IsNullOrWhiteSpace(connection.SecurityProtocol))

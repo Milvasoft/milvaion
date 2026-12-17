@@ -4,9 +4,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker;
-using Milvasoft.Milvaion.Sdk.Worker.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Utils;
+using Milvasoft.Fulow.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker.Options;
+using Milvasoft.Fulow.Sdk.Worker.Utils;
 using Serilog;
 using Serilog.Debugging;
 
@@ -46,7 +46,7 @@ var problems = messagingOptions.Validate();
 if (problems.Count > 0)
     throw new InvalidOperationException($"Invalid {MessagingWorkerOptions.SectionKey} configuration:{Environment.NewLine}{string.Join(Environment.NewLine, problems)}");
 
-// Connection names become drop-downs in the job form (must be before AddMilvaionWorkerWithJobs)
+// Connection names become drop-downs in the job form (must be before AddFulowWorkerWithJobs)
 JobDataTypeHelper.RegisterDynamicEnumValues(KafkaPublishJobData.ConnectionsKey, messagingOptions.Kafka.Keys);
 JobDataTypeHelper.RegisterDynamicEnumValues(RabbitMqPublishJobData.ConnectionsKey, messagingOptions.RabbitMQ.Keys);
 JobDataTypeHelper.RegisterDynamicEnumValues(SqsPublishJobData.ConnectionsKey, messagingOptions.Sqs.Keys);
@@ -58,7 +58,7 @@ JobDataTypeHelper.RegisterDynamicEnumValues(MqttPublishJobData.ConnectionsKey, m
 JobDataTypeHelper.RegisterDynamicEnumValues(RedisStreamAddJobData.ConnectionsKey, messagingOptions.Redis.Keys);
 
 // Register Worker SDK with auto job discovery and consumer registration
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 // Add health checks
 builder.Services.AddFileHealthCheck(builder.Configuration);
@@ -69,4 +69,4 @@ var host = builder.Build();
 if (messagingOptions.AllowInlineConnections)
     Console.WriteLine("WARNING: MessagingWorker:AllowInlineConnections is true. Jobs can connect to any broker this worker can reach with connection fields of their own.");
 
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();

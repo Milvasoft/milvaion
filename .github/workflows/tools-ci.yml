@@ -4,14 +4,14 @@ on:
   push:
     branches: [ master, develop ]
     paths:
-      - 'tools/milvaion-cli/**'
-      - 'tools/terraform-provider-milvaion/**'
+      - 'tools/fulow-cli/**'
+      - 'tools/terraform-provider-fulow/**'
       - '.github/workflows/tools-ci.yml'
   pull_request:
     branches: [ master, develop ]
     paths:
-      - 'tools/milvaion-cli/**'
-      - 'tools/terraform-provider-milvaion/**'
+      - 'tools/fulow-cli/**'
+      - 'tools/terraform-provider-fulow/**'
       - '.github/workflows/tools-ci.yml'
   workflow_dispatch:
 
@@ -20,17 +20,17 @@ permissions:
 
 jobs:
   cli:
-    name: milvaion CLI
+    name: fulow CLI
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: tools/milvaion-cli
+        working-directory: tools/fulow-cli
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version-file: tools/milvaion-cli/go.mod
-          cache-dependency-path: tools/milvaion-cli/go.sum
+          go-version-file: tools/fulow-cli/go.mod
+          cache-dependency-path: tools/fulow-cli/go.sum
       - name: Check formatting
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - name: Vet
@@ -38,20 +38,20 @@ jobs:
       - name: Test
         run: go test -race -count=1 ./...
       - name: Build
-        run: go build -o milvaion .
+        run: go build -o fulow .
 
   provider:
     name: Terraform provider
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: tools/terraform-provider-milvaion
+        working-directory: tools/terraform-provider-fulow
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version-file: tools/terraform-provider-milvaion/go.mod
-          cache-dependency-path: tools/terraform-provider-milvaion/go.sum
+          go-version-file: tools/terraform-provider-fulow/go.mod
+          cache-dependency-path: tools/terraform-provider-fulow/go.sum
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_wrapper: false
@@ -60,6 +60,6 @@ jobs:
       - name: Vet
         run: go vet ./...
       # Unit tests run Terraform against an in-memory fake API. The acceptance
-      # tests need a running Milvaion and are skipped here (no TF_ACC).
+      # tests need a running Fulow and are skipped here (no TF_ACC).
       - name: Test
         run: go test -count=1 ./...

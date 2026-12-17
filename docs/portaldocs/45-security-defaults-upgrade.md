@@ -4,7 +4,7 @@ title: "Upgrade Note: Safer Defaults"
 sidebar_label: "Upgrade Note: Safer Defaults"
 sidebar_position: 135
 description: "Defaults that changed after the December 2026 security review, what each one can break in an existing installation, and the setting that restores the earlier behaviour."
-keywords: [milvaion upgrade, security defaults, http worker private networks, cors, metrics, sql worker read-only]
+keywords: [fulow upgrade, security defaults, http worker private networks, cors, metrics, sql worker read-only]
 ---
 
 # Upgrade Note: Safer Defaults
@@ -15,10 +15,10 @@ The release after 2.1.0 closes the findings of an independent security review. M
 
 | Change | What you may notice | Restore the earlier behaviour |
 |--------|---------------------|-------------------------------|
-| `/api/metrics` answers only loopback and private networks, and never a request that came through a reverse proxy | A Prometheus outside those networks, or one scraping through an ingress, gets 404 | `MilvaionConfig__OpenTelemetry__ScrapeAllowedNetworks__0=0.0.0.0/0` and `__1=::/0`, or list your scraper's network ([OpenTelemetry](06-configuration.md#opentelemetry)) |
+| `/api/metrics` answers only loopback and private networks, and never a request that came through a reverse proxy | A Prometheus outside those networks, or one scraping through an ingress, gets 404 | `FulowConfig__OpenTelemetry__ScrapeAllowedNetworks__0=0.0.0.0/0` and `__1=::/0`, or list your scraper's network ([OpenTelemetry](06-configuration.md#opentelemetry)) |
 | `/api/metrics` returns metrics again (the Prometheus exporter is now 1.21.0-beta.1; 1.14.0-beta.1 answered with an empty body) | Dashboards fill up again | - |
 | CORS: the shipped default policy is `SameOrigin` instead of `AllowAll` | A browser app on another origin can no longer call the API | `Cors__DefaultPolicy=AllowAll`, or add a policy that lists that origin ([CORS](06-configuration.md#cors-and-security-headers)) |
-| Security headers on every response (`X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy: no-referrer`) | The panel cannot be shown in an iframe of another site | `MilvaionConfig__SecurityHeaders__Enabled=false` |
+| Security headers on every response (`X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy: no-referrer`) | The panel cannot be shown in an iframe of another site | `FulowConfig__SecurityHeaders__Enabled=false` |
 | A request with both a bearer token and an `X-ApiKey` header is refused with 400 | A client that sent both, by accident, fails | Send only one of them |
 | `IsExternal` and `ExternalJobId` are ignored in a create job request | Only Quartz and Hangfire workers create external jobs, as documented | - |
 | A user with `UserManagement.Update` cannot change a user who holds instance permissions the caller lacks | A help desk role can no longer reset the password of a stronger administrator | Give the caller those permissions, or let a super admin do it |
@@ -39,7 +39,7 @@ See [Worker Security Settings](14-http-worker.md#worker-security-settings).
 | Change | What you may notice | Restore the earlier behaviour |
 |--------|---------------------|-------------------------------|
 | A `ReadOnly` connection runs every query in a read-only transaction that is always rolled back; more statements and functions are refused | A "read-only" query that wrote, or that used `SET`, `DECLARE`, `PRINT`, `dblink`, `set_config` and similar, now fails | Use a connection without `ReadOnly` for jobs that must write |
-| The image's sample `MilvaionDatabase` connection is read-only, without stored procedures, with a placeholder `milvaion_readonly` user | Jobs that wrote through it fail | `SqlExecutorConfig__Connections__MilvaionDatabase__ReadOnly=false` (not recommended: give the SQL worker its own database user instead) |
+| The image's sample `FulowDatabase` connection is read-only, without stored procedures, with a placeholder `fulow_readonly` user | Jobs that wrote through it fail | `SqlExecutorConfig__Connections__FulowDatabase__ReadOnly=false` (not recommended: give the SQL worker its own database user instead) |
 
 The actual boundary of a read-only connection is a database user that can only read. See [Read-only connections](15-sql-worker.md#read-only-connections).
 

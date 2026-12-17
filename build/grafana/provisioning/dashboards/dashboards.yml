@@ -2,10 +2,10 @@
 apiVersion: 1
 
 providers:
-  - name: 'Milvaion Dashboards'
+  - name: 'Fulow Dashboards'
     orgId: 1
-    folder: 'Milvaion'
-    folderUid: 'milvaion'
+    folder: 'Fulow'
+    folderUid: 'fulow'
     type: file
     disableDeletion: false
     editable: true

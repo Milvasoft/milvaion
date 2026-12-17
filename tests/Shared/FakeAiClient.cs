@@ -1,8 +1,8 @@
-using Milvaion.Ai;
+using Fulow.Ai;
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 
-namespace Milvaion.Tests.Shared;
+namespace Fulow.Tests.Shared;
 
 /// <summary>
 /// An <see cref="IAiClient"/> that never leaves the process. Linked into the test projects, so no test calls a real provider.

@@ -2,12 +2,12 @@
 id: dashboard-screenshots
 title: Dashboard Screenshots
 sidebar_position: 13
-description: Visual guide to the Milvaion Dashboard interface and features.
+description: Visual guide to the Fulow Dashboard interface and features.
 ---
 
 # Dashboard Screenshots
 
-This page provides a visual tour of the Milvaion Dashboard, showcasing its key features and interfaces.
+This page provides a visual tour of the Fulow Dashboard, showcasing its key features and interfaces.
 
 ---
 
@@ -50,7 +50,7 @@ Browse all scheduled jobs with filtering and sorting capabilities.
 | Schedule | Recurring / One-time |
 | Worker | Any registered worker |
 | Last run | Status of the most recent execution. Jobs that never ran match no status |
-| Source | Milvaion / External (Quartz, Hangfire) |
+| Source | Fulow / External (Quartz, Hangfire) |
 
 Filters combine, and the active count appears next to a **Clear filters** button. The Type
 and Worker lists are built from the worker registry rather than from the jobs currently on
@@ -184,7 +184,7 @@ Monitor all registered workers and their health status.
 
 Workers written with the [Node.js, Go, Python, Java and PHP SDKs](./26-other-language-workers.md) appear on the same page, each with a language badge:
 
-![Workers in different languages, each with a language badge](https://raw.githubusercontent.com/Milvasoft/milvaion/master/docs/src/workers-languages.png)
+![Workers in different languages, each with a language badge](https://raw.githubusercontent.com/Milvasoft/fulow/master/docs/src/workers-languages.png)
 
 ### Worker Details
 
@@ -254,7 +254,7 @@ Track all system activities and user actions.
 
 ## Settings
 
-Everything that configures Milvaion is under **Settings** in the sidebar: a list of sections on the left, the chosen one on the right. You see only the sections your permissions open.
+Everything that configures Fulow is under **Settings** in the sidebar: a list of sections on the left, the chosen one on the right. You see only the sections your permissions open.
 
 | Group | Sections |
 |---|---|

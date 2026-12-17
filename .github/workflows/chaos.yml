@@ -69,7 +69,7 @@ jobs:
 
       # Builds the API and the chaos worker too: the suite runs them as processes.
       - name: Build
-        run: dotnet build tests/Milvaion.ChaosTests/Milvaion.ChaosTests.csproj --configuration Release
+        run: dotnet build tests/Fulow.ChaosTests/Fulow.ChaosTests.csproj --configuration Release
 
       - name: Run failure-injection suite
         env:
@@ -82,7 +82,7 @@ jobs:
           if [ -n "$EXTRA_FILTER" ]; then
             filter="$filter&$EXTRA_FILTER"
           fi
-          dotnet test tests/Milvaion.ChaosTests/Milvaion.ChaosTests.csproj --no-build --configuration Release \
+          dotnet test tests/Fulow.ChaosTests/Fulow.ChaosTests.csproj --no-build --configuration Release \
             --filter "$filter" \
             --logger "trx;LogFileName=chaos-${{ matrix.topology }}.trx" \
             --logger "console;verbosity=normal" \
@@ -95,7 +95,7 @@ jobs:
           name: chaos-${{ matrix.topology }}
           path: |
             ./TestResults
-            tests/Milvaion.ChaosTests/bin/Release/net11.0/chaos-runs
+            tests/Fulow.ChaosTests/bin/Release/net11.0/chaos-runs
           retention-days: 14
 
       - name: Test Report

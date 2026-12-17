@@ -13,20 +13,20 @@ coverage:
 
 ignore:
   # EF Core Migrations (auto-generated)
-  - "src/Milvaion.Api/Migrations/**"
+  - "src/Fulow.Api/Migrations/**"
 
   # Program.cs / startup files
-  - "src/Milvaion.Api/AppStartup/**"
+  - "src/Fulow.Api/AppStartup/**"
   - "src/Workers/**/Program.cs"
 
   # GlobalUsings (no logic)
   - "**/GlobalUsings.cs"
 
   # Worker templates (not production code)
-  - "src/Workers/Milvasoft.Templates.Milvaion/**"
+  - "src/Workers/Milvasoft.Templates.Fulow/**"
 
   # UI (frontend, not covered by .NET tests)
-  - "src/MilvaionUI/**"
+  - "src/FulowUI/**"
 
   # Test projects themselves
   - "tests/**"

@@ -1,0 +1,50 @@
+{{- if .Values.ingress.enabled }}
+{{- /* With ui.enabled the dashboard container takes the traffic and forwards the API's routes itself. */ -}}
+{{- $svc := ternary (include "fulow.ui.fullname" .) (include "fulow.api.fullname" .) .Values.ui.enabled -}}
+{{- $port := ternary .Values.ui.service.port .Values.api.service.port .Values.ui.enabled -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "fulow.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "fulow.labels" . | nindent 4 }}
+    app.kubernetes.io/component: {{ ternary "ui" "api" .Values.ui.enabled }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- tpl (toYaml .) $ | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.tls }}
+  tls:
+    {{- range . }}
+    - hosts:
+        {{- range .hosts }}
+        - {{ tpl . $ | quote }}
+        {{- end }}
+      {{- with .secretName }}
+      secretName: {{ . }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+  rules:
+    {{- range .Values.ingress.hosts }}
+    - {{- with .host }}
+      host: {{ tpl . $ | quote }}
+      {{- end }}
+      http:
+        paths:
+          {{- range .paths }}
+          - path: {{ .path }}
+            pathType: {{ default "Prefix" .pathType }}
+            backend:
+              service:
+                name: {{ $svc }}
+                port:
+                  number: {{ $port }}
+          {{- end }}
+    {{- end }}
+{{- end }}

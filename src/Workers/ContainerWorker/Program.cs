@@ -4,8 +4,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker;
-using Milvasoft.Milvaion.Sdk.Worker.Options;
+using Milvasoft.Fulow.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker.Options;
 using Serilog;
 using Serilog.Debugging;
 
@@ -43,7 +43,7 @@ builder.Services.AddSingleton<KubernetesClientFactory>();
 builder.Services.AddHostedService<ServiceContainerReaper>();
 
 // Register Worker SDK with auto job discovery and consumer registration
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 // Add health checks
 builder.Services.AddFileHealthCheck(builder.Configuration);
@@ -75,4 +75,4 @@ if (docker.Enabled && docker.Services?.Enabled == true)
 if (docker.Enabled && docker.AllowHostMounts)
     Console.WriteLine($"WARNING: ContainerWorker:Docker:AllowHostMounts is on. Jobs can mount these host folders: {string.Join(", ", docker.AllowedHostPaths)}");
 
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();

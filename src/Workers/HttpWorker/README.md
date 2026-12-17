@@ -1,6 +1,6 @@
 # HTTP Worker
 
-Built-in worker for making HTTP/HTTPS requests from Milvaion scheduler.
+Built-in worker for making HTTP/HTTPS requests from Fulow scheduler.
 
 ## Job: RequestSenderJob
 
@@ -87,7 +87,7 @@ media are not loaded unless `LoadMedia` is set.
     image: chromedp/headless-shell:stable
     shm_size: 1gb
     restart: unless-stopped
-    networks: [milvaion-network]
+    networks: [fulow-network]
 
   http-worker:
     environment:
@@ -102,8 +102,8 @@ Do not publish port 9222 outside the internal network: anyone who reaches it con
 ### Docker
 ```bash
 docker run -d --name http-worker \
-  --network milvaion_milvaion-network \
-  milvaion-http-worker
+  --network fulow_fulow-network \
+  fulow-http-worker
 ```
 
 ### Development

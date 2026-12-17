@@ -1,4 +1,4 @@
-using Milvasoft.Milvaion.Sdk.Worker.Attributes;
+using Milvasoft.Fulow.Sdk.Worker.Attributes;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
@@ -11,7 +11,7 @@ namespace ContainerWorker.Jobs;
 /// </summary>
 /// <remarks>
 /// Values in <see cref="Environment"/>, <see cref="Command"/>, <see cref="InputFiles"/> and
-/// <see cref="RegistryCredentials"/> may hold <c>{{secret:name}}</c> references; Milvaion puts the secret in only when
+/// <see cref="RegistryCredentials"/> may hold <c>{{secret:name}}</c> references; Fulow puts the secret in only when
 /// it sends the job to this worker.
 /// </remarks>
 [JobDataForm("container-run")]
@@ -45,9 +45,9 @@ public class RunContainerJobData
 
     /// <summary>
     /// Files copied into the container before it starts, by path relative to the worker's input folder
-    /// (<c>/milvaion/files</c> by default).
+    /// (<c>/fulow/files</c> by default).
     /// </summary>
-    [Description("Files copied into the container before it starts, relative path -> content (under /milvaion/files by default)")]
+    [Description("Files copied into the container before it starts, relative path -> content (under /fulow/files by default)")]
     public Dictionary<string, string> InputFiles { get; set; }
 
     /// <summary>
@@ -122,10 +122,10 @@ public class RunContainerJobData
     public List<int> SuccessExitCodes { get; set; }
 
     /// <summary>
-    /// Path of a JSON file inside the container whose object becomes the job's outputs, e.g. <c>/milvaion/outputs.json</c>.
-    /// Lines <c>::milvaion-output::{...}</c> on standard output are read as outputs either way.
+    /// Path of a JSON file inside the container whose object becomes the job's outputs, e.g. <c>/fulow/outputs.json</c>.
+    /// Lines <c>::fulow-output::{...}</c> on standard output are read as outputs either way.
     /// </summary>
-    [Description("Path of a JSON file in the container read as outputs after the run, e.g. /milvaion/outputs.json (optional)")]
+    [Description("Path of a JSON file in the container read as outputs after the run, e.g. /fulow/outputs.json (optional)")]
     public string OutputsFile { get; set; }
 }
 
@@ -186,7 +186,7 @@ public class RunContainerResult
     public long ExitCode { get; set; }
 
     /// <summary>
-    /// Values returned through <c>::milvaion-output::</c> lines or the outputs file.
+    /// Values returned through <c>::fulow-output::</c> lines or the outputs file.
     /// </summary>
     public Dictionary<string, JsonElement> Outputs { get; set; } = [];
 

@@ -50,7 +50,7 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 DOCKERFILE="$ROOT_DIR/src/Workers/SampleWorker/Dockerfile"
 
 echo -e "${CYAN}===============================================================${NC}"
-echo -e "${CYAN}           Milvaion Sample Worker Build Script            ${NC}"
+echo -e "${CYAN}           Fulow Sample Worker Build Script            ${NC}"
 echo -e "${CYAN}===============================================================${NC}"
 echo -e "${CYAN}  Registry: $REGISTRY"
 echo -e "${CYAN}  Tag:      $TAG"
@@ -59,7 +59,7 @@ echo -e "${CYAN}===============================================================$
 
 # Build Docker Image
 step "Building Docker image..."
-IMAGE_NAME="$REGISTRY/milvaion-sampleworker:$TAG"
+IMAGE_NAME="$REGISTRY/fulow-sampleworker:$TAG"
 
 info "Building $IMAGE_NAME..."
 cd "$ROOT_DIR"
@@ -69,7 +69,7 @@ success "Image built successfully"
 # Tag as latest
 if [ "$TAG" != "latest" ]; then
     step "Tagging image as 'latest'..."
-    docker tag "$IMAGE_NAME" "$REGISTRY/milvaion-sampleworker:latest"
+    docker tag "$IMAGE_NAME" "$REGISTRY/fulow-sampleworker:latest"
     success "Image tagged as 'latest'"
 fi
 
@@ -81,8 +81,8 @@ if [ "$SKIP_PUSH" = false ]; then
     docker push "$IMAGE_NAME" || error "Docker push failed"
     
     if [ "$TAG" != "latest" ]; then
-        info "Pushing $REGISTRY/milvaion-sampleworker:latest..."
-        docker push "$REGISTRY/milvaion-sampleworker:latest" || error "Docker push (latest) failed"
+        info "Pushing $REGISTRY/fulow-sampleworker:latest..."
+        docker push "$REGISTRY/fulow-sampleworker:latest" || error "Docker push (latest) failed"
     fi
     
     success "Image pushed to registry"
@@ -99,6 +99,6 @@ echo -e "${GREEN}===============================================================
 
 echo -e "\n${CYAN}[INFO] Next steps:${NC}"
 echo -e "  Deploy with Docker:"
-echo -e "     docker run -d --network milvaion_network $IMAGE_NAME"
+echo -e "     docker run -d --network fulow_network $IMAGE_NAME"
 echo -e "\n  Or scale with Docker Compose:"
 echo -e "     docker-compose up --scale worker=4 -d"

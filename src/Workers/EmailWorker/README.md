@@ -1,6 +1,6 @@
 # Email Worker
 
-Built-in worker for sending emails from Milvaion scheduler.
+Built-in worker for sending emails from Fulow scheduler.
 
 ## Job: SendEmailJob
 
@@ -49,11 +49,11 @@ Sends emails via SMTP with support for attachments and HTML content.
 ### Docker
 ```bash
 docker run -d --name email-worker \
-  --network milvaion_milvaion-network \
+  --network fulow_fulow-network \
   -e EmailWorkerOptions__Smtp__Host=smtp.gmail.com \
   -e EmailWorkerOptions__Smtp__Username=your-email@gmail.com \
   -e EmailWorkerOptions__Smtp__Password=your-password \
-  milvaion-email-worker
+  fulow-email-worker
 ```
 
 ### Development
@@ -66,6 +66,6 @@ dotnet run
 
 - Multiple recipients (To, Cc, Bcc)
 - HTML and plain text emails
-- File attachments: Base64 content, or a stored file (`File`: a `milvaion://` ref, such as a workflow Write file step's `result.ref`; up to 25 MB, needs `Worker:Files`)
+- File attachments: Base64 content, or a stored file (`File`: a `fulow://` ref, such as a workflow Write file step's `result.ref`; up to 25 MB, needs `Worker:Files`)
 - Custom SMTP configuration
 - SSL/TLS support

@@ -1,4 +1,4 @@
-# Milvaion 2.0.0 plan
+# Fulow 2.0.0 plan
 
 Started 2026-12-02. Work lives on the `v2` branch. Each parallel session works in its own worktree on `v2-<stream>`, and the main session merges it into `v2` after review. At the end `v2` is merged into master and tagged `v2.0.0`. Until then master gets only 1.6.x fixes; a master push republishes the images, so no v2 code goes there.
 
@@ -14,7 +14,7 @@ The research and competitor comparison behind this plan: https://claude.ai/artif
 | 4 | Engine | Event driven, with several instances running at once (step claims). Breaking changes are acceptable in 2.0. |
 | 5 | License | **FSL-1.1-ALv2**, worker SDKs included (Functional Source License, converts to Apache 2.0 after 2 years). Anyone can install and use it; selling it or offering it as a service is not allowed. Every feature is free. Not a SaaS. |
 | 6 | Notifications | Built in: dashboard, e-mail (SMTP), Slack, Teams, Telegram, Google Chat. Notifike is an optional extra channel, never a requirement. |
-| 7 | AI | Milvaion ships no model. Users connect their own AI providers in the panel. AI is in the whole product, not only in workflows. |
+| 7 | AI | Fulow ships no model. Users connect their own AI providers in the panel. AI is in the whole product, not only in workflows. |
 | 8 | Setup | Both: (a) an all-in-one compose with a setup wizard, (b) a Postgres-only standalone mode (Postgres for queue, locks and scheduling). RabbitMQ, Redis and Kafka stay as options. |
 | 9 | SSO | Configurable at runtime from the UI (OIDC, LDAP/AD), with config files kept as a fallback, the way Notifike does it. |
 | 10 | UI | Keep the current visual design. Make the technical improvements. |

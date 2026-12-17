@@ -1,0 +1,34 @@
+{
+    "name": "milvasoft/fulow-worker",
+    "description": "PHP worker SDK for the Fulow job scheduler",
+    "type": "library",
+    "license": "Apache-2.0",
+    "keywords": ["fulow", "job-scheduler", "worker", "rabbitmq", "kafka", "cron"],
+    "homepage": "https://github.com/Milvasoft/fulow",
+    "require": {
+        "php": ">=8.2",
+        "ext-json": "*",
+        "php-amqplib/php-amqplib": "^3.7",
+        "psr/log": "^1.1 || ^2.0 || ^3.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5"
+    },
+    "suggest": {
+        "ext-pcntl": "Lets the worker time out and cancel running jobs, and keep heartbeats going while a job runs",
+        "ext-rdkafka": "Needed for the optional Apache Kafka transport (transport \"kafka\"); version 6 or later, built on librdkafka"
+    },
+    "autoload": {
+        "psr-4": {
+            "Milvasoft\\Fulow\\Worker\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Milvasoft\\Fulow\\Worker\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

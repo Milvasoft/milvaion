@@ -85,7 +85,7 @@ public class CommandDefinition
 
     /// <summary>
     /// Environment variables to set. Values may use <c>{name}</c> placeholders like arguments.
-    /// Every parameter is also passed as <c>MILVAION_PARAM_{NAME}</c>; scripts that build a shell line should read
+    /// Every parameter is also passed as <c>FULOW_PARAM_{NAME}</c>; scripts that build a shell line should read
     /// values from there, quoted, rather than receive them inside the line.
     /// </summary>
     public Dictionary<string, string> Environment { get; set; } = [];

@@ -31,7 +31,7 @@ public class ScriptWorkerOptions
     public bool AllowDependencies { get; set; } = true;
 
     /// <summary>
-    /// Folder the Process runner creates its per-run working folders in. Default: <c>milvaion-scripts</c> under the
+    /// Folder the Process runner creates its per-run working folders in. Default: <c>fulow-scripts</c> under the
     /// system temp folder. Every run's folder is deleted when the run ends.
     /// </summary>
     public string WorkRoot { get; set; }
@@ -71,7 +71,7 @@ public class ScriptWorkerOptions
     /// <summary>
     /// The folder the Process runner works in.
     /// </summary>
-    public string GetWorkRoot() => string.IsNullOrWhiteSpace(WorkRoot) ? Path.Combine(Path.GetTempPath(), "milvaion-scripts") : WorkRoot;
+    public string GetWorkRoot() => string.IsNullOrWhiteSpace(WorkRoot) ? Path.Combine(Path.GetTempPath(), "fulow-scripts") : WorkRoot;
 }
 
 /// <summary>
@@ -206,7 +206,7 @@ public class ProcessRunnerOptions
 
     /// <summary>
     /// Whether runs see the worker's environment variables (minus <see cref="InheritedVariableDenyList"/>). When false
-    /// they see only <see cref="PassThroughVariables"/>, the job's variables and the Milvaion ones. Default: false.
+    /// they see only <see cref="PassThroughVariables"/>, the job's variables and the Fulow ones. Default: false.
     /// </summary>
     public bool InheritEnvironment { get; set; }
 

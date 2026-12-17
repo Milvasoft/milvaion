@@ -3,8 +3,8 @@ using ContainerWorker.Services;
 using Docker.DotNet;
 using Docker.DotNet.Models;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using System.Diagnostics;
 using System.Net;
 
@@ -44,7 +44,7 @@ public class RunContainerJob(IOptions<ContainerWorkerOptions> options, DockerCli
 
             var parameters = new CreateContainerParameters
             {
-                Name = $"milvaion-run-{context.OccurrenceId:N}-{Guid.NewGuid():N}"[..57],
+                Name = $"fulow-run-{context.OccurrenceId:N}-{Guid.NewGuid():N}"[..57],
                 Image = spec.Image,
                 Entrypoint = spec.Entrypoint,
                 Cmd = spec.Command,
@@ -56,8 +56,8 @@ public class RunContainerJob(IOptions<ContainerWorkerOptions> options, DockerCli
                 AttachStderr = true,
                 Labels = new Dictionary<string, string>
                 {
-                    ["milvaion.worker"] = "container",
-                    ["milvaion.occurrence"] = context.OccurrenceId.ToString(),
+                    ["fulow.worker"] = "container",
+                    ["fulow.occurrence"] = context.OccurrenceId.ToString(),
                 },
                 HostConfig = new HostConfig
                 {

@@ -1,4 +1,4 @@
-# Milvaion için yeni isim adayları
+# Fulow için yeni isim adayları
 
 Hazırlandı: 2026-12-16. Kontroller o günkü kamu kayıtlarından (RDAP, GitHub, npm, PyPI, NuGet, Docker Hub) ve web aramasından. Hiçbiri tescil ya da rezervasyon değil; alınana kadar başkası alabilir.
 
@@ -72,7 +72,7 @@ Web aramasında Oosta, Tickir, Kooyrook ve Hamaal adında bir yazılım ürünü
 
 | İsim | Türkçe | Hikâye | .com | .dev | .io | GitHub | npm / PyPI / NuGet / Docker |
 |---|---|---|---|---|---|---|---|
-| **Oolak** | ulak | Osmanlı'da haber taşıyan atlı; Milvaion da işleri mesajla worker'lara taşıyor | dolu | **boş** | **boş** | dolu | Docker dolu, gerisi boş |
+| **Oolak** | ulak | Osmanlı'da haber taşıyan atlı; Fulow da işleri mesajla worker'lara taşıyor | dolu | **boş** | **boş** | dolu | Docker dolu, gerisi boş |
 | **Kahyah** | kâhya | Konağın bütün işlerini yöneten, kimin ne yapacağını bilen kişi | dolu | **boş** | **boş** | dolu | hepsi boş |
 | **Imedje** | imece | Köylünün birlikte iş görmesi; açık kaynak ve dağıtık worker'lar | **boş** | — | **boş** | **boş** | hepsi boş |
 | Imeje | imece | aynı | dolu | **boş** | **boş** | dolu | hepsi boş |

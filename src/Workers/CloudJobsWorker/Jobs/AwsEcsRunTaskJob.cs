@@ -4,8 +4,8 @@ using Amazon.Runtime;
 using CloudJobsWorker.Options;
 using CloudJobsWorker.Services;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using System.Diagnostics;
 using EcsKeyValuePair = Amazon.ECS.Model.KeyValuePair;
 
@@ -38,7 +38,7 @@ public class AwsEcsRunTaskJob(IOptions<CloudJobsWorkerOptions> options) : IAsync
             Cluster = cluster,
             TaskDefinition = data.TaskDefinition,
             Count = 1,
-            StartedBy = string.IsNullOrWhiteSpace(data.StartedBy) ? "milvaion" : data.StartedBy,
+            StartedBy = string.IsNullOrWhiteSpace(data.StartedBy) ? "fulow" : data.StartedBy,
             // A retry of the same occurrence gets the same task back instead of starting a second one.
             ClientToken = context.OccurrenceId.ToString("N")
         };
@@ -123,7 +123,7 @@ public class AwsEcsRunTaskJob(IOptions<CloudJobsWorkerOptions> options) : IAsync
             settings,
             m => context.LogInformation(m),
             m => context.LogWarning(m),
-            ct => ecs.StopTaskAsync(new StopTaskRequest { Cluster = cluster, Task = taskArn, Reason = "Stopped by Milvaion" }, ct),
+            ct => ecs.StopTaskAsync(new StopTaskRequest { Cluster = cluster, Task = taskArn, Reason = "Stopped by Fulow" }, ct),
             context.CancellationToken);
 
         result.State = final.State;

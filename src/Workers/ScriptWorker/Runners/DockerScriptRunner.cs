@@ -1,6 +1,6 @@
 using Docker.DotNet;
 using Docker.DotNet.Models;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using ScriptWorker.Options;
 using ScriptWorker.Services;
 using System.Diagnostics;
@@ -36,7 +36,7 @@ public class DockerScriptRunner(DockerClientFactory clientFactory)
 
         var parameters = new CreateContainerParameters
         {
-            Name = $"milvaion-script-{occurrenceId:N}-{Guid.NewGuid():N}"[..60],
+            Name = $"fulow-script-{occurrenceId:N}-{Guid.NewGuid():N}"[..60],
             Image = settings.Image,
             Entrypoint = ["/bin/sh"],
             Cmd = [plan.PathOf(WorkDirArchive.RunScriptFile)],
@@ -48,8 +48,8 @@ public class DockerScriptRunner(DockerClientFactory clientFactory)
             AttachStderr = true,
             Labels = new Dictionary<string, string>
             {
-                ["milvaion.worker"] = "script",
-                ["milvaion.occurrence"] = occurrenceId.ToString(),
+                ["fulow.worker"] = "script",
+                ["fulow.occurrence"] = occurrenceId.ToString(),
             },
             HostConfig = new HostConfig
             {

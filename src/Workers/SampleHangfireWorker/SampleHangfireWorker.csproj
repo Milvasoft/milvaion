@@ -8,7 +8,7 @@
     <UserSecretsId>dotnet-SampleHangfireWorker-$(MSBuildProjectName)</UserSecretsId>
   </PropertyGroup>
 
-  <Import Project="../../Milvaion.Version.props" />
+  <Import Project="../../Fulow.Version.props" />
 
   <ItemGroup>
     <PackageReference Include="Hangfire.AspNetCore" Version="1.*" />
@@ -22,7 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Sdk\Milvasoft.Milvaion.Sdk.Worker.Hangfire\Milvasoft.Milvaion.Sdk.Worker.Hangfire.csproj" />
+    <ProjectReference Include="..\..\Sdk\Milvasoft.Fulow.Sdk.Worker.Hangfire\Milvasoft.Fulow.Sdk.Worker.Hangfire.csproj" />
   </ItemGroup>
 
   <ItemGroup>

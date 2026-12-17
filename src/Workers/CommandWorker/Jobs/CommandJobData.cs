@@ -1,4 +1,4 @@
-﻿using Milvasoft.Milvaion.Sdk.Worker.Attributes;
+﻿using Milvasoft.Fulow.Sdk.Worker.Attributes;
 using System.ComponentModel;
 
 namespace CommandWorker.Jobs;

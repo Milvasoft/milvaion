@@ -2,12 +2,12 @@
 id: quick-start
 title: Quick Start
 sidebar_position: 2
-description: Get Milvaion up and running in minutes.
+description: Get Fulow up and running in minutes.
 ---
 
 # Quick Start
 
-Get Milvaion running locally and execute your first job in **under 10 minutes**.
+Get Fulow running locally and execute your first job in **under 10 minutes**.
 
 ## Prerequisites
 
@@ -37,9 +37,9 @@ version: '3.8'
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: milvaion-postgres
+    container_name: fulow-postgres
     environment:
-      POSTGRES_DB: MilvaionDb
+      POSTGRES_DB: FulowDb
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres123
     ports:
@@ -54,7 +54,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: milvaion-redis
+    container_name: fulow-redis
     ports:
       - "6379:6379"
     healthcheck:
@@ -65,7 +65,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:3-management-alpine
-    container_name: milvaion-rabbitmq
+    container_name: fulow-rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
@@ -78,18 +78,18 @@ services:
       timeout: 5s
       retries: 5
 
-  milvaion-api:
-    image: milvasoft/milvaion-api:latest
-    container_name: milvaion-api
+  fulow-api:
+    image: milvasoft/fulow-api:latest
+    container_name: fulow-api
     ports:
       - "5000:5000"
     environment:
-      - ConnectionStrings__DefaultConnectionString=Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=postgres123
-      - MilvaionConfig__Redis__ConnectionString=redis:6379
-      - MilvaionConfig__RabbitMQ__Host=rabbitmq
-      - MILVAION_ROOT_PASSWORD=admin
+      - ConnectionStrings__DefaultConnectionString=Host=postgres;Port=5432;Database=FulowDb;Username=postgres;Password=postgres123
+      - FulowConfig__Redis__ConnectionString=redis:6379
+      - FulowConfig__RabbitMQ__Host=rabbitmq
+      - FULOW_ROOT_PASSWORD=admin
       - MILVA_ENV=dev
-      - MilvaionConfig__Developer__ApiDocsEnabled=true
+      - FulowConfig__Developer__ApiDocsEnabled=true
     depends_on:
       postgres:
         condition: service_healthy
@@ -99,14 +99,14 @@ services:
         condition: service_healthy
 
   test-worker:
-    image: milvasoft/milvaion-sampleworker:latest
-    container_name: milvaion-test-worker
+    image: milvasoft/fulow-sampleworker:latest
+    container_name: fulow-test-worker
     environment:
       - Worker__WorkerId=sample-worker
       - Worker__RabbitMQ__Host=rabbitmq
       - Worker__Redis__ConnectionString=redis:6379
     depends_on:
-      - milvaion-api
+      - fulow-api
 
 volumes:
   postgres_data:
@@ -128,11 +128,11 @@ You should see all containers running:
 
 ```
 NAME                  STATUS          PORTS
-milvaion-api          Up              0.0.0.0:5000->5000/tcp
-milvaion-postgres     Up (healthy)    0.0.0.0:5432->5432/tcp
-milvaion-rabbitmq     Up (healthy)    5672/tcp, 0.0.0.0:15672->15672/tcp
-milvaion-redis        Up (healthy)    0.0.0.0:6379->6379/tcp
-milvaion-test-worker  Up              
+fulow-api          Up              0.0.0.0:5000->5000/tcp
+fulow-postgres     Up (healthy)    0.0.0.0:5432->5432/tcp
+fulow-rabbitmq     Up (healthy)    5672/tcp, 0.0.0.0:15672->15672/tcp
+fulow-redis        Up (healthy)    0.0.0.0:6379->6379/tcp
+fulow-test-worker  Up              
 ```
 
 ## Step 2: Access the Dashboard and Rest Client
@@ -141,33 +141,33 @@ milvaion-test-worker  Up
 
 Open your browser: **http://localhost:5000**
 
-You'll see the Milvaion dashboard. 
+You'll see the Fulow dashboard. 
 
-![Milvaion Dashboard](./src/dashboard_login.png)
+![Fulow Dashboard](./src/dashboard_login.png)
 
-Default username is `rootuser`. System-wide access is permitted. If you didn't set `MILVAION_ROOT_PASSWORD` in docker-compose, the dashboard asks for a [setup token](07-deployment.md#first-run-setup) to set the password:
+Default username is `rootuser`. System-wide access is permitted. If you didn't set `FULOW_ROOT_PASSWORD` in docker-compose, the dashboard asks for a [setup token](07-deployment.md#first-run-setup) to set the password:
 
 ```bash
-docker logs milvaion-api 2>&1 | grep "setup token"
+docker logs fulow-api 2>&1 | grep "setup token"
 ```
 
 ### Rest Client 
 
 Open your browser: **http://localhost:5000/api/documentation/index.html**
 
-You'll see the Milvaion rest client. It is on because the compose file above sets `MilvaionConfig__Developer__ApiDocsEnabled=true` (the repository's `docker-compose.yml` reads it from `MILVAION_API_DOCS_ENABLED` in `.env`); it is off by default; authorize with the access token returned by the login endpoint.
-![Milvaion Dashboard](./src/scalar.png)
+You'll see the Fulow rest client. It is on because the compose file above sets `FulowConfig__Developer__ApiDocsEnabled=true` (the repository's `docker-compose.yml` reads it from `FULOW_API_DOCS_ENABLED` in `.env`); it is off by default; authorize with the access token returned by the login endpoint.
+![Fulow Dashboard](./src/scalar.png)
 
 Without proxy, the api will serve only http. For http/https switch on rest client;
-![Milvaion Dashboard](./src/scalar_http_change.png)
+![Fulow Dashboard](./src/scalar_http_change.png)
 
 ## Step 3: Create Your First Job
 
-Use the Dashboard UI, Rest Client or make an API call. API calls need a credential: create an API key in the dashboard (see [Api Keys](24-api-keys.md)) and export it as `MILVAION_API_KEY`.
+Use the Dashboard UI, Rest Client or make an API call. API calls need a credential: create an API key in the dashboard (see [Api Keys](24-api-keys.md)) and export it as `FULOW_API_KEY`.
 
 ```bash
 curl -X POST http://localhost:5000/api/v1/jobs/job \
-  -H "X-ApiKey: $MILVAION_API_KEY" \
+  -H "X-ApiKey: $FULOW_API_KEY" \
   -H "Content-Type: application/json" \
   -H "Accept-Language: en-US" \
   -d '{
@@ -181,7 +181,7 @@ curl -X POST http://localhost:5000/api/v1/jobs/job \
     "isActive": true,
     "concurrentExecutionPolicy": 0,
     "executionTimeoutSeconds": null,
-    "jobData": "{\"message\": \"Hello from Milvaion!\"}"
+    "jobData": "{\"message\": \"Hello from Fulow!\"}"
   }'
 ```
 
@@ -236,7 +236,7 @@ The `data` field is your new Job ID.
 ### Option B: Worker Logs
 
 ```bash
-docker logs -f milvaion-test-worker
+docker logs -f fulow-test-worker
 ```
 
 Expected output when job runs:
@@ -258,7 +258,7 @@ Don't want to wait for cron → Trigger immediately via Dashboard or:
 
 ```bash
 curl -X POST "http://localhost:5000/api/v1/jobs/job/trigger" \
-  -H "X-ApiKey: $MILVAION_API_KEY" \
+  -H "X-ApiKey: $FULOW_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "jobId": "YOUR_JOB_ID",
@@ -279,14 +279,14 @@ curl http://localhost:5000/api/v1/healthcheck
 
 ```bash
 curl -X PATCH http://localhost:5000/api/v1/workers \
-  -H "X-ApiKey: $MILVAION_API_KEY" -H "Content-Type: application/json" -d '{}'
+  -H "X-ApiKey: $FULOW_API_KEY" -H "Content-Type: application/json" -d '{}'
 ```
 
 ### List Job Occurrences(Executions)
 
 ```bash
 curl -X PATCH "http://localhost:5000/api/v1/jobs/occurrences" \
-  -H "X-ApiKey: $MILVAION_API_KEY" -H "Content-Type: application/json" -d '{}'
+  -H "X-ApiKey: $FULOW_API_KEY" -H "Content-Type: application/json" -d '{}'
 ```
 
 ### RabbitMQ Management
@@ -312,25 +312,25 @@ docker compose down -v
 ### "Job not executing"
 
 1. Check worker is running: `docker compose ps`
-2. Check worker logs: `docker logs milvaion-test-worker`
+2. Check worker logs: `docker logs fulow-test-worker`
 3. Verify job is active in dashboard
 4. Check RabbitMQ has queues: http://localhost:15672 → Queues
 
 ### "API won't start"
 
-1. Check PostgreSQL is healthy: `docker logs milvaion-postgres`
-2. Wait for migrations: `docker logs milvaion-api | grep -i migration`
+1. Check PostgreSQL is healthy: `docker logs fulow-postgres`
+2. Wait for migrations: `docker logs fulow-api | grep -i migration`
 3. Port conflict → Change `5000:5000` to `5001:5000`
 
 ### "Worker can't connect"
 
 1. Ensure worker is on same Docker network
 2. Use container names (`rabbitmq`, `redis`) in connection strings, not `localhost`
-3. Check RabbitMQ is healthy: `docker logs milvaion-rabbitmq`
+3. Check RabbitMQ is healthy: `docker logs fulow-rabbitmq`
 
 ## What's Next?
 
-Now that Milvaion is running:
+Now that Fulow is running:
 
 1. **[Core Concepts](03-core-concepts.md)** - Understand the architecture
 2. **[Your First Worker](04-your-first-worker.md)** - Create a custom worker with your own jobs

@@ -1,11 +1,11 @@
 name: Language SDKs - Publish
 
 # Publishes one language SDK to its package registry when its tag is pushed:
-#   sdk-node-v1.0.0    -> npm        (@milvasoft/milvaion-worker)
-#   sdk-python-v1.0.0  -> PyPI       (milvaion-worker)
-#   sdk-java-v1.0.0    -> Maven Central (com.milvasoft:milvaion-worker)
-#   sdk-php-v1.0.0     -> Packagist, through the split repository (milvasoft/milvaion-worker)
-# Go needs no registry: tag sdks/go/milvaion/v1.0.0 and the Go module proxy serves it.
+#   sdk-node-v1.0.0    -> npm        (@milvasoft/fulow-worker)
+#   sdk-python-v1.0.0  -> PyPI       (fulow-worker)
+#   sdk-java-v1.0.0    -> Maven Central (com.milvasoft:fulow-worker)
+#   sdk-php-v1.0.0     -> Packagist, through the split repository (milvasoft/fulow-worker)
+# Go needs no registry: tag sdks/go/fulow/v1.0.0 and the Go module proxy serves it.
 # The tag's version must match the version in the package's manifest.
 
 on:
@@ -44,7 +44,7 @@ jobs:
       id-token: write # npm trusted publishing and provenance
     defaults:
       run:
-        working-directory: sdks/node/milvaion-worker
+        working-directory: sdks/node/fulow-worker
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -72,7 +72,7 @@ jobs:
       id-token: write # PyPI trusted publishing, no token needed
     defaults:
       run:
-        working-directory: sdks/python/milvaion-worker
+        working-directory: sdks/python/fulow-worker
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -86,7 +86,7 @@ jobs:
       - name: Publish
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
-          packages-dir: sdks/python/milvaion-worker/dist
+          packages-dir: sdks/python/fulow-worker/dist
 
   java:
     needs: version
@@ -94,7 +94,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: sdks/java/milvaion-worker
+        working-directory: sdks/java/fulow-worker
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
@@ -124,7 +124,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Test
-        working-directory: sdks/php/milvaion-worker
+        working-directory: sdks/php/fulow-worker
         run: |
           composer validate --strict
           composer install --no-interaction --no-progress
@@ -138,10 +138,10 @@ jobs:
           SPLIT_TOKEN: ${{ secrets.PHP_SDK_SPLIT_TOKEN }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          test -n "$SPLIT_REPOSITORY" || { echo "Set the PHP_SDK_SPLIT_REPOSITORY variable, e.g. Milvasoft/milvaion-worker-php"; exit 1; }
+          test -n "$SPLIT_REPOSITORY" || { echo "Set the PHP_SDK_SPLIT_REPOSITORY variable, e.g. Milvasoft/fulow-worker-php"; exit 1; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git subtree split --prefix=sdks/php/milvaion-worker -b php-split
+          git subtree split --prefix=sdks/php/fulow-worker -b php-split
           remote="https://x-access-token:${SPLIT_TOKEN}@github.com/${SPLIT_REPOSITORY}.git"
           git push "$remote" php-split:main
           git tag "v${VERSION}" php-split

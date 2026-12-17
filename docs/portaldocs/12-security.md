@@ -2,12 +2,12 @@
 id: security
 title: Security
 sidebar_position: 12
-description: Security best practices and hardening guidelines for Milvaion deployments.
+description: Security best practices and hardening guidelines for Fulow deployments.
 ---
 
 # Security Guide
 
-This guide covers security best practices for deploying and operating Milvaion in production environments. All security configurations are managed through `appsettings.json`, environment variables, and infrastructure settings.
+This guide covers security best practices for deploying and operating Fulow in production environments. All security configurations are managed through `appsettings.json`, environment variables, and infrastructure settings.
 
 ---
 
@@ -28,7 +28,7 @@ Configure token security in `appsettings.json`:
           "ValidateIssuer": true,
           "ValidateAudience": true,
           "ValidIssuer": "https://your-domain.com",
-          "ValidAudience": "milvaion-clients"
+          "ValidAudience": "fulow-clients"
         },
         "SecurityKeyType": 0,
         "SymmetricPublicKey": "your-256-bit-secret-key-here"
@@ -61,7 +61,7 @@ openssl rand -hex 32
 
 ### Token Expiration Behavior
 
-Milvaion handles token states with specific HTTP status codes:
+Fulow handles token states with specific HTTP status codes:
 
 | Status Code | Meaning | Client Action |
 |-------------|---------|---------------|
@@ -79,8 +79,8 @@ No secret is shipped in `appsettings.json`. Set these through the environment (o
 |----------|---------|
 | `ConnectionStrings__DefaultConnectionString` | Database connection, including its password. |
 | `Milvasoft__Identity__Token__SymmetricPublicKey` | Signing key for login tokens. |
-| `MilvaionConfig__ApiKey__Secret` | Signing secret for api keys. |
-| `MilvaionConfig__RabbitMQ__Username` / `MilvaionConfig__RabbitMQ__Password` | Broker credentials (default `guest`). |
+| `FulowConfig__ApiKey__Secret` | Signing secret for api keys. |
+| `FulowConfig__RabbitMQ__Username` / `FulowConfig__RabbitMQ__Password` | Broker credentials (default `guest`). |
 
 If a signing key is not set the API still starts, but generates a random one for that process and logs a warning: sessions and api keys stop working at every restart, and replicas reject each other's tokens.
 
@@ -90,27 +90,27 @@ These are off unless you turn them on:
 
 | Variable | Effect |
 |----------|--------|
-| `MilvaionConfig__Developer__EndpointsEnabled` | Registers the developer endpoints (database reset, seed, export). Everything but `database/init` requires super admin. |
-| `MilvaionConfig__Developer__ApiDocsEnabled` | Serves the OpenAPI document and Scalar reference. |
+| `FulowConfig__Developer__EndpointsEnabled` | Registers the developer endpoints (database reset, seed, export). Everything but `database/init` requires super admin. |
+| `FulowConfig__Developer__ApiDocsEnabled` | Serves the OpenAPI document and Scalar reference. |
 
-Client addresses are only taken from `X-Forwarded-For` when the sending proxy is listed under `MilvaionConfig__ForwardedHeaders__KnownProxies__0` or `MilvaionConfig__ForwardedHeaders__KnownNetworks__0`. Login and token refresh are limited per client address by `MilvaionConfig__RateLimiting__LoginPermitPerMinute` (default 60, `0` disables); behind a proxy that is not listed, every client shares one limit. The first-run setup has its own limit, `MilvaionConfig__RateLimiting__SetupPermitPerMinute` (default 10).
+Client addresses are only taken from `X-Forwarded-For` when the sending proxy is listed under `FulowConfig__ForwardedHeaders__KnownProxies__0` or `FulowConfig__ForwardedHeaders__KnownNetworks__0`. Login and token refresh are limited per client address by `FulowConfig__RateLimiting__LoginPermitPerMinute` (default 60, `0` disables); behind a proxy that is not listed, every client shares one limit. The first-run setup has its own limit, `FulowConfig__RateLimiting__SetupPermitPerMinute` (default 10).
 
 ---
 
 ## External Identity Providers (SSO)
 
-In addition to local username/password login, Milvaion can federate authentication to external identity providers. Two types are supported and both are **off by default**, so the application keeps its local login behavior until one is enabled:
+In addition to local username/password login, Fulow can federate authentication to external identity providers. Two types are supported and both are **off by default**, so the application keeps its local login behavior until one is enabled:
 
 - **OIDC (OpenID Connect)** — browser redirect single sign-on (for example Keycloak, Entra ID, Auth0).
 - **LDAP / Active Directory** — the normal username/password form, with the password verified by a directory bind instead of the local hash.
 
-Regardless of the provider, **identity is owned by the provider while permissions stay owned by Milvaion**. On each sign-in Milvaion keeps a *shadow* user record and mirrors the provider's groups as roles; an administrator then assigns the permission set of those roles inside Milvaion. A group can only map to a role that provider owns: a group named after a local role, such as `SuperAdmin`, is ignored. Local roles are granted only through explicit role mappings.
+Regardless of the provider, **identity is owned by the provider while permissions stay owned by Fulow**. On each sign-in Fulow keeps a *shadow* user record and mirrors the provider's groups as roles; an administrator then assigns the permission set of those roles inside Fulow. A group can only map to a role that provider owns: a group named after a local role, such as `SuperAdmin`, is ignored. Local roles are granted only through explicit role mappings.
 
 There are two ways to configure providers:
 
 | | In the panel | In configuration files |
 |---|---|---|
-| Where | **Settings → Single sign-on** | `MilvaionConfig:Authentication` |
+| Where | **Settings → Single sign-on** | `FulowConfig:Authentication` |
 | Takes effect | Immediately, on every instance | After a restart |
 | How many | Any number of OIDC providers, one enabled LDAP directory | One OIDC provider and one LDAP directory |
 | Secrets | Encrypted in the database, never shown again | In the configuration |
@@ -121,17 +121,17 @@ Both can be used together. A configured provider is listed in the panel as read-
 
 ### Managing Providers in the Panel
 
-- The server needs the same encryption key as [database secrets](./30-secret-references.md): `MilvaionConfig__Secrets__Database__EncryptionKey`. If a key is removed, providers encrypted with it show as unreadable and cannot be used until they are saved again.
+- The server needs the same encryption key as [database secrets](./30-secret-references.md): `FulowConfig__Secrets__Database__EncryptionKey`. If a key is removed, providers encrypted with it show as unreadable and cannot be used until they are saved again.
 - **Only a super admin** (`App.SuperAdmin`) can add, change or delete a provider, because a provider decides who can sign in and with which roles. The `IdentityProviderManagement.List` permission allows viewing them. Api keys are refused.
 - Client secrets and bind passwords are write-only. Leave the field empty to keep the stored value. The bind password has to be entered again when the LDAP host, port or SSL setting changes.
-- Tokens are routed to a provider by their issuer, so an issuer can belong to one enabled provider only, and not to Milvaion's own tokens.
+- Tokens are routed to a provider by their issuer, so an issuer can belong to one enabled provider only, and not to Fulow's own tokens.
 - **Test** checks a saved provider before you enable it: for OIDC the discovery document, the issuer and the signing keys; for LDAP the connection, the service account and the search base. Only a super admin can run it. It times out after 10 seconds, does not follow redirects and reports a fixed outcome, never what the other side answered.
 - Register `<dashboard address>/auth/callback` as the redirect URI and `<dashboard address>/login` as the post-logout redirect URI at the OIDC provider.
-- Signing out of Milvaion also ends the session at the provider, which then returns to the login page. Turn off **Sign out at the provider too** (`EndProviderSession: false` in the configuration) to keep users signed in there.
+- Signing out of Fulow also ends the session at the provider, which then returns to the login page. Turn off **Sign out at the provider too** (`EndProviderSession: false` in the configuration) to keep users signed in there.
 - The **audience** is required, so tokens the provider issued to other applications are refused. It stays optional for a provider in the configuration files; the panel shows a warning when it is empty there.
 - Disabling or deleting an OIDC provider rejects its tokens at once. Users of an LDAP directory keep their current access token until it expires (`Milvasoft:Identity:Token:ExpirationMinute`, 90 minutes by default), but cannot renew it. Shorten that lifetime if disabling a directory has to take effect sooner. Open dashboard connections of the provider's users are closed within seconds. Instances that miss the change notification catch up within 30 seconds.
 - A role mirrored from a group belongs to the provider it came from. A group of the same name at another provider does not get its permissions.
-- The name a request runs under is the name of the Milvaion account, never the one claimed in the token.
+- The name a request runs under is the name of the Fulow account, never the one claimed in the token.
 - Role mappings name existing local roles. A mapping to `SuperAdmin` makes every holder of that provider role a super admin.
 - Directory users are tied to the LDAP host name they signed in through. Changing the host stops existing directory users from signing in until it is changed back.
 
@@ -139,15 +139,15 @@ Both can be used together. A configured provider is listed in the panel as read-
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "Authentication": {
       "Oidc": {
         "Enabled": true,
-        "Authority": "https://keycloak.example.com/realms/milvaion",
+        "Authority": "https://keycloak.example.com/realms/fulow",
         "MetadataAddress": "",
         "ValidIssuers": "",
-        "Audience": "milvaion-spa",
-        "ClientId": "milvaion-spa",
+        "Audience": "fulow-spa",
+        "ClientId": "fulow-spa",
         "ClientSecret": "",
         "RequireHttpsMetadata": true,
         "NameClaim": "preferred_username",
@@ -174,7 +174,7 @@ Both can be used together. A configured provider is listed in the panel as read-
 | `RolePrefix` | Optional prefix filter: only roles starting with this value are provisioned. Empty takes them all. |
 | `RoleMappings` | Explicit grants from a provider role to existing local roles, comma-separated, for example `RoleMappings__owner=SuperAdmin`. Only listed roles reach local roles. Unlisted provider roles are mirrored with an empty permission set. |
 
-The SPA requests the `openid profile email offline_access` scopes and renews expired access tokens with the refresh token, so the client must be allowed `offline_access`. Milvaion reads the user's identity from the **access token**, so it must carry the `NameClaim`, `SubjectClaim`, `RolesClaim` and `email` claims.
+The SPA requests the `openid profile email offline_access` scopes and renews expired access tokens with the refresh token, so the client must be allowed `offline_access`. Fulow reads the user's identity from the **access token**, so it must carry the `NameClaim`, `SubjectClaim`, `RolesClaim` and `email` claims.
 
 > ⚠️ **Important:** Never commit `ClientSecret` to version control. Use environment variables or a secret store.
 
@@ -182,7 +182,7 @@ The SPA requests the `openid profile email offline_access` scopes and renews exp
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "Authentication": {
       "Ldap": {
         "Enabled": true,
@@ -190,12 +190,12 @@ The SPA requests the `openid profile email offline_access` scopes and renews exp
         "Port": 636,
         "UseSsl": true,
         "BaseDn": "dc=corp,dc=example,dc=com",
-        "BindDn": "svc-milvaion@corp.example.com",
+        "BindDn": "svc-fulow@corp.example.com",
         "BindPassword": "",
         "UserDnFormat": "{0}@corp.example.com",
         "UserSearchFilter": "(sAMAccountName={0})",
         "GroupMemberAttribute": "memberOf",
-        "RolePrefix": "milvaion"
+        "RolePrefix": "fulow"
       }
     }
   }
@@ -212,7 +212,7 @@ The SPA requests the `openid profile email offline_access` scopes and renews exp
 | `UserDnFormat` | Template forming the bind DN from the username, e.g. `{0}@corp.example.com`. `{0}` is the submitted username. |
 | `UserSearchFilter` | Filter to locate the user entry for group resolution. |
 | `GroupMemberAttribute` | Attribute listing group memberships. |
-| `RolePrefix` | Optional prefix filter for groups mapped into Milvaion roles. |
+| `RolePrefix` | Optional prefix filter for groups mapped into Fulow roles. |
 | `RoleMappings` | Explicit grants from a directory group to existing local roles, as for OIDC. |
 
 > ⚠️ **Important:** Always enable `UseSsl` in production so credentials are never sent over an unencrypted connection. Store `BindPassword` in an environment variable, never in source control.
@@ -223,7 +223,7 @@ Externally provisioned users who have not signed in for `InactiveUserRetentionDa
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "Authentication": {
       "InactiveUserRetentionDays": 90
     }
@@ -233,13 +233,13 @@ Externally provisioned users who have not signed in for `InactiveUserRetentionDa
 
 ### Managing External Users and Roles
 
-Because identity is owned by the provider, some fields are read-only in Milvaion for external records:
+Because identity is owned by the provider, some fields are read-only in Fulow for external records:
 
-- **External users** — name, email, username, password and role membership are owned by the provider. Only Milvaion-owned fields (notification preferences and the lock) are editable; changes to the provider-owned fields are ignored.
-- **External roles** — the name mirrors the provider group and cannot be renamed here, but the **permission set is assigned in Milvaion**.
+- **External users** — name, email, username, password and role membership are owned by the provider. Only Fulow-owned fields (notification preferences and the lock) are editable; changes to the provider-owned fields are ignored.
+- **External roles** — the name mirrors the provider group and cannot be renamed here, but the **permission set is assigned in Fulow**.
 - **Change password** is rejected for external users: their password lives with the identity provider.
 
-**Deleting an external user does not block them.** The provider still vouches for them, so the next sign-in creates the account again, also when the deleted account was locked. To keep somebody out, disable them at the provider, or **lock** the user in Milvaion (**User Management**, edit the user; `lockout` in the API):
+**Deleting an external user does not block them.** The provider still vouches for them, so the next sign-in creates the account again, also when the deleted account was locked. To keep somebody out, disable them at the provider, or **lock** the user in Fulow (**User Management**, edit the user; `lockout` in the API):
 
 - The lock of an external user lasts until it is removed. (For local users, `lockout` is temporary, see the lockout settings below.)
 - An OIDC user's requests are refused within about 10 seconds.
@@ -262,9 +262,9 @@ Approval messages can carry links that open an approval.
 - The client address is recorded in both cases.
 - A link is signed, works once, and expires with the approval. Only an answer uses it up: opening it, signing in, or a user without the role does not.
 - Nothing is answered until **Approve** or **Reject** is pressed, so link previews and mail scanners that fetch the address change nothing.
-- An approval that needs a form is approved in Milvaion. It can be rejected through a link.
-- Links are signed with a key derived from `MilvaionConfig__ApiKey__Secret`. Changing that secret invalidates links that were already sent.
-- `MilvaionConfig__Alerting__MilvaionAppUrl` must be set, otherwise no links are created.
+- An approval that needs a form is approved in Fulow. It can be rejected through a link.
+- Links are signed with a key derived from `FulowConfig__ApiKey__Secret`. Changing that secret invalidates links that were already sent.
+- `FulowConfig__Alerting__FulowAppUrl` must be set, otherwise no links are created.
 - The confirmation page shares the rate limit of the login page.
 
 ---
@@ -335,7 +335,7 @@ Protect against brute-force attacks:
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnectionString": "Host=postgres;Port=5432;Database=MilvaionDb;Username=milvaion_app;Password=SECURE_PASSWORD;SSL Mode=Require;Trust Server Certificate=false;Pooling=true;Maximum Pool Size=100"
+    "DefaultConnectionString": "Host=postgres;Port=5432;Database=FulowDb;Username=fulow_app;Password=SECURE_PASSWORD;SSL Mode=Require;Trust Server Certificate=false;Pooling=true;Maximum Pool Size=100"
   }
 }
 ```
@@ -344,7 +344,7 @@ Protect against brute-force attacks:
 
 | Practice | Implementation |
 |----------|----------------|
-| Dedicated user | Create `milvaion_app` with minimum required permissions |
+| Dedicated user | Create `fulow_app` with minimum required permissions |
 | SSL/TLS | Enable `SSL Mode=Require` |
 | Network isolation | Use private network, no public IP |
 | Connection limits | Set `Maximum Pool Size` appropriately |
@@ -353,17 +353,17 @@ Protect against brute-force attacks:
 
 ```sql
 -- Create application user with minimal permissions
-CREATE USER milvaion_app WITH PASSWORD 'secure_password';
+CREATE USER fulow_app WITH PASSWORD 'secure_password';
 
 -- Grant only necessary permissions
-GRANT CONNECT ON DATABASE MilvaionDb TO milvaion_app;
-GRANT USAGE ON SCHEMA public TO milvaion_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO milvaion_app;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO milvaion_app;
+GRANT CONNECT ON DATABASE FulowDb TO fulow_app;
+GRANT USAGE ON SCHEMA public TO fulow_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO fulow_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO fulow_app;
 
 -- For migrations (use a separate admin user)
-CREATE USER milvaion_admin WITH PASSWORD 'admin_password';
-GRANT CREATE ON SCHEMA public TO milvaion_admin;
+CREATE USER fulow_admin WITH PASSWORD 'admin_password';
+GRANT CREATE ON SCHEMA public TO fulow_admin;
 ```
 
 ### Redis
@@ -372,7 +372,7 @@ GRANT CREATE ON SCHEMA public TO milvaion_admin;
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "Redis": {
       "ConnectionString": "redis:6379,ssl=true",
       "Password": "STRONG_REDIS_PASSWORD",
@@ -393,7 +393,7 @@ GRANT CREATE ON SCHEMA public TO milvaion_admin;
       "ConnectionString": "redis:6379",
       "Password": "SAME_REDIS_PASSWORD",
       "Database": 0,
-      "CancellationChannel": "Milvaion:JobScheduler:cancellation_channel"
+      "CancellationChannel": "Fulow:JobScheduler:cancellation_channel"
     }
   }
 }
@@ -408,15 +408,15 @@ subscribe:
 
 ```bash
 # redis.conf, or ACL SETUSER at runtime
-user milvaion-api on >API_PASSWORD ~Milvaion:JobScheduler:* &Milvaion:JobScheduler:* +@all
-user milvaion-worker on >WORKER_PASSWORD resetkeys resetchannels &Milvaion:JobScheduler:*cancellation_channel -@all +ping +subscribe +psubscribe +unsubscribe +punsubscribe +hello +auth +client|setname +client|setinfo
+user fulow-api on >API_PASSWORD ~Fulow:JobScheduler:* &Fulow:JobScheduler:* +@all
+user fulow-worker on >WORKER_PASSWORD resetkeys resetchannels &Fulow:JobScheduler:*cancellation_channel -@all +ping +subscribe +psubscribe +unsubscribe +punsubscribe +hello +auth +client|setname +client|setinfo
 ```
 
-Replace `Milvaion:JobScheduler:` with your `KeyPrefix`, and point the workers at the new user, for example
-`"ConnectionString": "redis:6379,user=milvaion-worker,password=WORKER_PASSWORD"`.
+Replace `Fulow:JobScheduler:` with your `KeyPrefix`, and point the workers at the new user, for example
+`"ConnectionString": "redis:6379,user=fulow-worker,password=WORKER_PASSWORD"`.
 
 A worker that holds only this user cannot read schedules or api keys, even if the worker host is compromised. This
-does not need any change in Milvaion or in the worker SDKs.
+does not need any change in Fulow or in the worker SDKs.
 
 #### Redis Server Hardening
 
@@ -436,13 +436,13 @@ rename-command DEBUG ""
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "RabbitMQ": {
       "Host": "rabbitmq",
       "Port": 5672,
-      "Username": "milvaion_producer",
+      "Username": "fulow_producer",
       "Password": "SECURE_RABBITMQ_PASSWORD",
-      "VirtualHost": "/milvaion"
+      "VirtualHost": "/fulow"
     }
   }
 }
@@ -456,9 +456,9 @@ rename-command DEBUG ""
     "RabbitMQ": {
       "Host": "rabbitmq",
       "Port": 5672,
-      "Username": "milvaion_consumer",
+      "Username": "fulow_consumer",
       "Password": "SECURE_RABBITMQ_PASSWORD",
-      "VirtualHost": "/milvaion"
+      "VirtualHost": "/fulow"
     }
   }
 }
@@ -466,18 +466,18 @@ rename-command DEBUG ""
 
 #### Virtual Host Isolation
 
-Create a dedicated virtual host for Milvaion:
+Create a dedicated virtual host for Fulow:
 
 ```bash
 # Create virtual host
-rabbitmqctl add_vhost /milvaion
+rabbitmqctl add_vhost /fulow
 
 # Create users with specific permissions
-rabbitmqctl add_user milvaion_producer SECURE_PASSWORD
-rabbitmqctl set_permissions -p /milvaion milvaion_producer ".*" ".*" ".*"
+rabbitmqctl add_user fulow_producer SECURE_PASSWORD
+rabbitmqctl set_permissions -p /fulow fulow_producer ".*" ".*" ".*"
 
-rabbitmqctl add_user milvaion_consumer SECURE_PASSWORD
-rabbitmqctl set_permissions -p /milvaion milvaion_consumer ".*" ".*" ".*"
+rabbitmqctl add_user fulow_consumer SECURE_PASSWORD
+rabbitmqctl set_permissions -p /fulow fulow_consumer ".*" ".*" ".*"
 
 # Remove default guest user
 rabbitmqctl delete_user guest
@@ -497,7 +497,7 @@ RABBITMQ_MANAGEMENT_LISTENER_IP=127.0.0.1
 
 ## Secrets Management
 
-This section covers Milvaion's own settings. For credentials that jobs need (SMTP passwords, API tokens), do not write them into job data: use [secret references](./30-secret-references.md) such as `{{secret:smtp-password}}`, which are resolved from environment variables, configuration, HashiCorp Vault or Azure Key Vault only when the job is sent to a worker.
+This section covers Fulow's own settings. For credentials that jobs need (SMTP passwords, API tokens), do not write them into job data: use [secret references](./30-secret-references.md) such as `{{secret:smtp-password}}`, which are resolved from environment variables, configuration, HashiCorp Vault or Azure Key Vault only when the job is sent to a worker.
 
 ### Environment Variables
 
@@ -506,13 +506,13 @@ Override sensitive configuration with environment variables:
 ```yaml
 # docker-compose.yml
 services:
-  milvaion-api:
+  fulow-api:
     environment:
       - ConnectionStrings__DefaultConnectionString=Host=postgres;...;Password=${DB_PASSWORD}
       - Milvasoft__Identity__Token__SymmetricPublicKey=${JWT_SECRET}
-      - MilvaionConfig__Redis__Password=${REDIS_PASSWORD}
-      - MilvaionConfig__RabbitMQ__Password=${RABBITMQ_PASSWORD}
-      - MILVAION_ROOT_PASSWORD=${ROOT_PASSWORD}
+      - FulowConfig__Redis__Password=${REDIS_PASSWORD}
+      - FulowConfig__RabbitMQ__Password=${RABBITMQ_PASSWORD}
+      - FULOW_ROOT_PASSWORD=${ROOT_PASSWORD}
 
   worker:
     environment:
@@ -526,7 +526,7 @@ For Docker Swarm deployments:
 
 ```yaml
 services:
-  milvaion-api:
+  fulow-api:
     secrets:
       - db_password
       - jwt_secret
@@ -550,8 +550,8 @@ secrets:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: milvaion-secrets
-  namespace: milvaion
+  name: fulow-secrets
+  namespace: fulow
 type: Opaque
 stringData:
   db-password: "your-secure-db-password"
@@ -564,10 +564,10 @@ Reference in deployment:
 
 ```yaml
 env:
-  - name: MilvaionConfig__Redis__Password
+  - name: FulowConfig__Redis__Password
     valueFrom:
       secretKeyRef:
-        name: milvaion-secrets
+        name: fulow-secrets
         key: redis-password
 ```
 
@@ -650,7 +650,7 @@ worker:
 
 ### Metrics, CORS and Security Headers
 
-- **`/api/metrics`** is anonymous for Prometheus, so it answers only `MilvaionConfig:OpenTelemetry:ScrapeAllowedNetworks` (loopback and private ranges by default) and never a request that came through a reverse proxy. See [OpenTelemetry](./06-configuration.md#opentelemetry).
+- **`/api/metrics`** is anonymous for Prometheus, so it answers only `FulowConfig:OpenTelemetry:ScrapeAllowedNetworks` (loopback and private ranges by default) and never a request that came through a reverse proxy. See [OpenTelemetry](./06-configuration.md#opentelemetry).
 - **CORS** allows no other origin by default (`Cors:DefaultPolicy: SameOrigin`). List the origins of a browser app that needs the API instead of using `AllowAll`.
 - **Security headers** (`nosniff`, `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`) are on every response. A full Content-Security-Policy and HSTS are left to your reverse proxy, which knows your domain and TLS setup.
 - **One credential per request.** A request that carries both a bearer token and an `X-ApiKey` is refused with 400, because the two callers' permissions would otherwise be merged.
@@ -660,10 +660,10 @@ worker:
 ```nginx
 server {
     listen 443 ssl http2;
-    server_name milvaion.your-domain.com;
+    server_name fulow.your-domain.com;
 
-    ssl_certificate /etc/ssl/certs/milvaion.crt;
-    ssl_certificate_key /etc/ssl/private/milvaion.key;
+    ssl_certificate /etc/ssl/certs/fulow.crt;
+    ssl_certificate_key /etc/ssl/private/fulow.key;
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256;
     ssl_prefer_server_ciphers off;
@@ -676,7 +676,7 @@ server {
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
     location / {
-        proxy_pass http://milvaion-api:5000;
+        proxy_pass http://fulow-api:5000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -694,7 +694,7 @@ Only expose necessary ports:
 
 | Service | Port | Exposure |
 |---------|------|----------|
-| Milvaion API | 5000 | Via reverse proxy only |
+| Fulow API | 5000 | Via reverse proxy only |
 | PostgreSQL | 5432 | Private network only |
 | Redis | 6379 | Private network only |
 | RabbitMQ | 5672 | Private network only |

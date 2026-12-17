@@ -97,10 +97,10 @@ environment variables, e.g. `NoSqlWorker__MongoDb__Mongo__ConnectionString`.
 ### Docker
 
 ```bash
-docker build -f src/Workers/NoSqlWorker/Dockerfile -t milvaion-nosql-worker .
-docker run -d --name nosql-worker --network milvaion_milvaion-network \
+docker build -f src/Workers/NoSqlWorker/Dockerfile -t fulow-nosql-worker .
+docker run -d --name nosql-worker --network fulow_fulow-network \
   -e NoSqlWorker__MongoDb__Mongo__ConnectionString="mongodb://..." \
-  milvaion-nosql-worker
+  fulow-nosql-worker
 ```
 
 ### Development

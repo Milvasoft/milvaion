@@ -1,14 +1,14 @@
-# Prometheus configuration for Milvaion
+# Prometheus configuration for Fulow
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
 
 scrape_configs:
-  # Milvaion API metrics
-  - job_name: 'milvaion-api'
+  # Fulow API metrics
+  - job_name: 'fulow-api'
     metrics_path: /api/metrics
     static_configs:
-      - targets: ['milvaion-api:5000']
+      - targets: ['fulow-api:5000']
         labels:
           service: 'api'
           environment: 'production'

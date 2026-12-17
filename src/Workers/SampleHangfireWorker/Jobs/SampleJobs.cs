@@ -1,7 +1,7 @@
 ﻿using Hangfire.Server;
 using Microsoft.Extensions.Logging;
-using Milvasoft.Milvaion.Sdk.Domain.JsonModels;
-using Milvasoft.Milvaion.Sdk.Worker.RabbitMQ;
+using Milvasoft.Fulow.Sdk.Domain.JsonModels;
+using Milvasoft.Fulow.Sdk.Worker.RabbitMQ;
 using System.Text.Json;
 
 namespace SampleHangfireWorker.Jobs;
@@ -32,7 +32,7 @@ public class SampleLogJob(ILogger<SampleLogJob> logger)
 
 /// <summary>
 /// Sample Hangfire job that simulates sending an email.
-/// Demonstrates Milvaion log publishing with Hangfire.
+/// Demonstrates Fulow log publishing with Hangfire.
 /// </summary>
 public class SendEmailJob(ILogger<SendEmailJob> logger, ILogPublisher logPublisher)
 {
@@ -41,16 +41,16 @@ public class SendEmailJob(ILogger<SendEmailJob> logger, ILogPublisher logPublish
 
     public async Task ExecuteAsync(PerformContext context, string recipient, string subject, CancellationToken cancellationToken)
     {
-        // Get Milvaion tracking info from job parameters (set by MilvaionJobFilter)
-        var correlationIdStr = context.GetJobParameter<string>("Milvaion_CorrelationId");
-        var workerId = context.GetJobParameter<string>("Milvaion_WorkerId") ?? "hangfire-worker";
+        // Get Fulow tracking info from job parameters (set by FulowJobFilter)
+        var correlationIdStr = context.GetJobParameter<string>("Fulow_CorrelationId");
+        var workerId = context.GetJobParameter<string>("Fulow_WorkerId") ?? "hangfire-worker";
         var correlationId = Guid.TryParse(correlationIdStr, out var cid) ? cid : Guid.Empty;
 
         _logger.LogInformation("📧 SendEmailJob started!");
         _logger.LogInformation("Sending email to: {Recipient}", recipient);
         _logger.LogInformation("Subject: {Subject}", subject);
 
-        // Publish log to Milvaion
+        // Publish log to Fulow
         await PublishLogAsync(correlationId, workerId, LogLevel.Information, $"Starting email send to {recipient}", new { Recipient = recipient, Subject = subject });
 
         // Simulate email sending with progress updates
@@ -58,7 +58,7 @@ public class SendEmailJob(ILogger<SendEmailJob> logger, ILogPublisher logPublish
         {
             _logger.LogInformation("Sending progress: {Progress}%", i);
 
-            // Publish progress log to Milvaion
+            // Publish progress log to Fulow
             await PublishLogAsync(correlationId, workerId, LogLevel.Debug, $"Sending progress: {i}%", new { Progress = i });
 
             await Task.Delay(1000, cancellationToken);
@@ -74,7 +74,7 @@ public class SendEmailJob(ILogger<SendEmailJob> logger, ILogPublisher logPublish
 
         _logger.LogInformation("✅ Email sent successfully to {Recipient}", recipient);
 
-        // Publish success log to Milvaion
+        // Publish success log to Fulow
         await PublishLogAsync(correlationId, workerId, LogLevel.Information, $"Email sent successfully to {recipient}", new { Recipient = recipient, SentAt = DateTime.UtcNow });
 
         // Flush logs before job completes
@@ -110,7 +110,7 @@ public class SendEmailJob(ILogger<SendEmailJob> logger, ILogPublisher logPublish
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to publish log to Milvaion");
+            _logger.LogWarning(ex, "Failed to publish log to Fulow");
         }
     }
 }

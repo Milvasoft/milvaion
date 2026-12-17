@@ -6,7 +6,7 @@ This repository uses GitHub Actions for automated builds and deployments.
 
 ### Failure Injection
 
-**Chaos - Failure Injection** (`chaos.yml`) runs `tests/Milvaion.ChaosTests` nightly and on demand, one job per
+**Chaos - Failure Injection** (`chaos.yml`) runs `tests/Fulow.ChaosTests` nightly and on demand, one job per
 topology (Redis + RabbitMQ, PostgreSQL only). It kills and restarts workers, API instances, PostgreSQL, Redis and
 RabbitMQ under load and fails when an occurrence is lost or executed twice. The process logs and the job ledger are
 uploaded as an artifact. See `docs/portaldocs/08-reliability.md`, "Failure Testing".
@@ -15,45 +15,45 @@ uploaded as an artifact. See `docs/portaldocs/08-reliability.md`, "Failure Testi
 
 The following workflows build and push Docker images to Docker Hub:
 
-1. **Milvaion API** (`api-docker-build.yml`)
-   - Triggers on changes to: `src/Milvaion.Api/`, `src/Milvaion.Application/`, `src/Milvaion.Domain/`, `src/Milvaion.Infrastructure/`, `src/MilvaionUI/`
-   - Version file: `src/Milvaion.Api/VERSION`
-   - Image tags: `milvaion-api:latest`, `milvaion-api:{VERSION}`
+1. **Fulow API** (`api-docker-build.yml`)
+   - Triggers on changes to: `src/Fulow.Api/`, `src/Fulow.Application/`, `src/Fulow.Domain/`, `src/Fulow.Infrastructure/`, `src/FulowUI/`
+   - Version file: `src/Fulow.Api/VERSION`
+   - Image tags: `fulow-api:latest`, `fulow-api:{VERSION}`
 
 2. **HttpWorker** (`httpworker-docker-build.yml`)
    - Triggers on changes to: `src/Workers/HttpWorker/`
    - Version file: `src/Workers/HttpWorker/VERSION`
-   - Image tags: `milvaion-http-worker:latest`, `milvaion-http-worker:{VERSION}`
+   - Image tags: `fulow-http-worker:latest`, `fulow-http-worker:{VERSION}`
 
 3. **SqlWorker** (`sqlworker-docker-build.yml`)
    - Triggers on changes to: `src/Workers/SqlWorker/`
    - Version file: `src/Workers/SqlWorker/VERSION`
-   - Image tags: `milvaion-sql-worker:latest`, `milvaion-sql-worker:{VERSION}`
+   - Image tags: `fulow-sql-worker:latest`, `fulow-sql-worker:{VERSION}`
 
 4. **EmailWorker** (`emailworker-docker-build.yml`)
    - Triggers on changes to: `src/Workers/EmailWorker/`
    - Version file: `src/Workers/EmailWorker/VERSION`
-   - Image tags: `milvaion-email-worker:latest`, `milvaion-email-worker:{VERSION}`
+   - Image tags: `fulow-email-worker:latest`, `fulow-email-worker:{VERSION}`
 
    **AiWorker** (`aiworker-docker-build.yml`)
    - Triggers on changes to: `src/Workers/AiWorker/`
    - Version file: `src/Workers/AiWorker/VERSION`
-   - Image tags: `milvaion-ai-worker:latest`, `milvaion-ai-worker:{VERSION}`
+   - Image tags: `fulow-ai-worker:latest`, `fulow-ai-worker:{VERSION}`
 
 5. **MaintenanceWorker** (`maintenanceworker-docker-build.yml`)
-   - Triggers on changes to: `src/Workers/MilvaionMaintenanceWorker/`
-   - Version file: `src/Workers/MilvaionMaintenanceWorker/VERSION`
-   - Image tags: `milvaion-maintenance-worker:latest`, `milvaion-maintenance-worker:{VERSION}`
+   - Triggers on changes to: `src/Workers/FulowMaintenanceWorker/`
+   - Version file: `src/Workers/FulowMaintenanceWorker/VERSION`
+   - Image tags: `fulow-maintenance-worker:latest`, `fulow-maintenance-worker:{VERSION}`
 
 6. **ReporterWorker** (`reporterworker-docker-build.yml`)
    - Triggers on changes to: `src/Workers/ReporterWorker/`
    - Version file: `src/Workers/ReporterWorker/VERSION`
-   - Image tags: `milvaion-reporter-worker:latest`, `milvaion-reporter-worker:{VERSION}`
+   - Image tags: `fulow-reporter-worker:latest`, `fulow-reporter-worker:{VERSION}`
 
 7. **SampleWorker** (`sampleworker-docker-build.yml`)
    - Triggers on changes to: `src/Workers/SampleWorker/`
    - Version file: `src/Workers/SampleWorker/VERSION`
-   - Image tags: `milvaion-sample-worker:latest`, `milvaion-sample-worker:{VERSION}`
+   - Image tags: `fulow-sample-worker:latest`, `fulow-sample-worker:{VERSION}`
 
 None of these start on a push by themselves. **Docker Images** (`docker-images.yml`) is the single entry point: on a
 push to master it matches the changed files against each image's paths (the list is in its `changes` job), waits once
@@ -72,13 +72,13 @@ The following workflows publish packages to NuGet.org:
 1. **SDK Packages** (`sdk-nuget-publish.yml`)
    - Triggers on changes to: `src/Sdk/`
    - Publishes:
-     - `Milvasoft.Milvaion.Sdk`
-     - `Milvasoft.Milvaion.Sdk.Worker`
+     - `Milvasoft.Fulow.Sdk`
+     - `Milvasoft.Fulow.Sdk.Worker`
    - Version is determined from project files (.csproj)
 
 2. **Worker Template** (`worker-template-nuget-publish.yml`)
-   - Triggers on changes to: `src/Workers/Milvasoft.Templates.Milvaion/`
-   - Publishes: `Milvasoft.Templates.Milvaion`
+   - Triggers on changes to: `src/Workers/Milvasoft.Templates.Fulow/`
+   - Publishes: `Milvasoft.Templates.Fulow`
    - Version is determined from project file (.csproj)
 
 Both wait for CI in the same way. On a pull request they only build and pack; nothing is pushed to NuGet.org.
@@ -87,26 +87,26 @@ Both wait for CI in the same way. On a pull request they only build and pack; no
 
 **Helm Chart** (`helm.yml`)
 - Triggers on changes to: `deploy/helm/`
-- Runs `helm lint` and `helm template` for every values file in `deploy/helm/milvaion/ci/` and validates the output
+- Runs `helm lint` and `helm template` for every values file in `deploy/helm/fulow/ci/` and validates the output
   with kubeconform
 - On a `helm-v<version>` tag (which must match `version` in `Chart.yaml`), pushes the chart to
-  `oci://ghcr.io/<owner>/charts/milvaion` and attaches the package to a GitHub release. Uses the built-in
+  `oci://ghcr.io/<owner>/charts/fulow` and attaches the package to a GitHub release. Uses the built-in
   `GITHUB_TOKEN`; no extra secrets.
 
 ### CLI and Terraform Provider
 
 1. **Build & Test** (`tools-ci.yml`)
-   - Triggers on changes to: `tools/milvaion-cli/`, `tools/terraform-provider-milvaion/`
-   - Runs gofmt, vet and the unit tests of both. Provider acceptance tests need a live Milvaion and are not run here.
+   - Triggers on changes to: `tools/fulow-cli/`, `tools/terraform-provider-fulow/`
+   - Runs gofmt, vet and the unit tests of both. Provider acceptance tests need a live Fulow and are not run here.
 
 2. **CLI Release** (`cli-release.yml`)
    - Triggers on a `cli-vX.Y.Z` tag
-   - Builds `milvaion` for Linux, macOS and Windows (amd64, arm64) with GoReleaser and attaches the archives and checksums to the tag's GitHub release
+   - Builds `fulow` for Linux, macOS and Windows (amd64, arm64) with GoReleaser and attaches the archives and checksums to the tag's GitHub release
 
 3. **Terraform Provider Release** (`terraform-provider-release.yml`)
    - Triggers on a `terraform-provider-vX.Y.Z` tag
    - Builds every platform the Terraform Registry serves, signs `SHA256SUMS` with GPG and attaches the registry assets to the tag's GitHub release
-   - Needs the `TERRAFORM_PROVIDER_GPG_PRIVATE_KEY` and `TERRAFORM_PROVIDER_GPG_PASSPHRASE` secrets; registry publishing is a manual step described in `tools/terraform-provider-milvaion/README.md`
+   - Needs the `TERRAFORM_PROVIDER_GPG_PRIVATE_KEY` and `TERRAFORM_PROVIDER_GPG_PASSPHRASE` secrets; registry publishing is a manual step described in `tools/terraform-provider-fulow/README.md`
 
 Both release workflows mark their GitHub release as not "latest", so the server release keeps that label.
 
@@ -120,19 +120,19 @@ Docker image versions are managed via `VERSION` files in each project directory.
 
 1. Update the VERSION file in the respective project:
    ```bash
-   echo "1.1.0" > src/Milvaion.Api/VERSION
+   echo "1.1.0" > src/Fulow.Api/VERSION
    ```
 
 2. Commit and push the change:
    ```bash
-   git add src/Milvaion.Api/VERSION
+   git add src/Fulow.Api/VERSION
    git commit -m "Bump API version to 1.1.0"
    git push origin master
    ```
 
 3. The GitHub Action will automatically build and push:
-   - `milvaion-api:latest`
-   - `milvaion-api:1.1.0`
+   - `fulow-api:latest`
+   - `fulow-api:1.1.0`
 
 ### NuGet Packages
 
@@ -149,7 +149,7 @@ NuGet package versions are managed in the project files (.csproj).
 
 2. Commit and push the change:
    ```bash
-   git add src/Sdk/Milvasoft.Milvaion.Sdk/Milvasoft.Milvaion.Sdk.csproj
+   git add src/Sdk/Milvasoft.Fulow.Sdk/Milvasoft.Fulow.Sdk.csproj
    git commit -m "Bump SDK version to 1.2.0"
    git push origin master
    ```

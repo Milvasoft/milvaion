@@ -7,7 +7,7 @@ This document outlines the security improvements made to Docker images to improv
 
 ### 1. Non-Root User Implementation
 
-All Docker images now run as a non-root user (`milvaion`) instead of root:
+All Docker images now run as a non-root user (`fulow`) instead of root:
 
 **Benefits:**
 - ✅ Improved security posture
@@ -18,24 +18,24 @@ All Docker images now run as a non-root user (`milvaion`) instead of root:
 **Implementation:**
 ```dockerfile
 # Create non-root user
-RUN groupadd -r milvaion && useradd -r -g milvaion milvaion
+RUN groupadd -r fulow && useradd -r -g fulow fulow
 
 # ... (after copying files)
 
 # Change ownership to non-root user
-RUN chown -R milvaion:milvaion /app
+RUN chown -R fulow:fulow /app
 
 # Switch to non-root user
-USER milvaion
+USER fulow
 ```
 
 **Affected Images:**
-- milvaion-api
-- milvaion-http-worker
-- milvaion-sql-worker
-- milvaion-email-worker
-- milvaion-maintenance-worker
-- milvaion-sample-worker
+- fulow-api
+- fulow-http-worker
+- fulow-sql-worker
+- fulow-email-worker
+- fulow-maintenance-worker
+- fulow-sample-worker
 
 ### 2. Supply Chain Attestation
 
@@ -48,8 +48,8 @@ All GitHub Actions workflows now include:
 Verify an image before you deploy it:
 
 ```bash
-cosign verify milvasoft/milvaion-api:2.1.0 \
-  --certificate-identity-regexp 'https://github.com/Milvasoft/milvaion/.github/workflows/api-docker-build.yml@refs/heads/master' \
+cosign verify milvasoft/fulow-api:2.1.0 \
+  --certificate-identity-regexp 'https://github.com/Milvasoft/fulow/.github/workflows/api-docker-build.yml@refs/heads/master' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -72,7 +72,7 @@ Each image is signed by its own workflow (`<name>-docker-build.yml`). GitHub rel
 
 ### 3. Additional Security Enhancements
 
-**Milvaion API:**
+**Fulow API:**
 - Added `curl` to base image for health checks
 - Health check uses localhost endpoint
 
@@ -103,11 +103,11 @@ If you're running containers locally with volume mounts, you may need to adjust 
 chown -R 1000:1000 /path/to/volume
 
 # Option 2: Use anonymous volumes (data persists but no host binding)
-docker run -v /app/data milvaion-api:latest
+docker run -v /app/data fulow-api:latest
 
 # Option 3: Named volumes (recommended)
-docker volume create milvaion-data
-docker run -v milvaion-data:/app/data milvaion-api:latest
+docker volume create fulow-data
+docker run -v fulow-data:/app/data fulow-api:latest
 ```
 
 ### Docker Compose
@@ -133,25 +133,25 @@ To test the security improvements locally:
 
 ```bash
 # Build image
-docker build -t milvaion-api:test -f src/Milvaion.Api/Dockerfile .
+docker build -t fulow-api:test -f src/Fulow.Api/Dockerfile .
 
 # Verify non-root user
-docker run --rm milvaion-api:test whoami
-# Output should be: milvaion
+docker run --rm fulow-api:test whoami
+# Output should be: fulow
 
 # Check user ID
-docker run --rm milvaion-api:test id
-# Output: uid=999(milvaion) gid=999(milvaion) groups=999(milvaion)
+docker run --rm fulow-api:test id
+# Output: uid=999(fulow) gid=999(fulow) groups=999(fulow)
 
 # Run container normally
-docker run -d -p 5000:5000 milvaion-api:test
+docker run -d -p 5000:5000 fulow-api:test
 ```
 
 ## Rollback
 
 If you need to rollback to root user (not recommended):
 
-1. Remove `USER milvaion` line from Dockerfile
+1. Remove `USER fulow` line from Dockerfile
 2. Remove user creation lines
 3. Rebuild and push
 

@@ -1,7 +1,7 @@
 name: Ruby SDK - Publish
 
-# Publishes the Ruby worker SDK (gem milvaion-worker) to RubyGems when a tag like sdk-ruby-v1.0.0 is pushed.
-# The tag's version must match the version in milvaion-worker.gemspec.
+# Publishes the Ruby worker SDK (gem fulow-worker) to RubyGems when a tag like sdk-ruby-v1.0.0 is pushed.
+# The tag's version must match the version in fulow-worker.gemspec.
 #
 # Authentication, in order of preference:
 #   1. RubyGems trusted publishing: add this workflow as a trusted publisher of the gem on rubygems.org and
@@ -46,7 +46,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: sdks/ruby/milvaion-worker
+        working-directory: sdks/ruby/fulow-worker
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -55,22 +55,22 @@ jobs:
         with:
           ruby-version: '3.3'
           bundler-cache: true
-          working-directory: sdks/ruby/milvaion-worker
+          working-directory: sdks/ruby/fulow-worker
 
       - name: Check version
         run: |
           version="${GITHUB_REF_NAME#sdk-ruby-v}"
-          actual="$(ruby -e 'puts Gem::Specification.load("milvaion-worker.gemspec").version')"
+          actual="$(ruby -e 'puts Gem::Specification.load("fulow-worker.gemspec").version')"
           test "$actual" = "$version" || { echo "Tag version $version does not match the gemspec version $actual"; exit 1; }
 
       - name: Test
         run: bundle exec rspec
         env:
-          MILVAION_TEST_RABBITMQ_URL: amqp://guest:guest@localhost:5672
-          MILVAION_TEST_REDIS_URL: redis://localhost:6379
+          FULOW_TEST_RABBITMQ_URL: amqp://guest:guest@localhost:5672
+          FULOW_TEST_REDIS_URL: redis://localhost:6379
 
       - name: Build gem
-        run: gem build milvaion-worker.gemspec
+        run: gem build fulow-worker.gemspec
 
       - name: Configure RubyGems trusted publishing
         if: vars.RUBYGEMS_OIDC_ROLE != ''
@@ -88,4 +88,4 @@ jobs:
             # A key pasted into the secret often carries a trailing newline, which RubyGems rejects in the header.
             export GEM_HOST_API_KEY="$(printf '%s' "$RUBYGEMS_API_KEY" | tr -d '[:space:]')"
           fi
-          gem push "milvaion-worker-${GITHUB_REF_NAME#sdk-ruby-v}.gem"
+          gem push "fulow-worker-${GITHUB_REF_NAME#sdk-ruby-v}.gem"

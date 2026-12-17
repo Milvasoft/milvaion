@@ -2,9 +2,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker;
-using Milvasoft.Milvaion.Sdk.Worker.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Utils;
+using Milvasoft.Fulow.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker.Options;
+using Milvasoft.Fulow.Sdk.Worker.Utils;
 using Serilog;
 using Serilog.Debugging;
 using SshWorker.Jobs;
@@ -39,13 +39,13 @@ builder.Services.AddSerilog((sp, loggerConfig) =>
 
 builder.Services.Configure<SshWorkerOptions>(builder.Configuration.GetSection(SshWorkerOptions.SectionKey));
 
-// Offer the configured connection names in the dashboard's job data form (must be before AddMilvaionWorkerWithJobs)
+// Offer the configured connection names in the dashboard's job data form (must be before AddFulowWorkerWithJobs)
 var configuredConnections = builder.Configuration.GetSection(SshWorkerOptions.SectionKey).Get<SshWorkerOptions>()?.Connections;
 
 JobDataTypeHelper.RegisterDynamicEnumValues(SshCommandJobData.ConnectionsConfigKey, configuredConnections?.Keys ?? Enumerable.Empty<string>());
 
 // Register Worker SDK with auto job discovery and consumer registration
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 // Add health checks
 builder.Services.AddFileHealthCheck(builder.Configuration);
@@ -65,4 +65,4 @@ Console.WriteLine($"SshWorker: {sshOptions.Connections.Count} connection(s) conf
 if (sshOptions.AllowUnknownHostKeys)
     Console.WriteLine("WARNING: SshWorker:AllowUnknownHostKeys is on. Connections without a HostKeyFingerprint accept any server key.");
 
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();

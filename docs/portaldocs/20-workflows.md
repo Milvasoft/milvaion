@@ -2,7 +2,7 @@
 id: workflows
 title: Workflows
 sidebar_position: 55
-description: Build multi-step job pipelines with conditional branching, data passing, and DAG-based orchestration using Milvaion Workflows.
+description: Build multi-step job pipelines with conditional branching, data passing, and DAG-based orchestration using Fulow Workflows.
 ---
 
 # Workflows
@@ -219,7 +219,7 @@ A Task step may have a policy:
 | `timeoutSeconds` | Time limit of one attempt. Empty uses the job's |
 | `retryOn` | `any`, or `transient`: timeouts, lost workers and failed dispatches only |
 
-- With a policy the engine owns the retries and the workflow's **Max Step Retries** does not apply. The worker makes no retries of its own for the step (worker SDK versions released with Milvaion 2.0; an older worker still makes its own).
+- With a policy the engine owns the retries and the workflow's **Max Step Retries** does not apply. The worker makes no retries of its own for the step (worker SDK versions released with Fulow 2.0; an older worker still makes its own).
 - A permanent job error (`PermanentJobException` and its equivalents) is never retried, with or without a policy.
 
 ---
@@ -314,9 +314,9 @@ On the run page a waiting node is shown as **Waiting**, with when its timeout en
 ```
 
 - `title` is required; `title` and `message` may hold expressions, evaluated when the node starts to wait. `form` is an optional JSON Schema (the keywords of the run input) the approver fills in to approve. `approverRoles` names the roles that may answer, for the installation or in the project of the run; super admins are no exception. `allowLinkDecision` (default `false`) lets whoever holds a link answer without signing in. Links are only sent on the approval's `channels`, so an approval needs roles, or this with at least one channel; otherwise nobody could answer and it is not saved. `channels` names notification channels of the project, or global ones. `timeoutSeconds`: 1 to a year.
-- When the node starts to wait, every channel gets the title, the message and a link (see [Approval Links](12-security.md#approval-links)). A link without a timeout works 30 days. A channel that fails is logged; the approval can still be answered in Milvaion. The link of an e-mail channel names its addresses; a channel whose address is a secret (a webhook URL, a bot token) is named by the channel name.
+- When the node starts to wait, every channel gets the title, the message and a link (see [Approval Links](12-security.md#approval-links)). A link without a timeout works 30 days. A channel that fails is logged; the approval can still be answered in Fulow. The link of an e-mail channel names its addresses; a channel whose address is a secret (a webhook URL, a bot token) is named by the channel name.
 - The run detail shows, on the step run of an Approval, `approval: { title, message, channels, sentTo: [{ channel, address, sentAt }] }` to anybody who may read the run: the evaluated text and the channels that took the message (`address` only for e-mail channels). Who may answer and the form are only in the approvals list.
-- In Milvaion: `PATCH /api/v1/workflows/approvals` `{ workflowId?, runId? }` lists the approvals of the project that the signed-in user holds an approver role of: `{ approvalId, runId, workflowId, workflowName, stepKey, title, message, form, approverRoles, startedAt, expiresAt }`. `POST /api/v1/workflows/approvals/respond` `{ approvalId, approved, comment, form }` answers; the form is checked against the schema when it approves.
+- In Fulow: `PATCH /api/v1/workflows/approvals` `{ workflowId?, runId? }` lists the approvals of the project that the signed-in user holds an approver role of: `{ approvalId, runId, workflowId, workflowName, stepKey, title, message, form, approverRoles, startedAt, expiresAt }`. `POST /api/v1/workflows/approvals/respond` `{ approvalId, approved, comment, form }` answers; the form is checked against the schema when it approves.
 - An approval is answered once. The node then takes `approved` or `rejected`, and `steps.<key>.result` is `{ approved, comment, form, respondedBy (user or link), userName, channel, address, respondedAt }`; for a link, `channel` and `address` are those the link was sent to. Without an answer it takes `timeout`; an answer after that is refused.
 
 In the builder, **Approval** is under *Flow control*. Its panel has the title and message (with the field picker), the approver roles and the notification channels (picked from the lists, or typed), **Allow answers through links without signing in** with a warning of what that allows, the approval form (edited like the input schema, by field or as JSON) and an optional timeout. The panel says so when nobody could answer. The card shows the title and who answers, and has the ports `approved`, `rejected` and `timeout`; an edge without a port follows all three.
@@ -451,7 +451,7 @@ The configuration is checked when the workflow is saved. The instructions take n
 A [chat trigger](./forms-and-chat) puts the visitor's conversation id into the input (`session` by default), which is what `keyField` reads.
 
 
-In the builder, **Agent** is under *Actions*. Its panel picks the AI connection (from AI Connections) and the model (the connection's default, or one of its models), takes the instructions as fixed text and the input like a Task's, and lists the tools: a job (picked from the jobs), a workflow (picked from the workflows) or an MCP server (its address, the tools the agent may use and headers, where a value may be a secret reference). Each tool has a name and **Ask before a call**. **Decisions** chooses between every call waiting for a decision except knowledge base searches (no `approveTools`, the default) and only the marked tools; the panel says so when no call would wait. **Limits** sets the turns, the tokens in all and per answer. A knowledge base tool picks the knowledge base and **Results per search**. **Remember the conversation** turns memory on, with the conversation key, how many messages to remember and how many days to keep them. MCP servers are called only when the API allows them (`MilvaionConfig:Agents:AllowedMcpServers`). The panel offers those addresses to pick from (`GET /api/v1/workflows/agents/mcp-servers`, Update permission; an entry with a user name, a query or a fragment is left out, since those may carry a key), and **Another address…** for one that is typed, with a note that it is not allowed yet. Without any allowed server the address is typed.
+In the builder, **Agent** is under *Actions*. Its panel picks the AI connection (from AI Connections) and the model (the connection's default, or one of its models), takes the instructions as fixed text and the input like a Task's, and lists the tools: a job (picked from the jobs), a workflow (picked from the workflows) or an MCP server (its address, the tools the agent may use and headers, where a value may be a secret reference). Each tool has a name and **Ask before a call**. **Decisions** chooses between every call waiting for a decision except knowledge base searches (no `approveTools`, the default) and only the marked tools; the panel says so when no call would wait. **Limits** sets the turns, the tokens in all and per answer. A knowledge base tool picks the knowledge base and **Results per search**. **Remember the conversation** turns memory on, with the conversation key, how many messages to remember and how many days to keep them. MCP servers are called only when the API allows them (`FulowConfig:Agents:AllowedMcpServers`). The panel offers those addresses to pick from (`GET /api/v1/workflows/agents/mcp-servers`, Update permission; an entry with a user name, a query or a fragment is left out, since those may carry a key), and **Another address…** for one that is typed, with a note that it is not allowed yet. Without any allowed server the address is typed.
 
 On the run page the card shows the tokens used and **Awaiting decision** while a call waits. Selecting the step shows the agent as a conversation: the tools it started with, every model turn with its text, the calls it asked for and its tokens, and every tool call with its arguments, result, status and who decided it. Users with the Trigger permission approve or refuse a waiting call there; a refused call is not run and the model is told so.
 
@@ -518,7 +518,7 @@ A File node (`nodeType` 40) turns a file into rows that later steps can use, or 
 { "operation": "read", "file": "{{ steps.download.result.ref }}", "format": "auto", "sheet": "Orders", "hasHeader": true, "maxRows": 1000 }
 ```
 
-- `file` is a file ref (`milvaion://...`): an upload, or a file another step wrote. It can also be the content itself, such as the CSV or JSON body an HTTP step returned.
+- `file` is a file ref (`fulow://...`): an upload, or a file another step wrote. It can also be the content itself, such as the CSV or JSON body an HTTP step returned.
 - `format` is `auto` (from the file name, else the content), `csv`, `xlsx` or `json`. Old `.xls` files are refused; save them as `.xlsx` or CSV.
 - CSV: the separator (`,` `;` tab `|`) is found from the first line read (after `skipRows`) unless `delimiter` is set. UTF-8 and the Windows-1254 files Excel saves in Turkish are both read. `skipRows` skips lines above the table.
 - Excel: `sheet` is a sheet name or number; the first sheet by default. Dates become `2026-12-11`, numbers stay numbers.
@@ -576,7 +576,7 @@ A Knowledge node (`nodeType` 50, **Knowledge base** in the builder's AI section)
 
 | Operation | Configuration | Result |
 |-----------|---------------|--------|
-| `add` | `documentName`, `text` or `file` (a `milvaion://` file ref), `replace` (default `true`: documents with the same name are removed once the new one is stored) | `{ documentId, documentName, chunks, characters }`, once the document is searchable |
+| `add` | `documentName`, `text` or `file` (a `fulow://` file ref), `replace` (default `true`: documents with the same name are removed once the new one is stored) | `{ documentId, documentName, chunks, characters }`, once the document is searchable |
 | `search` | `query`, `topK` (1 to 50, default 5), `minScore` (0 to 1) | `{ query, results: [{ documentName, chunkIndex, text, score }], context }` |
 | `delete` | `documentName` | `{ deleted }` |
 
@@ -662,7 +662,7 @@ The answer has `value`, `type` (`string`, `number`, `boolean`, `object`, `array`
 
 ## Execution Engine
 
-The Workflow Engine runs as a **background service** inside the Milvaion API. It is woken when something happens to a run and also polls at `MilvaionConfig:WorkflowEngine:PollingIntervalSeconds`. Two more services run the nodes that call a model: the agent service runs the Agent nodes (see [Agent Nodes](#agent-nodes)) and the knowledge service the Knowledge nodes (see [Knowledge Nodes](#knowledge-nodes)); all follow `MilvaionConfig:WorkflowEngine:Enabled`.
+The Workflow Engine runs as a **background service** inside the Fulow API. It is woken when something happens to a run and also polls at `FulowConfig:WorkflowEngine:PollingIntervalSeconds`. Two more services run the nodes that call a model: the agent service runs the Agent nodes (see [Agent Nodes](#agent-nodes)) and the knowledge service the Knowledge nodes (see [Knowledge Nodes](#knowledge-nodes)); all follow `FulowConfig:WorkflowEngine:Enabled`.
 
 When the engine of an instance leaves work for an agent or knowledge node, it wakes that service of the same instance at once, so a hand-off does not wait for the service's poll. Services of other instances still find the work when they poll. A signal for a run whose evaluation is already due also wakes the engine instead of waiting for its next poll.
 
@@ -733,12 +733,12 @@ throw new RetryAfterException(DateTime.UtcNow.Date.AddHours(11), "YouTube upload
 
 ```ts
 // Node.js
-import { RetryAfterError } from '@milvasoft/milvaion-worker';
+import { RetryAfterError } from '@milvasoft/fulow-worker';
 
 throw new RetryAfterError(new Date('2026-11-15T11:00:00Z'), 'YouTube upload quota used up');
 ```
 
-Every SDK has it (Python `RetryAfterError`, Go `milvaion.RetryAfter(...)`, Java and PHP `RetryAfterException`, Rust `JobError::retry_after(...)`, Ruby `Milvaion::RetryAfterError`); see [Workers in Other Languages](26-other-language-workers.md#how-a-job-ends).
+Every SDK has it (Python `RetryAfterError`, Go `fulow.RetryAfter(...)`, Java and PHP `RetryAfterException`, Rust `JobError::retry_after(...)`, Ruby `Fulow::RetryAfterError`); see [Workers in Other Languages](26-other-language-workers.md#how-a-job-ends).
 
 What happens:
 
@@ -756,7 +756,7 @@ In a standalone job (not a workflow step) a retry-after error ends the occurrenc
 
 ### Manual Trigger
 
-Workflows can be triggered from the Milvaion Portal (the **Trigger** button on the Workflows list or detail page) or via the API:
+Workflows can be triggered from the Fulow Portal (the **Trigger** button on the Workflows list or detail page) or via the API:
 
 ```http
 POST /api/v1/workflows/workflow/trigger
@@ -817,8 +817,8 @@ A webhook trigger starts a workflow with `POST /hooks/{token}`; the JSON body is
 
 **Signature.** With `secretName` (a database secret of the project) every request must be signed. Choosing, changing or removing the secret of a trigger also needs `SecretManagement.Update`, as for AI and connector connections:
 
-- `X-Milvaion-Timestamp`: Unix time in seconds, at most 5 minutes from now.
-- `X-Milvaion-Signature`: `sha256=` and the hex HMAC-SHA256 of `{timestamp}.{body}`.
+- `X-Fulow-Timestamp`: Unix time in seconds, at most 5 minutes from now.
+- `X-Fulow-Signature`: `sha256=` and the hex HMAC-SHA256 of `{timestamp}.{body}`.
 
 A signed request is accepted once. One that started no run may be sent again.
 
@@ -830,15 +830,15 @@ A signed request is accepted once. One that started no run may be sent again.
 | `401` | The signature is missing or wrong, or the timestamp is too old. |
 | `404` | Unknown or disabled token, or the project is archived. |
 | `409` | The signed request was already accepted. |
-| `413` | The body is larger than `MilvaionConfig:Webhooks:MaxBodyBytes` (256 KB). |
+| `413` | The body is larger than `FulowConfig:Webhooks:MaxBodyBytes` (256 KB). |
 | `415` | The body is not `application/json`. |
 | `422` | The run was not created: the input does not match the schema, the workflow is not active, or its overlap policy is Skip. |
-| `429` | More than `rateLimitPerMinute` (60) requests of the trigger, or `MilvaionConfig:RateLimiting:WebhookPermitPerMinute` (600) of the client address, in a minute. Each API instance counts on its own. |
+| `429` | More than `rateLimitPerMinute` (60) requests of the trigger, or `FulowConfig:RateLimiting:WebhookPermitPerMinute` (600) of the client address, in a minute. Each API instance counts on its own. |
 | `503` | The secret cannot be read. |
 
-An empty body counts as `{}`. At most `MilvaionConfig:Webhooks:MaxWaitingRequests` (50) requests wait at a time; above it the answer is `202`. The API writes no tokens, bodies or signatures to its logs and traces. A reverse proxy writes the path, and so the token, to its access log: turn that off for `/hooks/`.
+An empty body counts as `{}`. At most `FulowConfig:Webhooks:MaxWaitingRequests` (50) requests wait at a time; above it the answer is `202`. The API writes no tokens, bodies or signatures to its logs and traces. A reverse proxy writes the path, and so the token, to its access log: turn that off for `/hooks/`.
 
-A webhook can also be set up for Meta (WhatsApp, Instagram, Facebook), Stripe or GitHub with **Sent by**: Milvaion then checks that service's signature and starts one run per event. See [Service Webhooks](39-connectors.md#service-webhooks). Every call of a webhook raises its trigger's fire count.
+A webhook can also be set up for Meta (WhatsApp, Instagram, Facebook), Stripe or GitHub with **Sent by**: Fulow then checks that service's signature and starts one run per event. See [Service Webhooks](39-connectors.md#service-webhooks). Every call of a webhook raises its trigger's fire count.
 
 ### Trigger Kinds
 
@@ -862,7 +862,7 @@ Queue, file, database and WebSocket triggers, their settings and what each needs
 
 **Form (6).** A public page anyone with its link fills in (`/f/{token}`); the answers are the input of the run. The page has a title, a description, a button text and a message shown after sending. See [Forms and Chat](./forms-and-chat).
 
-**Chat (7).** A chat page (`/c/{token}`), and a script (`milvaion-chat.js`) that embeds it in a site. Every message starts a run with the message in `message` and the visitor's conversation id in `session` (both field names can be changed); the reply is read from `text` of the last step's result, so an Agent with [memory](#agent-nodes) keyed on `session` can hold a conversation. See [Forms and Chat](./forms-and-chat).
+**Chat (7).** A chat page (`/c/{token}`), and a script (`fulow-chat.js`) that embeds it in a site. Every message starts a run with the message in `message` and the visitor's conversation id in `session` (both field names can be changed); the reply is read from `text` of the last step's result, so an Agent with [memory](#agent-nodes) keyed on `session` can hold a conversation. See [Forms and Chat](./forms-and-chat).
 
 **Endpoint (8).** The workflow is served as an HTTP endpoint of the project at `/api/v1/endpoints/{project}/{path}`, with its own method (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) and path; a segment in braces (`orders/{id}`) becomes a field of the input. With a secret, callers send its value as a bearer token. The run's result is the response. `/api/v1/endpoints/openapi.json` describes the endpoints of the project. See [Workflow Endpoints](./workflow-endpoints).
 
@@ -988,12 +988,12 @@ On macOS use `Cmd` instead of `Ctrl`.
 
 ### YAML View
 
-**YAML** at the top left of the canvas shows the workflow as YAML in the `milvaion/v1` format of the [CLI](29-jobs-as-code.md); **Canvas** goes back. Both edit the same workflow, with one undo history:
+**YAML** at the top left of the canvas shows the workflow as YAML in the `fulow/v1` format of the [CLI](29-jobs-as-code.md); **Canvas** goes back. Both edit the same workflow, with one undo history:
 
 - An edit on the canvas writes the YAML anew. What you type goes onto the canvas half a second after it reads as a workflow; until then the canvas keeps its last state, the lines with a problem are marked in the editor and listed under it, with their line numbers.
-- Steps are matched by `key`, so a step keeps its id and its run history while you edit it. Jobs are named by their display name (`job: Load orders`), as in a file exported by `milvaion export`; a name the editor does not know yet is looked up.
+- Steps are matched by `key`, so a step keeps its id and its run history while you edit it. Jobs are named by their display name (`job: Load orders`), as in a file exported by `fulow export`; a name the editor does not know yet is looked up.
 - Besides the CLI's fields, a step has `type` with every node type (`TryCatch`, `Transform`, `KvStore`, `FileData`, `Knowledge` too), `disabled: true`, and, for a box, `body` with its own `steps` and `edges`. Notes and **Expose as a tool** are not in the YAML and stay as they are.
-- **Copy** puts the YAML on the clipboard, for a file in a repository and `milvaion apply`.
+- **Copy** puts the YAML on the clipboard, for a file in a repository and `fulow apply`.
 
 ### 7. Test
 

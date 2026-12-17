@@ -1,0 +1,1583 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Successful" xml:space="preserve">
+    <value>İşlem başarıyla gerçekleşti!</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Bir hata oluştu!</value>
+  </data>
+  <data name="User.ExistWithSameUsername" xml:space="preserve">
+    <value>Aynı kullanıcı adı ile kullanıcı mevcut!</value>
+  </data>
+  <data name="Role.NotFound" xml:space="preserve">
+    <value>Rol bulunamadı!</value>
+  </data>
+  <data name="Global.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Global.UserName" xml:space="preserve">
+    <value>Kullanıcı Adı</value>
+  </data>
+  <data name="Global.Name" xml:space="preserve">
+    <value>Ad</value>
+  </data>
+  <data name="UserDetailDto.RoleIdList" xml:space="preserve">
+    <value>Roler</value>
+  </data>
+  <data name="Global.Surname" xml:space="preserve">
+    <value>Soyad</value>
+  </data>
+  <data name="Global.Id" xml:space="preserve">
+    <value>Id</value>
+  </data>
+  <data name="User.NotFound" xml:space="preserve">
+    <value>Kullanıcı bulunamadı!</value>
+  </data>
+  <data name="Unkown" xml:space="preserve">
+    <value>Bilinmiyor</value>
+  </data>
+  <data name="InvalidParameterException" xml:space="preserve">
+    <value>Lütfen gönderdiğiniz parametreleri kontrol ediniz!</value>
+  </data>
+  <data name="Forbidden" xml:space="preserve">
+    <value>Bu işlemi yapmaya yetkili değilsiniz!</value>
+  </data>
+  <data name="Unauthorized" xml:space="preserve">
+    <value>Geçersiz kimlik bilgisi!</value>
+  </data>
+  <data name="RoleDetailDto.Permissions" xml:space="preserve">
+    <value>Yetkiler</value>
+  </data>
+  <data name="RoleDetailDto.Users" xml:space="preserve">
+    <value>Kullanıcılar</value>
+  </data>
+  <data name="WrongPaginationParamsException" xml:space="preserve">
+    <value>Mevcut sayfalar arasında istenen sayfa numarası yok!</value>
+  </data>
+  <data name="WrongRequestedItemCountException" xml:space="preserve">
+    <value>Lütfen sayfada görüntülenecek kayıt sayısını geçerli bir değer giriniz!</value>
+  </data>
+  <data name="SessionTimeout" xml:space="preserve">
+    <value>Oturumunuz zaman aşımına uğradı. Lütfen tekrar giriş yapınız!</value>
+  </data>
+  <data name="PostgreBasedException" xml:space="preserve">
+    <value>İşlem gerçekleştirilirken bir hata meydana geldi. Lütfen yaptığınız işlemi kontrol edip tekrar deneyiniz!</value>
+  </data>
+  <data name="UnhandledException" xml:space="preserve">
+    <value>Beklenmedik bir hata oluştu lütfen daha sonra tekrar deneyiniz. Sorun çözülmez ise yetkililer ile iletişime geçiniz.</value>
+  </data>
+  <data name="DefaultValueCannotModify" xml:space="preserve">
+    <value>Varsayılan sistem verileri üzerinde güncelleme ve silme işlemi gerçekleştiremezsiniz!</value>
+  </data>
+  <data name="CannotBeEmpty" xml:space="preserve">
+    <value>{0} boş olamaz!</value>
+  </data>
+  <data name="Global.DisplayName" xml:space="preserve">
+    <value>Görünür Ad</value>
+  </data>
+  <data name="Global.Password" xml:space="preserve">
+    <value>Şifre</value>
+  </data>
+  <data name="Global.Role" xml:space="preserve">
+    <value>rol</value>
+  </data>
+  <data name="Global.User" xml:space="preserve">
+    <value>kullanıcı</value>
+  </data>
+  <data name="PleaseSendCorrect" xml:space="preserve">
+    <value>Lütfen {0} bilgisini doğru gönderiniz.</value>
+  </data>
+  <data name="PossibleUIError" xml:space="preserve">
+    <value>Bir hata oluştu! Lütfen tekrar deneyiniz. Sorun çözülmez ise yetkililer ile iletişime geçiniz.</value>
+  </data>
+  <data name="Page.NotFound" xml:space="preserve">
+    <value>Sayfa bulunamadı!</value>
+  </data>
+  <data name="Global.Page" xml:space="preserve">
+    <value>sayfa</value>
+  </data>
+  <data name="Global.UserType" xml:space="preserve">
+    <value>Kullanıcı Tipi</value>
+  </data>
+  <data name="ActivityLogListDto.Description" xml:space="preserve">
+    <value>Aktivite</value>
+  </data>
+  <data name="ActivityLogListDto.ActivityDate" xml:space="preserve">
+    <value>Tarih</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>Evet</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>Hayır</value>
+  </data>
+  <data name="Exists" xml:space="preserve">
+    <value>Var</value>
+  </data>
+  <data name="NotExists" xml:space="preserve">
+    <value>Yok</value>
+  </data>
+  <data name="UserType.AppUser" xml:space="preserve">
+    <value>Uygulama Kullanıcısı</value>
+  </data>
+  <data name="UserType.Manager" xml:space="preserve">
+    <value>Yönetici</value>
+  </data>
+  <data name="UserActivity.CreateUser" xml:space="preserve">
+    <value>Kullanıcı ekleme</value>
+  </data>
+  <data name="UserActivity.UpdateUser" xml:space="preserve">
+    <value>Kullanıcı güncelleme</value>
+  </data>
+  <data name="UserActivity.DeleteUser" xml:space="preserve">
+    <value>Kullanıcı silme</value>
+  </data>
+  <data name="UserActivity.UpdateRole" xml:space="preserve">
+    <value>Rol güncelleme</value>
+  </data>
+  <data name="UserActivity.DeleteRole" xml:space="preserve">
+    <value>Rol silme</value>
+  </data>
+  <data name="UserActivity.CreateRole" xml:space="preserve">
+    <value>Rol ekleme</value>
+  </data>
+  <data name="ActivityLogListDto.Activity" xml:space="preserve">
+    <value>Aktivite</value>
+  </data>
+  <data name="PostgreDuplicateDataException" xml:space="preserve">
+    <value>Aynı kayıttan birden fazla ekleyemezsiniz!</value>
+  </data>
+  <data name="Hours" xml:space="preserve">
+    <value>{0} saat</value>
+  </data>
+  <data name="Minutes" xml:space="preserve">
+    <value>{0} dakika</value>
+  </data>
+  <data name="Seconds" xml:space="preserve">
+    <value>{0} saniye</value>
+  </data>
+  <data name="Locked" xml:space="preserve">
+    <value>Art arda başarısız giriş denemesi yaptığınızdan dolayı hesabınız kilitlenmiştir. {0} sonra tekrar deneyin.</value>
+  </data>
+  <data name="LockWarning" xml:space="preserve">
+    <value>{0} geçersiz deneme sonucunda oturum kilitlenecektir.</value>
+  </data>
+  <data name="IdentityDefaultError" xml:space="preserve">
+    <value>Bilinmeyen bir hata meydana geldi.</value>
+  </data>
+  <data name="IdentityDuplicateEmail" xml:space="preserve">
+    <value>Bu email hesabına sahip başka bir kullanıcı bulunuyor.</value>
+  </data>
+  <data name="IdentityDuplicateUsername" xml:space="preserve">
+    <value>Bu kullanıcı adına sahip başka bir kullanıcı bulunuyor.</value>
+  </data>
+  <data name="IdentityInvalidEmail" xml:space="preserve">
+    <value>Geçersiz email hesabı girdiniz.</value>
+  </data>
+  <data name="IdentityInvalidToken" xml:space="preserve">
+    <value>Geçersiz kimlik bilgisi.</value>
+  </data>
+  <data name="IdentityPasswordMismatch" xml:space="preserve">
+    <value>Yanlış şifre girdiniz.</value>
+  </data>
+  <data name="IdentityPasswordRequiresDigit" xml:space="preserve">
+    <value>Şifre en az bir rakam içermelidir.</value>
+  </data>
+  <data name="IdentityPasswordRequiresLower" xml:space="preserve">
+    <value>Şifre en az bir küçük harf içermelidir.</value>
+  </data>
+  <data name="IdentityPasswordRequiresNonAlphanumeric" xml:space="preserve">
+    <value>Parola en az bir alfanümerik karakter içermelidir.</value>
+  </data>
+  <data name="IdentityPasswordRequiresUniqueChars" xml:space="preserve">
+    <value>Parola en az bir özel karakter içermelidir.</value>
+  </data>
+  <data name="IdentityPasswordRequiresUpper" xml:space="preserve">
+    <value>Şifre en az bir büyük harf içermelidir.</value>
+  </data>
+  <data name="IdentityPasswordTooShort" xml:space="preserve">
+    <value>Şifre uzunluğu çok kısa.</value>
+  </data>
+  <data name="IdentityUserLockoutNotEnabled" xml:space="preserve">
+    <value>Bu kullanıcı için kilitleme etkinleştirilmedi.</value>
+  </data>
+  <data name="IdentityInvalidUsername" xml:space="preserve">
+    <value>Geçersiz bir kullanıcı adı girdiniz.</value>
+  </data>
+  <data name="PG.App" xml:space="preserve">
+    <value>Uygulama genelinde izinler</value>
+  </data>
+  <data name="PG.UserManagement" xml:space="preserve">
+    <value>Kullanıcı yönetimi izinleri</value>
+  </data>
+  <data name="PG.RoleManagement" xml:space="preserve">
+    <value>Rol yönetimi izinleri</value>
+  </data>
+  <data name="PG.PermissionManagement" xml:space="preserve">
+    <value>Yetki yönetimi izinleri</value>
+  </data>
+  <data name="PG.SuperAdmin" xml:space="preserve">
+    <value>Bütün sisteme erişim sağlar.</value>
+  </data>
+  <data name="PG.List" xml:space="preserve">
+    <value>{0} listeleme yetkisi.</value>
+  </data>
+  <data name="PG.Detail" xml:space="preserve">
+    <value>{0} detay görüntüleme yetkisi.</value>
+  </data>
+  <data name="PG.Create" xml:space="preserve">
+    <value>{0} ekleme yetkisi.</value>
+  </data>
+  <data name="PG.Update" xml:space="preserve">
+    <value>{0} güncelleme yetkisi.</value>
+  </data>
+  <data name="PG.Delete" xml:space="preserve">
+    <value>{0} silme yetkisi.</value>
+  </data>
+  <data name="UserManagement" xml:space="preserve">
+    <value>Kullanıcı</value>
+  </data>
+  <data name="RoleManagement" xml:space="preserve">
+    <value>Rol</value>
+  </data>
+  <data name="PermissionManagement" xml:space="preserve">
+    <value>Yetki</value>
+  </data>
+  <data name="ActivityLogManagement" xml:space="preserve">
+    <value>Aktivite Geçmişi</value>
+  </data>
+  <data name="UI.UserManagement" xml:space="preserve">
+    <value>Kullanıcılar</value>
+  </data>
+  <data name="UI.RoleManagement" xml:space="preserve">
+    <value>Roller</value>
+  </data>
+  <data name="UI.ActivityLogManagement" xml:space="preserve">
+    <value>Kullanıcı Aktiviteleri</value>
+  </data>
+  <data name="UI.Table.Refresh" xml:space="preserve">
+    <value>Yenile</value>
+  </data>
+  <data name="UI.Table.Filter" xml:space="preserve">
+    <value>Filtre</value>
+  </data>
+  <data name="UI.Table.Aggregation" xml:space="preserve">
+    <value>Toplama</value>
+  </data>
+  <data name="UI.Table.Columns" xml:space="preserve">
+    <value>Kolonlar</value>
+  </data>
+  <data name="UI.Table.Density" xml:space="preserve">
+    <value>Sıklık</value>
+  </data>
+  <data name="UI.Table.Export" xml:space="preserve">
+    <value>Dışa Aktar</value>
+  </data>
+  <data name="UI.RoleManagement.Detail" xml:space="preserve">
+    <value>Rol Detay</value>
+  </data>
+  <data name="UI.RoleManagement.Create" xml:space="preserve">
+    <value>Rol Ekle</value>
+  </data>
+  <data name="UI.UserManagement.Detail" xml:space="preserve">
+    <value>Kullanıcı Detay</value>
+  </data>
+  <data name="UI.UserManagement.Create" xml:space="preserve">
+    <value>Kullanıcı Ekle</value>
+  </data>
+  <data name="UI.UserProfile" xml:space="preserve">
+    <value>Profil</value>
+  </data>
+  <data name="UI.Span.LoginTitle" xml:space="preserve">
+    <value>Hesabınıza Giriş Yapın</value>
+  </data>
+  <data name="UI.Button.Login" xml:space="preserve">
+    <value>Giriş Yap</value>
+  </data>
+  <data name="UI.Input.Username" xml:space="preserve">
+    <value>Kullanıcı Adı</value>
+  </data>
+  <data name="UI.Input.Password" xml:space="preserve">
+    <value>Şifre</value>
+  </data>
+  <data name="UI.Button.AddNew" xml:space="preserve">
+    <value>Yeni Ekle</value>
+  </data>
+  <data name="UI.Table.Size" xml:space="preserve">
+    <value>Boyut</value>
+  </data>
+  <data name="UI.Table.Actions" xml:space="preserve">
+    <value>Aksiyonlar</value>
+  </data>
+  <data name="UI.Button.Save" xml:space="preserve">
+    <value>Kaydet</value>
+  </data>
+  <data name="UI.Hint.EnterRoleName" xml:space="preserve">
+    <value>Rol adı giriniz</value>
+  </data>
+  <data name="UI.Table.AddFilter" xml:space="preserve">
+    <value>Filtre Ekle</value>
+  </data>
+  <data name="UI.Table.Apply" xml:space="preserve">
+    <value>Uygula</value>
+  </data>
+  <data name="UI.Table.Reset" xml:space="preserve">
+    <value>Sıfırla</value>
+  </data>
+  <data name="UI.Hint.SearchColumns" xml:space="preserve">
+    <value>Kolon Ara</value>
+  </data>
+  <data name="UI.Table.ExportAsCsv" xml:space="preserve">
+    <value>CSV Olarak Dışa Aktar</value>
+  </data>
+  <data name="UI.Table.ExportAsPdf" xml:space="preserve">
+    <value>PDF Olarak Dışa Aktar</value>
+  </data>
+  <data name="UI.Table.Column" xml:space="preserve">
+    <value>Kolon</value>
+  </data>
+  <data name="UI.Table.Operator" xml:space="preserve">
+    <value>Operatör</value>
+  </data>
+  <data name="UI.Table.Value" xml:space="preserve">
+    <value>Değer</value>
+  </data>
+  <data name="UI.Table.Type" xml:space="preserve">
+    <value>İşlem</value>
+  </data>
+  <data name="Global.Namespace" xml:space="preserve">
+    <value>Namespace</value>
+  </data>
+  <data name="Resource Group" xml:space="preserve">
+    <value>Resource Grup</value>
+  </data>
+  <data name="Global.Content" xml:space="preserve">
+    <value>İçerik</value>
+  </data>
+  <data name="Global.Media" xml:space="preserve">
+    <value>Medya</value>
+  </data>
+  <data name="Global.Language" xml:space="preserve">
+    <value>Dil</value>
+  </data>
+  <data name="NamespaceNotFound" xml:space="preserve">
+    <value>Namespace bulunamadı!</value>
+  </data>
+  <data name="ResourceGroupNotFound" xml:space="preserve">
+    <value>Resource Grup bulunamadı!</value>
+  </data>
+  <data name="MediaNotFound" xml:space="preserve">
+    <value>Medya bulunamadı!</value>
+  </data>
+  <data name="ContentNotFound" xml:space="preserve">
+    <value>İçerik bulunamadı!</value>
+  </data>
+  <data name="SlugExplaniton" xml:space="preserve">
+    <value>Değiştirilemez, benzersiz isim. Bir kayıt eklerken, "Ad" alanına göre oluşturulur.</value>
+  </data>
+  <data name="Global.Slug" xml:space="preserve">
+    <value>Slug</value>
+  </data>
+  <data name="Global.Key" xml:space="preserve">
+    <value>Anahtar</value>
+  </data>
+  <data name="Global.Value" xml:space="preserve">
+    <value>Değer</value>
+  </data>
+  <data name="Global.KeyAlias" xml:space="preserve">
+    <value>Anahtar Tam Değer</value>
+  </data>
+  <data name="ContentListDto.LanguageId" xml:space="preserve">
+    <value>Dil</value>
+  </data>
+  <data name="Global.NamespaceSlug" xml:space="preserve">
+    <value>Namespace Slug</value>
+  </data>
+  <data name="Global.ResourceGroupSlug" xml:space="preserve">
+    <value>Resource Grup Slug</value>
+  </data>
+  <data name="LanguageDto.Code" xml:space="preserve">
+    <value>Iso Kodu</value>
+  </data>
+  <data name="LanguageDto.Supported" xml:space="preserve">
+    <value>Destekleniyor</value>
+  </data>
+  <data name="LanguageDto.IsDefault" xml:space="preserve">
+    <value>Varsayılan</value>
+  </data>
+  <data name="OnlyImageFilesAccepted" xml:space="preserve">
+    <value>Sadece .jpeg ve .png dosya formatları kabul edilmektedir.</value>
+  </data>
+  <data name="UnsupportedMediaType" xml:space="preserve">
+    <value>Dosya yüklenirken bir hata meydana geldi. Lütfen yetkililer ile iletişime geçiniz!</value>
+  </data>
+  <data name="FileSizeMustLowerThan" xml:space="preserve">
+    <value>Dosya boyutu 1MB'tan küçük olmalıdır.</value>
+  </data>
+  <data name="FileShouldBeUploaded" xml:space="preserve">
+    <value>Lütfen dosya yükleyiniz!</value>
+  </data>
+  <data name="Global.Order" xml:space="preserve">
+    <value>Sıra</value>
+  </data>
+  <data name="QueryType" xml:space="preserve">
+    <value>Sorgu Tipi</value>
+  </data>
+  <data name="Query" xml:space="preserve">
+    <value>Sorgu</value>
+  </data>
+  <data name="ExternalIdentityManaged" xml:space="preserve">
+    <value>Bu hesap harici bir kimlik sağlayıcı tarafından yönetiliyor. Parolayı orada değiştirin.</value>
+  </data>
+  <data name="ProjectMoveWorkerOfAnotherProject" xml:space="preserve">
+    <value>'{0}' projesinde {1} için hizmet veren worker yok ({2} bu worker üzerinde çalışıyor): bu worker, worker gateway üzerinden başka bir projenin anahtarıyla bağlanıyor ve yalnızca o projenin işlerini alıyor. Taşımadan sonra bu işler, '{0}' projesinde bir worker hizmet verene kadar kuyrukta bekler: orada WorkerGateway.Connect yetkisine sahip bir API anahtarı oluşturun ve bu anahtarla yeni bir worker ID'si altında bir worker çalıştırın.</value>
+  </data>
+  <data name="ProjectMoveWorkerNotRegistered" xml:space="preserve">
+    <value>{0} adıyla kayıtlı bir worker yok. Bu worker üzerinde çalışan işler: {1}.</value>
+  </data>
+  <data name="ProjectMoveWorkersOnBroker" xml:space="preserve">
+    <value>{0}: işlerini mesaj aracısından alır ve taşınan işleri '{1}' projesinde de almaya devam eder.</value>
+  </data>
+  <data name="WrongPassword" xml:space="preserve">
+    <value>Eski şifrenizi yanlış girdiniz!</value>
+  </data>
+  <data name="UserName" xml:space="preserve">
+    <value>Kullanıcı Adı</value>
+  </data>
+  <data name="NewPassword" xml:space="preserve">
+    <value>Yeni Şifre</value>
+  </data>
+  <data name="OldPassword" xml:space="preserve">
+    <value>Eski Şifre</value>
+  </data>
+  <data name="InvalidUrlAddress" xml:space="preserve">
+    <value>Lütfen geçerli bir url giriniz! Örnek: https://www.milvasoft.com</value>
+  </data>
+  <data name="Translations" xml:space="preserve">
+    <value>Çeviriler</value>
+  </data>
+  <data name="MaxLengthReached" xml:space="preserve">
+    <value>{0} {1} karakterden fazla olamaz!</value>
+  </data>
+  <data name="InvalidPhoneNumber" xml:space="preserve">
+    <value>Geçersiz bir telefon numarası girdiniz!</value>
+  </data>
+  <data name="Global.NameSurname" xml:space="preserve">
+    <value>Ad Soyad</value>
+  </data>
+  <data name="NoDataToExport" xml:space="preserve">
+    <value>Dışarı aktarılacak veri bulunamadı!</value>
+  </data>
+  <data name="ExportType.User" xml:space="preserve">
+    <value>kullanicilar</value>
+  </data>
+  <data name="Global.PhoneNumber" xml:space="preserve">
+    <value>Telefon Numarası</value>
+  </data>
+  <data name="PhoneNumber" xml:space="preserve">
+    <value>Telefon Numarası</value>
+  </data>
+  <data name="Global.Message" xml:space="preserve">
+    <value>Mesaj</value>
+  </data>
+  <data name="ExpenseRevenueNotFound" xml:space="preserve">
+    <value>Gelir/Gider bulunamadı!</value>
+  </data>
+  <data name="ExpenseRevenue" xml:space="preserve">
+    <value>Gelir/Gider</value>
+  </data>
+  <data name="ContactForm" xml:space="preserve">
+    <value>İletişim Formu</value>
+  </data>
+  <data name="SiteSetting" xml:space="preserve">
+    <value>Site Ayarı</value>
+  </data>
+  <data name="FileValidationFailed" xml:space="preserve">
+    <value>Dosya biçimi veya boyutu geçersiz. Lütfen sadece izin verilen tür ve boyutta dosya yükleyin!
+
+Lütfen sadece aşağıdaki dosya türlerini yükleyin:
+- Görseller: .jpeg, .jpg, .png
+- Belgeler: .pdf
+
+Maksimum dosya boyutu:
+- Görseller için: 10 MB
+- Belgeler için: 30 MB</value>
+  </data>
+  <data name="Global.PublicSiteOrder" xml:space="preserve">
+    <value>Sitedeki Sırası</value>
+  </data>
+  <data name="Global.Published" xml:space="preserve">
+    <value>Yayında</value>
+  </data>
+  <data name="Global.CreationDate" xml:space="preserve">
+    <value>Oluşturulma Tarihi</value>
+  </data>
+  <data name="ProductFilesNotFound" xml:space="preserve">
+    <value>Silmek istediğiniz dosyalar bulunamadı!</value>
+  </data>
+  <data name="Global.ResourceGroup" xml:space="preserve">
+    <value>Resource Group</value>
+  </data>
+  <data name="Global.Description" xml:space="preserve">
+    <value>Açıklama</value>
+  </data>
+  <data name="Global.Product" xml:space="preserve">
+    <value>Ürün</value>
+  </data>
+  <data name="ProductNotFound" xml:space="preserve">
+    <value>Ürün bulunamadı!</value>
+  </data>
+  <data name="Global.Category" xml:space="preserve">
+    <value>Ürün Kategorisi</value>
+  </data>
+  <data name="CategoryNotFound" xml:space="preserve">
+    <value>Kategori bulunamadı!</value>
+  </data>
+  <data name="Global.AdditionalInformations" xml:space="preserve">
+    <value>Ek Bilgiler</value>
+  </data>
+  <data name="Global.MetaTag" xml:space="preserve">
+    <value>Meta Tag</value>
+  </data>
+  <data name="SiteSettingNotFound" xml:space="preserve">
+    <value>Site ayarları bulunamadı!</value>
+  </data>
+  <data name="ContactFormNotFound" xml:space="preserve">
+    <value>İletişim Formu bulunamadı!</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Şifre</value>
+  </data>
+  <data name="UI.ProductManagement" xml:space="preserve">
+    <value>Ürünler</value>
+  </data>
+  <data name="UI.CategoryManagement" xml:space="preserve">
+    <value>Ürün Kategorileri</value>
+  </data>
+  <data name="UI.ExpenseRevenueManagement" xml:space="preserve">
+    <value>Gelir &amp; Gider</value>
+  </data>
+  <data name="UI.ContentManagement" xml:space="preserve">
+    <value>İçerikler</value>
+  </data>
+  <data name="Global.LanguageName" xml:space="preserve">
+    <value>Dil</value>
+  </data>
+  <data name="Global.IsExpense" xml:space="preserve">
+    <value>Gider</value>
+  </data>
+  <data name="Global.Amount" xml:space="preserve">
+    <value>Tutar</value>
+  </data>
+  <data name="Global.Featured" xml:space="preserve">
+    <value>Öne Çıkarılmış</value>
+  </data>
+  <data name="UI.NamespaceManagement" xml:space="preserve">
+    <value>Namespaceler</value>
+  </data>
+  <data name="UI.ResourceGroupManagement" xml:space="preserve">
+    <value>Resource Grupları</value>
+  </data>
+  <data name="UI.ContactFormManagement" xml:space="preserve">
+    <value>İletişim Formları</value>
+  </data>
+  <data name="Global.Seen" xml:space="preserve">
+    <value>Görüldü</value>
+  </data>
+  <data name="UI.LanguageManagement" xml:space="preserve">
+    <value>Diller</value>
+  </data>
+  <data name="Global.Date" xml:space="preserve">
+    <value>Tarih</value>
+  </data>
+  <data name="PG.ContentManagement" xml:space="preserve">
+    <value>İçerik yönetimi izinleri</value>
+  </data>
+  <data name="PG.NamespaceManagement" xml:space="preserve">
+    <value>Namespace yönetimi izinleri</value>
+  </data>
+  <data name="PG.ResourceGroupManagement" xml:space="preserve">
+    <value>Resource Grup yönetimi izinleri</value>
+  </data>
+  <data name="PG.ActivityLogManagement" xml:space="preserve">
+    <value>Aktivite yönetimi izinleri</value>
+  </data>
+  <data name="PG.LanguageManagement" xml:space="preserve">
+    <value>Dil yönetimi izinleri</value>
+  </data>
+  <data name="PG.ContactFormManagement" xml:space="preserve">
+    <value>İletişim Formu yönetimi izinleri</value>
+  </data>
+  <data name="PG.ExpenseRevenueManagement" xml:space="preserve">
+    <value>Gelir &amp; Gider yönetimi izinleri</value>
+  </data>
+  <data name="PG.ProductManagement" xml:space="preserve">
+    <value>Ürün yönetimi izinleri</value>
+  </data>
+  <data name="PG.CategoryManagement" xml:space="preserve">
+    <value>Kategori yönetimi izinleri</value>
+  </data>
+  <data name="PG.SiteSettingsManagement" xml:space="preserve">
+    <value>Site Ayarları yönetimi izinleri</value>
+  </data>
+  <data name="UserActivity.UpdateSiteSettings" xml:space="preserve">
+    <value>Site ayarları güncelleme</value>
+  </data>
+  <data name="UserActivity.DeleteContactForm" xml:space="preserve">
+    <value>İletişim formu silme</value>
+  </data>
+  <data name="UserActivity.UpdateContactForm" xml:space="preserve">
+    <value>İletişim formu güncelleme</value>
+  </data>
+  <data name="UserActivity.UpdateLanguages" xml:space="preserve">
+    <value>Dil güncelleme</value>
+  </data>
+  <data name="ContentManagement" xml:space="preserve">
+    <value>İçerik</value>
+  </data>
+  <data name="NamespaceManagement" xml:space="preserve">
+    <value>Namespace</value>
+  </data>
+  <data name="ResourceGroupManagement" xml:space="preserve">
+    <value>Resource Grup</value>
+  </data>
+  <data name="LanguageManagement" xml:space="preserve">
+    <value>Dil</value>
+  </data>
+  <data name="ContactFormManagement" xml:space="preserve">
+    <value>İletişim Formu</value>
+  </data>
+  <data name="ExpenseRevenueManagement" xml:space="preserve">
+    <value>Gelir&amp;Gider</value>
+  </data>
+  <data name="ProductManagement" xml:space="preserve">
+    <value>Ürün</value>
+  </data>
+  <data name="CategoryManagement" xml:space="preserve">
+    <value>Kategori</value>
+  </data>
+  <data name="SiteSettingsManagement" xml:space="preserve">
+    <value>Site Ayarları</value>
+  </data>
+  <data name="InternalNotificationNotFound" xml:space="preserve">
+    <value>Bildirim bulunamadı!</value>
+  </data>
+  <data name="Global.InternalNotification" xml:space="preserve">
+    <value>Bildirim</value>
+  </data>
+  <data name="UserActivityCreateMessage" xml:space="preserve">
+    <value>{0} ekleme</value>
+  </data>
+  <data name="UserActivityUpdateMessage" xml:space="preserve">
+    <value>{0} güncelleme</value>
+  </data>
+  <data name="UserActivityDeleteMessage" xml:space="preserve">
+    <value>{0} silme</value>
+  </data>
+  <data name="Global.Job" xml:space="preserve">
+  <value>İş</value>
+</data>
+  <data name="Global.JobType" xml:space="preserve">
+  <value>İş Tipi</value>
+</data>
+  <data name="CronOrExecuteAtRequired" xml:space="preserve">
+  <value>Cron ifadesi veya çalışma zamanı belirtilmelidir</value>
+</data>
+  <data name="InvalidCronExpression" xml:space="preserve">
+  <value>Geçersiz cron ifadesi formatı veya gelecekte çalışma zamanı yok</value>
+</data>
+  <data name="ExecuteAtMustBeInFuture" xml:space="preserve">
+  <value>Çalışma zamanı gelecekte bir tarih olmalıdır</value>
+</data>
+  <data name="InvalidJobData" xml:space="preserve">
+  <value>İş verisi geçerli JSON formatında olmalıdır</value>
+</data>
+  <data name="Global.ScheduledJob" xml:space="preserve">
+    <value>Job</value>
+  </data>
+  <data name="Global.Worker" xml:space="preserve">
+    <value>Worker</value>
+  </data>
+  <data name="Global.FailedOccurrence" xml:space="preserve">
+    <value>Hatalı Execution</value>
+  </data>
+  <data name="Global.Occurrence" xml:space="preserve">
+    <value>Execution</value>
+  </data>
+  <data name="JobNotFound" xml:space="preserve">
+    <value>Job bulunamadı!</value>
+  </data>
+  <data name="JobType" xml:space="preserve">
+    <value>Job Tipi</value>
+  </data>
+  <data name="WorkerNotFound" xml:space="preserve">
+    <value>Worker bulunamadı!</value>
+  </data>
+  <data name="WorkerId" xml:space="preserve">
+    <value>Worker</value>
+  </data>
+  <data name="OccurrenceId" xml:space="preserve">
+    <value>Execution</value>
+  </data>
+  <data name="FailedOccurrenceNotFound" xml:space="preserve">
+    <value>Hatalı Execution bulunamadı!</value>
+  </data>
+  <data name="JobId" xml:space="preserve">
+    <value>Job</value>
+  </data>
+  <data name="ExternalJobCannotBeModified" xml:space="preserve">
+    <value>External job güncellenemez!</value>
+  </data>
+  <data name="ExternalJobCannotBeTriggered" xml:space="preserve">
+    <value>External job tetiklenemez!</value>
+  </data>
+  <data name="ExternalJobCannotBeCancelled" xml:space="preserve">
+    <value>External job iptal edilemez!</value>
+  </data>
+  <data name="AlertChannelType" xml:space="preserve">
+    <value>Alarm Kanalı</value>
+  </data>
+  <data name="AlertChannelType.GoogleChat" xml:space="preserve">
+    <value>Google Chat</value>
+  </data>
+  <data name="AlertChannelType.Slack" xml:space="preserve">
+    <value>Slack</value>
+  </data>
+  <data name="AlertChannelType.Teams" xml:space="preserve">
+    <value>Teams</value>
+  </data>
+  <data name="AlertChannelType.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="AlertChannelType.InternalNotification" xml:space="preserve">
+    <value>Uygulama İçi Bildirim</value>
+  </data>
+  <data name="AlertChannelType.Crewhall" xml:space="preserve">
+    <value>Crewhall</value>
+  </data>
+  <data name="QueueHealthStatus" xml:space="preserve">
+    <value>Kuyruk Sağlığı</value>
+  </data>
+  <data name="QueueHealthStatus.Healthy" xml:space="preserve">
+    <value>Sağlıklı</value>
+  </data>
+  <data name="QueueHealthStatus.Warning" xml:space="preserve">
+    <value>Uyarı</value>
+  </data>
+  <data name="QueueHealthStatus.Critical" xml:space="preserve">
+    <value>Kritik</value>
+  </data>
+  <data name="QueueHealthStatus.Unavailable" xml:space="preserve">
+    <value>Erişilemez</value>
+  </data>
+  <data name="SystemHealth" xml:space="preserve">
+    <value>Sistem Sağlığı</value>
+  </data>
+  <data name="SystemHealth.Healthy" xml:space="preserve">
+    <value>Sağlıklı</value>
+  </data>
+  <data name="SystemHealth.Warning" xml:space="preserve">
+    <value>Uyarı</value>
+  </data>
+  <data name="SystemHealth.Critical" xml:space="preserve">
+    <value>Kritik</value>
+  </data>
+  <data name="SystemHealth.Degraded" xml:space="preserve">
+    <value>Kısıtlanmış</value>
+  </data>
+  <data name="ExportType" xml:space="preserve">
+    <value>Export Tipi</value>
+  </data>
+  <data name="AlertSeverity" xml:space="preserve">
+    <value>Alarm Seviyesi</value>
+  </data>
+  <data name="AlertSeverity.Info" xml:space="preserve">
+    <value>Bilgi</value>
+  </data>
+  <data name="AlertSeverity.Warning" xml:space="preserve">
+    <value>Uyarı</value>
+  </data>
+  <data name="AlertSeverity.Error" xml:space="preserve">
+    <value>Hata</value>
+  </data>
+  <data name="AlertSeverity.Critical" xml:space="preserve">
+    <value>Kritik</value>
+  </data>
+  <data name="AlertType" xml:space="preserve">
+    <value>Alert Tipi</value>
+  </data>
+  <data name="AlertType.All" xml:space="preserve">
+    <value>Hepsi</value>
+  </data>
+  <data name="AlertType.JobDispatcherMemoryUsageCritical" xml:space="preserve">
+    <value>Kullanım Kritik</value>
+  </data>
+  <data name="AlertType.DatabaseConnectionFailed" xml:space="preserve">
+    <value>Bağlantı Başarısız</value>
+  </data>
+  <data name="AlertType.ZombieOccurrenceDetected" xml:space="preserve">
+    <value>Zombi Execution Tespit Edildi</value>
+  </data>
+  <data name="AlertType.JobAutoDisabled" xml:space="preserve">
+    <value>Job Otomatik Devre Dışı Bırakıldı</value>
+  </data>
+  <data name="AlertType.QueueDepthCritical" xml:space="preserve">
+    <value>Kuyruk Derinliği Kritik</value>
+  </data>
+  <data name="AlertType.WorkerDisconnected" xml:space="preserve">
+    <value>Worker Bağlantısı Koptu</value>
+  </data>
+  <data name="AlertType.RedisConnectionFailed" xml:space="preserve">
+    <value>Redis Bağlantısı Başarısız</value>
+  </data>
+  <data name="AlertType.RabbitMQConnectionFailed" xml:space="preserve">
+    <value>RabbitMQ Bağlantısı Başarısız</value>
+  </data>
+  <data name="AlertType.JobExecutionFailed" xml:space="preserve">
+    <value>Job Execution Başarısız</value>
+  </data>
+  <data name="AlertType.UnknownException" xml:space="preserve">
+    <value>Bilinmeyen Hata</value>
+  </data>
+  <data name="AlertType.FailedOccurrenceReceived" xml:space="preserve">
+    <value>Hatalı Execution Bulundu</value>
+  </data>
+  <data name="AlertType.ServiceDegraded" xml:space="preserve">
+    <value>Servis Kısıtlandı</value>
+  </data>
+  <data name="AlertType.MemoryLeakDetected" xml:space="preserve">
+    <value>Leak Tespit Edildi</value>
+  </data>
+  <data name="NotificationEntity" xml:space="preserve">
+    <value>Bildirim</value>
+  </data>
+  <data name="NotificationEntity.None" xml:space="preserve">
+    <value>Hiçbiri</value>
+  </data>
+  <data name="UserType" xml:space="preserve">
+    <value>Kullanıcı Tipi</value>
+  </data>
+  <data name="PG.InternalNotificationManagement" xml:space="preserve">
+    <value>Uygulama İçi Bildirim yetkileri</value>
+  </data>
+  <data name="PG.ScheduledJobManagement" xml:space="preserve">
+    <value>Job Yönetimi yetkileri</value>
+  </data>
+  <data name="PG.WorkerManagement" xml:space="preserve">
+    <value>Worker yönetimi yetkileri</value>
+  </data>
+  <data name="PG.SystemAdministration" xml:space="preserve">
+    <value>Admin yetkileri</value>
+  </data>
+  <data name="PG.FailedOccurrenceManagement" xml:space="preserve">
+    <value>Hatalı Execution yetkileri</value>
+  </data>
+  <data name="Global.ActivityLog" xml:space="preserve">
+    <value>Aktivite Logu</value>
+  </data>
+  <data name="Global.Permission" xml:space="preserve">
+    <value>Yetki</value>
+  </data>
+  <data name="Global.RolePermissionRelation" xml:space="preserve">
+    <value>Yetki</value>
+  </data>
+  <data name="Global.UserRoleRelation" xml:space="preserve">
+    <value>Rol</value>
+  </data>
+  <data name="Global.UserSession" xml:space="preserve">
+    <value>Session</value>
+  </data>
+  <data name="Global.UserSessionHistory" xml:space="preserve">
+    <value>Session Geçmişi</value>
+  </data>
+  <data name="Global.MigrationHistory" xml:space="preserve">
+    <value>Migration History</value>
+  </data>
+  <data name="Global.EfMigrationHistory" xml:space="preserve">
+    <value>Migration History</value>
+  </data>
+  <data name="Global.MenuGroup" xml:space="preserve">
+    <value>Menu Group</value>
+  </data>
+  <data name="Global.MenuItem" xml:space="preserve">
+    <value>Menu Item</value>
+  </data>
+  <data name="Global.PageAction" xml:space="preserve">
+    <value>Page Action</value>
+  </data>
+  <data name="ScheduledJobManagement" xml:space="preserve">
+    <value>Job</value>
+  </data>
+  <data name="WorkerManagement" xml:space="preserve">
+    <value>Worker</value>
+  </data>
+  <data name="SystemAdministration" xml:space="preserve">
+    <value>Admin İşlemleri</value>
+  </data>
+  <data name="FailedOccurrenceManagement" xml:space="preserve">
+    <value>Hatalı Execution</value>
+  </data>
+  <data name="InternalNotificationManagement" xml:space="preserve">
+    <value>Uygulama İçi Bildirim</value>
+  </data>
+  <data name="PG.Cancel" xml:space="preserve">
+    <value>Job İptali</value>
+  </data>
+  <data name="PG.Trigger" xml:space="preserve">
+    <value>Job manuel tetikleme</value>
+  </data>
+  <data name="CancelJobOccurrence" xml:space="preserve">
+    <value>Execution iptali</value>
+  </data>
+  <data name="TriggerScheduledJob" xml:space="preserve">
+    <value>Job manuel tetikleme</value>
+  </data>
+  <data name="RescheduleWorkflowRun" xml:space="preserve">
+    <value>İş akışı çalıştırmasını yeniden zamanlama</value>
+  </data>
+  <data name="CancelWorkflowRun" xml:space="preserve">
+    <value>Workflow execution iptali</value>
+  </data>
+  <data name="TriggerWorkflow" xml:space="preserve">
+    <value>Workflow manuel tetikleme</value>
+  </data>
+  <data name="Global.Workflow" xml:space="preserve">
+    <value>Workflow</value>
+  </data>
+  <data name="Global.WorkflowRun" xml:space="preserve">
+    <value>Workflow Run</value>
+  </data>
+  <data name="Global.ApiKey" xml:space="preserve">
+    <value>Api Key</value>
+  </data>
+  <data name="ApiKeyNotFound" xml:space="preserve">
+    <value>Api Anahtarı Bulunamadı!</value>
+  </data>
+  <data name="ApiKeyAlreadyRevoked" xml:space="preserve">
+    <value>Api anahtarı zaten geçersiz kılındı!</value>
+  </data>
+  <data name="ApiKeySuperAdminNotAllowed" xml:space="preserve">
+    <value>Api anahtarlarına App.SuperAdmin yetkisi verilemez. Anahtarın ihtiyaç duyduğu yetkileri tek tek seçin.</value>
+  </data>
+  <data name="ApiKey" xml:space="preserve">
+    <value>Api Key</value>
+  </data>
+  <data name="PG.WorkflowManagement" xml:space="preserve">
+    <value>Workflow Yönetimi yetkileri</value>
+  </data>
+  <data name="PG.ApiKeyManagement" xml:space="preserve">
+    <value>Api Anahtarı Yönetimi yetkileri</value>
+  </data>
+  <data name="Global.FulowApiKey" xml:space="preserve">
+    <value>Api Key</value>
+  </data>
+  <data name="PG.ExclusionCalendarManagement" xml:space="preserve">
+    <value>Hariç Tutma Takvimi Yönetimi yetkileri</value>
+  </data>
+  <data name="Global.ExclusionCalendar" xml:space="preserve">
+    <value>Hariç Tutma Takvimi</value>
+  </data>
+  <data name="Global.FulowApiKeyPermissionRelation" xml:space="preserve">
+    <value>Api Key/Yetki İlişkisi</value>
+  </data>
+  <data name="ProjectNotFound" xml:space="preserve">
+    <value>İstekte belirtilen proje bulunamadı.</value>
+  </data>
+  <data name="ProjectNotMember" xml:space="preserve">
+    <value>Bu projenin üyesi değilsiniz.</value>
+  </data>
+  <data name="ProjectApiKeyMismatch" xml:space="preserve">
+    <value>Bu api anahtarı başka bir projeye ait.</value>
+  </data>
+  <data name="AmbiguousCredentials" xml:space="preserve">
+    <value>Api anahtarı ya da erişim jetonu gönderin, ikisini birlikte değil.</value>
+  </data>
+  <data name="ProjectRequired" xml:space="preserve">
+    <value>İsteğin projesini X-Fulow-Project başlığında belirtin.</value>
+  </data>
+  <data name="ProjectArchived" xml:space="preserve">
+    <value>Proje arşivlenmiş, yalnızca okunabilir.</value>
+  </data>
+  <data name="RoleScope" xml:space="preserve">
+    <value>Rol Kapsamı</value>
+  </data>
+  <data name="RoleScope.Instance" xml:space="preserve">
+    <value>Kurulum</value>
+  </data>
+  <data name="RoleScope.Project" xml:space="preserve">
+    <value>Proje</value>
+  </data>
+  <data name="Global.Project" xml:space="preserve">
+    <value>Proje</value>
+  </data>
+  <data name="Global.ProjectMembership" xml:space="preserve">
+    <value>Proje Üyeliği</value>
+  </data>
+  <data name="PG.SecretManagement" xml:space="preserve">
+    <value>Gizli değer yönetimi yetkileri</value>
+  </data>
+  <data name="Global.ProjectSecret" xml:space="preserve">
+    <value>Gizli Değer</value>
+  </data>
+  <data name="IdentityProviderNotFound" xml:space="preserve">
+    <value>Kimlik sağlayıcı bulunamadı.</value>
+  </data>
+  <data name="IdentityProviderNameTaken" xml:space="preserve">
+    <value>Bu adda bir kimlik sağlayıcı zaten var.</value>
+  </data>
+  <data name="IdentityProviderInvalidName" xml:space="preserve">
+    <value>Ad yalnızca harf, rakam, boşluk, '.', '-' ve '_' içerebilir, harf veya rakamla başlamalı ve en fazla 100 karakter olmalıdır.</value>
+  </data>
+  <data name="IdentityProviderInvalidType" xml:space="preserve">
+    <value>Sağlayıcı türü OIDC veya LDAP olmalıdır.</value>
+  </data>
+  <data name="IdentityProviderSettingsRequired" xml:space="preserve">
+    <value>Sağlayıcı ayarları eksik.</value>
+  </data>
+  <data name="IdentityProviderInvalidAuthority" xml:space="preserve">
+    <value>Authority ve metadata adresi tam HTTPS adresi olmalıdır. HTTP yalnızca HTTPS zorunlu değilken kullanılabilir.</value>
+  </data>
+  <data name="IdentityProviderClientIdRequired" xml:space="preserve">
+    <value>İstemci kimliği (client id) zorunludur.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapHost" xml:space="preserve">
+    <value>LDAP sunucusu, şema veya yol içermeyen tek bir sunucu adı ya da adres olmalıdır.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapPort" xml:space="preserve">
+    <value>Port 1 ile 65535 arasında olmalıdır.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapFormat" xml:space="preserve">
+    <value>Kullanıcı DN biçimi ve kullanıcı arama filtresi, kullanıcı adının yerinde {0} içermelidir.</value>
+  </data>
+  <data name="IdentityProviderInvalidRoleMapping" xml:space="preserve">
+    <value>Her rol eşlemesinde bir kez kullanılan bir sağlayıcı rolü ve en az bir yerel rol olmalıdır.</value>
+  </data>
+  <data name="IdentityProviderUnknownLocalRole" xml:space="preserve">
+    <value>'{0}' adında bir yerel rol yok.</value>
+  </data>
+  <data name="IdentityProviderEncryptionKeyMissing" xml:space="preserve">
+    <value>Kimlik sağlayıcı kaydedilemiyor: sunucuda şifreleme anahtarı yok (FulowConfig:Secrets:Database:EncryptionKey).</value>
+  </data>
+  <data name="IdentityProviderBindPasswordRequired" xml:space="preserve">
+    <value>Bağlanma parolasını yeniden girin: kayıtlı parola farklı bir sunucuya gönderilmez.</value>
+  </data>
+  <data name="IdentityProviderIssuerInUse" xml:space="preserve">
+    <value>Bu issuer etkin başka bir sağlayıcı tarafından kullanılıyor.</value>
+  </data>
+  <data name="IdentityProviderIssuerIsLocal" xml:space="preserve">
+    <value>Bu issuer Fulow'un kendi token'ları tarafından kullanılıyor.</value>
+  </data>
+  <data name="IdentityProviderLdapAlreadyEnabled" xml:space="preserve">
+    <value>Başka bir LDAP sağlayıcı zaten etkin. Önce onu kapatın ya da yapılandırma dosyasındakinin yerine geçmesi için aynı adı verin.</value>
+  </data>
+  <data name="PG.IdentityProviderManagement" xml:space="preserve">
+    <value>Kimlik sağlayıcı yetkileri</value>
+  </data>
+  <data name="Global.IdentityProvider" xml:space="preserve">
+    <value>Kimlik sağlayıcı</value>
+  </data>
+  <data name="TestIdentityProvider" xml:space="preserve">
+    <value>Kimlik sağlayıcı testi</value>
+  </data>
+  <data name="IdentityProviderTest.Success" xml:space="preserve">
+    <value>Sağlayıcı çalışıyor.</value>
+  </data>
+  <data name="IdentityProviderTest.Unreachable" xml:space="preserve">
+    <value>Sağlayıcıdan geçerli bir yanıt alınamadı. Adresi ve sunucunun oraya erişebildiğini kontrol edin.</value>
+  </data>
+  <data name="IdentityProviderTest.InvalidMetadata" xml:space="preserve">
+    <value>Adreste geçerli bir OIDC keşif belgesi yok.</value>
+  </data>
+  <data name="IdentityProviderTest.IssuerMismatch" xml:space="preserve">
+    <value>Sağlayıcının bildirdiği issuer bu ayarlarla kabul edilmiyor. Authority değerini birebir aynı yapın veya geçerli issuer listesine ekleyin.</value>
+  </data>
+  <data name="IdentityProviderTest.KeysUnavailable" xml:space="preserve">
+    <value>Sağlayıcının imza anahtarları okunamadı.</value>
+  </data>
+  <data name="IdentityProviderTest.BindRefused" xml:space="preserve">
+    <value>Dizin sunucusu servis hesabını reddetti.</value>
+  </data>
+  <data name="IdentityProviderTest.SearchBaseUnavailable" xml:space="preserve">
+    <value>Dizin sunucusu yanıt verdi ancak arama kökü okunamadı.</value>
+  </data>
+  <data name="IdentityProviderTest.ReachableOnly" xml:space="preserve">
+    <value>Dizin sunucusu yanıt verdi. Servis hesabı olmadan daha fazlası kontrol edilemez.</value>
+  </data>
+  <data name="IdentityProviderTest.SettingsUnreadable" xml:space="preserve">
+    <value>Kayıtlı ayarlar yapılandırılmış anahtarlarla çözülemiyor. Sağlayıcıyı yeniden kaydedin.</value>
+  </data>
+  <data name="IdentityProviderAudienceRequired" xml:space="preserve">
+    <value>Audience zorunludur. Genellikle istemci kimliğiyle (client id) aynıdır.</value>
+  </data>
+  <data name="NotificationChannelNotFound" xml:space="preserve">
+    <value>Bildirim kanalı bulunamadı.</value>
+  </data>
+  <data name="NotificationChannelNameTaken" xml:space="preserve">
+    <value>Bu adda bir bildirim kanalı zaten var.</value>
+  </data>
+  <data name="NotificationChannelNameReserved" xml:space="preserve">
+    <value>Bu ad yapılandırma dosyasındaki bir kanala ait. Başka bir ad seçin.</value>
+  </data>
+  <data name="NotificationChannelInvalidName" xml:space="preserve">
+    <value>Ad yalnızca harf, rakam, boşluk, '.', '-' ve '_' içerebilir, harf veya rakamla başlamalı ve en fazla 100 karakter olmalıdır.</value>
+  </data>
+  <data name="NotificationChannelInvalidType" xml:space="preserve">
+    <value>Bilinmeyen kanal türü.</value>
+  </data>
+  <data name="NotificationChannelSettingsRequired" xml:space="preserve">
+    <value>Kanal ayarları eksik.</value>
+  </data>
+  <data name="NotificationChannelInvalidWebhook" xml:space="preserve">
+    <value>Webhook adresi tam bir HTTPS adresi olmalıdır. Genel webhook HTTP de kullanabilir.</value>
+  </data>
+  <data name="NotificationChannelInvalidTelegram" xml:space="preserve">
+    <value>Geçerli bir bot token ve sohbet kimliği (sayı veya herkese açık kanalın @adı) zorunludur.</value>
+  </data>
+  <data name="NotificationChannelInvalidEmail" xml:space="preserve">
+    <value>SMTP sunucusu, port, gönderen adresi ve en az bir geçerli alıcı zorunludur.</value>
+  </data>
+  <data name="NotificationChannelInvalidNotifike" xml:space="preserve">
+    <value>HTTPS temel adresi, API anahtarı ve en az bir geçerli alıcı zorunludur. Adres değişince API anahtarını yeniden girin.</value>
+  </data>
+  <data name="NotificationChannelPasswordRequired" xml:space="preserve">
+    <value>SMTP parolasını yeniden girin: kayıtlı parola farklı bir sunucuya gönderilmez.</value>
+  </data>
+  <data name="NotificationChannelProjectNotFound" xml:space="preserve">
+    <value>Proje bulunamadı.</value>
+  </data>
+  <data name="NotificationChannelEncryptionKeyMissing" xml:space="preserve">
+    <value>Bildirim kanalı kaydedilemiyor: sunucuda şifreleme anahtarı yok (FulowConfig:Secrets:Database:EncryptionKey).</value>
+  </data>
+  <data name="PG.NotificationChannelManagement" xml:space="preserve">
+    <value>Bildirim kanalı yetkileri</value>
+  </data>
+  <data name="Global.NotificationChannel" xml:space="preserve">
+    <value>Bildirim kanalı</value>
+  </data>
+  <data name="TestNotificationChannel" xml:space="preserve">
+    <value>Bildirim kanalı testi</value>
+  </data>
+  <data name="NotificationChannelTest.Sent" xml:space="preserve">
+    <value>Test mesajı gönderildi.</value>
+  </data>
+  <data name="NotificationChannelTest.Failed" xml:space="preserve">
+    <value>Test mesajı gönderilemedi. Ayarları ve sunucunun adrese erişebildiğini kontrol edin.</value>
+  </data>
+  <data name="NotificationChannelTest.SettingsUnreadable" xml:space="preserve">
+    <value>Kayıtlı ayarlar yapılandırılmış anahtarlarla çözülemiyor. Kanalı yeniden kaydedin.</value>
+  </data>
+  <data name="ApprovalLinkUnusable" xml:space="preserve">
+    <value>Bu bağlantı artık kullanılamıyor.</value>
+  </data>
+  <data name="ApprovalLinkNotAllowed" xml:space="preserve">
+    <value>Bu onayı yanıtlayabilecek bir rolünüz yok.</value>
+  </data>
+  <data name="ApprovalLinkSignInRequired" xml:space="preserve">
+    <value>Bu onayı yanıtlamak için oturum açın.</value>
+  </data>
+  <data name="NotificationChannelProjectNotAllowed" xml:space="preserve">
+    <value>Yalnızca geçerli projeye kanal ekleyebilirsiniz. Genel kanal için süper yönetici gerekir.</value>
+  </data>
+  <data name="IdentityProviderInvalidIssuers" xml:space="preserve">
+    <value>Geçerli issuer değerlerinin her biri tam bir web adresi olmalıdır.</value>
+  </data>
+  <data name="PG.AiConnectionManagement" xml:space="preserve">
+    <value>Yapay zeka bağlantısı yönetimi yetkileri</value>
+  </data>
+  <data name="Global.AiConnection" xml:space="preserve">
+    <value>Yapay Zeka Bağlantısı</value>
+  </data>
+  <data name="PG.ConnectorManagement" xml:space="preserve">
+    <value>Bağlayıcı izinleri</value>
+  </data>
+  <data name="Global.Connector" xml:space="preserve">
+    <value>Bağlayıcı</value>
+  </data>
+  <data name="Global.ConnectorConnection" xml:space="preserve">
+    <value>Bağlayıcı Bağlantısı</value>
+  </data>
+  <data name="PG.AiBudgetManagement" xml:space="preserve">
+    <value>Yapay zeka kullanım ve bütçe yetkileri</value>
+  </data>
+  <data name="Global.AiBudget" xml:space="preserve">
+    <value>Yapay Zeka Bütçesi</value>
+  </data>
+  <data name="Global.KnowledgeBase" xml:space="preserve">
+    <value>Bilgi Bankası</value>
+  </data>
+  <data name="Global.KnowledgeDocument" xml:space="preserve">
+    <value>Bilgi Bankası Belgesi</value>
+  </data>
+  <data name="PG.AiAssistantManagement" xml:space="preserve">
+    <value>Yapay zeka asistanı yetkileri</value>
+  </data>
+  <data name="Global.AiUsage" xml:space="preserve">
+    <value>Yapay Zeka Kullanımı</value>
+  </data>
+  <data name="PG.WorkerGateway" xml:space="preserve">
+    <value>Worker ağ geçidi yetkileri</value>
+  </data>
+  <data name="PG.AiEvalManagement" xml:space="preserve">
+    <value>Yapay zeka değerlendirme yetkileri</value>
+  </data>
+  <data name="InvalidCredentials" xml:space="preserve">
+    <value>Kullanıcı adı veya parola hatalı.</value>
+  </data>
+  <data name="SetupTokenInvalid" xml:space="preserve">
+    <value>Kurulum anahtarı yanlış veya daha önce kullanılmış.</value>
+  </data>
+  <data name="PG.ImportManagement" xml:space="preserve">
+    <value>İçe aktarma yetkileri</value>
+  </data>
+  <data name="Global.ImportedItem" xml:space="preserve">
+    <value>İçe aktarılan öğe</value>
+  </data>
+  <data name="Import.NoFiles" xml:space="preserve">
+    <value>En az bir dosya yükleyin veya yapıştırın.</value>
+  </data>
+  <data name="Import.TooManyFiles" xml:space="preserve">
+    <value>Bir içe aktarma en fazla {0} dosya alır.</value>
+  </data>
+  <data name="Import.TooLarge" xml:space="preserve">
+    <value>Dosyalar toplamda {0} MB'tan büyük.</value>
+  </data>
+  <data name="Import.TooManyItems" xml:space="preserve">
+    <value>Bir içe aktarma en fazla {0} öğe planlar. Kaynağı daha küçük dosyalara bölün.</value>
+  </data>
+  <data name="Import.InvalidJson" xml:space="preserve">
+    <value>'{0}' geçerli bir JSON değil (satır {1}).</value>
+  </data>
+  <data name="Import.InvalidYaml" xml:space="preserve">
+    <value>'{0}' geçerli bir YAML değil (satır {1}).</value>
+  </data>
+  <data name="Import.InvalidXml" xml:space="preserve">
+    <value>'{0}' geçerli bir XML değil ya da DTD içeriyor (satır {1}).</value>
+  </data>
+  <data name="Import.TooDeep" xml:space="preserve">
+    <value>'{0}' {1} seviyeden daha derin iç içe.</value>
+  </data>
+  <data name="Import.YamlAliases" xml:space="preserve">
+    <value>'{0}' YAML çapaları, takma adları veya birleştirme anahtarları kullanıyor. Bunlar olmadan yazın.</value>
+  </data>
+  <data name="Import.YamlTags" xml:space="preserve">
+    <value>'{0}' YAML etiketleri kullanıyor. Bunlar kabul edilmez.</value>
+  </data>
+  <data name="Import.YamlKey" xml:space="preserve">
+    <value>'{0}' düz metin olmayan bir anahtar içeriyor.</value>
+  </data>
+  <data name="Import.YamlUnreadable" xml:space="preserve">
+    <value>'{0}' okunamayan bir YAML bölümü içeriyor.</value>
+  </data>
+  <data name="Import.UnknownSource" xml:space="preserve">
+    <value>'{0}', Fulow'un içe aktardığı bir kaynak değil.</value>
+  </data>
+  <data name="Import.NothingFound" xml:space="preserve">
+    <value>Dosyalarda içe aktarılacak bir şey bulunamadı.</value>
+  </data>
+  <data name="Import.NotN8n" xml:space="preserve">
+    <value>'{0}' bir n8n iş akışı dışa aktarımı değil: 'nodes' alanı yok.</value>
+  </data>
+  <data name="Import.NoN8nWorkflow" xml:space="preserve">
+    <value>Dosyalarda n8n iş akışı bulunamadı.</value>
+  </data>
+  <data name="Import.TooManyNodes" xml:space="preserve">
+    <value>'{0}' iş akışında {1} taneden fazla düğüm veya görev var.</value>
+  </data>
+  <data name="Import.NotKestra" xml:space="preserve">
+    <value>'{0}' bir Kestra akışı değil: bir akışın id'si ve görevleri olur.</value>
+  </data>
+  <data name="Import.NoKestraFlow" xml:space="preserve">
+    <value>Dosyalarda Kestra akışı bulunamadı.</value>
+  </data>
+  <data name="Import.NoHangfireJob" xml:space="preserve">
+    <value>Hangfire yinelenen işi bulunamadı. Hash tablosunun anahtarı 'recurring-job:' ile başlayan satırlarını veya yinelenen işlerin JSON listesini dışa aktarın.</value>
+  </data>
+  <data name="Import.NotQuartzTable" xml:space="preserve">
+    <value>'{0}' bir QRTZ tablo dışa aktarımı değil. Dosyayı tablonun adıyla adlandırın, örneğin QRTZ_TRIGGERS.csv.</value>
+  </data>
+  <data name="Import.NoQuartzJob" xml:space="preserve">
+    <value>Quartz işi bulunamadı. quartz_jobs.xml dosyasını veya QRTZ_CRON_TRIGGERS ve QRTZ_SIMPLE_TRIGGERS ile birlikte QRTZ_JOB_DETAILS ve QRTZ_TRIGGERS tablolarını yükleyin.</value>
+  </data>
+  <data name="Import.NoTemporalSchedule" xml:space="preserve">
+    <value>Temporal zamanlaması bulunamadı. 'temporal schedule list --output json' veya 'temporal schedule describe --output json' çıktısını kullanın.</value>
+  </data>
+  <data name="Import.MissingDependency" xml:space="preserve">
+    <value>'{0}', ne seçilmiş ne de daha önce içe aktarılmış olan '{1}' iş akışını çalıştırıyor. Onu da seçin.</value>
+  </data>
+  <data name="Import.UnknownItems" xml:space="preserve">
+    <value>Planda {0} öğesi yok. İçe aktarmayı yeniden planlayın.</value>
+  </data>
+  <data name="Import.MissingPermissions" xml:space="preserve">
+    <value>Bu içe aktarmayı uygulamak için ayrıca şu izin(ler) gerekir: {0}.</value>
+  </data>
+  <data name="Import.NoGeneratedFiles" xml:space="preserve">
+    <value>Bu içe aktarma dosya üretmiyor.</value>
+  </data>
+  <data name="BulkJobFilterRequired" xml:space="preserve">
+    <value>Jobları seçin: jobIds, bir etiket, bir worker id ya da all gönderin.</value>
+  </data>
+  <data name="BulkJobAllWithFilter" xml:space="preserve">
+    <value>"all" jobIds, etiket veya worker id ile birlikte kullanılamaz.</value>
+  </data>
+  <data name="BulkJobTooManyIds" xml:space="preserve">
+    <value>Tek seferde en fazla 10.000 job id gönderin.</value>
+  </data>
+  <data name="Global.AuditForwarder" xml:space="preserve">
+    <value>SIEM yönlendiricisi</value>
+  </data>
+  <data name="Login" xml:space="preserve">
+    <value>Giriş</value>
+  </data>
+  <data name="LoginFailed" xml:space="preserve">
+    <value>Başarısız giriş</value>
+  </data>
+  <data name="AccessDenied" xml:space="preserve">
+    <value>Reddedilen istek</value>
+  </data>
+  <data name="ApiKeyRejected" xml:space="preserve">
+    <value>Reddedilen API anahtarı</value>
+  </data>
+  <data name="TestAuditForwarder" xml:space="preserve">
+    <value>SIEM yönlendiricisi testi</value>
+  </data>
+  <data name="AddKnowledgeDocument" xml:space="preserve">
+    <value>Bilgi bankasına belge eklendi</value>
+  </data>
+  <data name="AuditForwarderNotFound" xml:space="preserve">
+    <value>SIEM yönlendiricisi bulunamadı.</value>
+  </data>
+  <data name="AuditForwarderNameTaken" xml:space="preserve">
+    <value>Bu adda başka bir SIEM yönlendiricisi var.</value>
+  </data>
+  <data name="AuditForwarderInvalidName" xml:space="preserve">
+    <value>Ad için 1-100 harf, rakam, boşluk, nokta, tire veya alt çizgi kullanın.</value>
+  </data>
+  <data name="AuditForwarderInvalidType" xml:space="preserve">
+    <value>Syslog, HTTP veya OTLP seçin.</value>
+  </data>
+  <data name="AuditForwarderSettingsRequired" xml:space="preserve">
+    <value>Yönlendiricinin ayarlarını girin.</value>
+  </data>
+  <data name="AuditForwarderInvalidSyslog" xml:space="preserve">
+    <value>Bir sunucu, 1-65535 arası port, 0-23 arası facility ve boşluksuz bir uygulama adı girin.</value>
+  </data>
+  <data name="AuditForwarderInvalidUrl" xml:space="preserve">
+    <value>İçinde kullanıcı adı veya parola olmayan bir http veya https adresi girin.</value>
+  </data>
+  <data name="AuditForwarderInvalidHeader" xml:space="preserve">
+    <value>Kimlik bilgisi için geçerli bir başlık adı ve tek satırlık bir değer girin.</value>
+  </data>
+  <data name="AuditForwarderEncryptionKeyMissing" xml:space="preserve">
+    <value>SIEM yönlendiricisi eklemeden önce FulowConfig:Secrets:Database:EncryptionKey ayarını yapın.</value>
+  </data>
+  <data name="AnalyzeFailureWithAi" xml:space="preserve">
+    <value>Hatayı yapay zekâyla inceleme</value>
+  </data>
+  <data name="ApplyImport" xml:space="preserve">
+    <value>İçe aktarmayı uygulama</value>
+  </data>
+  <data name="ArchiveProject" xml:space="preserve">
+    <value>Proje arşivleme</value>
+  </data>
+  <data name="CancelAiEvalRun" xml:space="preserve">
+    <value>AI değerlendirme çalışmasını iptal</value>
+  </data>
+  <data name="DiscardWorkflowDraft" xml:space="preserve">
+    <value>Workflow taslağını silme</value>
+  </data>
+  <data name="Global.AiEvalDataset" xml:space="preserve">
+    <value>AI değerlendirme seti</value>
+  </data>
+  <data name="Global.AiEvalRun" xml:space="preserve">
+    <value>AI değerlendirme çalışması</value>
+  </data>
+  <data name="Global.GitSyncConnection" xml:space="preserve">
+    <value>Git eşitleme bağlantısı</value>
+  </data>
+  <data name="Global.JobOccurrence" xml:space="preserve">
+    <value>Çalışma</value>
+  </data>
+  <data name="Global.KvEntry" xml:space="preserve">
+    <value>Anahtar/değer kaydı</value>
+  </data>
+  <data name="Global.Languages" xml:space="preserve">
+    <value>Diller</value>
+  </data>
+  <data name="Global.Secret" xml:space="preserve">
+    <value>Gizli değer</value>
+  </data>
+  <data name="Global.WorkflowTrigger" xml:space="preserve">
+    <value>Workflow tetikleyicisi</value>
+  </data>
+  <data name="ImportConnector" xml:space="preserve">
+    <value>Bağlayıcı içe aktarma</value>
+  </data>
+  <data name="MoveProjectResources" xml:space="preserve">
+    <value>Proje kaynaklarını taşıma</value>
+  </data>
+  <data name="PublishWorkflow" xml:space="preserve">
+    <value>Workflow yayımlama</value>
+  </data>
+  <data name="PullFromGit" xml:space="preserve">
+    <value>Git'ten çekme</value>
+  </data>
+  <data name="PushToGit" xml:space="preserve">
+    <value>Git'e gönderme</value>
+  </data>
+  <data name="RemoveProjectMember" xml:space="preserve">
+    <value>Proje üyesi çıkarma</value>
+  </data>
+  <data name="RestoreProject" xml:space="preserve">
+    <value>Projeyi geri yükleme</value>
+  </data>
+  <data name="RestoreWorkflow" xml:space="preserve">
+    <value>Workflow sürümünü geri yükleme</value>
+  </data>
+  <data name="RevokeApiKey" xml:space="preserve">
+    <value>API anahtarı iptali</value>
+  </data>
+  <data name="RotateWorkflowTriggerToken" xml:space="preserve">
+    <value>Tetikleyici anahtarını yenileme</value>
+  </data>
+  <data name="SaveGitSyncConnection" xml:space="preserve">
+    <value>Git eşitleme bağlantısını kaydetme</value>
+  </data>
+  <data name="SaveProjectMember" xml:space="preserve">
+    <value>Proje üyesi kaydetme</value>
+  </data>
+  <data name="SetKvEntry" xml:space="preserve">
+    <value>Anahtar/değer kaydı yazma</value>
+  </data>
+  <data name="SetScheduledJobsActive" xml:space="preserve">
+    <value>Job aktif/pasif yapma</value>
+  </data>
+  <data name="StartAiEvalRun" xml:space="preserve">
+    <value>AI değerlendirmesi başlatma</value>
+  </data>
+  <data name="SummarizeWithAi" xml:space="preserve">
+    <value>Yapay zekâyla özetleme</value>
+  </data>
+  <data name="SwitchProjects" xml:space="preserve">
+    <value>Proje değiştirme</value>
+  </data>
+  <data name="TestWorkflowTrigger" xml:space="preserve">
+    <value>Workflow tetikleyicisi testi</value>
+  </data>
+</root>

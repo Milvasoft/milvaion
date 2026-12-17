@@ -1,6 +1,6 @@
 using ContainerWorker.Jobs;
 using ContainerWorker.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using System.Globalization;
 
 namespace ContainerWorker.Services;
@@ -36,16 +36,16 @@ public sealed class ServiceContainerSpec
 public static class ServiceContainers
 {
     /// <summary>Label every container of this worker carries.</summary>
-    public const string WorkerLabel = "milvaion.worker";
+    public const string WorkerLabel = "fulow.worker";
 
     /// <summary>Value of <see cref="WorkerLabel"/> on service containers.</summary>
     public const string ServiceValue = "container-service";
 
     /// <summary>Label holding the Unix time the container expires at.</summary>
-    public const string ExpiresLabel = "milvaion.expires";
+    public const string ExpiresLabel = "fulow.expires";
 
     /// <summary>Label holding the occurrence that started the container.</summary>
-    public const string OccurrenceLabel = "milvaion.occurrence";
+    public const string OccurrenceLabel = "fulow.occurrence";
 
     /// <summary>
     /// Checks the job data and builds the spec.

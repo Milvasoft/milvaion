@@ -1,0 +1,40 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<GenerateDocumentationFile>True</GenerateDocumentationFile>
+		<DocumentationFile>..\Fulow.Domain\Fulow.Domain.xml</DocumentationFile>
+		<Configurations>Debug;Release;TemplateTest</Configurations>
+		<FulowVersionFile>$(MSBuildProjectDirectory)/../Fulow.Api/VERSION</FulowVersionFile>
+	</PropertyGroup>
+
+	<Import Project="../Fulow.Version.props" />
+
+
+	<PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+		<Nullable>disable</Nullable>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)' != 'Debug'">
+		<Nullable>disable</Nullable>
+	</PropertyGroup>
+
+
+	<ItemGroup>
+		<PackageReference Include="AsyncFixer" Version="2.1.0">
+		  <PrivateAssets>all</PrivateAssets>
+		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.AspNetCore.DataProtection" Version="11.0.0" />
+		<PackageReference Include="Milvasoft.Core.MultiLanguage" Version="12.0.0" />
+		<PackageReference Include="Milvasoft.DataAccess.EfCore.Bulk" Version="12.0.0" />
+		<PackageReference Include="Milvasoft.Identity" Version="12.0.0" />
+	</ItemGroup>
+
+
+	<ItemGroup>
+	  <ProjectReference Include="..\Sdk\Milvasoft.Fulow.Sdk\Milvasoft.Fulow.Sdk.csproj" />
+	</ItemGroup>
+
+</Project>

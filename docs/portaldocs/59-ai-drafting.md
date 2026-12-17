@@ -4,17 +4,17 @@ title: "Drafting with AI"
 sidebar_label: "Drafting with AI"
 sidebar_position: 22.75
 description: "Describe a workflow, a form or an app page and let one of your AI connections draft it in the editor. Fix a failed step with AI. Every draft is shown as a diff, checked by the rules of a save and applied only when you accept it."
-keywords: [milvaion ai drafting, ai workflow builder, fix with ai, ai form generator, ai app builder, workflow yaml, validate_workflow]
+keywords: [fulow ai drafting, ai workflow builder, fix with ai, ai form generator, ai app builder, workflow yaml, validate_workflow]
 ---
 
 # Drafting with AI
 
-The workflow editor, the form designer and the app designer can ask a model for a draft. You describe what you need, read what will be sent, and send it to one of the project's [AI connections](./35-ai-worker.md#ai-connections); Milvaion ships no model and you bring your own provider key. The answer is a draft, never a change: it is checked, shown as a diff against what the editor holds, and lands in the editor only when you press **Accept**. Saving it is still your own save.
+The workflow editor, the form designer and the app designer can ask a model for a draft. You describe what you need, read what will be sent, and send it to one of the project's [AI connections](./35-ai-worker.md#ai-connections); Fulow ships no model and you bring your own provider key. The answer is a draft, never a change: it is checked, shown as a diff against what the editor holds, and lands in the editor only when you press **Accept**. Saving it is still your own save.
 
 | Where | What is drafted | Answer format |
 |-------|-----------------|---------------|
-| Workflow editor, **AI** button | A whole workflow, new or changed | `milvaion/v1` YAML, as in the [YAML view](20-workflows.md) |
-| Run detail, **Fix with AI** on a failed step | A change to the workflow so the step does not fail again | `milvaion/v1` YAML |
+| Workflow editor, **AI** button | A whole workflow, new or changed | `fulow/v1` YAML, as in the [YAML view](20-workflows.md) |
+| Run detail, **Fix with AI** on a failed step | A change to the workflow so the step does not fail again | `fulow/v1` YAML |
 | Form designer, **AI** tab | The input schema and the form layout | JSON |
 | App designer, **AI** button | The components of the page | JSON, as in an [app definition](57-apps.md) |
 
@@ -55,7 +55,7 @@ The button is shown to users who hold `AiAssistantManagement.Use` and `WorkflowM
 
 A draft is held to the rules of a manual edit before it is shown:
 
-- **Workflows**: the YAML must be a `milvaion/v1` `Workflow` with steps. It is read into the editor the way the YAML view reads it, job names are matched to the project's jobs, and the result goes through the same checks as a save: the editor's own checks, then the server's workflow validator (steps, jobs, ports, cron, input schema, timeouts) and the cycle check. Jobs that do not exist, a task without a job, a six-part cron written with five parts, a loop in the graph: each is listed as a problem.
+- **Workflows**: the YAML must be a `fulow/v1` `Workflow` with steps. It is read into the editor the way the YAML view reads it, job names are matched to the project's jobs, and the result goes through the same checks as a save: the editor's own checks, then the server's workflow validator (steps, jobs, ports, cron, input schema, timeouts) and the cycle check. Jobs that do not exist, a task without a job, a six-part cron written with five parts, a loop in the graph: each is listed as a problem.
 - **Forms**: the input schema must be a valid JSON Schema object, the layout must pass the layout rules (columns, file sizes, steps and sections), and every field in the layout must be a property of the schema.
 - **App pages**: the definition is read with the same parser as a save (ids, component kinds, chart kinds, grid positions), and every workflow it points at must exist in the project.
 

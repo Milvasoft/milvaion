@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user
-RUN groupadd -r milvaion && useradd -r -g milvaion milvaion
+RUN groupadd -r fulow && useradd -r -g fulow fulow
 
 WORKDIR /app
 
@@ -19,19 +19,19 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 
 # Copy project files for restore (layer caching optimization)
-COPY ["src/Milvaion.Version.props", "./"]
-COPY ["src/Sdk/Milvasoft.Milvaion.Sdk/Milvasoft.Milvaion.Sdk.csproj", "Sdk/Milvasoft.Milvaion.Sdk/"]
-COPY ["src/Sdk/Milvasoft.Milvaion.Sdk.Worker/Milvasoft.Milvaion.Sdk.Worker.csproj", "Sdk/Milvasoft.Milvaion.Sdk.Worker/"]
-COPY ["src/Sdk/Milvasoft.Milvaion.Sdk.Worker.Quartz/Milvasoft.Milvaion.Sdk.Worker.Quartz.csproj", "Sdk/Milvasoft.Milvaion.Sdk.Worker.Quartz/"]
+COPY ["src/Fulow.Version.props", "./"]
+COPY ["src/Sdk/Milvasoft.Fulow.Sdk/Milvasoft.Fulow.Sdk.csproj", "Sdk/Milvasoft.Fulow.Sdk/"]
+COPY ["src/Sdk/Milvasoft.Fulow.Sdk.Worker/Milvasoft.Fulow.Sdk.Worker.csproj", "Sdk/Milvasoft.Fulow.Sdk.Worker/"]
+COPY ["src/Sdk/Milvasoft.Fulow.Sdk.Worker.Quartz/Milvasoft.Fulow.Sdk.Worker.Quartz.csproj", "Sdk/Milvasoft.Fulow.Sdk.Worker.Quartz/"]
 COPY ["src/Workers/SampleQuartzWorker/SampleQuartzWorker.csproj", "Workers/SampleQuartzWorker/"]
 
 # Restore dependencies
 RUN dotnet restore "Workers/SampleQuartzWorker/SampleQuartzWorker.csproj"
 
 # Copy source code
-COPY ["src/Sdk/Milvasoft.Milvaion.Sdk/", "Sdk/Milvasoft.Milvaion.Sdk/"]
-COPY ["src/Sdk/Milvasoft.Milvaion.Sdk.Worker/", "Sdk/Milvasoft.Milvaion.Sdk.Worker/"]
-COPY ["src/Sdk/Milvasoft.Milvaion.Sdk.Worker.Quartz/", "Sdk/Milvasoft.Milvaion.Sdk.Worker.Quartz/"]
+COPY ["src/Sdk/Milvasoft.Fulow.Sdk/", "Sdk/Milvasoft.Fulow.Sdk/"]
+COPY ["src/Sdk/Milvasoft.Fulow.Sdk.Worker/", "Sdk/Milvasoft.Fulow.Sdk.Worker/"]
+COPY ["src/Sdk/Milvasoft.Fulow.Sdk.Worker.Quartz/", "Sdk/Milvasoft.Fulow.Sdk.Worker.Quartz/"]
 COPY ["src/Workers/SampleQuartzWorker/", "Workers/SampleQuartzWorker/"]
 
 # Build and publish in one step
@@ -48,10 +48,10 @@ WORKDIR /app
 COPY --from=build /app/publish .
 
 # Change ownership to non-root user
-RUN chown -R milvaion:milvaion /app
+RUN chown -R fulow:fulow /app
 
 # Switch to non-root user
-USER milvaion
+USER fulow
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \

@@ -6,7 +6,7 @@
   "inputSchema": {
     "type": "object",
     "properties": {
-      "file": { "type": "string", "title": "Orders file (milvaion://…)", "pattern": "^milvaion://" },
+      "file": { "type": "string", "title": "Orders file (fulow://…)", "pattern": "^fulow://" },
       "to": { "type": "string", "title": "Send the summary to" }
     },
     "required": ["file", "to"]

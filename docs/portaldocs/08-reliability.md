@@ -8,11 +8,11 @@ description: Retries, DLQ, failure handling, and system resilience.
 
 # Reliability Patterns
 
-This guide covers Milvaion's built-in reliability mechanisms including retry policies, dead letter queues, zombie detection, and idempotency patterns.
+This guide covers Fulow's built-in reliability mechanisms including retry policies, dead letter queues, zombie detection, and idempotency patterns.
 
 ## Overview
 
-Milvaion implements multiple reliability patterns:
+Fulow implements multiple reliability patterns:
 
 | Pattern | Purpose | How It Works |
 |---------|---------|--------------|
@@ -40,7 +40,7 @@ the message, runs out of disk, or drops the connection before writing it, the pu
 already moved on and nothing is reported — the job simply never runs, and no error is logged
 anywhere.
 
-Every channel Milvaion publishes on is opened with confirms and confirm tracking enabled, so
+Every channel Fulow publishes on is opened with confirms and confirm tracking enabled, so
 the publish call only completes once RabbitMQ has acknowledged the message, and throws on a
 nack or a timeout.
 
@@ -169,7 +169,7 @@ Visible in Dashboard → Failed Executions
 **API**:
 ```bash
 curl -X PATCH http://localhost:5000/api/v1/jobs/occurrences/failed \
-  -H "X-ApiKey: $MILVAION_API_KEY" -H "Content-Type: application/json" -d '{}'
+  -H "X-ApiKey: $FULOW_API_KEY" -H "Content-Type: application/json" -d '{}'
 ```
 
 ### Resolving Failed Jobs
@@ -178,7 +178,7 @@ Mark as resolved with notes:
 
 ```bash
 curl -X PUT http://localhost:5000/api/v1/jobs/occurrences/occurrence/failed \
-  -H "X-ApiKey: $MILVAION_API_KEY" -H "Content-Type: application/json" \
+  -H "X-ApiKey: $FULOW_API_KEY" -H "Content-Type: application/json" \
   -d '{
     "idList": ["FAILED_OCCURRENCE_ID"],
     "resolved": { "value": true, "isUpdated": true },
@@ -200,7 +200,7 @@ A failed execution can have a Jira issue. Switch it on per project under **Setti
 | Webhook secret | A project secret. Jira closing the issue then resolves the failures. |
 
 - A failure of a job that already has an open issue does not open a second one: the open issue gets a comment, and the failure shares it.
-- Resolving failures in Milvaion (the page, the API or MCP) comments on their issue with who resolved them and the note, and closes it when no unresolved failure is left on it.
+- Resolving failures in Fulow (the page, the API or MCP) comments on their issue with who resolved them and the note, and closes it when no unresolved failure is left on it.
 - Opening needs `FailedOccurrenceManagement.Update`; saving the setting needs `ConnectorManagement.Update`, since it chooses whose token goes to Jira.
 - A Jira error is kept on the failure; the button then offers to try again. The list shows each failure's issue key next to its name.
 
@@ -243,7 +243,7 @@ The `ZombieOccurrenceDetector` background service:
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "ZombieOccurrenceDetector": {
       "Enabled": true,
       "CheckIntervalSeconds": 300,
@@ -292,7 +292,7 @@ When running multiple API instances, you need to prevent:
 ```
 1. Dispatcher polls Redis for due jobs
 2. For each job, attempt to acquire lock:
-   SET Milvaion:JobScheduler:lock:{jobId} {instanceId} NX EX 600
+   SET Fulow:JobScheduler:lock:{jobId} {instanceId} NX EX 600
 3. If lock acquired → dispatch job
 4. If lock exists → skip (another instance handling)
 5. Release lock after dispatch
@@ -388,7 +388,7 @@ Log warning, send notification
 **Global (API):**
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "JobAutoDisable": {
       "Enabled": true,
       "ConsecutiveFailureThreshold": 5,
@@ -546,8 +546,8 @@ recovery simply stops overwriting the live schedule.
 Open **Upcoming Executions** in the dashboard, or:
 
 ```bash
-curl -H "X-ApiKey: $MILVAION_API_KEY" \
-  "https://milvaion.example.com/api/v1/jobs/upcoming?withinHours=24"
+curl -H "X-ApiKey: $FULOW_API_KEY" \
+  "https://fulow.example.com/api/v1/jobs/upcoming?withinHours=24"
 ```
 
 Every recurring job should show a future run time. The screen also flags jobs that are
@@ -630,9 +630,9 @@ AND "FailedAt" > NOW() - INTERVAL '24 hours';
 
 ## Failure Testing
 
-The guarantees on this page are checked by a failure-injection ("chaos") suite in `tests/Milvaion.ChaosTests`. It
+The guarantees on this page are checked by a failure-injection ("chaos") suite in `tests/Fulow.ChaosTests`. It
 starts a real installation, breaks it while jobs run, and checks the outcome against two independent records: what
-Milvaion stored in its database, and a ledger that the job code itself writes on every start and every finish of its
+Fulow stored in its database, and a ledger that the job code itself writes on every start and every finish of its
 body. A job counts as **lost** when its body never finished; as **duplicated** when its body finished twice, or two
 attempts of it ran at the same time.
 
@@ -640,8 +640,8 @@ attempts of it ran at the same time.
 
 - PostgreSQL, Redis and RabbitMQ run in Testcontainers on fixed host ports, so they can be stopped, frozen and started
   again without the API or the workers losing track of them.
-- The API runs as one or more real processes (`dotnet Milvaion.Api.dll`), and the workers as processes of a small worker
-  built with the .NET SDK (`tests/Milvaion.ChaosTests.Worker`). A kill is a hard kill (`SIGKILL` on Linux,
+- The API runs as one or more real processes (`dotnet Fulow.Api.dll`), and the workers as processes of a small worker
+  built with the .NET SDK (`tests/Fulow.ChaosTests.Worker`). A kill is a hard kill (`SIGKILL` on Linux,
   `TerminateProcess` on Windows): no shutdown hooks run, nothing is acknowledged or flushed.
 - Jobs are created and triggered through the REST API, the way a user does it.
 - Every wait is a poll with a deadline. Fixed delays appear only as the length of an outage.
@@ -686,7 +686,7 @@ id works as a fencing token:
   and for seven days after the job has been settled. Updates a worker kept through a long outage cannot overwrite the
   outcome of the instance that took over.
 
-Fencing keeps Milvaion's record of the job right, but it cannot stop the first body while that instance is cut off:
+Fencing keeps Fulow's record of the job right, but it cannot stop the first body while that instance is cut off:
 nothing reaches it. Both bodies can run at the same time:
 
 - The overlap starts when the second instance takes the job, at the earliest `LeaseSeconds` after the first
@@ -698,7 +698,7 @@ nothing reaches it. Both bodies can run at the same time:
 - If the first instance never reaches the API again, its body runs to its end.
 
 So keep `LeaseSeconds` (default 60) well above the API and database outages you expect. Make job bodies idempotent, as
-described under [Idempotency](#idempotency). Side effects outside Milvaion, such as writes to your own systems, are not
+described under [Idempotency](#idempotency). Side effects outside Fulow, such as writes to your own systems, are not
 fenced. Workers whose SDK sends no instance id with its leases (language SDKs before 1.3.1, the .NET SDK 11.4.1 and
 earlier) are not fenced.
 
@@ -720,15 +720,15 @@ The first runs of the suite found five faults, each fixed with a test of its own
 The suite needs Docker and the .NET SDK. It builds the API and the chaos worker itself.
 
 ```bash
-dotnet build tests/Milvaion.ChaosTests -c Release
-dotnet test tests/Milvaion.ChaosTests -c Release --no-build --filter "Category=Chaos"
+dotnet build tests/Fulow.ChaosTests -c Release
+dotnet test tests/Fulow.ChaosTests -c Release --no-build --filter "Category=Chaos"
 ```
 
 One topology, or one scenario:
 
 ```bash
-dotnet test tests/Milvaion.ChaosTests -c Release --no-build --filter "Category=Chaos&FullyQualifiedName~_PostgresOnly"
-dotnet test tests/Milvaion.ChaosTests -c Release --no-build --filter "FullyQualifiedName~WorkerCrash"
+dotnet test tests/Fulow.ChaosTests -c Release --no-build --filter "Category=Chaos&FullyQualifiedName~_PostgresOnly"
+dotnet test tests/Fulow.ChaosTests -c Release --no-build --filter "FullyQualifiedName~WorkerCrash"
 ```
 
 | Setting | Default | Description |

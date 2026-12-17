@@ -1,6 +1,6 @@
 ﻿# Testing Guide
 
-This guide covers testing strategies and best practices for Milvaion development.
+This guide covers testing strategies and best practices for Fulow development.
 
 ## Table of Contents
 
@@ -19,7 +19,7 @@ This guide covers testing strategies and best practices for Milvaion development
 
 ## Overview
 
-Milvaion uses a comprehensive testing strategy:
+Fulow uses a comprehensive testing strategy:
 
 | Test Type | Purpose | Tools | Speed |
 |-----------|---------|-------|-------|
@@ -41,7 +41,7 @@ Milvaion uses a comprehensive testing strategy:
 
 ```
 tests/
-├── Milvaion.UnitTests/
+├── Fulow.UnitTests/
 │   ├── ComponentTests/           # Entity, Enum, JsonModel tests
 │   │   └── DtoTests/             # DTO validation tests
 │   ├── InfrastructureTests/      # Infrastructure service tests
@@ -49,7 +49,7 @@ tests/
 │   ├── UtilsTests/               # Utility and helper tests
 │   └── WorkerSdkTests/           # Worker SDK tests
 │
-└── Milvaion.IntegrationTests/
+└── Fulow.IntegrationTests/
     ├── ControllersTests/         # API controller integration tests
     ├── BackgroundServices/       # Background service tests
     ├── WorkerSdk/                # Worker SDK integration tests
@@ -334,7 +334,7 @@ public class IntegrationTestFixture : IAsyncLifetime
     {
         _postgresContainer = new PostgreSqlBuilder()
             .WithImage("postgres:16-alpine")
-            .WithDatabase("MilvaionTestDb")
+            .WithDatabase("FulowTestDb")
             .WithUsername("postgres")
             .WithPassword("postgres123")
             .Build();
@@ -391,8 +391,8 @@ public class JobsControllerTests : IClassFixture<WebApplicationFactory<Program>>
                 config.AddInMemoryCollection(new Dictionary<string, string>
                 {
                     ["ConnectionStrings:DefaultConnectionString"] = _fixture.GetPostgresConnectionString(),
-                    ["MilvaionConfig:Redis:ConnectionString"] = _fixture.GetRedisConnectionString(),
-                    ["MilvaionConfig:RabbitMQ:Host"] = _fixture.GetRabbitMqConnectionString()
+                    ["FulowConfig:Redis:ConnectionString"] = _fixture.GetRedisConnectionString(),
+                    ["FulowConfig:RabbitMQ:Host"] = _fixture.GetRabbitMqConnectionString()
                 });
             });
         });
@@ -445,16 +445,16 @@ public class JobsControllerTests : IClassFixture<WebApplicationFactory<Program>>
 ```csharp
 public class JobRepositoryTests : IClassFixture<IntegrationTestFixture>
 {
-    private readonly MilvaionDbContext _dbContext;
+    private readonly FulowDbContext _dbContext;
     private readonly JobRepository _repository;
 
     public JobRepositoryTests(IntegrationTestFixture fixture)
     {
-        var options = new DbContextOptionsBuilder<MilvaionDbContext>()
+        var options = new DbContextOptionsBuilder<FulowDbContext>()
             .UseNpgsql(fixture.GetPostgresConnectionString())
             .Options;
 
-        _dbContext = new MilvaionDbContext(options);
+        _dbContext = new FulowDbContext(options);
         _dbContext.Database.EnsureCreated();
 
         _repository = new JobRepository(_dbContext);
@@ -756,10 +756,10 @@ public class JobFixture
 dotnet test
 
 # Run unit tests only
-dotnet test tests/Milvaion.UnitTests
+dotnet test tests/Fulow.UnitTests
 
 # Run integration tests
-dotnet test tests/Milvaion.IntegrationTests
+dotnet test tests/Fulow.IntegrationTests
 
 # Run specific test
 dotnet test --filter "FullyQualifiedName~CreateJobCommandHandlerTests.Handle_ValidCommand_CreatesJob"
@@ -804,10 +804,10 @@ jobs:
       run: dotnet build --no-restore
     
     - name: Run unit tests
-      run: dotnet test tests/Milvaion.UnitTests --no-build --verbosity normal
+      run: dotnet test tests/Fulow.UnitTests --no-build --verbosity normal
     
     - name: Run integration tests
-      run: dotnet test tests/Milvaion.IntegrationTests --no-build --verbosity normal
+      run: dotnet test tests/Fulow.IntegrationTests --no-build --verbosity normal
     
     - name: Generate coverage report
       run: dotnet test --collect:"XPlat Code Coverage"

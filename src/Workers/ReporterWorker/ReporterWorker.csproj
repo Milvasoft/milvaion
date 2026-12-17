@@ -8,7 +8,7 @@
     <UserSecretsId>dotnet-ReporterWorker-$(MSBuildProjectName)</UserSecretsId>
   </PropertyGroup>
 
-  <Import Project="../../Milvaion.Version.props" />
+  <Import Project="../../Fulow.Version.props" />
 
   <ItemGroup>
     <PackageReference Include="Dapper" Version="2.1.100" />
@@ -23,8 +23,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Sdk\Milvasoft.Milvaion.Sdk.Worker\Milvasoft.Milvaion.Sdk.Worker.csproj" />
-    <ProjectReference Include="..\..\Milvaion.Infrastructure\Milvaion.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Sdk\Milvasoft.Fulow.Sdk.Worker\Milvasoft.Fulow.Sdk.Worker.csproj" />
+    <ProjectReference Include="..\..\Fulow.Infrastructure\Fulow.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

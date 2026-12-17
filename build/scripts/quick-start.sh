@@ -1,11 +1,11 @@
 #!/bin/bash
 
-# Milvaion Quick Start Script
+# Fulow Quick Start Script
 # This script starts all required services and runs a test job
 
 set -e
 
-echo "[START] Starting Milvaion Distributed Job Scheduler..."
+echo "[START] Starting Fulow Distributed Job Scheduler..."
 echo ""
 
 # Step 1: Start Docker services
@@ -27,7 +27,7 @@ echo "[INFO] Service URLs:"
 echo "  - API:              http://localhost:5000"
 echo "  - API Docs:         http://localhost:5000/api/documentation"
 echo "  - RabbitMQ Admin:   http://localhost:15672 (guest/guest)"
-echo "  - Login:            rootuser / value of MILVAION_ROOT_PASSWORD (default: admin)"
+echo "  - Login:            rootuser / value of FULOW_ROOT_PASSWORD (default: admin)"
 echo "  - Health Check:     http://localhost:5000/api/v1/healthcheck/ready"
 echo ""
 

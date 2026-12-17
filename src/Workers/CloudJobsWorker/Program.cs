@@ -4,9 +4,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker;
-using Milvasoft.Milvaion.Sdk.Worker.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Utils;
+using Milvasoft.Fulow.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker.Options;
+using Milvasoft.Fulow.Sdk.Worker.Utils;
 using Serilog;
 using Serilog.Debugging;
 
@@ -46,7 +46,7 @@ var problems = cloudOptions.Validate();
 if (problems.Count > 0)
     throw new InvalidOperationException($"Invalid {CloudJobsWorkerOptions.SectionKey} configuration:{Environment.NewLine}{string.Join(Environment.NewLine, problems)}");
 
-// Connection names become drop-downs in the job form (must be before AddMilvaionWorkerWithJobs)
+// Connection names become drop-downs in the job form (must be before AddFulowWorkerWithJobs)
 JobDataTypeHelper.RegisterDynamicEnumValues(AwsLambdaInvokeJobData.ConnectionsKey, cloudOptions.Aws.Keys);
 JobDataTypeHelper.RegisterDynamicEnumValues(GcpCloudRunJobExecuteJobData.ConnectionsKey, cloudOptions.Gcp.Keys);
 JobDataTypeHelper.RegisterDynamicEnumValues(AzureContainerAppsJobStartJobData.ConnectionsKey, cloudOptions.Azure.Keys);
@@ -62,7 +62,7 @@ builder.Services.AddHttpClient(CloudHttp.ClientName, client => client.Timeout = 
                 });
 
 // Register Worker SDK with auto job discovery and consumer registration
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 // Add health checks
 builder.Services.AddFileHealthCheck(builder.Configuration);
@@ -73,4 +73,4 @@ var host = builder.Build();
 if (cloudOptions.AllowInlineConnections)
     Console.WriteLine("WARNING: CloudJobsWorker:AllowInlineConnections is true. Jobs can bring their own cloud credentials, Databricks hosts and function URLs.");
 
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();

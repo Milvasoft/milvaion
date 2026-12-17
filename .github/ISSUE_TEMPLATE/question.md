@@ -1,6 +1,6 @@
 ---
 name: Question
-about: Ask a question about Milvaion
+about: Ask a question about Fulow
 title: "[QUESTION]"
 labels: question
 assignees: bugrakosen
@@ -21,7 +21,7 @@ Provide any relevant context:
 
 ## Environment (if relevant)
 
-- **Milvaion Version**: [e.g., 1.0.0]
+- **Fulow Version**: [e.g., 1.0.0]
 - **Deployment**: [e.g., Docker, Kubernetes]
 
 ## Additional Information

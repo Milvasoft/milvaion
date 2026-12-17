@@ -12,7 +12,7 @@ This guide covers advanced job implementation patterns including dependency inje
 
 ## Job Interfaces
 
-Milvaion provides four interfaces:
+Fulow provides four interfaces:
 
 | Interface                 | Async | Returns Result | Use Case                                   |
 |---------------------------|-------|----------------|--------------------------------------------|
@@ -28,7 +28,7 @@ Milvaion provides four interfaces:
 
 ```csharp
 using System.Text.Json;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
 
 namespace MyWorker.Jobs;
 
@@ -168,10 +168,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
 // Register Worker SDK (must be last)
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 var host = builder.Build();
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();
 ```
 
 ### Scoped vs Singleton Services
@@ -305,7 +305,7 @@ catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyReq
 }
 ```
 
-The worker doesn't retry the job and doesn't send it to the dead letter queue; it reports the occurrence as Failed together with the time. In a workflow step Milvaion reruns the step at that time, without using up the workflow's Max Step Retries (see [Workflows — Retry at a Specific Time](20-workflows.md#retry-at-a-specific-time)). In a standalone job the occurrence simply ends as Failed.
+The worker doesn't retry the job and doesn't send it to the dead letter queue; it reports the occurrence as Failed together with the time. In a workflow step Fulow reruns the step at that time, without using up the workflow's Max Step Retries (see [Workflows — Retry at a Specific Time](20-workflows.md#retry-at-a-specific-time)). In a standalone job the occurrence simply ends as Failed.
 
 ## Returning Results
 

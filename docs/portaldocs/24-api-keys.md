@@ -3,13 +3,13 @@ id: api-keys
 title: "Api Keys"
 sidebar_label: "Api Keys"
 sidebar_position: 121
-description: "Create and manage api keys so CI pipelines, scripts and MCP clients can call the Milvaion API without an interactive login."
-keywords: [milvaion api key, api authentication, service account, ci integration]
+description: "Create and manage api keys so CI pipelines, scripts and MCP clients can call the Fulow API without an interactive login."
+keywords: [fulow api key, api authentication, service account, ci integration]
 ---
 
 # Api Keys
 
-An api key is a non-interactive credential. It lets something that cannot log in through a browser — a CI pipeline, a deployment script, an MCP client — call the Milvaion API on its own.
+An api key is a non-interactive credential. It lets something that cannot log in through a browser — a CI pipeline, a deployment script, an MCP client — call the Fulow API on its own.
 
 Keys carry the same permissions as users, drawn from the same catalog. A key is therefore never "admin by default": it can do exactly what you granted it and nothing else.
 
@@ -19,7 +19,7 @@ Go to **Settings → API keys → Create Api Key**.
 
 | Field | Notes |
 |-------|-------|
-| **Project** | Shown when [projects](41-projects.md) are on. The key works in this project only, and a request that names another project with `X-Milvaion-Project` is refused. You can choose any project where you may create keys; you must hold the permissions you grant in that project. A key cannot move to another project later. The list shows the keys of the current project. |
+| **Project** | Shown when [projects](41-projects.md) are on. The key works in this project only, and a request that names another project with `X-Fulow-Project` is refused. You can choose any project where you may create keys; you must hold the permissions you grant in that project. A key cannot move to another project later. The list shows the keys of the current project. |
 | **Name** | How you will recognise it later. Name it after the thing that will hold it: `CI pipeline`, `Claude Code - Bugra`. |
 | **Description** | Optional. Useful when somebody finds the key in six months and wonders what breaks if they revoke it. |
 | **Expires** | 30 days, 90 days, 1 year, or never. Fixed at creation — see [Rotating a Key](#rotating-a-key). |
@@ -27,7 +27,7 @@ Go to **Settings → API keys → Create Api Key**.
 
 :::danger The key is shown once
 
-Milvaion does not store the key, only a signed record of it. The create dialog is the only place it ever appears. If you lose it, revoke it and create another — there is no way to recover it.
+Fulow does not store the key, only a signed record of it. The create dialog is the only place it ever appears. If you lose it, revoke it and create another — there is no way to recover it.
 
 :::
 
@@ -38,7 +38,7 @@ Send it in the `X-ApiKey` header:
 ```bash
 curl -X PATCH http://localhost:5000/api/v1/jobs \
   -H "Content-Type: application/json" \
-  -H "X-ApiKey: $MILVAION_API_KEY" \
+  -H "X-ApiKey: $FULOW_API_KEY" \
   -d '{"pageNumber": 1, "rowCount": 20}'
 ```
 
@@ -61,7 +61,7 @@ Grant the narrowest set that does the job. Two common shapes:
 
 - `ScheduledJobManagement.Trigger`
 
-**On-call or rollback script that switches jobs off and on in bulk** (`milvaion jobs disable --all`, `PUT /api/v1/jobs/active`):
+**On-call or rollback script that switches jobs off and on in bulk** (`fulow jobs disable --all`, `PUT /api/v1/jobs/active`):
 
 - `ScheduledJobManagement.List`, `ScheduledJobManagement.BulkSetActive`
 
@@ -87,11 +87,11 @@ The **Last Used** column tells you whether step 2 actually landed everywhere. If
 
 ## Rotating the Signing Secret
 
-All keys are signed with `MilvaionConfig.ApiKey.Secret`. Rotating that secret invalidates **every** key at once, so it is a deliberate, disruptive operation — do it if you believe the secret itself leaked.
+All keys are signed with `FulowConfig.ApiKey.Secret`. Rotating that secret invalidates **every** key at once, so it is a deliberate, disruptive operation — do it if you believe the secret itself leaked.
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "ApiKey": {
       "Secret": "your-new-secret",
       "Version": 2
@@ -107,7 +107,7 @@ Increment `Version` at the same time. Keys issued under an older version are the
 Anyone holding `ApiKey.Secret` can mint valid keys for any permission set. Supply it through an environment variable or a secret store in production:
 
 ```bash
-MilvaionConfig__ApiKey__Secret=...
+FulowConfig__ApiKey__Secret=...
 ```
 
 :::
@@ -120,6 +120,6 @@ Each key also tracks **Last Used**, written at most once every few minutes to av
 
 ## Next Steps
 
-- **[MCP Server](./25-mcp-server.md)** — point an AI coding assistant at Milvaion using a read-only key
+- **[MCP Server](./25-mcp-server.md)** — point an AI coding assistant at Fulow using a read-only key
 - **[Enterprise Features](./20-enterprise-features.md)** — roles, permissions and activity tracking
 - **[Security](./12-security.md)** — hardening guidance for the whole deployment

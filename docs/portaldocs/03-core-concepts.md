@@ -8,17 +8,17 @@ description: Fundamental concepts such as jobs, workers, occurrences, and schedu
 
 # Core Concepts
 
-This page explains the fundamental concepts you need to understand before building with Milvaion.
+This page explains the fundamental concepts you need to understand before building with Fulow.
 
 ## Architecture Overview
 
-Milvaion consists of **four main components**:
+Fulow consists of **four main components**:
 
-![Milvaion Dashboard](./src/architecture.png)
+![Fulow Dashboard](./src/architecture.png)
 
 ## Component Responsibilities
 
-### Milvaion API (Scheduler)
+### Fulow API (Scheduler)
 
 The API is responsible for:
 
@@ -109,7 +109,7 @@ For a one-time job there is no such drift: it runs once, is never rescheduled, a
 
 #### One-time jobs and `completedAt`
 
-When a one-time job is dispatched, Milvaion stamps `completedAt`. From that point the job
+When a one-time job is dispatched, Fulow stamps `completedAt`. From that point the job
 is finished and will never be scheduled again, even if the API restarts or Redis is
 flushed.
 
@@ -290,7 +290,7 @@ options.RoutingPatterns = new[] { "sendemail.*", "emailcampaign.*" };
 Jobs are scheduled using a Redis Sorted Set:
 
 ```
-Key: Milvaion:JobScheduler:scheduled_jobs
+Key: Fulow:JobScheduler:scheduled_jobs
 Score: Unix timestamp (seconds) of next execution
 Member: Job ID
 
@@ -315,7 +315,7 @@ Example:
 
 ### Cron Expressions
 
-Milvaion uses the 6-field cron format, with seconds first. A 5-field expression such as `0 9 * * *` is rejected; write `0 0 9 * * *`.
+Fulow uses the 6-field cron format, with seconds first. A 5-field expression such as `0 9 * * *` is rejected; write `0 0 9 * * *`.
 
 ```
 * * * * * *
@@ -340,13 +340,13 @@ Common examples:
 | `0 0 0 1 * *`     | First day of month at midnight    |
 
 
-> **Milvaion uses 6-field cron format.**
+> **Fulow uses 6-field cron format.**
 
 ## Reliability Patterns
 
 ### Retry with Exponential Backoff
 
-When a job fails, Milvaion automatically retries:
+When a job fails, Fulow automatically retries:
 
 ```
 Attempt 1: Immediate
@@ -377,7 +377,7 @@ If a worker crashes while processing a job:
 
 ### Auto Disabling (Failure Threshold Protection)
 
-To prevent continuously failing jobs from being dispatched indefinitely, Milvaion supports **automatic job disabling**.
+To prevent continuously failing jobs from being dispatched indefinitely, Fulow supports **automatic job disabling**.
 
 If a job exceeds a configured failure threshold within a defined time window:
 

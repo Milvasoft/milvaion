@@ -1,0 +1,3911 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Fulow.Domain</name>
+    </assembly>
+    <members>
+        <member name="T:Fulow.Domain.ActivityLog">
+            <summary>
+            Entity of the ActivityLogs table.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ActivityLog.ProjectId">
+            <summary>
+            Id of the owning project. Null for activity outside any project. See <see cref="T:Milvasoft.Fulow.Sdk.Domain.IOptionalProjectScoped"/>.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ActivityLog.UserName">
+            <summary>
+            Username of the user performing the activity.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ActivityLog.Activity">
+            <summary>
+            Description of the activity performed.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ActivityLog.ActivityDate">
+            <summary>
+            Date and time when the activity occurred.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ActivityLog.ActorType">
+            <summary>
+            What kind of caller performed the activity. Null for rows written before 2.5.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ActivityLog.IpAddress">
+            <summary>
+            Address of the caller, after the trusted forwarded headers are applied.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ActivityLog.UserAgent">
+            <summary>
+            User agent of the caller, cut to 256 characters.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ActivityLog.TargetType">
+            <summary>
+            Kind of the record the activity was about, such as "ScheduledJob".
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ActivityLog.TargetId">
+            <summary>
+            Id of the record the activity was about.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ActivityLog.Outcome">
+            <summary>
+            Whether the activity succeeded, was refused or failed. Null for rows written before 2.5.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ActivityLog.Details">
+            <summary>
+            JSON with what was asked (secrets masked), and the reason of a refusal or failure. At most 8 KB.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ActivityLog.CorrelationId">
+            <summary>
+            Trace id of the request, to join the row with the logs and traces of the same request.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ActivityLog.ChainIndex">
+            <summary>
+            Position of the row in the tamper-evident chain. Set once by the chain sealer; null until then.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ActivityLog.PreviousHash">
+            <summary>
+            Hash of the row before this one in the chain. Null for the first row of the chain.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ActivityLog.Hash">
+            <summary>
+            SHA-256 of <see cref="P:Fulow.Domain.ActivityLog.PreviousHash"/> and the row's content, hex encoded. Null until the row is sealed.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.AiBudget">
+            <summary>
+            A spending limit for the AI calls of a project or of one of its workflows.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiBudget.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiBudget.Name">
+            <summary>
+            Name of the budget.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiBudget.WorkflowId">
+            <summary>
+            The workflow the budget covers. Null covers the whole project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiBudget.Period">
+            <summary>
+            How often the budget starts again.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiBudget.Limit">
+            <summary>
+            The limit, in the currency the connection prices are in.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiBudget.Action">
+            <summary>
+            What happens when the limit is reached.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiBudget.IsEnabled">
+            <summary>
+            Whether the budget is in force.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiBudget.LastAlertedPeriodStart">
+            <summary>
+            Start of the period an alert was last sent for, so that one is sent per period.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.AiConnection">
+            <summary>
+            An AI provider account of a project. Jobs and the API use it by name.
+            </summary>
+            <remarks>
+            The key is not stored here: <see cref="P:Fulow.Domain.AiConnection.SecretName"/> names the <see cref="T:Fulow.Domain.ProjectSecret"/> of the same project that holds it.
+            </remarks>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.ProjectId">
+            <summary>
+            Id of the owning project. Connection names are unique within a project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.Name">
+            <summary>
+            Name jobs use. Stored lower case, so it is case-insensitive. Cannot change.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.Description">
+            <summary>
+            What the connection is for.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.Provider">
+            <summary>
+            Which API the connection talks to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.BaseUrl">
+            <summary>
+            Endpoint override. Required for <see cref="F:Fulow.Domain.Enums.AiConnectionProvider.OpenAICompatible"/>.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.DefaultModel">
+            <summary>
+            Model used when the caller names none.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.Models">
+            <summary>
+            Other models offered besides <see cref="P:Fulow.Domain.AiConnection.DefaultModel"/>.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.SecretName">
+            <summary>
+            Name of the project secret that holds the API key. Empty only for OpenAI-compatible servers without a key.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.InputPricePerMillion">
+            <summary>
+            Price of a million input tokens.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.OutputPricePerMillion">
+            <summary>
+            Price of a million output tokens.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.IsEnabled">
+            <summary>
+            A disabled connection is refused wherever it is used.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.AllowPrivateAddress">
+            <summary>
+            Whether the API may call this connection's base URL at a loopback or private address, such as an Ollama server in the
+            same network. Set by an administrator; cleared when someone else changes where the connection points. Link-local
+            addresses are never contacted.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.AiConversation">
+            <summary>
+            A conversation of one user with the assistant, in one project. Nobody else can read or continue it.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversation.ProjectId">
+            <summary>
+            Id of the project the tools work in.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversation.UserId">
+            <summary>
+            The user it belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversation.Title">
+            <summary>
+            First words of the first message.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversation.CreatedAt">
+            <summary>
+            When it started (UTC).
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversation.UpdatedAt">
+            <summary>
+            When something was last said (UTC).
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversation.UsedTokens">
+            <summary>
+            Tokens used so far, estimated where the provider reported none.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversation.BusyUntil">
+            <summary>
+            Until when a request is working on it (UTC, by the database's clock), so that two cannot at once. The request moves it
+            forward while it works; one whose server died does not.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversation.BusyBy">
+            <summary>
+            The request that is working on it.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.AiConversationMessage">
+            <summary>
+            One message of a conversation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversationMessage.ProjectId">
+            <summary>
+            Id of the project of the conversation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversationMessage.ConversationId">
+            <summary>
+            The conversation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversationMessage.Sequence">
+            <summary>
+            Place in the conversation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversationMessage.Role">
+            <summary>
+            Who it is from.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversationMessage.Text">
+            <summary>
+            The text.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversationMessage.ProviderContentType">
+            <summary>
+            Provider type <see cref="P:Fulow.Domain.AiConversationMessage.ProviderContent"/> belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversationMessage.ProviderContent">
+            <summary>
+            An assistant message as the provider sent it. Sent back to the same provider type only, never to the browser.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConversationMessage.CreatedAt">
+            <summary>
+            When it was said (UTC).
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.AiToolCall">
+            <summary>
+            A tool call the assistant asked for. A call that is not read-only runs only after the user who owns the conversation
+            confirmed exactly these arguments, once.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.ProjectId">
+            <summary>
+            Id of the project of the conversation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.ConversationId">
+            <summary>
+            The conversation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.MessageId">
+            <summary>
+            The assistant message that asked for the call.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.UserId">
+            <summary>
+            The user who may confirm it.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.Position">
+            <summary>
+            Place among the calls of the message.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.CallId">
+            <summary>
+            Id the provider gave the call.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.ToolName">
+            <summary>
+            Name of the tool.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.Arguments">
+            <summary>
+            The arguments, as they are shown and run.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.ArgumentsHash">
+            <summary>
+            Hash over the tool, the arguments, the conversation, the user and the project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.NeedsConfirmation">
+            <summary>
+            Whether the call needs a confirmation. Decided from the tool alone when the call is stored.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.Status">
+            <summary>
+            State of the call.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.CreatedAt">
+            <summary>
+            When it was asked for (UTC).
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.ExpiresAt">
+            <summary>
+            Until when it can be confirmed (UTC).
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.DecidedAt">
+            <summary>
+            When the user decided (UTC).
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.Changes">
+            <summary>
+            What the call would change, as it was shown. A JSON array, or null.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiToolCall.Result">
+            <summary>
+            What the tool answered.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.AiEvalDataset">
+            <summary>
+            Cases to try prompts and models on, and how answers are judged.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalDataset.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalDataset.Name">
+            <summary>
+            Name of the dataset.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalDataset.Description">
+            <summary>
+            What it is for.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalDataset.Cases">
+            <summary>
+            The cases.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalDataset.Metrics">
+            <summary>
+            How answers are judged.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalDataset.CaseCount">
+            <summary>
+            Number of cases, so that lists need not read them.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalDataset.MetricCount">
+            <summary>
+            Number of metrics.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.AiEvalRun">
+            <summary>
+            One comparison of prompts and models on a dataset. Keeps the cases and metrics it was started with.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalRun.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalRun.DatasetId">
+            <summary>
+            The dataset.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalRun.Name">
+            <summary>
+            Name of the run.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalRun.Status">
+            <summary>
+            State.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalRun.Error">
+            <summary>
+            Why it stopped early.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalRun.Variants">
+            <summary>
+            What is compared.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalRun.Cases">
+            <summary>
+            The cases as they were.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalRun.Metrics">
+            <summary>
+            The metrics as they were.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalRun.CreatedAt">
+            <summary>
+            When it was started by the user (UTC).
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalRun.CreatedBy">
+            <summary>
+            Who started it.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalRun.FinishedAt">
+            <summary>
+            When it ended (UTC).
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalRun.HeldBy">
+            <summary>
+            The API instance that works on it.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalRun.HeldUntil">
+            <summary>
+            Until when (UTC, by the database's clock). Another instance goes on with the run after that.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalRun.Total">
+            <summary>
+            Answers it will have: cases times variants.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.AiEvalResult">
+            <summary>
+            The answer of one variant to one case.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalResult.ProjectId">
+            <summary>
+            Id of the project of the run.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalResult.RunId">
+            <summary>
+            The run.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalResult.VariantIndex">
+            <summary>
+            Place of the variant in the run.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalResult.CaseIndex">
+            <summary>
+            Place of the case in the run.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalResult.Output">
+            <summary>
+            The answer.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalResult.Error">
+            <summary>
+            Why there is no answer.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalResult.Passed">
+            <summary>
+            Whether every metric passed.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalResult.Scores">
+            <summary>
+            One entry per metric.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalResult.Model">
+            <summary>
+            Model that answered.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalResult.InputTokens">
+            <summary>
+            Input tokens of the answer, without the judge.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalResult.OutputTokens">
+            <summary>
+            Output tokens of the answer, without the judge.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalResult.Cost">
+            <summary>
+            Cost of the answer, without the judge. Null means unknown.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiEvalResult.DurationMs">
+            <summary>
+            How long the answer took.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.AiUsage">
+            <summary>
+            One AI call that was answered: its tokens and, when the prices were known, its cost.
+            </summary>
+            <remarks>
+            Rows stay when the connection, the occurrence or the workflow is deleted, so they hold ids without foreign keys.
+            </remarks>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.CreatedAt">
+            <summary>
+            When the call was recorded (UTC).
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.Source">
+            <summary>
+            What made the call.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.Operation">
+            <summary>
+            What the call was for, such as <c>AiPromptJob</c> or <c>connection-test</c>.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.ConnectionId">
+            <summary>
+            The connection used. Null when the worker's own configuration was used.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.ConnectionName">
+            <summary>
+            Name of the connection, or of the worker's configuration.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.Provider">
+            <summary>
+            Provider that answered.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.Model">
+            <summary>
+            Model that answered.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.InputTokens">
+            <summary>
+            Input tokens, or null when the provider did not report them.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.OutputTokens">
+            <summary>
+            Output tokens, or null when the provider did not report them.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.InputPricePerMillion">
+            <summary>
+            Price of a million input tokens the cost was computed with.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.OutputPricePerMillion">
+            <summary>
+            Price of a million output tokens the cost was computed with.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.Cost">
+            <summary>
+            Cost of the call. Null means unknown, which is not the same as zero.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.EstimatedCost">
+            <summary>
+            What the call cost at most by an estimate of its tokens, when <see cref="P:Fulow.Domain.AiUsage.Cost"/> is unknown and the prices are known. Only
+            budgets count it, so that calls without token counts cannot be made for free.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.OccurrenceId">
+            <summary>
+            Execution the call belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.WorkflowId">
+            <summary>
+            Workflow the call belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.WorkflowRunId">
+            <summary>
+            Workflow run the call belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.WorkflowStepId">
+            <summary>
+            Workflow step the call belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.UserName">
+            <summary>
+            User who asked for the call.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiUsage.DedupeKey">
+            <summary>
+            Keeps a worker result that is delivered twice from being counted twice.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.AppSetting">
+             <summary>
+             Single-row table holding the application's runtime settings as one jsonb document.
+            
+             There is exactly one row. <c>ISettingsProvider</c> reads it (cached in memory), and an
+             update invalidates that cache across every instance via Redis pub/sub, so a change takes
+             effect at runtime without a restart. The document is jsonb, so changing the settings model
+             never requires a migration.
+             </summary>
+        </member>
+        <member name="P:Fulow.Domain.AppSetting.Document">
+            <summary>
+            The settings document. Stored as jsonb; the whole object is (de)serialized by Npgsql.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.AuditForwarder">
+            <summary>
+            A destination the audit log is forwarded to, such as a SIEM. Forwarders are global: they carry the activity of every project.
+            </summary>
+            <remarks>
+            Delivery follows the tamper-evident chain of the audit log: <see cref="P:Fulow.Domain.AuditForwarder.LastForwardedChainIndex"/> is the last sealed row
+            the destination accepted. A failed batch leaves it where it was, so nothing is lost while the destination is down.
+            </remarks>
+        </member>
+        <member name="P:Fulow.Domain.AuditForwarder.Type">
+            <summary>
+            How the log is delivered.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AuditForwarder.Name">
+            <summary>
+            Name shown in the panel.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AuditForwarder.NormalizedName">
+            <summary>
+            Lower-case name, unique.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AuditForwarder.Enabled">
+            <summary>
+            Whether the log is delivered.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AuditForwarder.EncryptedSettings">
+            <summary>
+            Settings of the type, with its secrets, encrypted.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AuditForwarder.KeyId">
+            <summary>
+            Id of the key the settings are encrypted with.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AuditForwarder.LastForwardedChainIndex">
+            <summary>
+            Chain index of the last row the destination accepted. Rows after it are delivered next.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AuditForwarder.LastSuccessAt">
+            <summary>
+            When a batch was last delivered.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AuditForwarder.LastAttemptAt">
+            <summary>
+            When delivery was last tried.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AuditForwarder.LastError">
+            <summary>
+            Why the last attempt failed. Null after a success.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AuditForwarder.ConsecutiveFailures">
+            <summary>
+            Failed attempts in a row; drives the back-off.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.ConcurrencyLimit">
+            <summary>
+            A shared concurrency group of a project, for example <c>erp-api</c> with at most 5 active runs. Jobs and workflows name
+            the group in their concurrency settings; their active runs count against its limit together.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ConcurrencyLimit.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ConcurrencyLimit.Name">
+            <summary>
+            Name the jobs and workflows refer to. Lower case, unique in the project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ConcurrencyLimit.MaxRuns">
+            <summary>
+            Runs of the group that may be active at once.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ConcurrencyLimit.Description">
+            <summary>
+            What the group protects.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.Connector">
+            <summary>
+            One version of a connector a project imported. The built-in connectors are not stored.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Connector.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Connector.Key">
+            <summary>
+            Name jobs and connections use. Never the key of a built-in connector.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Connector.Version">
+            <summary>
+            Starts at 1 and goes up with every import under the same key. A version never changes.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Connector.Name">
+            <summary>
+            Name shown to people.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Connector.Definition">
+            <summary>
+            The actions and authentication schemes.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.ConnectorConnection">
+            <summary>
+            How a project uses a connector: where it goes and which secrets it sends. Jobs use it by name.
+            </summary>
+            <remarks>
+            No secret is stored here: <see cref="P:Fulow.Domain.ConnectorConnection.Secrets"/> names the <see cref="T:Fulow.Domain.ProjectSecret"/>s of the same project.
+            </remarks>
+        </member>
+        <member name="P:Fulow.Domain.ConnectorConnection.ProjectId">
+            <summary>
+            Id of the owning project. Connection names are unique within a project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ConnectorConnection.Name">
+            <summary>
+            Name jobs use. Stored lower case, so it is case-insensitive. Cannot change.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ConnectorConnection.Description">
+            <summary>
+            What the connection is for.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ConnectorConnection.ConnectorKey">
+            <summary>
+            Key of the connector, built-in or imported. Cannot change.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ConnectorConnection.BaseUrl">
+            <summary>
+            Where requests go. Empty uses the address of a built-in connector.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ConnectorConnection.Auth">
+            <summary>
+            Key of the authentication scheme.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ConnectorConnection.Settings">
+            <summary>
+            Settings by name.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ConnectorConnection.Secrets">
+            <summary>
+            Names of project secrets by slot.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ConnectorConnection.IsEnabled">
+            <summary>
+            A disabled connection is refused wherever it is used.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ConnectorConnection.AccountName">
+            <summary>
+            For an OAuth 2 sign-in: the account that signed in, such as an e-mail address or a page name.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ConnectorConnection.SignInError">
+            <summary>
+            For an OAuth 2 sign-in: why the token could not be refreshed, until someone signs in again. Null when it works.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.ContentManagement.Content">
+            <summary>
+            Key value pairs.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Content.Key">
+            <summary>
+            Key of content.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Content.Value">
+            <summary>
+            Value of content.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Content.LanguageId">
+            <summary>
+            LanguageId of content.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Content.NamespaceSlug">
+            <summary>
+            Slug for the namespace for search without join.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Content.ResourceGroupSlug">
+            <summary>
+            Slug for the resource group for search without join.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Content.KeyAlias">
+            <summary>
+            Key alias for search without join. A combination of namespace slug, resource group slug and key. etc. "namespaceSlug.resourceGroupSlug.key"
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Content.NamespaceId">
+            <summary>
+            Id of the namespace this content belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Content.Namespace">
+            <summary>
+            Navigation property to the namespace this content belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Content.ResourceGroupId">
+            <summary>
+            Id of the namespace this content belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Content.ResourceGroup">
+            <summary>
+            Navigation property to the resource group this content belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Content.Medias">
+            <summary>
+            Navigation property to the medias.
+            </summary>
+        </member>
+        <member name="M:Fulow.Domain.ContentManagement.Content.BuildKeyAlias">
+            <summary>
+            Builds key alias.
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="T:Fulow.Domain.ContentManagement.Media">
+            <summary>
+            Media typed content values.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Media.Value">
+            <summary>
+            Value of media.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Media.Type">
+            <summary>
+            Media type. etc. "image", "video", "audio"
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Media.ContentId">
+            <summary>
+            Id of the content this media belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Media.Content">
+            <summary>
+            Navigation property to the content this media to.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.ContentManagement.Namespace">
+            <summary>
+            Namespace of resources.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Namespace.Slug">
+            <summary>
+            Unique slug of namespace.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Namespace.Name">
+            <summary>
+            Name of namespace.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Namespace.Description">
+            <summary>
+            Description of namespace.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Namespace.ResourceGroups">
+            <summary>
+            Navigation property to the resource groups. 
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.Namespace.Contents">
+            <summary>
+            Navigation property to the contents. 
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.ContentManagement.ResourceGroup">
+            <summary>
+            Resource group of resources.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.ResourceGroup.Slug">
+            <summary>
+            Unique slug of resource group.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.ResourceGroup.Name">
+            <summary>
+            Name of resource group.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.ResourceGroup.Description">
+            <summary>
+            Description of resource group.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.ResourceGroup.NamespaceId">
+            <summary>
+            Id of the namespace this resource group belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.ResourceGroup.Namespace">
+            <summary>
+            Navigation property to the namespace this resource group belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ContentManagement.ResourceGroup.Contents">
+            <summary>
+            Navigation property to the contents.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.DurableState">
+            <summary>
+            What the durable code of an occurrence recorded (<c>StepAsync</c>, <c>SleepAsync</c>, <c>WaitForEventAsync</c>), and
+            while it is suspended, what it waits for. Created with the first checkpoint a worker reports.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableState.OccurrenceId">
+            <summary>
+            The occurrence.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableState.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableState.Attempt">
+            <summary>
+            The attempt of a workflow step the state belongs to. A new attempt starts from scratch.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableState.Resume">
+            <summary>
+            How often the occurrence was resumed. Updates of an earlier run are ignored.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableState.SuspendedRun">
+            <summary>
+            The run (<see cref="P:Fulow.Domain.DurableState.Resume"/>) that suspended, while the occurrence is suspended; null while it runs.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableState.SuspendedUntil">
+            <summary>
+            When to resume the occurrence: its timer, or the deadline of its wait. Set to now when the event arrives.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableState.WaitEvent">
+            <summary>
+            The event the suspended occurrence waits for.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableState.WaitCorrelation">
+            <summary>
+            Only an event with this correlation counts; null takes any.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableState.WaitSeq">
+            <summary>
+            The position of the wait among the checkpoints.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableState.Job">
+            <summary>
+            The job message the worker received, sent again on resume with the checkpoints.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableState.Checkpoints">
+            <summary>
+            The checkpoints, a JSON array of <c>DurableCheckpoint</c> ordered by position.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableState.CreatedAt">
+            <summary>
+            When the first checkpoint arrived.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableState.UpdatedAt">
+            <summary>
+            When the state last changed.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.DurableEventRecord">
+            <summary>
+            An event sent to the project (POST workflows/events), kept a short while: a durable wait that starts just before it
+            arrives, while its worker is still reporting the suspension, still gets it.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableEventRecord.Id">
+            <summary>
+            Id.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableEventRecord.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableEventRecord.Name">
+            <summary>
+            The event name.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableEventRecord.Correlation">
+            <summary>
+            The event's correlation, if it has one.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableEventRecord.Payload">
+            <summary>
+            The payload as JSON.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.DurableEventRecord.ReceivedAt">
+            <summary>
+            When the API received it.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.AiBudgetPeriod">
+            <summary>
+            How often a budget starts again. Periods are calendar periods in UTC.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiBudgetPeriod.Daily">
+            <summary>Every day.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiBudgetPeriod.Monthly">
+            <summary>On the first day of every month.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.AiBudgetAction">
+            <summary>
+            What happens when a budget is reached.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiBudgetAction.Warn">
+            <summary>An alert is sent, calls go on.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiBudgetAction.Stop">
+            <summary>An alert is sent and new calls are refused.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.AiConnectionProvider">
+            <summary>
+            Which API an AI connection talks to. The values match <c>Fulow.Ai.AiProviderType</c>.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiConnectionProvider.Anthropic">
+            <summary>Anthropic Claude.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiConnectionProvider.OpenAI">
+            <summary>OpenAI.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiConnectionProvider.Gemini">
+            <summary>Google Gemini.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiConnectionProvider.OpenAICompatible">
+            <summary>An OpenAI-compatible API at its own base URL.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.AiConversationRole">
+            <summary>
+            Who a stored conversation message is from. The values match <c>Fulow.Ai.AiMessageRole</c>.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiConversationRole.User">
+            <summary>The user.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiConversationRole.Assistant">
+            <summary>The model.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiConversationRole.Tool">
+            <summary>Results of tool calls.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.AiToolCallStatus">
+            <summary>
+            State of a tool call of the assistant.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiToolCallStatus.Queued">
+            <summary>A read-only call that has not run yet.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiToolCallStatus.AwaitingConfirmation">
+            <summary>Waits for the user's confirmation.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiToolCallStatus.Running">
+            <summary>Is running, or was running when the server stopped.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiToolCallStatus.Done">
+            <summary>Has run.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiToolCallStatus.Failed">
+            <summary>Ran and failed.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiToolCallStatus.Rejected">
+            <summary>The user refused it.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiToolCallStatus.Dropped">
+            <summary>Was not confirmed in time, or the conversation went on without it.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.AiEvalRunStatus">
+            <summary>
+            State of an evaluation run.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiEvalRunStatus.Queued">
+            <summary>Waits for an API instance.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiEvalRunStatus.Running">
+            <summary>Is running.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiEvalRunStatus.Completed">
+            <summary>Every variant answered every case.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiEvalRunStatus.Failed">
+            <summary>Stopped early, for example by a budget.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiEvalRunStatus.Cancelled">
+            <summary>Was cancelled.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.AiEvalMetricType">
+            <summary>
+            How an answer is judged.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiEvalMetricType.Contains">
+            <summary>The answer contains a text.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiEvalMetricType.Regex">
+            <summary>The answer matches a regular expression.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiEvalMetricType.Length">
+            <summary>The length of the answer is within limits.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiEvalMetricType.Schema">
+            <summary>The answer is JSON that fits a schema.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiEvalMetricType.Judge">
+            <summary>Another model rates the answer.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.AiUsageSource">
+            <summary>
+            What made an AI call.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiUsageSource.Worker">
+            <summary>The AI worker, for a job.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiUsageSource.Assistant">
+            <summary>The API, because a user asked for it.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiUsageSource.Agent">
+            <summary>An agent step of a workflow.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiUsageSource.Eval">
+            <summary>An evaluation run.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AiUsageSource.Knowledge">
+            <summary>Embedding the documents and searches of a knowledge base.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.AlertType">
+            <summary>
+            Defines the types of alerts that can be sent through the alerting system.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.All">
+            <summary>
+            Recieve all types of alerts.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.JobDispatcherMemoryUsageCritical">
+            <summary>
+            Job dispatcher memory usage has reached critical levels.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.DatabaseConnectionFailed">
+            <summary>
+            Database connection failed or is unavailable.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.ZombieOccurrenceDetected">
+            <summary>
+            A zombie occurrence was detected (job stuck in running state).
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.JobAutoDisabled">
+            <summary>
+            A job was automatically disabled due to consecutive failures.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.QueueDepthCritical">
+            <summary>
+            Queue depth has reached critical threshold.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.WorkerDisconnected">
+            <summary>
+            A worker has disconnected unexpectedly.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.RedisConnectionFailed">
+            <summary>
+            Redis connection failed or is unavailable.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.RabbitMQConnectionFailed">
+            <summary>
+            RabbitMQ connection failed or is unavailable.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.JobExecutionFailed">
+            <summary>
+            A scheduled job execution failed.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.UnknownException">
+            <summary>
+            An unknown or unhandled exception occurred.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.FailedOccurrenceReceived">
+            <summary>
+            A failed occurrence was received from the Dead Letter Queue (max retries exceeded).
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.ServiceDegraded">
+            <summary>
+            A background service entered degraded mode or stopped after repeated failures.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.MemoryLeakDetected">
+            <summary>
+            A potential memory leak was detected in a background service.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.ApiKeyExpiring">
+            <summary>
+            An API key is approaching its expiration date.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.ApiKeyExpired">
+            <summary>
+            An API key has passed its expiration date.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.JobMisfired">
+            <summary>
+            A scheduled job was dispatched later than its scheduled time beyond the misfire grace
+            window (for example the server was down when it was due).
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.AiBudgetReached">
+            <summary>
+            An AI budget reached its limit for the current period.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.WorkflowDeadlineMissed">
+            <summary>
+            A workflow run has not finished within the deadline of its workflow.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.AuditActorType">
+            <summary>
+            What kind of caller performed an audited activity.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AuditActorType.User">
+            <summary>A signed-in user of the panel or the REST API.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AuditActorType.ApiKey">
+            <summary>A caller that authenticated with an API key.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AuditActorType.Mcp">
+            <summary>An MCP client, through the /mcp endpoint.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AuditActorType.Assistant">
+            <summary>The built-in AI assistant, acting for the signed-in user.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AuditActorType.System">
+            <summary>Fulow itself: background services, scheduled work.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AuditActorType.Anonymous">
+            <summary>An unauthenticated caller, such as a failed login.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.AuditOutcome">
+            <summary>
+            Result of an audited activity.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AuditOutcome.Success">
+            <summary>The activity was carried out.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AuditOutcome.Denied">
+            <summary>The caller was not allowed to do it.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AuditOutcome.Failed">
+            <summary>It was allowed but did not succeed (validation, not found, conflict, error).</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.AuditForwarderType">
+            <summary>
+            How an audit forwarder delivers the audit log to a SIEM.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AuditForwarderType.Syslog">
+            <summary>Syslog (RFC 5424) over UDP, TCP or TLS, with CEF, LEEF or JSON messages. QRadar, ArcSight, Sentinel, syslog-ng, rsyslog.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AuditForwarderType.Http">
+            <summary>HTTP POST of JSON batches. Splunk HEC, Elastic, Datadog, Logstash, any collector with an HTTP input.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AuditForwarderType.Otlp">
+            <summary>OpenTelemetry logs over OTLP/HTTP (JSON). OpenTelemetry Collector, Grafana, most observability backends.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.SyslogProtocol">
+            <summary>
+            Transport of a syslog forwarder.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.SyslogProtocol.Udp">
+            <summary>UDP datagrams, one message each. Messages can be lost.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.SyslogProtocol.Tcp">
+            <summary>TCP with octet-counting framing (RFC 6587).</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.SyslogProtocol.Tls">
+            <summary>TCP over TLS (RFC 5425).</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.SyslogFormat">
+            <summary>
+            Message format of a syslog forwarder.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.SyslogFormat.Cef">
+            <summary>ArcSight Common Event Format.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.SyslogFormat.Leef">
+            <summary>IBM QRadar Log Event Extended Format 2.0.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.SyslogFormat.Json">
+            <summary>One JSON object per message.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.HttpAuditFormat">
+            <summary>
+            Body format of an HTTP forwarder.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.HttpAuditFormat.JsonArray">
+            <summary>A JSON array of events.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.HttpAuditFormat.JsonLines">
+            <summary>One JSON object per line (NDJSON).</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.HttpAuditFormat.SplunkHec">
+            <summary>Splunk HTTP Event Collector envelopes, one per line.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.ExternalProvider">
+            <summary>
+            Where a user's (or role's) identity is owned. Local records are managed inside Fulow;
+            external records are provisioned from an identity provider and their identity fields are
+            owned there, not here.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.ExternalProvider.Local">
+            <summary>
+            Managed entirely inside Fulow: password is stored and verified locally.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.ExternalProvider.Oidc">
+            <summary>
+            Federated through an OpenID Connect provider (e.g. Keycloak). The identity token is issued
+            and validated externally; Fulow only keeps a shadow record.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.ExternalProvider.Ldap">
+            <summary>
+            Authenticated by a direct LDAP/Active Directory bind. Fulow verifies the credentials
+            against the directory and keeps a shadow record; no password is stored locally.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.GitAuthKind">
+            <summary>
+            How Fulow signs in to a Git repository.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.GitAuthKind.None">
+            <summary>A public repository.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.GitAuthKind.Token">
+            <summary>A personal access token over HTTPS.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.GitAuthKind.SshKey">
+            <summary>A private SSH key.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.GitConflictPolicy">
+            <summary>
+            What a pull does with an item changed both in the repository and in Fulow since the last sync.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.GitConflictPolicy.Manual">
+            <summary>Nothing is decided: the item is listed as a conflict and changes only when it is chosen explicitly.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.GitConflictPolicy.RepositoryWins">
+            <summary>The repository wins: the item is updated from its file.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.GitConflictPolicy.FulowWins">
+            <summary>Fulow wins: the item is left as it is and goes to the repository with the next push.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.KnowledgeDocumentSource">
+            <summary>
+            Where the text of a knowledge document came from.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.KnowledgeDocumentSource.Text">
+            <summary>Typed or pasted.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.KnowledgeDocumentSource.File">
+            <summary>Read from a stored file.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.KnowledgeDocumentSource.Workflow">
+            <summary>Added by a workflow.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.KnowledgeDocumentStatus">
+            <summary>
+            Where processing a knowledge document got to.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.KnowledgeDocumentStatus.Pending">
+            <summary>Waiting to be cut into chunks and embedded.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.KnowledgeDocumentStatus.Processing">
+            <summary>Being processed.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.KnowledgeDocumentStatus.Ready">
+            <summary>Searchable.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.KnowledgeDocumentStatus.Failed">
+            <summary>Processing failed; see the error.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.KvValueType">
+            <summary>
+            JSON type of a key/value store value.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.KvValueType.Null">
+            <summary>JSON null.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.KvValueType.String">
+            <summary>A text.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.KvValueType.Number">
+            <summary>A number.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.KvValueType.Boolean">
+            <summary>true or false.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.KvValueType.Object">
+            <summary>An object.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.KvValueType.Array">
+            <summary>An array.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.NotificationChannelType">
+            <summary>
+            Kinds of notification channels that can be added in the panel.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.NotificationChannelType.Email">
+            <summary>E-mail over SMTP.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.NotificationChannelType.Slack">
+            <summary>Slack incoming webhook.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.NotificationChannelType.Teams">
+            <summary>Microsoft Teams incoming webhook.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.NotificationChannelType.Telegram">
+            <summary>Telegram bot.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.NotificationChannelType.GoogleChat">
+            <summary>Google Chat incoming webhook.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.NotificationChannelType.Crewhall">
+            <summary>Crewhall incoming webhook.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.NotificationChannelType.Notifike">
+            <summary>E-mail through Notifike.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.NotificationChannelType.Webhook">
+            <summary>JSON posted to any address, optionally signed.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.NotificationEntity">
+            <summary>
+            Notication related entity types.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.RateLimitWindow">
+            <summary>
+            The window a rate limit counts in. The window is fixed: it starts at the whole second, minute, hour or day (UTC).
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.RateLimitWindow.Second">
+            <summary>One second.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.RateLimitWindow.Minute">
+            <summary>One minute.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.RateLimitWindow.Hour">
+            <summary>One hour.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.RateLimitWindow.Day">
+            <summary>One day, from midnight UTC.</summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.RoleScope">
+            <summary>
+            Where a role applies.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.RoleScope.Instance">
+            <summary>
+            Assigned to users directly. Its project permissions apply in the Default project only once projects are enabled.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.RoleScope.Project">
+            <summary>
+            Assigned through a project membership and applies in that project only.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.UserActivity">
+            <summary>
+            User activity types.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.Enums.WorkflowTriggerKind">
+            <summary>
+            What starts the runs of a workflow trigger.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.WorkflowTriggerKind.Webhook">
+            <summary>
+            A POST to <c>/hooks/{token}</c>.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.WorkflowTriggerKind.Flow">
+            <summary>
+            A job or another workflow ended in one of the chosen states.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.WorkflowTriggerKind.Polling">
+            <summary>
+            An HTTP request, or a job (a SQL query, for example), run every few seconds whose answer meets a condition.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.WorkflowTriggerKind.Email">
+            <summary>
+            A mail arrived in an IMAP folder.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.WorkflowTriggerKind.Queue">
+            <summary>
+            A message arrived in a queue or topic of a message broker.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.WorkflowTriggerKind.File">
+            <summary>
+            A file arrived on an SFTP server or in an S3 compatible bucket.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.WorkflowTriggerKind.Form">
+            <summary>
+            A form anyone with its link fills in; the answers are the input of the run.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.WorkflowTriggerKind.Chat">
+            <summary>
+            A chat anyone with its link, or a site that embeds it, talks to; every message starts a run and its answer is the reply.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.WorkflowTriggerKind.Endpoint">
+            <summary>
+            An HTTP endpoint of the project, with its own method and path: the request is the input of the run and its result the response.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.WorkflowTriggerKind.Database">
+            <summary>
+            A row of a database table was inserted, updated or deleted: read from the change stream of the database
+            (PostgreSQL logical replication).
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.WorkflowTriggerKind.WebSocket">
+            <summary>
+            A message arrived on a WebSocket of another service that the trigger stays connected to.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.ExclusionCalendar">
+            <summary>
+            A named set of days on which jobs that reference it do not run - public holidays, maintenance windows,
+            company shutdowns.
+            </summary>
+            <remarks>
+            A calendar holds three kinds of rule and a day is excluded when any of them matches: single dates, inclusive
+            date ranges, and days of the week. Dates are calendar dates without a time or a zone; each job compares them
+            with the local date of its run in its own time zone, so one "public holidays" calendar works for jobs in
+            different zones.
+            </remarks>
+        </member>
+        <member name="P:Fulow.Domain.ExclusionCalendar.ProjectId">
+            <summary>
+            Id of the owning project. Calendar names are unique within a project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ExclusionCalendar.Name">
+            <summary>
+            Unique name of the calendar.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ExclusionCalendar.Description">
+            <summary>
+            What the calendar is for.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ExclusionCalendar.Dates">
+            <summary>
+            Single excluded dates.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ExclusionCalendar.DateRanges">
+            <summary>
+            Excluded date ranges, both ends inclusive.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ExclusionCalendar.Weekdays">
+            <summary>
+            Excluded days of the week, as <see cref="T:System.DayOfWeek"/> values (0 = Sunday ... 6 = Saturday).
+            </summary>
+        </member>
+        <member name="M:Fulow.Domain.ExclusionCalendar.Excludes(System.DateOnly)">
+            <summary>
+            Returns true when <paramref name="date"/> is excluded by this calendar.
+            </summary>
+        </member>
+        <member name="M:Fulow.Domain.ExclusionCalendar.FindExcluding(System.Collections.Generic.IEnumerable{Fulow.Domain.ExclusionCalendar},System.DateOnly)">
+            <summary>
+            Returns the first calendar that excludes <paramref name="date"/>, or null when none does.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.FulowApiKey">
+            <summary>
+            Entity of the FulowApiKeys table.
+            Represents a non-interactive credential used by external clients (CI pipelines, MCP clients, integrations)
+            to authenticate against the Fulow API.
+            </summary>
+            <remarks>
+            The key itself is never persisted. The issued token is a signed JWT whose <c>jti</c> claim carries this
+            entity's id, so authentication is a signature check followed by a lookup of this record. That lookup is what
+            makes revocation, expiry and last-used tracking possible.
+            </remarks>
+        </member>
+        <member name="P:Fulow.Domain.FulowApiKey.ProjectId">
+            <summary>
+            Id of the owning project. Null for an instance-wide row. See <see cref="T:Milvasoft.Fulow.Sdk.Domain.IOptionalProjectScoped"/>.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApiKey.Name">
+            <summary>
+            Human readable name of the key. (e.g. "CI pipeline", "Claude Code - Bugra")
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApiKey.Description">
+            <summary>
+            Optional description explaining what this key is used for.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApiKey.MaskedKey">
+            <summary>
+            Last characters of the issued key, kept only so a user can match a listed key against the one
+            stored in their configuration. Never contains enough of the key to be usable.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApiKey.KeyVersion">
+            <summary>
+            Version of the signing secret this key was issued with.
+            Allows the signing secret to be rotated without invalidating every key at once.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApiKey.ExpiresAt">
+            <summary>
+            UTC expiry of the key. Null means the key does not expire.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApiKey.RevokedAt">
+            <summary>
+            UTC time at which the key was revoked. Null means the key is still active.
+            A revoked key is rejected even though its signature is still valid.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApiKey.LastUsedAt">
+            <summary>
+            UTC time the key was last used to authenticate a request.
+            Useful for spotting keys that can safely be removed.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApiKey.ApiKeyPermissionRelations">
+            <summary>
+            Navigation property of permission relation. Determines what the key is allowed to do.
+            A key with no permissions can authenticate but is authorized for nothing.
+            </summary>
+        </member>
+        <member name="M:Fulow.Domain.FulowApiKey.GetUniqueIdentifier">
+            <summary>
+            Gets the unique identifier of the entity.
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:Fulow.Domain.FulowApiKey.ToString">
+            <summary>
+            Returns this instance of "<see cref="T:System.Type"/>.Name <see cref="T:Milvasoft.Core.EntityBases.Concrete.BaseEntity`1"/>.Id" as string.
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="T:Fulow.Domain.FulowApiKeyPermissionRelation">
+            <summary>
+            Entity of the FulowApiKeyPermissionRelations table.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApiKeyPermissionRelation.FulowApiKeyId">
+            <summary>
+            ID of the api key.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApiKeyPermissionRelation.PermissionId">
+            <summary>
+            ID of the permission.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApiKeyPermissionRelation.FulowApiKey">
+            <summary>
+            Navigation property of api key relation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApiKeyPermissionRelation.Permission">
+            <summary>
+            Navigation property of Permission relation.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.FulowApp">
+            <summary>
+            An app: a page built from components (texts, forms, buttons, tables, charts, key/value values, run lists) that start
+            workflows of the project and show their results. Published at <c>/a/{token}</c>; only the hash of the token is kept.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.FulowApp.TableName">
+            <summary>Name of the table.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApp.ProjectId">
+            <summary>Id of the owning project.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApp.Name">
+            <summary>Name, unique in the project.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApp.Description">
+            <summary>What the app is for.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApp.Definition">
+            <summary>The components and their settings, as JSON.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApp.Settings">
+            <summary>Who may open it, and from which sites it may be embedded, as JSON.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApp.Access">
+            <summary>Who may open the published app.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApp.IsPublished">
+            <summary>Whether the address answers. An app that is not published is seen only in the dashboard.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApp.TokenHash">
+            <summary>SHA-256 of the token of its address, in hex.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FulowApp.PublishedAt">
+            <summary>When it was last published.</summary>
+        </member>
+        <member name="T:Fulow.Domain.AppAccess">
+            <summary>
+            Who may open a published app.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.AppAccess.Public">
+            <summary>Anyone with the address.</summary>
+        </member>
+        <member name="F:Fulow.Domain.AppAccess.SignedIn">
+            <summary>Users signed in to this Fulow.</summary>
+        </member>
+        <member name="F:Fulow.Domain.AppAccess.Roles">
+            <summary>Signed-in users with one of the app's roles, in the whole instance or in the app's project.</summary>
+        </member>
+        <member name="T:Fulow.Domain.GitSyncConnection">
+            <summary>
+            The Git repository a project keeps its jobs, workflows and calendars in (GitOps). One per project.
+            </summary>
+            <remarks>
+            <para>Push writes the project's definitions as files under <see cref="P:Fulow.Domain.GitSyncConnection.Path"/> on <see cref="P:Fulow.Domain.GitSyncConnection.Branch"/> and commits
+            them; pull reads the files, plans what would be created, updated and deleted, and applies the plan once approved.</para>
+            <para><see cref="P:Fulow.Domain.GitSyncConnection.SyncState"/> holds the hash of every item as it was at the last push or pull. With it a later pull
+            tells a change made in the repository from one made in Fulow, and a change made on both sides is a conflict that
+            <see cref="P:Fulow.Domain.GitSyncConnection.ConflictPolicy"/> settles.</para>
+            </remarks>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.RepositoryUrl">
+            <summary>
+            Clone address: <c>https://…</c>, <c>ssh://…</c> or <c>git@host:owner/repo.git</c>.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.Branch">
+            <summary>
+            Branch to read and write.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.Path">
+            <summary>
+            Folder of the repository the files are in; empty for the root.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.AuthKind">
+            <summary>
+            How Fulow signs in to the repository.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.SecretName">
+            <summary>
+            Name of the project secret that holds the access token or the private SSH key.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.TokenUserName">
+            <summary>
+            User name sent with an access token over HTTPS; <c>x-access-token</c> when empty (GitHub, Gitea). Azure DevOps and
+            Bitbucket accept any non-empty name, GitLab wants <c>oauth2</c>.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.ConflictPolicy">
+            <summary>
+            What a pull does with an item changed both in the repository and in Fulow since the last sync.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.AllowDeletes">
+            <summary>
+            Whether a pull may delete jobs, workflows and calendars whose files were removed from the repository.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.ScheduledSyncEnabled">
+            <summary>
+            Whether the repository is pulled on a schedule.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.ScheduledSyncIntervalMinutes">
+            <summary>
+            Minutes between scheduled pulls (at least 5).
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.ScheduledSyncDryRun">
+            <summary>
+            Whether a scheduled pull only plans and records what it would do, changing nothing.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.NextScheduledSyncAt">
+            <summary>
+            When the next scheduled pull is due.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.LastSyncAt">
+            <summary>
+            When the repository was last pushed to or pulled from (a plan alone does not count).
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.LastOperation">
+            <summary>
+            Push, Pull, ScheduledPull, ScheduledPlan or Plan.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.LastStatus">
+            <summary>
+            Succeeded, Failed or Conflicts.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.LastMessage">
+            <summary>
+            What the last operation did or why it failed.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.LastOperationAt">
+            <summary>
+            When the last operation ran.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.LastCommit">
+            <summary>
+            Commit the last push made or the last pull read.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.GitSyncConnection.SyncState">
+            <summary>
+            Hash of every item (<c>job:&lt;id&gt;</c>, <c>workflow:&lt;id&gt;</c>, <c>calendar:&lt;id&gt;</c>) as it was at the last push or pull.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.HeldDispatch">
+            <summary>
+            A run the execution gate keeps back: its occurrence is Queued and waits for a concurrency slot or a rate limit window.
+            The row holds the job as it was about to be sent (with run-time job data), so the release service can send exactly that.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.HeldDispatch.OccurrenceId">
+            <summary>
+            The occurrence that waits.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.HeldDispatch.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.HeldDispatch.JobId">
+            <summary>
+            The job of the occurrence.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.HeldDispatch.Scope">
+            <summary>
+            The concurrency scope, see <see cref="P:Milvasoft.Fulow.Sdk.Domain.JobOccurrence.ConcurrencyScope"/>.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.HeldDispatch.GroupScope">
+            <summary>
+            The shared group, see <see cref="P:Milvasoft.Fulow.Sdk.Domain.JobOccurrence.ConcurrencyGroup"/>.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.HeldDispatch.Policy">
+            <summary>
+            The job's policy when it was held: round-robin runs take turns between keys when released.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.HeldDispatch.Job">
+            <summary>
+            The job as it was about to be sent, as JSON.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.HeldDispatch.Reason">
+            <summary>
+            Why it waits, shown on the occurrence.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.HeldDispatch.ReleaseAfter">
+            <summary>
+            Not looked at again before this time (the end of a rate limit window). Concurrency waits use the hold time.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.HeldDispatch.CreatedAt">
+            <summary>
+            When it was held. Decides the order of release.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.IdentityProvider">
+            <summary>
+            An external identity provider (OIDC or LDAP/AD) configured from the panel. Providers in the configuration files are
+            not stored here; a row with the same name overrides them.
+            </summary>
+            <remarks>
+            The settings are encrypted with the key of the database secrets and bound to the id and type of the row, so settings
+            copied to another row no longer decrypt.
+            </remarks>
+        </member>
+        <member name="P:Fulow.Domain.IdentityProvider.Type">
+            <summary>
+            <see cref="F:Fulow.Domain.Enums.ExternalProvider.Oidc"/> or <see cref="F:Fulow.Domain.Enums.ExternalProvider.Ldap"/>. Fixed after creation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.IdentityProvider.Name">
+            <summary>
+            Name shown on the login page.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.IdentityProvider.NormalizedName">
+            <summary>
+            Lower-cased <see cref="P:Fulow.Domain.IdentityProvider.Name"/>. Names are unique regardless of case.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.IdentityProvider.Enabled">
+            <summary>
+            Whether users can sign in through this provider.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.IdentityProvider.EncryptedSettings">
+            <summary>
+            The encrypted settings, as JSON.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.IdentityProvider.KeyId">
+            <summary>
+            Short fingerprint of the key that encrypted the settings.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.IdentityProvider.RoleMappings">
+            <summary>
+            Local roles granted to the holders of a provider role or group.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.ImportedItem">
+            <summary>
+            A job or workflow created by an import, with where it came from. Importing the same source again finds the item here
+            and updates or skips it instead of creating a second one.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ImportedItem.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ImportedItem.Source">
+            <summary>
+            The tool the item came from: n8n, kestra, crontab, kubernetes, hangfire, quartz or temporal.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ImportedItem.Kind">
+            <summary>
+            Job or Workflow.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ImportedItem.OriginalId">
+            <summary>
+            Id of the item in the source tool, for example the n8n workflow id and node id, or the Hangfire recurring job id.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ImportedItem.EntityId">
+            <summary>
+            Id of the created job or workflow.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ImportedItem.Name">
+            <summary>
+            Name of the item when it was imported.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ImportedItem.ContentHash">
+            <summary>
+            SHA-256 of what the import created. An import of the same content again changes nothing.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ImportedItem.Status">
+            <summary>
+            Plan status of the item when it was last imported: Converted or NeedsAttention.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ImportedItem.EntityVersion">
+            <summary>
+            Version of the job or workflow the import left. When it is no longer the same, someone changed the item in
+            Fulow, and a later import leaves it alone.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ImportedItem.ImportedAt">
+            <summary>
+            When it was last created or updated by an import.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.InternalNotification">
+            <summary>
+            Internal generic notification entity. Unseen notifications are deleted in 60 days, seen notifications in 30 days.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.InternalNotification.RecipientUserName">
+            <summary>
+            The user who will receive this notification.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.InternalNotification.RecipientUserId">
+            <summary>
+            Recipient user identifier.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.InternalNotification.Type">
+            <summary>
+            Notification type.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.InternalNotification.SeenDate">
+            <summary>
+            Date when the user marked this notification as seen.
+            Null if unseen.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.InternalNotification.Text">
+            <summary>
+            Text content of the notification. Can be null. 
+            If it is null, Data property should be used in frontend(text generated with translations in frontend) for dynamic content.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.InternalNotification.Data">
+            <summary>
+            JSON data payload for dynamic content or localization.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.InternalNotification.RelatedEntityType">
+            <summary>
+            Notification related entity.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.InternalNotification.RelatedEntityId">
+            <summary>
+            Related entity identifier. Can be null.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.InternalNotification.ActionLink">
+            <summary>
+            Client-side URL/route to navigate when the notification is clicked.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.IssueTrackerSetting">
+            <summary>
+            How the failed executions of a project are tracked in Jira: which connection opens the issues, in which Jira project,
+            whether a failure opens one by itself, and how an issue is closed. One per project.
+            </summary>
+            <remarks>
+            Jira is called through a Jira connector connection of the project, from the API, the way connector polling triggers
+            call a service: the connection's secrets are put into the request there and kept nowhere else.
+            </remarks>
+        </member>
+        <member name="P:Fulow.Domain.IssueTrackerSetting.ProjectId">
+            <summary>Id of the owning project.</summary>
+        </member>
+        <member name="P:Fulow.Domain.IssueTrackerSetting.IsEnabled">
+            <summary>Whether issues are opened and closed at all.</summary>
+        </member>
+        <member name="P:Fulow.Domain.IssueTrackerSetting.ConnectionId">
+            <summary>The Jira connection (connector key <c>jira</c>) of the project that is used.</summary>
+        </member>
+        <member name="P:Fulow.Domain.IssueTrackerSetting.JiraProject">
+            <summary>Key of the Jira project the issues go to, for example OPS.</summary>
+        </member>
+        <member name="P:Fulow.Domain.IssueTrackerSetting.IssueType">
+            <summary>Name of the issue type, for example Bug.</summary>
+        </member>
+        <member name="P:Fulow.Domain.IssueTrackerSetting.Labels">
+            <summary>Labels put on every issue, separated by commas.</summary>
+        </member>
+        <member name="P:Fulow.Domain.IssueTrackerSetting.AutoOpen">
+            <summary>
+            Whether a failure opens an issue by itself. A job that already has an open issue gets a comment on it instead of a
+            second issue.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.IssueTrackerSetting.CloseTransition">
+            <summary>
+            Id of the Jira transition that closes an issue (for example the one to Done). Empty: resolving a failure only
+            comments on its issue.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.IssueTrackerSetting.WebhookSecretName">
+            <summary>
+            Name of the project secret that signs Jira's webhook. Empty: issues closed in Jira do not resolve failures.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.FailureIssue">
+            <summary>
+            The Jira issue of a failed execution. Several failures of the same job can share one issue.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.FailureIssue.ProjectId">
+            <summary>Id of the owning project.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FailureIssue.FailedOccurrenceId">
+            <summary>The failed execution.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FailureIssue.JobId">
+            <summary>Job of the failed execution.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FailureIssue.IssueKey">
+            <summary>Key of the issue, for example OPS-12. Empty until Jira answers.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FailureIssue.IssueUrl">
+            <summary>Address of the issue in Jira.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FailureIssue.State">
+            <summary>Where the issue stands.</summary>
+        </member>
+        <member name="P:Fulow.Domain.FailureIssue.LastError">
+            <summary>What the last call to Jira that did not work said.</summary>
+        </member>
+        <member name="T:Fulow.Domain.FailureIssueState">
+            <summary>Where the issue of a failure stands.</summary>
+        </member>
+        <member name="F:Fulow.Domain.FailureIssueState.Opening">
+            <summary>Jira is being asked to create it.</summary>
+        </member>
+        <member name="F:Fulow.Domain.FailureIssueState.Open">
+            <summary>It is open in Jira.</summary>
+        </member>
+        <member name="F:Fulow.Domain.FailureIssueState.Closing">
+            <summary>Jira is being asked to close it.</summary>
+        </member>
+        <member name="F:Fulow.Domain.FailureIssueState.Closed">
+            <summary>It is closed.</summary>
+        </member>
+        <member name="F:Fulow.Domain.FailureIssueState.Failed">
+            <summary>Jira could not create it; <see cref="P:Fulow.Domain.FailureIssue.LastError"/> says why. It can be tried again.</summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.AiEvalCase">
+            <summary>
+            One case of a dataset.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalCase.Name">
+            <summary>Name of the case.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalCase.Input">
+            <summary>Put into the prompt in place of <c>{{input}}</c>.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalCase.Expected">
+            <summary>What the answer should be or contain. Used by the metrics that ask for it.</summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.AiEvalMetric">
+            <summary>
+            How an answer is judged.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalMetric.Type">
+            <summary>What is checked.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalMetric.Value">
+            <summary>The text, the pattern, the JSON Schema or the criteria of the judge. Contains without one uses the expected text of the case.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalMetric.IgnoreCase">
+            <summary>Ignores upper and lower case in Contains and Regex.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalMetric.Min">
+            <summary>Shortest length, or the lowest rating (1 to 5) that passes.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalMetric.Max">
+            <summary>Longest length.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalMetric.ConnectionId">
+            <summary>Connection of the judge.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalMetric.Model">
+            <summary>Model of the judge; the default model of the connection when empty.</summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.AiEvalVariant">
+            <summary>
+            A prompt with a model.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalVariant.Name">
+            <summary>Name of the variant.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalVariant.ConnectionId">
+            <summary>Connection to use.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalVariant.Model">
+            <summary>Model; the default model of the connection when empty.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalVariant.SystemPrompt">
+            <summary>System prompt.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalVariant.Prompt">
+            <summary>Prompt with <c>{{input}}</c> where the input of the case goes.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalVariant.MaxTokens">
+            <summary>Output tokens at most.</summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.AiEvalScore">
+            <summary>
+            How a metric judged an answer.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalScore.Passed">
+            <summary>Whether it passed.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalScore.Rating">
+            <summary>Rating of the judge, 1 to 5.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AiEvalScore.Detail">
+            <summary>Why.</summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.AppSettingsDocument">
+             <summary>
+             The application's runtime-tunable settings, stored as a single jsonb document.
+            
+             Sectioned: each feature owns a section, so the document grows over time. Because the
+             column is jsonb and Npgsql (de)serializes the whole object, adding a field here never
+             requires a database migration.
+            
+             Do NOT put here:
+             - bootstrap-critical values (DB / Redis / RabbitMQ connection strings) - the app needs
+               those before it can read this row, so they stay in appsettings;
+             - secrets (SMTP passwords, webhook URLs) - this document is surfaced to the settings UI;
+             - binary assets (logo, favicon) - those stay static, served from files.
+             </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AppSettingsDocument.Branding">
+            <summary>
+            Branding text shown in the browser tab, sidebar and login page. The logo and favicon
+            are intentionally not here - they are static files and not runtime-configurable.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AppSettingsDocument.Notifications">
+            <summary>
+            Per-notification routing and on/off, managed at runtime. Mirrors the appsettings
+            alerting config but lives here so channels and enablement can be switched without a
+            restart. Seeded from appsettings on first run. Channel availability itself (whether
+            Slack/Email/... are configured) stays in appsettings and is display-only.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.AppSettingsDocument.Projects">
+            <summary>
+            The runtime switch for projects. <c>FulowConfig:Projects:Enabled</c>, when set, wins over it.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.ProjectsSettings">
+            <summary>
+            Runtime settings of projects.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.ProjectsSettings.Enabled">
+            <summary>
+            Whether projects are on, unless <c>FulowConfig:Projects:Enabled</c> is set.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.NotificationSettings">
+            <summary>
+            Runtime notification settings - one rule per alert type.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.NotificationSettings.Rules">
+            <summary>
+            One entry per <see cref="T:Fulow.Domain.Enums.AlertType"/>: whether it fires and which channels it routes to.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.NotificationRule">
+            <summary>
+            Runtime configuration for a single alert type.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.NotificationRule.AlertType">
+            <summary>The alert this rule applies to.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.NotificationRule.Enabled">
+            <summary>Whether this alert is sent at all.</summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.NotificationRule.Channels">
+            <summary>
+            Channel names this alert routes to (e.g. "Email", "Slack", "InternalNotification").
+            Matches the appsettings <c>Routes</c> values.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.BrandingSettings">
+            <summary>
+            Branding text. Only text is runtime-configurable; images stay static.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.BrandingSettings.Title">
+            <summary>
+            Application title shown in the browser tab, the sidebar and the login page. When empty,
+            the frontend falls back to its shipped default ("Fulow").
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.BrandingSettings.Subtitle">
+            <summary>
+            Short tagline shown under the title (e.g. on the login page). Optional; falls back to
+            the shipped default when empty.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.ExclusionDateRange">
+            <summary>
+            An inclusive range of calendar dates.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.ExclusionDateRange.Start">
+            <summary>
+            First excluded date.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.ExclusionDateRange.End">
+            <summary>
+            Last excluded date. Equal to <see cref="P:Fulow.Domain.JsonModels.ExclusionDateRange.Start"/> for a single day.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.ExclusionDateRange.Label">
+            <summary>
+            Optional label, e.g. "Christmas shutdown".
+            </summary>
+        </member>
+        <member name="M:Fulow.Domain.JsonModels.ExclusionDateRange.Contains(System.DateOnly)">
+            <summary>
+            Returns true when <paramref name="date"/> falls inside the range.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.IdentityProviderRoleMapping">
+            <summary>
+            Grants local roles to the holders of a role or group of an identity provider.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.IdentityProviderRoleMapping.ProviderRole">
+            <summary>
+            Role or group name as the provider sends it. Matched case-insensitively.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.IdentityProviderRoleMapping.LocalRoles">
+            <summary>
+            Names of the local roles it grants.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.IdentityProviderRoleMapping.Projects">
+            <summary>
+            Project memberships it grants: a project role in a project. Replaced at every sign-in, like the roles.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.IdentityProviderProjectGrant">
+            <summary>
+            A project membership granted by a provider role or group.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.IdentityProviderProjectGrant.Project">
+            <summary>
+            Slug of the project, or <c>*</c> for every project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.IdentityProviderProjectGrant.Role">
+            <summary>
+            Name of a role with the Project scope.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.MenuGroupTranslation">
+            <summary>
+            Json model for menu group translations.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.MenuGroupTranslation.Name">
+            <summary>
+            Gets or sets the menu group name.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.MenuGroupTranslation.LanguageId">
+            <summary>
+            Language id.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.MenuGroupTranslation.EntityId">
+            <summary>
+            Related entity id.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.MenuGroupTranslation.Entity">
+            <summary>
+            Unused property. Because of jsonb.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.MenuItemTranslation">
+            <summary>
+            Json model for menu item translations.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.MenuItemTranslation.Name">
+            <summary>
+            Gets or sets the menu item name.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.MenuItemTranslation.LanguageId">
+            <summary>
+            Language id.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.MenuItemTranslation.EntityId">
+            <summary>
+            Related entity id.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.MenuItemTranslation.Entity">
+            <summary>
+            Unused property. Because of jsonb.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.PageActionTranslation">
+            <summary>
+            Json model for menu group translations.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.PageActionTranslation.Title">
+            <summary>
+            Gets or sets the menu item name.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.PageActionTranslation.LanguageId">
+            <summary>
+            Language id.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.PageActionTranslation.EntityId">
+            <summary>
+            Related entity id.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.PageActionTranslation.Entity">
+            <summary>
+            Unused property. Because of jsonb.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.ProjectSettingsDocument">
+            <summary>
+            Project level settings stored as jsonb on <see cref="P:Fulow.Domain.Project.Settings"/>.
+            Empty for now: notification rules, quotas and retention overrides are added here as those features ship.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.RequestInfo">
+            <summary>
+            Contains api request information.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.RequestInfo.Method">
+            <summary>
+            Http method of request.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.RequestInfo.AbsoluteUri">
+            <summary>
+            Absolute uri of request.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.RequestInfo.QueryString">
+            <summary>
+            Query string of request.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.RequestInfo.Headers">
+            <summary>
+            Request headers.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.RequestInfo.ContentLength">
+            <summary>
+            Request length.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.RequestInfo.Body">
+            <summary>
+            Request body.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.ResponseInfo">
+            <summary>
+            Information returned by the API in response to the request.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.ResponseInfo.StatusCode">
+            <summary>
+            Status code of response.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.ResponseInfo.Headers">
+            <summary>
+            Response headers.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.ResponseInfo.Length">
+            <summary>
+            Response length.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.ResponseInfo.Body">
+            <summary>
+            Response body.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.ResponseInfo.ContentType">
+            <summary>
+            Response content type.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.KnowledgeBase">
+            <summary>
+            A set of documents that agents and workflows search by meaning. Its documents are cut into chunks, and every chunk is
+            turned into a vector by the embedding model of an AI connection; a search turns the question into a vector the same
+            way and returns the chunks whose vectors are closest.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeBase.ProjectId">
+            <summary>Id of the owning project.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeBase.Name">
+            <summary>Name, unique in the project. Workflows and agents refer to the base by it.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeBase.Description">
+            <summary>What the base holds.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeBase.ConnectionName">
+            <summary>Name of the AI connection whose embedding model makes the vectors.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeBase.EmbeddingModel">
+            <summary>The embedding model. Vectors of different models cannot be compared, so it is fixed once the base has documents.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeBase.Dimensions">
+            <summary>Length the vectors are shortened to, for models that can; null for the model's own.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeBase.ChunkSize">
+            <summary>Most characters in a chunk.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeBase.ChunkOverlap">
+            <summary>Characters a chunk repeats from the end of the one before, so that a sentence cut in two is found whole in one of them.</summary>
+        </member>
+        <member name="T:Fulow.Domain.KnowledgeDocument">
+            <summary>
+            A document of a <see cref="T:Fulow.Domain.KnowledgeBase"/>: its text, and where processing it got to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeDocument.ProjectId">
+            <summary>Id of the owning project.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeDocument.KnowledgeBaseId">
+            <summary>The base.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeDocument.Name">
+            <summary>Name the document is listed and found by: a file name or a title.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeDocument.Source">
+            <summary>Where the text came from.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeDocument.FileRef">
+            <summary>The file the text was read from, for a document added from a file.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeDocument.Text">
+            <summary>The text, until it is cut into chunks; cleared once it is.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeDocument.Status">
+            <summary>Where processing got to.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeDocument.Error">
+            <summary>Why processing failed.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeDocument.ChunkCount">
+            <summary>Number of chunks.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeDocument.CharacterCount">
+            <summary>Length of the text.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeDocument.Attempts">
+            <summary>How many times processing was tried.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeDocument.NextAttemptAt">
+            <summary>When processing may be tried again after a passing failure, or when a claim on it ends.</summary>
+        </member>
+        <member name="T:Fulow.Domain.KnowledgeChunk">
+            <summary>
+            A piece of a <see cref="T:Fulow.Domain.KnowledgeDocument"/> and its vector.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeChunk.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeChunk.ProjectId">
+            <summary>Id of the owning project.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeChunk.KnowledgeBaseId">
+            <summary>The base.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeChunk.DocumentId">
+            <summary>The document.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeChunk.Index">
+            <summary>Place of the chunk in the document, from 0.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeChunk.Text">
+            <summary>The text.</summary>
+        </member>
+        <member name="P:Fulow.Domain.KnowledgeChunk.Embedding">
+            <summary>The vector, scaled to length 1.</summary>
+        </member>
+        <member name="T:Fulow.Domain.AgentMemoryMessage">
+            <summary>
+            One message of a conversation an agent remembers: what it was asked, or what it answered.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentMemoryMessage.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentMemoryMessage.ProjectId">
+            <summary>Id of the owning project.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentMemoryMessage.WorkflowId">
+            <summary>The workflow of the agent: agents of other workflows do not see the conversation.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentMemoryMessage.WorkflowStepId">
+            <summary>
+            The agent step: every agent step of a workflow has a conversation memory of its own. Null on messages stored before
+            steps were told apart; every agent step of the workflow sees those.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentMemoryMessage.ConversationKey">
+            <summary>Who the conversation is with: the value of the input field the agent is set to remember by.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentMemoryMessage.FromAgent">
+            <summary>True for an answer of the agent, false for what it was asked.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentMemoryMessage.Text">
+            <summary>The text.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentMemoryMessage.CreatedAt">
+            <summary>When it was said.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentMemoryMessage.ExpiresAt">
+            <summary>When it is forgotten.</summary>
+        </member>
+        <member name="T:Fulow.Domain.KvEntry">
+            <summary>
+            A value kept between runs: a watermark, the last processed id, a counter. Jobs read and write it through the API
+            (<c>context.Kv</c> in the worker SDK), workflows with KV nodes and the <c>kv('key')</c> expression function.
+            </summary>
+            <remarks>
+            Every write raises <see cref="P:Fulow.Domain.KvEntry.Version"/>, so a writer that read version 4 can ask to write only while it is still 4
+            (optimistic concurrency). An entry whose <see cref="P:Fulow.Domain.KvEntry.ExpiresAt"/> has passed reads as missing and is removed by the
+            maintenance worker.
+            </remarks>
+        </member>
+        <member name="P:Fulow.Domain.KvEntry.ProjectId">
+            <summary>
+            Id of the owning project. A key is unique within a namespace of a project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.KvEntry.Namespace">
+            <summary>
+            Group of keys, <c>default</c> unless one is given. Lower case.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.KvEntry.Key">
+            <summary>
+            The key. Case-sensitive.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.KvEntry.Value">
+            <summary>
+            The value as JSON: a text, a number, true or false, an object, an array or null.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.KvEntry.ValueType">
+            <summary>
+            JSON type of the value, so lists can show and filter it without reading the value.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.KvEntry.Size">
+            <summary>
+            Size of the value in bytes (UTF-8).
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.KvEntry.ExpiresAt">
+            <summary>
+            When the entry expires; null when it does not.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.KvEntry.Version">
+            <summary>
+            Raised by every write, from 1.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.KvEntry.UpdatedBy">
+            <summary>
+            Who wrote the value last: a user name, an API key name or <c>workflow:&lt;name&gt;</c>.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.Language">
+            <summary>
+            Language entity.
+            </summary>
+        </member>
+        <member name="M:Fulow.Domain.Language.GetUniqueIdentifier">
+            <summary>
+            Gets the unique identifier of the entity.
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:Fulow.Domain.Language.ToString">
+            <summary>
+            Returns this instance of "<see cref="T:System.Type"/>.Name <see cref="T:Milvasoft.Core.EntityBases.Concrete.BaseEntity`1"/>.Id" as string.
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="T:Fulow.Domain.NotificationChannel">
+            <summary>
+            A notification channel added in the panel. The channels in the configuration files are not stored here.
+            </summary>
+            <remarks>
+            Like the identity providers, the settings are encrypted with the key of the database secrets and bound to the row.
+            </remarks>
+        </member>
+        <member name="P:Fulow.Domain.NotificationChannel.ProjectId">
+            <summary>
+            Project whose messages the channel carries. Null for every project. Fixed after creation.
+            </summary>
+            <remarks>
+            A global channel carries every project's messages, so only a super admin manages it.
+            </remarks>
+        </member>
+        <member name="P:Fulow.Domain.NotificationChannel.Type">
+            <summary>
+            Fixed after creation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.NotificationChannel.Name">
+            <summary>
+            Name that alert rules and approvals refer to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.NotificationChannel.NormalizedName">
+            <summary>
+            Lower-cased <see cref="P:Fulow.Domain.NotificationChannel.Name"/>. Names are unique within a project, and among the global channels, regardless of case.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.NotificationChannel.Enabled">
+            <summary>
+            Whether messages are sent through it.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.NotificationChannel.EncryptedSettings">
+            <summary>
+            The encrypted settings, as JSON.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.NotificationChannel.KeyId">
+            <summary>
+            Short fingerprint of the key that encrypted the settings.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.Permission">
+            <summary>
+            Entity of the Permissions table.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Permission.Name">
+            <summary>
+            Name of the permission.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Permission.Description">
+            <summary>
+            Name of the permission.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Permission.NormalizedName">
+            <summary>
+            Normalized name of the permission for consistent comparison.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Permission.PermissionGroup">
+            <summary>
+            Group name or category the permission belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Permission.PermissionGroupDescription">
+            <summary>
+            Group name or category the permission belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Permission.RolePermissionRelations">
+            <summary>
+            Navigation property of role relation.
+            </summary>
+        </member>
+        <member name="M:Fulow.Domain.Permission.FormatPermissionAndGroup">
+            <summary>
+            Formats the permission and group name with a dot.
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="T:Fulow.Domain.Project">
+            <summary>
+            A project is the unit of isolation: it owns jobs, workflows, occurrences, failures, reports, calendars and api keys.
+            Every installation has the Default project (<see cref="F:Milvasoft.Fulow.Sdk.Domain.ProjectDefaults.DefaultProjectId"/>). See docs/githubdocs/PROJECTS-DESIGN.md.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Project.Slug">
+            <summary>
+            Lowercase identifier used in the <c>X-Fulow-Project</c> header, in URLs and later in routing keys.
+            Unique and never changed after creation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Project.Name">
+            <summary>
+            Display name.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Project.Description">
+            <summary>
+            Optional description.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Project.Color">
+            <summary>
+            Color of the project's badge in the dashboard, as <c>#rrggbb</c>. Optional.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Project.IsDefault">
+            <summary>
+            True only for the Default project, which cannot be deleted or archived.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Project.ArchivedAt">
+            <summary>
+            When set, the project is read-only: requests other than reads are rejected.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Project.Settings">
+            <summary>
+            Project level settings (notification rules, quotas, retention). Empty until those features ship.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Project.Memberships">
+            <summary>
+            Members of the project.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.ProjectMembership">
+            <summary>
+            Gives a user a project role inside one project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ProjectMembership.ProjectId">
+            <summary>
+            Id of the project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ProjectMembership.UserId">
+            <summary>
+            Id of the user.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ProjectMembership.RoleId">
+            <summary>
+            Id of the role. Must be a role with <see cref="F:Fulow.Domain.Enums.RoleScope.Project"/>.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ProjectMembership.Source">
+            <summary>
+            Where the membership comes from. External memberships are replaced at every sign-in, local ones are kept.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ProjectMembership.Project">
+            <summary>
+            Navigation property of the project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ProjectMembership.User">
+            <summary>
+            Navigation property of the user.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ProjectMembership.Role">
+            <summary>
+            Navigation property of the role.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.ProjectSecret">
+            <summary>
+            A secret value kept in the database, encrypted, that job data of the same project references with
+            <c>{{secret:name}}</c> (or <c>{{secret:db:name}}</c>).
+            </summary>
+            <remarks>
+            The value is encrypted with AES-GCM under the key configured in <c>FulowConfig:Secrets:Database:EncryptionKey</c>
+            and bound to the project and the name, so a row copied to another project or renamed no longer decrypts.
+            The plain value is never returned by the API; it is decrypted only when a job is sent to a worker.
+            </remarks>
+        </member>
+        <member name="P:Fulow.Domain.ProjectSecret.ProjectId">
+            <summary>
+            Id of the owning project. Secret names are unique within a project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ProjectSecret.Name">
+            <summary>
+            Name used in references. Stored lower case, so references are case-insensitive.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ProjectSecret.Description">
+            <summary>
+            What the secret is for.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ProjectSecret.EncryptedValue">
+            <summary>
+            The encrypted value: format version, nonce, tag and cipher text.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.ProjectSecret.KeyId">
+            <summary>
+            Short fingerprint of the key that encrypted the value, so a rotated or wrong key is reported clearly.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.RateLimit">
+            <summary>
+            A named rate limit of a project, for example <c>erp-api</c>: at most 600 units a minute. Jobs and workflow steps name
+            the limits they use and how many units a run spends; worker code can spend units too. A per-key limit counts each key
+            value apart, for example 100 a minute per customer.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.RateLimit.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.RateLimit.Name">
+            <summary>
+            Name the jobs, steps and workers refer to. Lower case, unique in the project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.RateLimit.Limit">
+            <summary>
+            Units that may be spent in one window.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.RateLimit.Window">
+            <summary>
+            The window the units are counted in.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.RateLimit.PerKey">
+            <summary>
+            Whether each key value has its own budget. Without it every user of the limit shares one budget and keys are ignored.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.RateLimit.Description">
+            <summary>
+            What the limit protects.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.Role">
+            <summary>
+            Entity of the Roles table.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Role.Name">
+            <summary>
+            Name of the role.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Role.Provider">
+            <summary>
+            Where this role is owned. <see cref="F:Fulow.Domain.Enums.ExternalProvider.Local"/> roles are managed entirely in
+            Fulow. Roles provisioned from an identity provider are owned there: their name mirrors the
+            external group and cannot be renamed here, but their permission set is assigned in Fulow.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Role.ExternalOwner">
+            <summary>
+            The provider a mirrored role belongs to: the authority of an OIDC provider, or the host of a directory. A group of
+            the same name at another provider is another group and does not get this role. Null for local roles, and for roles
+            mirrored before there could be several providers, which belong to the configured one.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Role.Scope">
+            <summary>
+            Where the role applies. Instance roles are assigned to users directly; project roles are assigned through
+            <see cref="T:Fulow.Domain.ProjectMembership"/> and apply only in that project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Role.UserRoleRelations">
+            <summary>
+            Navigation property of users relation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.Role.RolePermissionRelations">
+            <summary>
+            Navigation property of permission relation.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.RolePermissionRelation">
+            <summary>
+            Entity of the RolePermissionRelations table.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.RolePermissionRelation.RoleId">
+            <summary>
+            ID of the role.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.RolePermissionRelation.PermissionId">
+            <summary>
+            ID of the permission.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.RolePermissionRelation.Role">
+            <summary>
+            Navigation property of Role relation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.RolePermissionRelation.Permission">
+            <summary>
+            Navigation property of Permission relation.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.StoredFile">
+            <summary>
+            A file kept in the configured file store (local disk, S3-compatible storage or Azure Blob), written by a job, a
+            workflow step or uploaded from the dashboard. Job data, results and step outputs reference it with its
+            <c>fulow://project/scope/id/name</c> ref.
+            </summary>
+            <remarks>
+            The bytes live in the store under <see cref="P:Fulow.Domain.StoredFile.StorageKey"/>; this row is what the API lists, authorizes and expires.
+            A row is <see cref="F:Fulow.Domain.StoredFileStatus.Pending"/> while a client uploads to a presigned URL and becomes
+            <see cref="F:Fulow.Domain.StoredFileStatus.Available"/> once the upload is confirmed. Pending rows that are never confirmed and
+            rows past <see cref="P:Fulow.Domain.StoredFile.ExpiresAt"/> are removed, with their objects, by the file retention service.
+            </remarks>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.Ref">
+            <summary>
+            The file's ref, <c>fulow://project/scope/id/name</c>.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.Scope">
+            <summary>
+            Where the file came from: occurrences, runs or uploads.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.StorageKey">
+            <summary>
+            Key of the object in the store. Built from the project id, scope, file id and a sanitized name, so it never
+            changes when the project is renamed.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.Name">
+            <summary>
+            File name as given by the uploader.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.Size">
+            <summary>
+            Size in bytes. 0 while pending.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.ContentType">
+            <summary>
+            MIME type.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.Checksum">
+            <summary>
+            SHA-256 of the content, lower-case hex, when known.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.Status">
+            <summary>
+            Whether the content is in the store yet.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.JobId">
+            <summary>
+            Job of the occurrence that wrote the file.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.OccurrenceId">
+            <summary>
+            Occurrence that wrote the file.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.WorkflowRunId">
+            <summary>
+            Workflow run the file belongs to.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.WorkflowStepId">
+            <summary>
+            Workflow step that wrote the file.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.WorkerId">
+            <summary>
+            Worker instance that wrote the file, null for dashboard and API uploads.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.ExpiresAt">
+            <summary>
+            When the file and its object are deleted. Null keeps it.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.StoredFile.CompletedAt">
+            <summary>
+            When the upload was confirmed.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.StoredFileStatus">
+            <summary>
+            State of a <see cref="T:Fulow.Domain.StoredFile"/>.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.StoredFileStatus.Pending">
+            <summary>Created, the content is being uploaded.</summary>
+        </member>
+        <member name="F:Fulow.Domain.StoredFileStatus.Available">
+            <summary>The content is in the store.</summary>
+        </member>
+        <member name="T:Fulow.Domain.UI.MenuGroup">
+            <summary>
+            Entity of the MenuGroups table.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.MenuGroup.Order">
+            <summary>
+            Order of menu group.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.MenuGroup.Translations">
+            <summary>
+            Translations of the menu group.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.MenuGroup.MenuItems">
+            <summary>
+            Navigation property of menu items relation.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.UI.MenuItem">
+            <summary>
+            Entity of the MenuItem table.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.MenuItem.Url">
+            <summary>
+            Frontend page url for navigate to on click.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.MenuItem.PageName">
+            <summary>
+            Frontend page name for navigate to on click.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.MenuItem.Order">
+            <summary>
+            Order of the menu item.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.MenuItem.PermissionOrGroupNames">
+            <summary>
+            Related permission group or permission names. If the user has a permission from one of these group or permissions, the menu item will be visible.
+            If this is a parent menu item, it will be the permission group name. e.g. UserManagement
+            If this is a child menu, it will be the permission name. e.g. UserManagement.List
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.MenuItem.Translations">
+            <summary>
+            Translations of the menu items.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.MenuItem.GroupId">
+            <summary>
+            Related parent group id.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.MenuItem.Group">
+            <summary>
+            Navigation property of menu group relation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.MenuItem.ParentId">
+            <summary>
+            Related parent menu item id.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.MenuItem.Parent">
+            <summary>
+            Navigation property of menu item relation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.MenuItem.Childrens">
+            <summary>
+            Navigation property of children menu items relation.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.UI.Page">
+            <summary>
+            Entity of the Pages table.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.Page.Name">
+            <summary>
+            Frontend page name.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.Page.HasCreate">
+            <summary>
+            Determines whether the page has create action or not.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.Page.HasDetail">
+            <summary>
+            Determines whether the page has detail action or not.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.Page.HasEdit">
+            <summary>
+            Determines whether the page has edit action or not.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.Page.HasDelete">
+            <summary>
+            Determines whether the page has delete action or not.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.Page.CreatePermissions">
+            <summary>
+            Create action permission names. If the user has one of this permissions, the action will be visible.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.Page.DetailPermissions">
+            <summary>
+            Detail action permission names. If the user has one of this permissions, the action will be visible.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.Page.EditPermissions">
+            <summary>
+            Edit action permission names. If the user has one of this permissions, the action will be visible.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.Page.DeletePermissions">
+            <summary>
+            Delete action permission names. If the user has one of this permissions, the action will be visible.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.Page.AdditionalActions">
+            <summary>
+            Navigation property of additional page action relation.    
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.UI.PageAction">
+            <summary>
+            Entity of the PageActions table.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.PageAction.ActionName">
+            <summary>
+            Frontend action or page name.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.PageAction.Permissions">
+            <summary>
+            Related permission names. If the user has one of this permissions, the action will be visible.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.PageAction.Translations">
+            <summary>
+            Translations of the page action.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.PageAction.PageId">
+            <summary>
+            Related page id.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UI.PageAction.Page">
+            <summary>
+            Navigation property of page relation.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.User">
+            <summary>
+            Entity of the Users table.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.User.Name">
+            <summary>
+            First name of the user.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.User.Surname">
+            <summary>
+            Last name of the user.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.User.AllowedNotifications">
+            <summary>
+            Allowed notification types for this user.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.User.PreferredLanguage">
+            <summary>
+            Culture the user chose for the panel (for example "tr-TR"). Null until the user picks one; the panel then
+            follows the browser language.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.User.Preferences">
+            <summary>
+            The user's panel preferences (for example how workflows open), a JSON object keyed by preference name. Null
+            until the user changes one; the panel then uses its defaults. Read and changed only by the user through
+            /account/preferences, so new preferences need no migration.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.User.Provider">
+            <summary>
+            Where this user's identity is owned. <see cref="F:Fulow.Domain.Enums.ExternalProvider.Local"/> uses the local
+            password; external users are provisioned from an identity provider and their identity
+            fields (name, email, username) are owned there, not here.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.User.ExternalSubject">
+            <summary>
+            Stable per-user identifier from the identity provider (the OIDC <c>sub</c>, or the LDAP
+            object identifier). Null for local users. Together with <see cref="P:Fulow.Domain.User.Issuer"/> it links the
+            shadow record back to the external identity.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.User.Issuer">
+            <summary>
+            Issuer/authority that owns this identity (the OIDC issuer URL, or the LDAP host). Null for
+            local users.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.User.LastLoginDate">
+            <summary>
+            Last successful sign-in, refreshed on each login. Used to prune external users who have not
+            signed in for a long time.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.User.LastModificationDate">
+            <inheritdoc/>
+        </member>
+        <member name="P:Fulow.Domain.User.CreationDate">
+            <inheritdoc/>
+        </member>
+        <member name="P:Fulow.Domain.User.CreatorUserName">
+            <inheritdoc/>
+        </member>
+        <member name="P:Fulow.Domain.User.LastModifierUserName">
+            <inheritdoc/>
+        </member>
+        <member name="P:Fulow.Domain.User.DeleterUserName">
+            <inheritdoc/>
+        </member>
+        <member name="P:Fulow.Domain.User.DeletionDate">
+            <inheritdoc/>
+        </member>
+        <member name="P:Fulow.Domain.User.IsDeleted">
+            <inheritdoc/>
+        </member>
+        <member name="P:Fulow.Domain.User.RoleRelations">
+            <summary>
+            Navigation property of roles relation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.User.Sessions">
+            <summary>
+            Navigation property of user sessions relation.
+            </summary>
+        </member>
+        <member name="M:Fulow.Domain.User.GetCurrentUser(System.IServiceProvider)">
+            <summary>
+            Get current user delegate. Gets the current user from the http context.
+            </summary>
+            <param name="serviceProvider"></param>
+            <returns></returns>
+        </member>
+        <member name="T:Fulow.Domain.UserRoleRelation">
+            <summary>
+            Entity of the UserRoleRelations table.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserRoleRelation.UserId">
+            <summary>
+            ID of the user.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserRoleRelation.RoleId">
+            <summary>
+            ID of the role.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserRoleRelation.Role">
+            <summary>
+            Navigation property of Role relation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserRoleRelation.User">
+            <summary>
+            Navigation property of User relation.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.UserSession">
+            <summary>
+            Entity of the Users table.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserSession.UserName">
+            <summary>
+            Gets or sets the user name.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserSession.AccessToken">
+            <summary>
+            SHA-256 hash (lower case hex) of the access token. The token itself is never stored, see <see cref="M:Fulow.Domain.UserSession.HashToken(System.String)"/>.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserSession.RefreshToken">
+            <summary>
+            SHA-256 hash (lower case hex) of the refresh token. The token itself is never stored, see <see cref="M:Fulow.Domain.UserSession.HashToken(System.String)"/>.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserSession.ExpiryDate">
+            <summary>
+            Gets or sets the expiry date.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserSession.DeviceId">
+            <summary>
+            Gets or sets the device ID.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserSession.IpAddress">
+            <summary>
+            Gets or sets the Ip address.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserSession.UserId">
+            <summary>
+            Related user id.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserSession.User">
+            <summary>
+            Navigation property of user relation.
+            </summary>
+        </member>
+        <member name="M:Fulow.Domain.UserSession.HashToken(System.String)">
+            <summary>
+            Hashes a session token for storage and lookup. A database read must not hand out working tokens.
+            </summary>
+            <param name="token"></param>
+            <returns>SHA-256 of the UTF-8 bytes as lower case hex, or null for an empty token.</returns>
+        </member>
+        <member name="M:Fulow.Domain.UserSession.TokenMatches(System.String,System.String)">
+            <summary>
+            Whether <paramref name="token"/> is the token whose hash is <paramref name="storedHash"/>. False when either is empty.
+            </summary>
+            <param name="storedHash"></param>
+            <param name="token"></param>
+        </member>
+        <member name="T:Fulow.Domain.UserSessionHistory">
+            <summary>
+            Entity of the Users table.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserSessionHistory.UserName">
+            <summary>
+            Gets or sets the user name.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserSessionHistory.AccessToken">
+            <summary>
+            No longer written (always null): an archived session has no use for its tokens.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserSessionHistory.RefreshToken">
+            <summary>
+            No longer written (always null): an archived session has no use for its tokens.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserSessionHistory.ExpiryDate">
+            <summary>
+            Gets or sets the expiry date.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserSessionHistory.DeviceId">
+            <summary>
+            Gets or sets the device ID.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserSessionHistory.UserId">
+            <summary>
+            Related user id.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.UserSessionHistory.IpAddress">
+            <summary>
+            Gets or sets the Ip address.
+            </summary>
+        </member>
+        <member name="M:Fulow.Domain.UserSessionHistory.#ctor">
+            <summary>
+            Initializes new instance of <see cref="T:Fulow.Domain.UserSessionHistory"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Domain.UserSessionHistory.#ctor(Fulow.Domain.UserSession)">
+            <summary>
+            Initializes new instance of <see cref="T:Fulow.Domain.UserSessionHistory"/> with given <paramref name="session"/>.
+            </summary>
+            <remarks>The tokens are deliberately not copied: an archive has no use for them and they may still be valid.</remarks>
+            <param name="session"></param>
+        </member>
+        <member name="T:Fulow.Domain.WorkflowTrigger">
+            <summary>
+            Something that starts runs of a workflow: a webhook (<c>POST /hooks/{token}</c>), or an event trigger of another
+            <see cref="P:Fulow.Domain.WorkflowTrigger.Kind"/> whose settings are in <see cref="P:Fulow.Domain.WorkflowTrigger.Config"/>.
+            </summary>
+            <remarks>
+            Only the hash of a webhook's token is kept; the token itself is shown once, when it is made. The state columns
+            (<see cref="P:Fulow.Domain.WorkflowTrigger.NextCheckAt"/> and after) belong to the event trigger service and are written with plain updates, so
+            they do not change the audit columns.
+            </remarks>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.WorkflowId">
+            <summary>
+            The workflow it triggers.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.Name">
+            <summary>
+            Name.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.IsEnabled">
+            <summary>
+            A disabled trigger answers like one that does not exist.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.Kind">
+            <summary>
+            What starts its runs.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.Config">
+            <summary>
+            Settings of an event trigger, as JSON. Null for a webhook.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.SourceId">
+            <summary>
+            The job or workflow a flow trigger watches. Null for other kinds.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.TokenHash">
+            <summary>
+            SHA-256 of the token, in hex. Null for kinds other than a webhook.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.SecretName">
+            <summary>
+            Secret of the project requests are signed with. Null when they are not signed.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.ResponseTimeoutSeconds">
+            <summary>
+            How long a request waits for the run to finish, in seconds. Null answers right away.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.RateLimitPerMinute">
+            <summary>
+            Requests accepted per minute, by each API instance, for a webhook. Runs started per minute for other kinds.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.LastTriggeredAt">
+            <summary>
+            When it last triggered a run.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.NextCheckAt">
+            <summary>
+            When a polling, mail or file trigger looks next. Null: as soon as possible.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.LastCheckedAt">
+            <summary>
+            When it last looked (or a queue trigger last received).
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.LastError">
+            <summary>
+            What went wrong the last time, or null when the last check went well.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.LastErrorAt">
+            <summary>
+            When <see cref="P:Fulow.Domain.WorkflowTrigger.LastError"/> happened.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.Watermark">
+            <summary>
+            The last value a polling trigger fired for, or how far a mail trigger has read.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.RuntimeState">
+            <summary>
+            Other state of the kind, as JSON: for example the job occurrence a polling trigger waits for.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.FireCount">
+            <summary>
+            How many runs it has started.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.LeasedBy">
+            <summary>
+            The API instance that works on it now, for kinds the event trigger service runs.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTrigger.LeaseExpiresAt">
+            <summary>
+            Until when <see cref="P:Fulow.Domain.WorkflowTrigger.LeasedBy"/> holds it. Another instance takes it over after that.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.WorkflowTriggerFiring">
+            <summary>
+            An event an event trigger handled, so that it is handled once: a file, a mail, a message, the end of a run. Kept for
+            a while after it was last seen. Every run an event trigger starts has one, which is also how runs are counted for
+            the rate limit.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTriggerFiring.TriggerId">
+            <summary>
+            The trigger.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTriggerFiring.Key">
+            <summary>
+            What makes the event the same event: for example a hash of a file's path, size and time.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTriggerFiring.FiredAt">
+            <summary>
+            When it fired (UTC).
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTriggerFiring.SeenAt">
+            <summary>
+            When the event was last seen (UTC), for example a file that is still there.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTriggerFiring.RunId">
+            <summary>
+            The run it started. Null when no run was started for it (it was filtered out).
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.WorkflowTriggerReceipt">
+            <summary>
+            A signed request that was accepted, so that it is accepted only once. Kept as long as its timestamp is valid.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTriggerReceipt.TriggerId">
+            <summary>
+            The trigger.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTriggerReceipt.SignatureHash">
+            <summary>
+            SHA-256 of the signature, in hex.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowTriggerReceipt.ReceivedAt">
+            <summary>
+            When it was received (UTC).
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.DomainAssembly">
+            <summary>
+            Static class for ease of assembly access.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.DomainAssembly.Assembly">
+            <summary>
+            Assembly instance.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.MigrationHistory">
+            <summary>
+            Entity of the MigrationHistory table.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.MigrationHistory.MigrationId">
+            <summary>
+            Id of migration
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.MigrationHistory.MigrationCompleted">
+            <summary>
+            Migration fully completed or not.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.EfMigrationHistory">
+            <summary>
+            Entity of the MigrationHistory table.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.EfMigrationHistory.MigrationId">
+            <summary>
+            Id of migration
+            </summary>
+        </member>
+    </members>
+</doc>

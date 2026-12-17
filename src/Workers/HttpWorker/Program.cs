@@ -6,8 +6,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker;
-using Milvasoft.Milvaion.Sdk.Worker.Options;
+using Milvasoft.Fulow.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker.Options;
 using Serilog;
 using Serilog.Debugging;
 
@@ -60,7 +60,7 @@ builder.Services.AddHttpClient(HttpRequestSenderJob.DefaultClientName).Configure
 });
 
 // Register Worker SDK with auto job discovery and consumer registration
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 // Add health checks
 builder.Services.AddFileHealthCheck(builder.Configuration);
@@ -72,4 +72,4 @@ var host = builder.Build();
 if (!host.Services.GetRequiredService<HttpTargetPolicy>().RestrictsTargets)
     Console.WriteLine("WARNING: HttpWorker:Security sets no target restrictions. Jobs can reach anything this worker can, including internal services and cloud metadata endpoints.");
 
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();

@@ -2,8 +2,8 @@
 setlocal EnableDelayedExpansion
 
 REM ============================================================================
-REM Milvaion Scheduler API Build Script
-REM Builds and pushes Milvaion Scheduler API Docker image.
+REM Fulow Scheduler API Build Script
+REM Builds and pushes Fulow Scheduler API Docker image.
 REM
 REM Usage:
 REM   build-api.bat -Registry milvasoft -Tag 1.0.0
@@ -55,12 +55,12 @@ if "%Registry%"=="" (
 REM Paths
 set "ScriptDir=%~dp0"
 for %%i in ("%ScriptDir%..\..") do set "RootDir=%%~fi"
-set "Dockerfile=%RootDir%\src\Milvaion.Api\Dockerfile"
+set "Dockerfile=%RootDir%\src\Fulow.Api\Dockerfile"
 
 REM Display configuration
 echo.
 echo ===============================================================
-echo           Milvaion Scheduler API Build Script
+echo           Fulow Scheduler API Build Script
 echo ===============================================================
 echo   Registry: %Registry%
 echo   Tag:      %Tag%
@@ -68,7 +68,7 @@ if %SkipPush%==1 (echo   Push:     Disabled) else (echo   Push:     Enabled)
 echo ===============================================================
 echo.
 
-set "ImageName=%Registry%/milvaion-api:%Tag%"
+set "ImageName=%Registry%/fulow-api:%Tag%"
 
 REM Build Docker Image
 echo [BUILD] Building Docker image...
@@ -89,7 +89,7 @@ echo.
 REM Tag as latest
 if /i not "%Tag%"=="latest" (
     echo [TAG] Tagging image as 'latest'...
-    docker tag %ImageName% "%Registry%/milvaion-api:latest"
+    docker tag %ImageName% "%Registry%/fulow-api:latest"
     echo [SUCCESS] Image tagged as 'latest'
     echo.
 )
@@ -107,8 +107,8 @@ if %SkipPush%==0 (
     )
     
     if /i not "%Tag%"=="latest" (
-        echo [INFO] Pushing %Registry%/milvaion-api:latest...
-        docker push "%Registry%/milvaion-api:latest"
+        echo [INFO] Pushing %Registry%/fulow-api:latest...
+        docker push "%Registry%/fulow-api:latest"
         
         if !ERRORLEVEL! neq 0 (
             echo [ERROR] Docker push ^(latest^) failed

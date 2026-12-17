@@ -2,8 +2,8 @@
 setlocal EnableDelayedExpansion
 
 REM ============================================================================
-REM Milvaion Build All - Docker Hub
-REM Builds and pushes both Milvaion API and Worker Docker images.
+REM Fulow Build All - Docker Hub
+REM Builds and pushes both Fulow API and Worker Docker images.
 REM
 REM Usage:
 REM   build-all.bat -Registry milvasoft -Tag 1.0.0
@@ -69,7 +69,7 @@ if "%Registry%"=="" (
 REM Display configuration
 echo.
 echo ===============================================================
-echo              Milvaion Build All - Docker Hub
+echo              Fulow Build All - Docker Hub
 echo ===============================================================
 echo   Registry: %Registry%
 echo   Tag:      %Tag%
@@ -90,7 +90,7 @@ REM Build API
 if %SkipApi%==0 (
     set /a CurrentStep+=1
     echo.
-    echo [!CurrentStep!/%TotalSteps%] Building Milvaion API...
+    echo [!CurrentStep!/%TotalSteps%] Building Fulow API...
     echo.
     
     if %SkipPush%==1 (
@@ -109,7 +109,7 @@ REM Build Worker
 if %SkipWorker%==0 (
     set /a CurrentStep+=1
     echo.
-    echo [!CurrentStep!/%TotalSteps%] Building Milvaion Worker...
+    echo [!CurrentStep!/%TotalSteps%] Building Fulow Worker...
     echo.
     
     if %SkipPush%==1 (
@@ -129,15 +129,15 @@ echo.
 echo ===============================================================
 echo                  All Builds Complete!
 echo ===============================================================
-if %SkipApi%==0 echo   API:    %Registry%/milvaion-api:%Tag%
-if %SkipWorker%==0 echo   Worker: %Registry%/milvaion-sampleworker:%Tag%
+if %SkipApi%==0 echo   API:    %Registry%/fulow-api:%Tag%
+if %SkipWorker%==0 echo   Worker: %Registry%/fulow-sampleworker:%Tag%
 echo ===============================================================
 echo.
 
 if %SkipPush%==0 (
     echo Images available on Docker Hub:
-    if %SkipApi%==0 echo   docker pull %Registry%/milvaion-api:%Tag%
-    if %SkipWorker%==0 echo   docker pull %Registry%/milvaion-sampleworker:%Tag%
+    if %SkipApi%==0 echo   docker pull %Registry%/fulow-api:%Tag%
+    if %SkipWorker%==0 echo   docker pull %Registry%/fulow-sampleworker:%Tag%
     echo.
 )
 

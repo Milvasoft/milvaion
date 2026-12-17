@@ -1,9 +1,9 @@
-﻿using Milvasoft.Milvaion.Sdk.Worker.Attributes;
+﻿using Milvasoft.Fulow.Sdk.Worker.Attributes;
 using HttpWorker.Options;
 using HttpWorker.Security;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Net;
@@ -27,7 +27,7 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
     /// <summary>
     /// Named client for standard HTTP requests with connection pooling.
     /// </summary>
-    public const string DefaultClientName = "MilvaionHttpWorker";
+    public const string DefaultClientName = "FulowHttpWorker";
 
     private const int _maxErrorBodyLength = 2048;
 
@@ -304,7 +304,7 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
         }
         else
         {
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Milvaion-HttpWorker/1.0");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Fulow-HttpWorker/1.0");
         }
 
         if (jobData.AcceptEncoding?.Length > 0)

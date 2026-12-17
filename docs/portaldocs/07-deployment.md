@@ -1,6 +1,6 @@
 # Deployment Guide
 
-This guide covers deploying Milvaion to production environments using Docker, Kubernetes, and traditional VMs.
+This guide covers deploying Fulow to production environments using Docker, Kubernetes, and traditional VMs.
 
 ## Deployment Checklist
 
@@ -14,7 +14,7 @@ Before going to production, ensure you have:
 
 ## Ready-made Compose Files
 
-Two files in `deploy/compose` start Milvaion without any configuration. Each is self-contained.
+Two files in `deploy/compose` start Fulow without any configuration. Each is self-contained.
 
 | File | Services |
 |------|----------|
@@ -30,20 +30,20 @@ docker compose -f standalone.yml logs api | grep 'setup token'
 Open `http://localhost:5000` and enter the token. See [First-Run Setup](#first-run-setup).
 
 - All passwords and signing keys are generated on the first start and kept in the `secrets_*` volumes. There are no default passwords. Back these volumes up together with the data: without them the database and the stored secrets cannot be opened.
-- Only the API is published, on `127.0.0.1`. `MILVAION_BIND` and `MILVAION_PORT` change that. Put a TLS reverse proxy in front before opening it to a network.
-- `MILVAION_VERSION` selects the image version. The standalone mode needs 2.0.0 or later.
+- Only the API is published, on `127.0.0.1`. `FULOW_BIND` and `FULOW_PORT` change that. Put a TLS reverse proxy in front before opening it to a network.
+- `FULOW_VERSION` selects the image version. The standalone mode needs 2.0.0 or later.
 
 ## Hosting the Dashboard Apart from the API
 
 By default the API image serves the dashboard too: one address, one container. When the API should not be reachable
-from browsers, or the dashboard has to run on another server, use the `milvasoft/milvaion-ui` image (2.5.0 and later).
+from browsers, or the dashboard has to run on another server, use the `milvasoft/fulow-ui` image (2.5.0 and later).
 It is nginx with the dashboard in it, runs as UID 101 on port 8080, and works with a read-only root filesystem.
 
 Two ways to use it:
 
 | | The ui container forwards to the API | The browser calls the API directly |
 |---|---|---|
-| Set on the ui container | `MILVAION_API_UPSTREAM=http://<api-host>:5000` | `MILVAION_API_URL=https://api.example.com` |
+| Set on the ui container | `FULOW_API_UPSTREAM=http://<api-host>:5000` | `FULOW_API_URL=https://api.example.com` |
 | API reachable from browsers | No, only from the ui container | Yes, on its own address |
 | CORS on the API | Not needed (same origin) | Allow the dashboard's origin under `Cors` |
 | Webhooks, MCP | Forwarded through the ui address | On the API's address |
@@ -51,37 +51,37 @@ Two ways to use it:
 The first one is the usual choice: only the dashboard is published, and the API stays on a private network.
 
 **Docker Compose.** `split.yml` is an overlay for either compose file. The API loses its published port and the ui
-container is published on `MILVAION_UI_PORT` (8080):
+container is published on `FULOW_UI_PORT` (8080):
 
 ```bash
-MILVAION_VERSION=2.5.0 docker compose -f standalone.yml -f split.yml up -d
+FULOW_VERSION=2.5.0 docker compose -f standalone.yml -f split.yml up -d
 ```
 
 **Two servers.** Run the API where it can reach PostgreSQL, published only on a private interface, and the ui container
 on the public server:
 
 ```bash
-docker run -d -p 443:8080 -e MILVAION_API_UPSTREAM=http://10.0.0.12:5000 milvasoft/milvaion-ui:2.5.0
+docker run -d -p 443:8080 -e FULOW_API_UPSTREAM=http://10.0.0.12:5000 milvasoft/fulow-ui:2.5.0
 ```
 
 Put TLS in front of the ui container as usual. On the API set:
 
-- `MilvaionConfig__Ui__Enabled=false`: the API stops serving the dashboard and answers only its own routes.
-- `MilvaionConfig__ForwardedHeaders__KnownProxies__0=<address of the ui server>` (or `KnownNetworks`), so the activity
+- `FulowConfig__Ui__Enabled=false`: the API stops serving the dashboard and answers only its own routes.
+- `FulowConfig__ForwardedHeaders__KnownProxies__0=<address of the ui server>` (or `KnownNetworks`), so the activity
   log and the rate limits see the browser's address, not the proxy's.
 
 Settings of the ui container:
 
 | Variable | Default | |
 |---|---|---|
-| `MILVAION_BASE_PATH` | empty | Prefix the dashboard is served under. Must equal the API's `MilvaionConfig:BasePath` when forwarding. |
-| `MILVAION_API_UPSTREAM` | empty | Scheme, host and port of the API. The path is passed on unchanged. |
-| `MILVAION_API_URL` | empty | Public address of the API, when the browser calls it directly. |
-| `MILVAION_PROXY_HOOKS` | `true` | Forward workflow webhooks (`/hooks/...`). |
-| `MILVAION_PROXY_MCP` | `true` | Forward the MCP endpoint (`/mcp`). |
-| `MILVAION_PROXY_METRICS` | `false` | `/api/metrics` is not forwarded: every call through the proxy would come from an allowed network. Let Prometheus scrape the API directly. |
-| `MILVAION_MAX_BODY_SIZE` | `0` | Largest request body passed on (nginx size). `0` leaves the limit to the API. |
-| `MILVAION_SECURITY_HEADERS` | `true` | X-Frame-Options, frame-ancestors, nosniff and Referrer-Policy on the dashboard. |
+| `FULOW_BASE_PATH` | empty | Prefix the dashboard is served under. Must equal the API's `FulowConfig:BasePath` when forwarding. |
+| `FULOW_API_UPSTREAM` | empty | Scheme, host and port of the API. The path is passed on unchanged. |
+| `FULOW_API_URL` | empty | Public address of the API, when the browser calls it directly. |
+| `FULOW_PROXY_HOOKS` | `true` | Forward workflow webhooks (`/hooks/...`). |
+| `FULOW_PROXY_MCP` | `true` | Forward the MCP endpoint (`/mcp`). |
+| `FULOW_PROXY_METRICS` | `false` | `/api/metrics` is not forwarded: every call through the proxy would come from an allowed network. Let Prometheus scrape the API directly. |
+| `FULOW_MAX_BODY_SIZE` | `0` | Largest request body passed on (nginx size). `0` leaves the limit to the API. |
+| `FULOW_SECURITY_HEADERS` | `true` | X-Frame-Options, frame-ancestors, nosniff and Referrer-Policy on the dashboard. |
 
 The ui container resolves the API's address per request, so it starts before the API and follows a moved address.
 `/healthz` answers 200 for health checks.
@@ -91,7 +91,7 @@ the API itself, so give them a private route to it.
 
 ## First-Run Setup
 
-When the database is created without `MILVAION_ROOT_PASSWORD`, there is no password at all. The API prints a setup token to its console instead, and the dashboard opens the setup page:
+When the database is created without `FULOW_ROOT_PASSWORD`, there is no password at all. The API prints a setup token to its console instead, and the dashboard opens the setup page:
 
 1. The token and the password of `rootuser`.
 2. Title and subtitle of the dashboard. Both are optional.
@@ -99,10 +99,10 @@ When the database is created without `MILVAION_ROOT_PASSWORD`, there is no passw
 
 - The token works once, and only while there is no administrator. The database holds its hash only.
 - It is printed once per start. A restart prints a new one, and the old one stops working. With several API instances, the token of the one that started last counts.
-- Attempts are limited per client address by `MilvaionConfig__RateLimiting__SetupPermitPerMinute` (default 10). The limit cannot be turned off.
+- Attempts are limited per client address by `FulowConfig__RateLimiting__SetupPermitPerMinute` (default 10). The limit cannot be turned off.
 - Until setup is finished, whoever can read the console log and reach the dashboard can become the administrator.
 
-With `MILVAION_ROOT_PASSWORD` set, the password is applied when the database is created and there is no setup page. Setting it later has no effect.
+With `FULOW_ROOT_PASSWORD` set, the password is applied when the database is created and there is no setup page. Setting it later has no effect.
 
 ## Docker Compose (Simple Production)
 
@@ -116,11 +116,11 @@ version: '3.8'
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: milvaion-postgres
+    container_name: fulow-postgres
     restart: always
     environment:
-      POSTGRES_DB: MilvaionDb
-      POSTGRES_USER: milvaion
+      POSTGRES_DB: FulowDb
+      POSTGRES_USER: fulow
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
     secrets:
       - db_password
@@ -128,14 +128,14 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./backups:/backups
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U milvaion -d MilvaionDb"]
+      test: ["CMD-SHELL", "pg_isready -U fulow -d FulowDb"]
       interval: 10s
       timeout: 5s
       retries: 5
 
   redis:
     image: redis:7-alpine
-    container_name: milvaion-redis
+    container_name: fulow-redis
     restart: always
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD}
     volumes:
@@ -148,10 +148,10 @@ services:
 
   rabbitmq:
     image: rabbitmq:3-management-alpine
-    container_name: milvaion-rabbitmq
+    container_name: fulow-rabbitmq
     restart: always
     environment:
-      RABBITMQ_DEFAULT_USER: milvaion
+      RABBITMQ_DEFAULT_USER: fulow
       RABBITMQ_DEFAULT_PASS_FILE: /run/secrets/rabbitmq_password
     secrets:
       - rabbitmq_password
@@ -163,21 +163,21 @@ services:
       timeout: 10s
       retries: 5
 
-  milvaion-api:
-    image: milvasoft/milvaion-api:1.0.0
-    container_name: milvaion-api
+  fulow-api:
+    image: milvasoft/fulow-api:1.0.0
+    container_name: fulow-api
     restart: always
     ports:
       - "5000:5000"
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnectionString=Host=postgres;Port=5432;Database=MilvaionDb;Username=milvaion;Password=${DB_PASSWORD}
-      - MilvaionConfig__Redis__ConnectionString=redis:6379
-      - MilvaionConfig__Redis__Password=${REDIS_PASSWORD}
-      - MilvaionConfig__RabbitMQ__Host=rabbitmq
-      - MilvaionConfig__RabbitMQ__Username=milvaion
-      - MilvaionConfig__RabbitMQ__Password=${RABBITMQ_PASSWORD}
-      - MILVAION_ROOT_PASSWORD=admin
+      - ConnectionStrings__DefaultConnectionString=Host=postgres;Port=5432;Database=FulowDb;Username=fulow;Password=${DB_PASSWORD}
+      - FulowConfig__Redis__ConnectionString=redis:6379
+      - FulowConfig__Redis__Password=${REDIS_PASSWORD}
+      - FulowConfig__RabbitMQ__Host=rabbitmq
+      - FulowConfig__RabbitMQ__Username=fulow
+      - FulowConfig__RabbitMQ__Password=${RABBITMQ_PASSWORD}
+      - FULOW_ROOT_PASSWORD=admin
       - MILVA_ENV=prod
     depends_on:
       postgres:
@@ -201,11 +201,11 @@ services:
       - Worker__WorkerId=email-worker
       - Worker__MaxParallelJobs=20
       - Worker__RabbitMQ__Host=rabbitmq
-      - Worker__RabbitMQ__Username=milvaion
+      - Worker__RabbitMQ__Username=fulow
       - Worker__RabbitMQ__Password=${RABBITMQ_PASSWORD}
       - Worker__Redis__ConnectionString=redis:6379,password=${REDIS_PASSWORD}
     depends_on:
-      - milvaion-api
+      - fulow-api
 
 secrets:
   db_password:
@@ -257,15 +257,15 @@ The manifests below show the same pieces written by hand, for clusters where Hel
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: milvaion
+  name: fulow
 
 ---
 # secrets.yaml
 apiVersion: v1
 kind: Secret
 metadata:
-  name: milvaion-secrets
-  namespace: milvaion
+  name: fulow-secrets
+  namespace: fulow
 type: Opaque
 stringData:
   db-password: "your-secure-db-password"
@@ -280,21 +280,21 @@ stringData:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: milvaion-api
-  namespace: milvaion
+  name: fulow-api
+  namespace: fulow
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: milvaion-api
+      app: fulow-api
   template:
     metadata:
       labels:
-        app: milvaion-api
+        app: fulow-api
     spec:
       containers:
         - name: api
-          image: milvasoft/milvaion-api:1.0.0
+          image: milvasoft/fulow-api:1.0.0
           ports:
             - containerPort: 5000
           env:
@@ -303,21 +303,21 @@ spec:
             - name: ConnectionStrings__DefaultConnectionString
               valueFrom:
                 secretKeyRef:
-                  name: milvaion-secrets
+                  name: fulow-secrets
                   key: db-connection-string
-            - name: MilvaionConfig__Redis__ConnectionString
-              value: "redis.milvaion.svc:6379"
-            - name: MilvaionConfig__Redis__Password
+            - name: FulowConfig__Redis__ConnectionString
+              value: "redis.fulow.svc:6379"
+            - name: FulowConfig__Redis__Password
               valueFrom:
                 secretKeyRef:
-                  name: milvaion-secrets
+                  name: fulow-secrets
                   key: redis-password
-            - name: MilvaionConfig__RabbitMQ__Host
-              value: "rabbitmq.milvaion.svc"
-            - name: MilvaionConfig__RabbitMQ__Password
+            - name: FulowConfig__RabbitMQ__Host
+              value: "rabbitmq.fulow.svc"
+            - name: FulowConfig__RabbitMQ__Password
               valueFrom:
                 secretKeyRef:
-                  name: milvaion-secrets
+                  name: fulow-secrets
                   key: rabbitmq-password
           resources:
             requests:
@@ -343,11 +343,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: milvaion-api
-  namespace: milvaion
+  name: fulow-api
+  namespace: fulow
 spec:
   selector:
-    app: milvaion-api
+    app: fulow-api
   ports:
     - port: 80
       targetPort: 5000
@@ -362,7 +362,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: email-worker
-  namespace: milvaion
+  namespace: fulow
 spec:
   replicas: 3
   selector:
@@ -382,14 +382,14 @@ spec:
             - name: Worker__MaxParallelJobs
               value: "20"
             - name: Worker__RabbitMQ__Host
-              value: "rabbitmq.milvaion.svc"
+              value: "rabbitmq.fulow.svc"
             - name: Worker__RabbitMQ__Password
               valueFrom:
                 secretKeyRef:
-                  name: milvaion-secrets
+                  name: fulow-secrets
                   key: rabbitmq-password
             - name: Worker__Redis__ConnectionString
-              value: "redis.milvaion.svc:6379"
+              value: "redis.fulow.svc:6379"
           resources:
             requests:
               memory: "128Mi"
@@ -412,7 +412,7 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: email-worker-hpa
-  namespace: milvaion
+  namespace: fulow
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
@@ -461,7 +461,7 @@ readinessProbe:
 
 **Option 2: Use API Worker template**
 
-The `milvaion-api-worker` template exposes HTTP endpoints:
+The `fulow-api-worker` template exposes HTTP endpoints:
 
 ```yaml
 livenessProbe:
@@ -551,7 +551,7 @@ builder.Host.UseSerilog((context, config) =>
 #!/bin/bash
 BACKUP_DIR="/backups"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-pg_dump -h localhost -U milvaion MilvaionDb | gzip > $BACKUP_DIR/milvaion_$TIMESTAMP.sql.gz
+pg_dump -h localhost -U fulow FulowDb | gzip > $BACKUP_DIR/fulow_$TIMESTAMP.sql.gz
 
 # Keep last 7 days
 find $BACKUP_DIR -name "*.sql.gz" -mtime +7 -delete

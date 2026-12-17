@@ -1,0 +1,464 @@
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import PropTypes from 'prop-types'
+import Icon from './Icon'
+import NotificationPanel from './NotificationPanel'
+import Assistant from './Assistant'
+import authService from '../services/authService'
+import signalRService from '../services/signalRService'
+import { useBranding } from '../contexts/BrandingContext'
+import notificationService from '../services/notificationService'
+import workflowService from '../services/workflowService'
+import { countLabel, onApprovalsChanged } from '../pages/Approvals/approvalCount'
+import { useTheme } from '../contexts/ThemeContext'
+import { userCan } from '../utils/permissions'
+import { visibleSettingsGroups } from '../pages/Settings/settingsSections'
+import ProjectSwitcher from './ProjectSwitcher'
+import ShortcutsHost from './Shortcuts/ShortcutsHost'
+import { NAV_ITEMS } from './navItems'
+import accountService from '../services/accountService'
+import { changeLanguage, currentLanguage } from '../i18n'
+import { languageInfo, matchLanguage, takeLanguageChosenBeforeSignIn } from '../i18n/languages'
+import { useProjects } from '../contexts/ProjectContext'
+import { resetProjects } from '../services/projectState'
+import { loadPreferences } from '../services/preferenceStore'
+import { formatShortcut, isMacPlatform } from '../utils/shortcuts'
+import './Layout.css'
+
+const MAC = isMacPlatform()
+const PALETTE_KEYS = formatShortcut(['mod', 'K'], MAC)
+const PALETTE_KEYS_EVERYWHERE = formatShortcut(['mod', 'Shift', 'K'], MAC)
+
+/** Groups the user closed; every group starts open. */
+const CLOSED_GROUPS_KEY = 'fulow.nav.closedGroups'
+
+function readClosedGroups() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(CLOSED_GROUPS_KEY) ?? '[]'))
+  } catch {
+    return new Set()
+  }
+}
+
+function Layout({ children }) {
+const location = useLocation()
+const navigate = useNavigate()
+const { toggleTheme, isDark } = useTheme()
+const { t, i18n } = useTranslation('layout')
+  const [closedGroups, setClosedGroups] = useState(readClosedGroups)
+
+  const toggleGroup = (key) => {
+    setClosedGroups(previous => {
+      const next = new Set(previous)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      try { localStorage.setItem(CLOSED_GROUPS_KEY, JSON.stringify([...next])) } catch { /* private mode */ }
+      return next
+    })
+  }
+const [showUserMenu, setShowUserMenu] = useState(false)
+const userMenuRef = useRef(null)
+
+// The account menu closes on a click outside it or on Escape.
+useEffect(() => {
+  if (!showUserMenu) return undefined
+  const onDown = (e) => { if (userMenuRef.current && !userMenuRef.current.contains(e.target)) setShowUserMenu(false) }
+  const onKey = (e) => { if (e.key === 'Escape') setShowUserMenu(false) }
+  document.addEventListener('mousedown', onDown)
+  document.addEventListener('keydown', onKey)
+  return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+}, [showUserMenu])
+const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+const [isNotificationOpen, setIsNotificationOpen] = useState(false)
+const [isPaletteOpen, setIsPaletteOpen] = useState(false)
+const [unseenCount, setUnseenCount] = useState(0)
+const user = authService.getCurrentUser()
+const { title: brandingTitle } = useBranding()
+const { current: currentProject } = useProjects()
+const projectSlug = currentProject?.slug ?? 'default'
+// eslint-disable-next-line react-hooks/exhaustive-deps -- the permissions change with the project
+const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [projectSlug])
+
+  // The signed-in user's preferences (theme, workflow view): asked once when the panel opens after sign-in.
+  useEffect(() => {
+    loadPreferences()
+  }, [])
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    const handleEscape = (e) => {
+      if (e.key === 'Escape' && isMobileMenuOpen) {
+        setIsMobileMenuOpen(false)
+      }
+    }
+
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  }, [isMobileMenuOpen])
+
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [isMobileMenuOpen])
+
+  const fetchUnseenCount = useCallback(async () => {
+    try {
+      const response = await notificationService.getNotifications({ pageIndex: 0, itemCount: 100 })
+      if (response?.isSuccess) {
+        const items = response.data ?? []
+        setUnseenCount(items.filter(n => !n.seenDate).length)
+      }
+    } catch (error) {
+      // Ignore fetch errors for notification badge
+      console.debug('Failed to fetch notification count:', error)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchUnseenCount()
+    const interval = setInterval(fetchUnseenCount, 60000)
+    return () => clearInterval(interval)
+  }, [fetchUnseenCount])
+
+  // The language saved in the profile follows the user to another browser: it wins over this browser's choice,
+  // unless the user picked one on the login page just now, which is then saved to the profile.
+  useEffect(() => {
+    if (takeLanguageChosenBeforeSignIn()) {
+      accountService.updateLanguage(languageInfo(currentLanguage()).api).catch(() => {})
+      return
+    }
+
+    let active = true
+    accountService.getDetail(user?.id)
+      .then(response => {
+        const saved = matchLanguage((response?.data ?? response)?.preferredLanguage)
+        if (active && saved && saved !== currentLanguage()) changeLanguage(saved)
+      })
+      .catch(() => { /* the browser's choice stays */ })
+    return () => { active = false }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once per sign-in
+  }, [])
+
+  // Approvals that wait for this user. A user who may not list them sees no count.
+  const [approvalCount, setApprovalCount] = useState(0)
+
+  const fetchApprovalCount = useCallback(async () => {
+    try {
+      const response = await workflowService.getApprovals()
+      setApprovalCount(response?.isSuccess ? (response.data ?? []).length : 0)
+    } catch {
+      setApprovalCount(0)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchApprovalCount()
+    const interval = setInterval(fetchApprovalCount, 60000)
+    const off = onApprovalsChanged(fetchApprovalCount)
+    return () => { clearInterval(interval); off() }
+  }, [fetchApprovalCount])
+
+  const handleNotificationClose = useCallback(() => {
+    setIsNotificationOpen(false)
+    fetchUnseenCount()
+  }, [fetchUnseenCount])
+
+  const isActive = (path) => {
+    return location.pathname === path || location.pathname.startsWith(path + '/')
+  }
+
+  const isExactActive = (path) => {
+    return location.pathname === path
+  }
+
+  const handleLogout = async () => {
+    await signalRService.disconnect().catch(() => {})
+    resetProjects()
+    // Signing out at the identity provider leaves the page; it returns to the login page itself.
+    if (!(await authService.logout())) navigate('/login')
+  }
+
+  const toggleSidebar = () => {
+    setIsSidebarCollapsed(!isSidebarCollapsed)
+  }
+
+  const toggleMobileMenu = () => {
+    setIsMobileMenuOpen(!isMobileMenuOpen)
+  }
+
+  return (
+    <div className="layout">
+      <button
+        className="mobile-menu-toggle"
+        onClick={toggleMobileMenu}
+        aria-label={t('toggleMenu')}
+      >
+        <Icon name={isMobileMenuOpen ? 'close' : 'menu'} size={24} />
+      </button>
+
+      <div
+        className={`sidebar-backdrop ${isMobileMenuOpen ? 'visible' : ''}`}
+        onClick={() => setIsMobileMenuOpen(false)}
+        aria-hidden="true"
+      />
+
+      <nav className={`sidebar ${isSidebarCollapsed ? 'collapsed' : ''} ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
+        <div className="sidebar-header">
+          <div className="sidebar-header-top">
+            <Link to="/dashboard" className="logo-link">
+              <img src={`${import.meta.env.BASE_URL}logo.png`} alt={t('logoAlt')} className="logo" />
+              {!isSidebarCollapsed && (
+                <div className="logo-text">
+                  <h1>{brandingTitle}</h1>
+                </div>
+              )}
+            </Link>
+            {!isSidebarCollapsed && (
+              <button
+                className="sidebar-toggle"
+                onClick={toggleSidebar}
+                title={t('collapseSidebar')}
+                aria-label={t('collapseSidebar')}
+              >
+                <Icon name="chevron_left" size={24} />
+              </button>
+            )}
+          </div>
+          {isSidebarCollapsed && (
+            <button
+              className="sidebar-toggle"
+              onClick={toggleSidebar}
+              title={t('expandSidebar')}
+              aria-label={t('expandSidebar')}
+            >
+              <Icon name="chevron_right" size={24} />
+            </button>
+          )}
+          {/* The command palette: records, pages and actions in one search box (Ctrl+K, or Ctrl+Shift+K in the workflow builder; ⌘ on a Mac). */}
+          <button
+            type="button"
+            className={`sidebar-search-btn${isSidebarCollapsed ? ' is-collapsed' : ''}`}
+            onClick={() => setIsPaletteOpen(true)}
+            title={t('shortcuts:palette.buttonTitle', { keys: PALETTE_KEYS, everywhere: PALETTE_KEYS_EVERYWHERE })}
+            aria-label={t('shortcuts:palette.open')}
+            aria-haspopup="dialog"
+            aria-keyshortcuts={MAC ? 'Meta+K Meta+Shift+K' : 'Control+K Control+Shift+K'}
+          >
+            <Icon name="search" size={18} />
+            {!isSidebarCollapsed && (
+              <>
+                <span className="sidebar-search-text">{t('shortcuts:palette.button')}</span>
+                <kbd className="sidebar-search-kbd">{PALETTE_KEYS}</kbd>
+              </>
+            )}
+          </button>
+        </div>
+        <ProjectSwitcher collapsed={isSidebarCollapsed} />
+        <ul className="nav-menu">
+          {NAV_ITEMS.map(item => {
+            if (item.children) {
+              const childActive = item.children.some(child => isActive(child.to))
+
+              // A collapsed sidebar has no room for a group header: show the pages themselves.
+              if (isSidebarCollapsed) {
+                return item.children.map(child => (
+                  <li key={child.to} className={isActive(child.to) ? 'active' : ''}>
+                    <Link to={child.to} title={t(child.labelKey)}>
+                      <Icon name={child.icon} size={20} />
+                    </Link>
+                  </li>
+                ))
+              }
+
+              const open = !closedGroups.has(item.key) || childActive
+
+              return (
+                <li key={item.key} className={'nav-group' + (childActive ? ' has-active' : '')}>
+                  <button
+                    type="button"
+                    className="nav-group-header"
+                    onClick={() => toggleGroup(item.key)}
+                    aria-expanded={open}
+                  >
+                    <Icon name={item.icon} size={20} />
+                    <span className="nav-group-label">{t(item.labelKey)}</span>
+                    <Icon name="expand_more" size={18} className={'nav-group-chevron' + (open ? ' is-open' : '')} />
+                  </button>
+                  {open && (
+                    <ul className="nav-submenu">
+                      {item.children.map(child => (
+                        <li key={child.to} className={isActive(child.to) ? 'active' : ''}>
+                          <Link to={child.to} title={t(child.labelKey)}>
+                            <Icon name={child.icon} size={18} />
+                            <span>{t(child.labelKey)}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              )
+            }
+
+            return (
+            <li key={item.to} className={(item.exact ? isExactActive(item.to) : isActive(item.to)) ? 'active' : ''}>
+              {item.to === '/approvals' ? (
+                <Link to="/approvals" title={approvalCount ? t('approvalsWaiting', { count: approvalCount }) : t('nav.approvals')}>
+                  <Icon name={item.icon} size={20} />
+                  {!isSidebarCollapsed && <span>{t(item.labelKey)}</span>}
+                  {countLabel(approvalCount) && (
+                    <span className={`nav-count${isSidebarCollapsed ? ' nav-count--dot' : ''}`} aria-label={t('waiting', { count: approvalCount })}>
+                      {isSidebarCollapsed ? '' : countLabel(approvalCount)}
+                    </span>
+                  )}
+                </Link>
+              ) : (
+                <Link to={item.to} title={t(item.titleKey ?? item.labelKey)}>
+                  <Icon name={item.icon} size={20} />
+                  {!isSidebarCollapsed && <span>{t(item.labelKey)}</span>}
+                </Link>
+              )}
+            </li>
+            )
+          })}
+
+          {/* Every setting is in one place; shown when the user may open at least one section. */}
+          {showSettings && (
+            <>
+              <li className="nav-divider" role="separator" aria-hidden="true" />
+              <li className={isActive('/settings') ? 'active' : ''}>
+                <Link to="/settings" title={t('nav.settings')}>
+                  <Icon name="settings" size={20} />
+                  {!isSidebarCollapsed && <span>{t('nav.settings')}</span>}
+                </Link>
+              </li>
+            </>
+          )}
+        </ul>
+
+
+        {/* User Menu at Bottom */}
+        <div className="sidebar-footer">
+
+          {/* External Links & Theme Toggle */}
+          <div className="sidebar-actions">
+
+
+            {/* Notifications */}
+            <button
+              className="sidebar-action-btn notification-trigger-btn"
+              onClick={() => setIsNotificationOpen(true)}
+              title={t('notifications')}
+              aria-label={t('notifications')}
+            >
+              <Icon name="notifications" size={20} />
+              {unseenCount > 0 && (
+                <span className="notification-badge">{unseenCount > 99 ? '99+' : unseenCount}</span>
+              )}
+            </button>
+
+            {/* Theme Toggle with Circular Reveal Animation */}
+            <button
+              className="sidebar-action-btn theme-toggle-btn"
+              onClick={(e) => toggleTheme(e)}
+              title={isDark ? t('lightMode') : t('darkMode')}
+              aria-label={isDark ? t('lightMode') : t('darkMode')}
+            >
+              <Icon name={isDark ? 'light_mode' : 'dark_mode'} size={20} />
+            </button>
+
+
+            {/* Documentation Link */}
+            {!isSidebarCollapsed && (
+              <a
+                href="https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/milvaion-doc-guide"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="sidebar-action-btn"
+                title={t('documentation')}
+              >
+                <Icon name="description" size={20} />
+              </a>
+            )}
+
+            {/* GitHub Link */}
+            {!isSidebarCollapsed && (
+              <a
+                href="https://github.com/Milvasoft"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="sidebar-action-btn"
+                title="GitHub"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                </svg>
+              </a>
+            )}
+          </div>
+
+          <div className="user-menu-container" ref={userMenuRef}>
+            <button
+              className="user-menu-trigger"
+              onClick={() => setShowUserMenu(!showUserMenu)}
+              title={user?.username || t('user')}
+              aria-label={t('accountMenu', { name: user?.username || t('user') })}
+            >
+                <Icon name="person" size={20} />
+              {!isSidebarCollapsed && (
+                <>
+                  <div className="user-info">
+                    <span className="user-name">{user?.username || t('user')}</span>
+                  </div>
+                  <Icon name={showUserMenu ? 'expand_less' : 'expand_more'} size={20} />
+                </>
+              )}
+            </button>
+
+            {showUserMenu && (
+              <div className={`user-menu-dropdown${isSidebarCollapsed ? ' user-menu-dropdown--collapsed' : ''}`}>
+                <button onClick={() => { setShowUserMenu(false); navigate('/profile') }} className="profile-button">
+                  <Icon name="account_circle" size={20} />
+                  <span>{t('profile')}</span>
+                </button>
+                <button onClick={handleLogout} className="logout-button">
+                  <Icon name="logout" size={20} />
+                  <span>{t('signOut')}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </nav>
+      <main className={`main-content ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+        {/* Keyed by the project and the language: switching remounts the page, which loads the new project's data
+            and rebuilds every text, including those formatted outside React. */}
+        <div className="project-scope" key={`${projectSlug}:${i18n.language}`}>
+          {children}
+        </div>
+      </main>
+      <NotificationPanel isOpen={isNotificationOpen} onClose={handleNotificationClose} />
+      <Assistant key={projectSlug} />
+      <ShortcutsHost paletteOpen={isPaletteOpen} onPaletteOpenChange={setIsPaletteOpen} showSettings={showSettings} />
+    </div>
+  )
+}
+
+Layout.propTypes = {
+  children: PropTypes.node.isRequired
+}
+
+export default Layout
+

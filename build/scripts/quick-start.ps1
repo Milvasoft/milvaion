@@ -1,7 +1,7 @@
-# Milvaion Quick Start Script (PowerShell)
+# Fulow Quick Start Script (PowerShell)
 # This script starts all required services and runs a test job
 
-Write-Host "[START] Starting Milvaion Distributed Job Scheduler..." -ForegroundColor Green
+Write-Host "[START] Starting Fulow Distributed Job Scheduler..." -ForegroundColor Green
 Write-Host ""
 
 # Step 1: Start Docker services
@@ -23,7 +23,7 @@ Write-Host "[INFO] Service URLs:" -ForegroundColor Cyan
 Write-Host "  - API:              http://localhost:5000" -ForegroundColor White
 Write-Host "  - API Docs:         http://localhost:5000/api/documentation" -ForegroundColor White
 Write-Host "  - RabbitMQ Admin:   http://localhost:15672 (guest/guest)" -ForegroundColor White
-Write-Host "  - Login:            rootuser / value of MILVAION_ROOT_PASSWORD (default: admin)" -ForegroundColor White
+Write-Host "  - Login:            rootuser / value of FULOW_ROOT_PASSWORD (default: admin)" -ForegroundColor White
 Write-Host "  - Health Check:     http://localhost:5000/api/v1/healthcheck/ready" -ForegroundColor White
 Write-Host ""
 

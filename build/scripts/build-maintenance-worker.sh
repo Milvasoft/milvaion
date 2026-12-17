@@ -1,7 +1,7 @@
 #!/bin/bash
 
 #
-# Milvaion Maintenance Worker Docker Build Script
+# Fulow Maintenance Worker Docker Build Script
 # Builds and pushes the Maintenance Worker Docker image to a registry.
 #
 # Usage:
@@ -74,11 +74,11 @@ fi
 # Get script directory and root
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
-DOCKERFILE="$ROOT_DIR/src/Workers/MilvaionMaintenance/Dockerfile"
+DOCKERFILE="$ROOT_DIR/src/Workers/FulowMaintenance/Dockerfile"
 
 echo ""
 echo -e "${MAGENTA}===============================================================${NC}"
-echo -e "${MAGENTA}        Milvaion Maintenance Worker Build Script${NC}"
+echo -e "${MAGENTA}        Fulow Maintenance Worker Build Script${NC}"
 echo -e "${MAGENTA}===============================================================${NC}"
 echo -e "${MAGENTA}  Registry: $REGISTRY${NC}"
 echo -e "${MAGENTA}  Tag:      $TAG${NC}"
@@ -94,7 +94,7 @@ fi
 
 # Build Docker Image
 print_step "Building Docker image..."
-IMAGE_NAME="$REGISTRY/milvaion-maintenance-worker:$TAG"
+IMAGE_NAME="$REGISTRY/fulow-maintenance-worker:$TAG"
 
 print_info "Building $IMAGE_NAME..."
 cd "$ROOT_DIR"
@@ -105,7 +105,7 @@ print_success "Image built successfully"
 # Tag as latest
 if [ "$TAG" != "latest" ]; then
     print_step "Tagging image as 'latest'..."
-    docker tag "$IMAGE_NAME" "$REGISTRY/milvaion-maintenance-worker:latest"
+    docker tag "$IMAGE_NAME" "$REGISTRY/fulow-maintenance-worker:latest"
     print_success "Image tagged as 'latest'"
 fi
 
@@ -117,8 +117,8 @@ if [ "$SKIP_PUSH" = false ]; then
     docker push "$IMAGE_NAME"
 
     if [ "$TAG" != "latest" ]; then
-        print_info "Pushing $REGISTRY/milvaion-maintenance-worker:latest..."
-        docker push "$REGISTRY/milvaion-maintenance-worker:latest"
+        print_info "Pushing $REGISTRY/fulow-maintenance-worker:latest..."
+        docker push "$REGISTRY/fulow-maintenance-worker:latest"
     fi
 
     print_success "Image pushed to registry"
@@ -136,7 +136,7 @@ echo -e "${GREEN}===============================================================
 echo ""
 echo -e "${CYAN}[INFO] Next steps:${NC}"
 echo "  Deploy with Docker:"
-echo "     docker run -d --network milvaion_network $IMAGE_NAME"
+echo "     docker run -d --network fulow_network $IMAGE_NAME"
 echo ""
 echo "  Or with Docker Compose:"
 echo "     docker-compose up -d maintenance-worker"

@@ -83,8 +83,8 @@ remote run itself before the SDK's execution timeout ends the occurrence.
 ## Running
 
 ```bash
-docker build -f src/Workers/CloudJobsWorker/Dockerfile -t milvaion-cloud-jobs-worker .
-docker run -d --name cloud-jobs-worker --network milvaion_milvaion-network milvaion-cloud-jobs-worker
+docker build -f src/Workers/CloudJobsWorker/Dockerfile -t fulow-cloud-jobs-worker .
+docker run -d --name cloud-jobs-worker --network fulow_fulow-network fulow-cloud-jobs-worker
 
 cd src/Workers/CloudJobsWorker && dotnet run
 ```

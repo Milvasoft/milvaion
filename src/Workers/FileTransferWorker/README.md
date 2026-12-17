@@ -1,6 +1,6 @@
 # File Transfer Worker
 
-Built-in Milvaion worker for moving files between servers and preparing them on the way, the equivalent of Kestra's `fs.sftp.*`, `fs.ftp.*`, `fs.ftps.*`, `fs.smb.*`, `compress.*` and `crypto.openpgp.*` plugins.
+Built-in Fulow worker for moving files between servers and preparing them on the way, the equivalent of Kestra's `fs.sftp.*`, `fs.ftp.*`, `fs.ftps.*`, `fs.smb.*`, `compress.*` and `crypto.openpgp.*` plugins.
 
 - **Protocols:** SFTP ([SSH.NET](https://github.com/sshnet/SSH.NET)), FTP and FTPS explicit or implicit ([FluentFTP](https://github.com/robinrodricks/FluentFTP)), SMB 2/3 ([SMBLibrary](https://github.com/TalAloni/SMBLibrary)).
 - **Archives:** zip, tar, tar.gz and gzip, both ways.
@@ -8,7 +8,7 @@ Built-in Milvaion worker for moving files between servers and preparing them on 
 
 ## Workspaces: how files move between steps
 
-Milvaion has no shared file store for jobs, so this worker keeps files in a **workspace**: a folder under `WorkingDirectory` named after the job data's `workspaceId`.
+Fulow has no shared file store for jobs, so this worker keeps files in a **workspace**: a folder under `WorkingDirectory` named after the job data's `workspaceId`.
 
 - Steps that give the **same `workspaceId`** see the same files. In a workflow, give every step `"workspaceId": "{{ run.id }}"`.
 - Without a `workspaceId` a job gets a workspace of its own execution (named after the occurrence id), which is only useful for one-step jobs such as `FileCopyJob`.
@@ -109,7 +109,7 @@ Every step is a job of this worker with `"workspaceId": "{{ run.id }}"`:
         "HostKeyFingerprint": "SHA256:Xr1+qO0nX0mY3...",
         "BasePath": "/outbound"
       },
-      "archive-share": { "Protocol": "Smb", "Host": "fs01", "Share": "archive", "Domain": "CORP", "Username": "svc-milvaion" }
+      "archive-share": { "Protocol": "Smb", "Host": "fs01", "Share": "archive", "Domain": "CORP", "Username": "svc-fulow" }
     },
     "PgpKeys": {
       "our-key": { "PrivateKeyFile": "/run/secrets/pgp_private.asc" }
@@ -156,6 +156,6 @@ dotnet run --project src/Workers/FileTransferWorker
 ## Docker
 
 ```bash
-docker build -f src/Workers/FileTransferWorker/Dockerfile -t milvaion-file-transfer-worker .
-docker run -v milvaion-workspaces:/app/workspaces milvaion-file-transfer-worker
+docker build -f src/Workers/FileTransferWorker/Dockerfile -t fulow-file-transfer-worker .
+docker run -v fulow-workspaces:/app/workspaces fulow-file-transfer-worker
 ```

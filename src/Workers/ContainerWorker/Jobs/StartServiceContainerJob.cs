@@ -3,8 +3,8 @@ using ContainerWorker.Services;
 using Docker.DotNet;
 using Docker.DotNet.Models;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Abstractions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -39,7 +39,7 @@ public class StartServiceContainerJob(IOptions<ContainerWorkerOptions> options, 
         await RunContainerJob.EnsureImageAsync(client, run, data.RegistryCredentials, context, cancellationToken);
 
         var expiresAt = DateTimeOffset.UtcNow.AddSeconds(spec.LifetimeSeconds);
-        var name = $"milvaion-svc-{Guid.NewGuid():N}"[..25];
+        var name = $"fulow-svc-{Guid.NewGuid():N}"[..25];
 
         var parameters = new CreateContainerParameters
         {

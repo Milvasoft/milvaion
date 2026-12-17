@@ -3,15 +3,15 @@ id: knowledge-bases
 title: "Knowledge Bases (RAG)"
 sidebar_label: "Knowledge Bases"
 sidebar_position: 138
-description: "Keep documents in a knowledge base of the project, search them by meaning from workflows and agents, and give agents a conversation memory. Vectors are stored in Milvaion's own PostgreSQL."
-keywords: [milvaion rag, knowledge base, vector search, embeddings, agent memory, retrieval augmented generation, pgvector alternative]
+description: "Keep documents in a knowledge base of the project, search them by meaning from workflows and agents, and give agents a conversation memory. Vectors are stored in Fulow's own PostgreSQL."
+keywords: [fulow rag, knowledge base, vector search, embeddings, agent memory, retrieval augmented generation, pgvector alternative]
 ---
 
 # Knowledge Bases (RAG)
 
 A knowledge base holds documents of a project, cut into chunks and turned into vectors by an embedding model. Workflows and agents search it by meaning: a question finds the chunks that answer it even when they share no words with it. This is what retrieval augmented generation (RAG) needs: find the right passages, then hand them to a model with the question.
 
-Everything is stored in Milvaion's own PostgreSQL database. There is no separate vector database to run.
+Everything is stored in Fulow's own PostgreSQL database. There is no separate vector database to run.
 
 ## What You Need
 
@@ -52,7 +52,7 @@ Add a **Knowledge base** step in the workflow editor. Every text field accepts e
 
 | Operation | Fields | Result |
 |---|---|---|
-| `add` | `knowledgeBase`, `documentName`, `text` or `file` (a `milvaion://` file ref), `replace` (default true: older documents with the same name are removed once the new one is stored) | `{ documentId, documentName, chunks, characters }`, once the document is searchable |
+| `add` | `knowledgeBase`, `documentName`, `text` or `file` (a `fulow://` file ref), `replace` (default true: older documents with the same name are removed once the new one is stored) | `{ documentId, documentName, chunks, characters }`, once the document is searchable |
 | `search` | `knowledgeBase`, `query`, `topK` (1 to 50, default 5), `minScore` (0 to 1) | `{ query, results: [{ documentName, chunkIndex, text, score }], context }` |
 | `delete` | `knowledgeBase`, `documentName` | `{ deleted }` |
 

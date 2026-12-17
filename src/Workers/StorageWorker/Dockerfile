@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user
-RUN groupadd -r milvaion && useradd -r -g milvaion milvaion
+RUN groupadd -r fulow && useradd -r -g fulow fulow
 
 WORKDIR /app
 
@@ -19,17 +19,17 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 
 # Copy project files for restore (layer caching optimization)
-COPY ["src/Milvaion.Version.props", "./"]
-COPY ["src/Sdk/Milvasoft.Milvaion.Sdk/Milvasoft.Milvaion.Sdk.csproj", "Sdk/Milvasoft.Milvaion.Sdk/"]
-COPY ["src/Sdk/Milvasoft.Milvaion.Sdk.Worker/Milvasoft.Milvaion.Sdk.Worker.csproj", "Sdk/Milvasoft.Milvaion.Sdk.Worker/"]
+COPY ["src/Fulow.Version.props", "./"]
+COPY ["src/Sdk/Milvasoft.Fulow.Sdk/Milvasoft.Fulow.Sdk.csproj", "Sdk/Milvasoft.Fulow.Sdk/"]
+COPY ["src/Sdk/Milvasoft.Fulow.Sdk.Worker/Milvasoft.Fulow.Sdk.Worker.csproj", "Sdk/Milvasoft.Fulow.Sdk.Worker/"]
 COPY ["src/Workers/StorageWorker/StorageWorker.csproj", "Workers/StorageWorker/"]
 
 # Restore dependencies
 RUN dotnet restore "Workers/StorageWorker/StorageWorker.csproj"
 
 # Copy source code
-COPY ["src/Sdk/Milvasoft.Milvaion.Sdk/", "Sdk/Milvasoft.Milvaion.Sdk/"]
-COPY ["src/Sdk/Milvasoft.Milvaion.Sdk.Worker/", "Sdk/Milvasoft.Milvaion.Sdk.Worker/"]
+COPY ["src/Sdk/Milvasoft.Fulow.Sdk/", "Sdk/Milvasoft.Fulow.Sdk/"]
+COPY ["src/Sdk/Milvasoft.Fulow.Sdk.Worker/", "Sdk/Milvasoft.Fulow.Sdk.Worker/"]
 COPY ["src/Workers/StorageWorker/", "Workers/StorageWorker/"]
 
 # Build and publish in one step (simpler and avoids path issues)
@@ -46,10 +46,10 @@ WORKDIR /app
 COPY --from=build /app/publish .
 
 # Working directory for local files (StorageWorker:WorkingDirectory). Mount a volume here to share files with other workers.
-RUN mkdir -p /data/storage && chown -R milvaion:milvaion /app /data/storage
+RUN mkdir -p /data/storage && chown -R fulow:fulow /app /data/storage
 
 # Switch to non-root user
-USER milvaion
+USER fulow
 
 # Health check: the SDK's FileHealthCheckBackgroundService rewrites Worker:HealthCheck:LiveFilePath
 # (default /tmp/live) every IntervalSeconds while RabbitMQ/Redis are reachable. A process that is

@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "FulowMaintenanceWorker": {
+      "commandName": "Project"
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker"
+    }
+  }
+}

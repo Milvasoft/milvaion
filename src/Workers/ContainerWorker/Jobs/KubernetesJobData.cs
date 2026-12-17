@@ -1,4 +1,4 @@
-using Milvasoft.Milvaion.Sdk.Worker.Attributes;
+using Milvasoft.Fulow.Sdk.Worker.Attributes;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
@@ -46,7 +46,7 @@ public class RunKubernetesJobData
     /// <summary>
     /// Files mounted into the container, by file name, through a ConfigMap that is deleted with the Job.
     /// </summary>
-    [Description("Files mounted into the container (under /milvaion/files by default), file name -> content")]
+    [Description("Files mounted into the container (under /fulow/files by default), file name -> content")]
     public Dictionary<string, string> InputFiles { get; set; }
 
     /// <summary>
@@ -102,9 +102,9 @@ public class RunKubernetesJobData
     /// <summary>
     /// Prefix of the generated Job name.
     /// </summary>
-    [DefaultValue("milvaion-")]
+    [DefaultValue("fulow-")]
     [Description("Prefix of the generated Job name")]
-    public string NamePrefix { get; set; } = "milvaion-";
+    public string NamePrefix { get; set; } = "fulow-";
 
     /// <summary>
     /// Pod retries before the Job counts as failed.
@@ -154,7 +154,7 @@ public class RunKubernetesJobResult
     public int? ExitCode { get; set; }
 
     /// <summary>
-    /// Values returned through <c>::milvaion-output::</c> lines in the logs.
+    /// Values returned through <c>::fulow-output::</c> lines in the logs.
     /// </summary>
     public Dictionary<string, JsonElement> Outputs { get; set; } = [];
 

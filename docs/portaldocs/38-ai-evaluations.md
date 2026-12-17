@@ -2,8 +2,8 @@
 id: ai-evaluations
 title: AI Evaluations
 sidebar_position: 22.8
-description: Compare prompts and models on your own cases before you use them in a job. Milvaion checks the answers with text, pattern, length and schema metrics, or lets another model rate them.
-keywords: [milvaion evals, prompt comparison, model comparison, llm judge, json schema]
+description: Compare prompts and models on your own cases before you use them in a job. Fulow checks the answers with text, pattern, length and schema metrics, or lets another model rate them.
+keywords: [fulow evals, prompt comparison, model comparison, llm judge, json schema]
 ---
 
 # AI Evaluations

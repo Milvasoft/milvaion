@@ -3,8 +3,8 @@ id: scheduling
 title: "Scheduling Options"
 sidebar_label: "Scheduling Options"
 sidebar_position: 56
-description: "How Milvaion decides when a job runs: cron expressions, time zones, missed runs after downtime, priority and exclusion calendars."
-keywords: [milvaion scheduling, cron, missed runs, catch-up, misfire, job priority, exclusion calendar]
+description: "How Fulow decides when a job runs: cron expressions, time zones, missed runs after downtime, priority and exclusion calendars."
+keywords: [fulow scheduling, cron, missed runs, catch-up, misfire, job priority, exclusion calendar]
 ---
 
 # Scheduling Options
@@ -69,7 +69,7 @@ The heartbeat and the outage are kept in Redis. If Redis comes back empty (it lo
 
 Priority is a number from 0 (lowest, the default) to 9 (highest). When several jobs are due in the same dispatcher cycle, higher priority jobs are locked, recorded and published first; jobs with the same priority go in the order they became due.
 
-The priority is also sent in the AMQP `priority` property of each job message. Worker queues are not RabbitMQ priority queues yet, so the broker itself does not reorder messages that are already queued. Priority therefore decides the order in which the scheduler sends jobs, not the order in which a busy worker takes them from its queue. The [worker protocol](https://github.com/Milvasoft/milvaion/blob/master/docs/githubdocs/WORKER-PROTOCOL.md) has the details.
+The priority is also sent in the AMQP `priority` property of each job message. Worker queues are not RabbitMQ priority queues yet, so the broker itself does not reorder messages that are already queued. Priority therefore decides the order in which the scheduler sends jobs, not the order in which a busy worker takes them from its queue. The [worker protocol](https://github.com/Milvasoft/fulow/blob/master/docs/githubdocs/WORKER-PROTOCOL.md) has the details.
 
 ## Exclusion calendars
 

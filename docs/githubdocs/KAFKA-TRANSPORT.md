@@ -1,16 +1,16 @@
 # Kafka Transport
 
-Milvaion moves jobs, status updates, logs, heartbeats and registrations over a message broker. RabbitMQ is the default. Apache Kafka is an optional alternative, selected per deployment. This document is the design of the Kafka transport and the wire contract a worker must follow when it runs on Kafka. Everything not described here (message bodies, outcomes, retry counts, cancellation) is the same as in [WORKER-PROTOCOL.md](WORKER-PROTOCOL.md).
+Fulow moves jobs, status updates, logs, heartbeats and registrations over a message broker. RabbitMQ is the default. Apache Kafka is an optional alternative, selected per deployment. This document is the design of the Kafka transport and the wire contract a worker must follow when it runs on Kafka. Everything not described here (message bodies, outcomes, retry counts, cancellation) is the same as in [WORKER-PROTOCOL.md](WORKER-PROTOCOL.md).
 
 The API and every worker of a deployment must use the same transport. There is no bridge between the two brokers.
 
 | Side | Setting | Values |
 |---|---|---|
-| API | `MilvaionConfig:Transport:Type` | `RabbitMQ` (default) or `Kafka` |
-| API | `MilvaionConfig:Kafka` | Kafka connection and topic settings |
+| API | `FulowConfig:Transport:Type` | `RabbitMQ` (default) or `Kafka` |
+| API | `FulowConfig:Kafka` | Kafka connection and topic settings |
 | .NET worker | `Worker:Transport:Type` | `RabbitMQ` (default) or `Kafka` |
 | .NET worker | `Worker:Kafka` | Kafka connection and topic settings |
-| Node, Go, Java, Python, PHP, Rust and Ruby workers | `transport` option, or `MILVAION_TRANSPORT=kafka` | see each SDK's README |
+| Node, Go, Java, Python, PHP, Rust and Ruby workers | `transport` option, or `FULOW_TRANSPORT=kafka` | see each SDK's README |
 
 Every worker SDK supports Kafka. The Hangfire and Quartz adapters of the .NET SDK (external schedulers) publish over RabbitMQ only.
 
@@ -38,15 +38,15 @@ Names below omit the prefix. `{worker}` is the worker id in lower case with ever
 
 | Topic | Direction | Key | Replaces |
 |---|---|---|---|
-| `milvaion.jobs.{worker}` | API → worker | job id | exchange `jobs.topic` and the worker's job queues |
-| `milvaion.jobs.{worker}.retry` | worker → worker | job id | the in-process retry wait and republish |
-| `milvaion.status` | worker → API | occurrence id | `job_status_updates_queue` |
-| `milvaion.logs` | worker → API | occurrence id of the first entry | `worker_logs_queue` |
-| `milvaion.heartbeats` | worker → API | instance id | `worker_heartbeat_queue` |
-| `milvaion.registrations` | worker → API | instance id | `worker_registration_queue` |
-| `milvaion.dlq` | worker → API | occurrence id | exchange `dlx_scheduled_jobs` and `failed_jobs_queue` |
-| `milvaion.external.registrations` | adapter → API | job id | `external_job_registration_queue` |
-| `milvaion.external.occurrences` | adapter → API | occurrence id | `external_job_occurrence_queue` |
+| `fulow.jobs.{worker}` | API → worker | job id | exchange `jobs.topic` and the worker's job queues |
+| `fulow.jobs.{worker}.retry` | worker → worker | job id | the in-process retry wait and republish |
+| `fulow.status` | worker → API | occurrence id | `job_status_updates_queue` |
+| `fulow.logs` | worker → API | occurrence id of the first entry | `worker_logs_queue` |
+| `fulow.heartbeats` | worker → API | instance id | `worker_heartbeat_queue` |
+| `fulow.registrations` | worker → API | instance id | `worker_registration_queue` |
+| `fulow.dlq` | worker → API | occurrence id | exchange `dlx_scheduled_jobs` and `failed_jobs_queue` |
+| `fulow.external.registrations` | adapter → API | job id | `external_job_registration_queue` |
+| `fulow.external.occurrences` | adapter → API | occurrence id | `external_job_occurrence_queue` |
 
 The API creates the shared topics (status, logs, heartbeats, registrations, dlq, external) at startup. A worker creates its own job topic and retry topic at startup, before it registers. Creating a topic that exists is not an error.
 
@@ -54,7 +54,7 @@ The API creates the shared topics (status, logs, heartbeats, registrations, dlq,
 
 RabbitMQ routes a job with a topic exchange: the worker binds one queue per routing pattern, such as `report-worker.sendemail.*`, and the API publishes with the key `report-worker.sendemail.job`. Kafka has no wildcard routing, so dispatch goes by worker id instead:
 
-1. The API publishes a job to `milvaion.jobs.{job.WorkerId}`. If a job has no worker id, the API uses the first segment of its routing pattern (`report-worker` in the example above).
+1. The API publishes a job to `fulow.jobs.{job.WorkerId}`. If a job has no worker id, the API uses the first segment of its routing pattern (`report-worker` in the example above).
 2. The worker consumes its one topic and picks the handler from `jobNameInWorker` in the body, exactly as on RabbitMQ.
 
 Routing patterns are still sent at registration and stored, but on Kafka they do not decide where a job goes. A custom pattern that several workers share (for example two workers that both bind `email.*`) has no equivalent on Kafka: the job goes to the worker named on the job.
@@ -67,7 +67,7 @@ The record key is the job id, so all occurrences of one job land in the same par
 
 The record value is the same UTF-8 JSON body as on RabbitMQ. Headers are UTF-8 strings. Numbers in headers are decimal strings, not binary integers.
 
-Job records (`milvaion.jobs.{worker}` and its retry topic):
+Job records (`fulow.jobs.{worker}` and its retry topic):
 
 | Header | Meaning |
 |---|---|
@@ -81,14 +81,14 @@ Job records (`milvaion.jobs.{worker}` and its retry topic):
 | `MaxRetries` | Retry limit that applied when the job was retried |
 | `x-not-before` | Retry topic only: Unix time in milliseconds before which the record must not run |
 
-Dead letter records carry `OccurrenceId`, `CorrelationId`, `x-retry-count` and `MaxRetries` (`0` for a permanent failure), with the same JSON body as on RabbitMQ. A record the worker cannot parse is forwarded to `milvaion.dlq` unchanged, with the extra headers `x-original-topic` and `x-dlq-reason`.
+Dead letter records carry `OccurrenceId`, `CorrelationId`, `x-retry-count` and `MaxRetries` (`0` for a permanent failure), with the same JSON body as on RabbitMQ. A record the worker cannot parse is forwarded to `fulow.dlq` unchanged, with the extra headers `x-original-topic` and `x-dlq-reason`.
 
 ## Consumer groups and commits
 
 | Group | Members | Topics |
 |---|---|---|
-| `milvaion.api` | every API replica | status, logs, heartbeats, registrations, dlq, external |
-| `milvaion.worker.{worker}` | every instance of one worker | `milvaion.jobs.{worker}` and `milvaion.jobs.{worker}.retry` |
+| `fulow.api` | every API replica | status, logs, heartbeats, registrations, dlq, external |
+| `fulow.worker.{worker}` | every instance of one worker | `fulow.jobs.{worker}` and `fulow.jobs.{worker}.retry` |
 
 The group name gets the topic prefix too. Partitions are the unit of parallelism across instances: a worker topic with 12 partitions can be shared by at most 12 instances. Within an instance, jobs run in parallel up to `MaxParallelJobs`, also from the same partition. The .NET worker also applies each job type's own `MaxParallelJobs`; a record whose job type is at its limit waits while records of other types go ahead. The Node, Go, Java, Python, PHP, Rust and Ruby SDKs apply only the instance limit on Kafka.
 
@@ -114,7 +114,7 @@ On a graceful stop the worker stops taking records, waits for running jobs up to
 Kafka has no nack or requeue, so a failed attempt that has retries left becomes a new record on a delay topic:
 
 1. The worker publishes the `Retry` warning log as on RabbitMQ.
-2. It produces the job, unchanged, to `milvaion.jobs.{worker}.retry` with `x-retry-count` incremented, `MaxRetries`, and `x-not-before` set to now + `BaseRetryDelaySeconds * 2^retryCount`.
+2. It produces the job, unchanged, to `fulow.jobs.{worker}.retry` with `x-retry-count` incremented, `MaxRetries`, and `x-not-before` set to now + `BaseRetryDelaySeconds * 2^retryCount`.
 3. Once the broker has acknowledged that record, it commits the original record. The instance slot is free during the backoff, unlike on RabbitMQ.
 4. Any instance of the worker reads the retry topic. A record that is not due yet is held in memory until its `x-not-before` and then runs like any other job. Held records count as unfinished, so a retry partition that holds `MaxInFlightPerPartition` of them is paused until one becomes due.
 
@@ -122,7 +122,7 @@ The occurrence stays `Running` during the backoff, so the job heartbeat continue
 
 A retry never runs early. Records that were read are released each at its own due time, but a paused retry partition is not read further, so a record behind a full set of held records can run late by at most the longest backoff in that partition. Keying by job id spreads unrelated jobs across partitions.
 
-When no retries are left, or the failure is permanent, the worker publishes the `Failed` status and produces the dead letter record to `milvaion.dlq`, then commits. The API's failed occurrence handler consumes `milvaion.dlq` and creates the failed occurrence record exactly as it does from `failed_jobs_queue`.
+When no retries are left, or the failure is permanent, the worker publishes the `Failed` status and produces the dead letter record to `fulow.dlq`, then commits. The API's failed occurrence handler consumes `fulow.dlq` and creates the failed occurrence record exactly as it does from `failed_jobs_queue`.
 
 ## Priority
 

@@ -3,13 +3,13 @@ id: importing
 title: "Importing from Other Schedulers"
 sidebar_label: "Importing"
 sidebar_position: 134
-description: "Move jobs and workflows to Milvaion from n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET and Temporal schedules: a dry-run plan, then an import that can be repeated without duplicates."
-keywords: [migrate to milvaion, n8n import, kestra import, crontab import, kubernetes cronjob migration, hangfire migration, quartz.net migration, temporal schedules]
+description: "Move jobs and workflows to Fulow from n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET and Temporal schedules: a dry-run plan, then an import that can be repeated without duplicates."
+keywords: [migrate to fulow, n8n import, kestra import, crontab import, kubernetes cronjob migration, hangfire migration, quartz.net migration, temporal schedules]
 ---
 
 # Importing from Other Schedulers
 
-Milvaion reads the exports of other schedulers and workflow tools and turns them into jobs and workflows of the current project:
+Fulow reads the exports of other schedulers and workflow tools and turns them into jobs and workflows of the current project:
 
 | Source | What it reads | Becomes |
 |--------|---------------|---------|
@@ -31,14 +31,14 @@ Milvaion reads the exports of other schedulers and workflow tools and turns them
 3. **Apply.** The plan is made again on the server with the current state of the project, and the chosen items are created in **one transaction**: either all of them or none.
 4. **Report.** What was created, what is off and why, the secrets to create and the addresses of new webhook triggers (shown once).
 
-Every created job and workflow is recorded with its source and its id in the source tool. **Importing the same files again does not create anything twice**: an unchanged item is skipped, a changed one is updated in place (same id, same step ids, a new version), and an item that someone changed in Milvaion after the import is left as it is. Delete it to import it again.
+Every created job and workflow is recorded with its source and its id in the source tool. **Importing the same files again does not create anything twice**: an unchanged item is skipped, a changed one is updated in place (same id, same step ids, a new version), and an item that someone changed in Fulow after the import is left as it is. Delete it to import it again.
 
 Imported items carry the tag `imported:<source>`.
 
 ## Where to Import
 
 - **Dashboard:** the **Import** button on the Jobs and Workflows pages, or **Settings → Tools → Import**. The wizard goes Source → Files (upload, drop or paste) → Plan → Choose → Report, and lists what was imported earlier.
-- **CLI:** `milvaion import <source> <file|dir>... [--dry-run]` (see [Jobs as Code](29-jobs-as-code.md#importing-from-other-schedulers)).
+- **CLI:** `fulow import <source> <file|dir>... [--dry-run]` (see [Jobs as Code](29-jobs-as-code.md#importing-from-other-schedulers)).
 - **MCP:** `plan_import` and `apply_import` (see [MCP Server](25-mcp-server.md)).
 - **API:** `POST /api/v1/imports/plan`, `POST /api/v1/imports/apply`, `POST /api/v1/imports/files`, `GET /api/v1/imports/items`.
 
@@ -60,7 +60,7 @@ Imported files are treated as untrusted:
 - **Nothing is run.** Expressions are translated or flagged, never evaluated; scripts and code nodes are not executed.
 - **Safe parsing.** YAML anchors, aliases and tags are refused, XML DTDs and external entities are refused, JSON and YAML nesting is limited to 64 levels.
 - **Limits.** At most 200 files and 5 MB together, 1000 items and 500 nodes or tasks per workflow.
-- **Commands are listed, not run ad hoc.** A shell command becomes a job of the [Command worker](27-command-worker.md) that names a command; the definitions go into `commands.json`, which you add to the worker's configuration. A credential in a command line becomes a parameter filled from a secret, read as `$MILVAION_PARAM_…`.
+- **Commands are listed, not run ad hoc.** A shell command becomes a job of the [Command worker](27-command-worker.md) that names a command; the definitions go into `commands.json`, which you add to the worker's configuration. A credential in a command line becomes a parameter filled from a secret, read as `$FULOW_PARAM_…`.
 
 ### Generated Files
 
@@ -86,16 +86,16 @@ Each can be changed in the wizard (**Workers and time zone**), with CLI flags or
 
 ## Cron Conversion
 
-Milvaion cron has six fields, seconds first, and is evaluated by Cronos in the job's IANA time zone.
+Fulow cron has six fields, seconds first, and is evaluated by Cronos in the job's IANA time zone.
 
 | Source | Conversion |
 |--------|------------|
 | Five fields (crontab, Kubernetes, n8n, Kestra) | `0` is put in front: `*/5 * * * *` → `0 */5 * * * *` |
 | `@yearly`, `@annually`, `@monthly`, `@weekly`, `@daily`, `@midnight`, `@hourly` | Written out: `@daily` → `0 0 0 * * *` |
 | `@every 90m` (Temporal) | As an interval (below) |
-| `@reboot` | Unsupported: Milvaion schedules by time |
+| `@reboot` | Unsupported: Fulow schedules by time |
 | `CRON_TZ=…` / `TZ=…` prefix or line, Kubernetes `timeZone`, Kestra `timezone`, n8n workflow time zone | The job's time zone |
-| A day of the month **and** a day of the week (crontab, Kubernetes, Temporal) | Needs attention: cron runs on days matching either, Milvaion on days matching both. Split it into two jobs if both are meant |
+| A day of the month **and** a day of the week (crontab, Kubernetes, Temporal) | Needs attention: cron runs on days matching either, Fulow on days matching both. Split it into two jobs if both are meant |
 | Quartz: `?` | `*` |
 | Quartz days of the week 1–7 (Sunday = 1) | 0–6: `2-6` → `1-5`, `6#3` → `5#3`, `6L` → `5L`, `L` alone → `6`. Names stay |
 | Quartz `L`, `L-n`, `W`, `LW`, `#` | Kept; Cronos understands them |
@@ -104,7 +104,7 @@ Milvaion cron has six fields, seconds first, and is evaluated by Cronos in the j
 | Intervals (Quartz simple and calendar-interval triggers, Temporal intervals with phase, n8n intervals) | Exact when the interval divides a minute, an hour or a day (`1800s` with phase `300s` → `0 5/30 * * * *`); otherwise the nearest one that does, with a note |
 | Windows time zone ids (Hangfire, Quartz) | Converted to IANA: `Turkey Standard Time` → `Europe/Istanbul`. An unknown zone runs in UTC and needs attention |
 
-Daylight saving time follows Milvaion's rules: a run inside the spring gap does not run that day, and a run in the repeated autumn hour runs once.
+Daylight saving time follows Fulow's rules: a run inside the spring gap does not run that day, and a run in the repeated autumn hour runs once.
 
 ## Per Source
 
@@ -112,7 +112,7 @@ Daylight saving time follows Milvaion's rules: a run inside the spring gap does 
 
 Export with **Download** in the editor, `n8n export:workflow --all --output=…` or the API. One file may hold one workflow or a list.
 
-| n8n | Milvaion |
+| n8n | Fulow |
 |-----|----------|
 | Schedule Trigger, Cron, Interval | The workflow's cron. Only the first rule of the first schedule |
 | Webhook | A webhook trigger with a new address (POST only). The path becomes its name |
@@ -137,13 +137,13 @@ Export with **Download** in the editor, `n8n export:workflow --all --output=…`
 
 **Expressions.** `{{ $json.x }}`, `$input.item.json`, `$('Node').item.json`, `$node["Node"].json`, `$now` and `$execution.id` are translated to `steps.<key>.result…`, `input…`, `now()` and `run.id`; a webhook's `$json.body.x` becomes `input.x`; `===` becomes `==`. Method calls and other JavaScript are flagged and the value is replaced by a readable `TODO n8n expression: …` text.
 
-**Limits.** n8n runs a node once per item; a Milvaion step runs once per run. Workflows that rely on item lists need a ForEach. Binary data, file bodies and pinned data are not imported.
+**Limits.** n8n runs a node once per item; a Fulow step runs once per run. Workflows that rely on item lists need a ForEach. Binary data, file bodies and pinned data are not imported.
 
 ### Kestra
 
 One flow per YAML document; several documents may share a file.
 
-| Kestra | Milvaion |
+| Kestra | Fulow |
 |--------|----------|
 | `namespace` + `id` | The workflow name; tags `namespace:…` and the labels |
 | `inputs` | Input schema (STRING, INT, FLOAT, BOOLEAN, JSON, ARRAY, SELECT with `values`, defaults, required) |
@@ -173,7 +173,7 @@ One flow per YAML document; several documents may share a file.
 
 User crontabs (`crontab -l`) and system crontabs (`/etc/crontab`, `/etc/cron.d/*`, with a user after the schedule) are told apart by the file name and the entries; set **crontab format** to choose.
 
-| crontab | Milvaion |
+| crontab | Fulow |
 |---------|----------|
 | Schedule | Six part cron (see above) |
 | `curl`/`wget` of one address, nothing else | HTTP job (method, headers, body, `-u` basic auth, `--max-time`, `-k`) |
@@ -186,7 +186,7 @@ User crontabs (`crontab -l`) and system crontabs (`/etc/crontab`, `/etc/cron.d/*
 
 ### Kubernetes CronJob
 
-| CronJob | Milvaion |
+| CronJob | Fulow |
 |---------|----------|
 | `metadata.namespace/name` | Original id; tag `namespace:…` |
 | `schedule`, `timeZone`, `CRON_TZ=` | Cron and time zone; without one the job runs in UTC |
@@ -208,7 +208,7 @@ Recurring jobs are read from:
 - Redis hashes as JSON, `{ "{hangfire}:recurring-job:<id>": { "Cron": …, "Job": … } }`;
 - a JSON list of recurring jobs as `JobStorage.Current.GetConnection().GetRecurringJobs()` gives (`Id, Cron, Queue, TimeZoneId, Job`).
 
-| Hangfire | Milvaion |
+| Hangfire | Fulow |
 |----------|----------|
 | Recurring job id | Name and original id |
 | `Cron` (five or six fields) | Cron |
@@ -224,7 +224,7 @@ Jobs are created disabled and **need a worker**: port the method into the stub, 
 
 `quartz_jobs.xml` (job scheduling data 2.0), or exports of `QRTZ_JOB_DETAILS`, `QRTZ_TRIGGERS`, `QRTZ_CRON_TRIGGERS`, `QRTZ_SIMPLE_TRIGGERS`, `QRTZ_SIMPROP_TRIGGERS` and `QRTZ_PAUSED_TRIGGER_GRPS`, as CSV or JSON, one file per table named after it (or one JSON object keyed by table name).
 
-| Quartz | Milvaion |
+| Quartz | Fulow |
 |--------|----------|
 | Job `group.name` and type | A job per trigger, job type `<Class>Job`, stub per type |
 | Job data map (XML) | Job data; credentials become secret references. `JOB_DATA` blobs of the tables are not read |
@@ -239,11 +239,11 @@ Jobs are created disabled and **need a worker**: port the method into the stub, 
 
 ### Temporal
 
-**Only schedules are imported.** The workflows they start are code on Temporal workers; Milvaion cannot import them, and the plan says so.
+**Only schedules are imported.** The workflows they start are code on Temporal workers; Fulow cannot import them, and the plan says so.
 
 Use `temporal schedule list --output json` (or jsonl) or `temporal schedule describe --schedule-id … --output json`. The list output has no task queue or input; the describe output has both.
 
-| Schedule | Milvaion |
+| Schedule | Fulow |
 |----------|----------|
 | Schedule id | Name and original id; several specs become several jobs (`id/1`, `id/2`) |
 | Structured calendars, calendars, cron strings | Cron |
@@ -275,7 +275,7 @@ Content-Type: application/json
 
 The plan has `items` (each with `key`, `kind`, `originalId`, `name`, `status`, `action` — `Create`, `Update`, `Skip` or `None` — `summary`, `notes`, `dependsOn` and the `job` or `workflow` it creates), `secrets`, `notes`, `files`, `workers` and `summary`.
 
-`POST /api/v1/imports/apply` takes the same body plus `keys`, the item keys to create (all when empty), and answers with `items` (`result`: `Created`, `Updated`, `Unchanged`, `Changed in Milvaion, left as it is` or `Not created`), `secrets`, `triggerTokens` and `summary`. `POST /api/v1/imports/files` answers with the zip of the generated files in base64. `GET /api/v1/imports/items?Source=n8n` lists what earlier imports created.
+`POST /api/v1/imports/apply` takes the same body plus `keys`, the item keys to create (all when empty), and answers with `items` (`result`: `Created`, `Updated`, `Unchanged`, `Changed in Fulow, left as it is` or `Not created`), `secrets`, `triggerTokens` and `summary`. `POST /api/v1/imports/files` answers with the zip of the generated files in base64. `GET /api/v1/imports/items?Source=n8n` lists what earlier imports created.
 
 ## Next Steps
 

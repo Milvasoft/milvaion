@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 env:
-  CHART_DIR: deploy/helm/milvaion
+  CHART_DIR: deploy/helm/fulow
   HELM_VERSION: v3.16.3
   KUBECONFORM_VERSION: v0.6.7
 
@@ -61,7 +61,7 @@ jobs:
         run: |
           for values in "$CHART_DIR"/ci/*-values.yaml; do
             echo "::group::helm template -f $values"
-            helm template milvaion "$CHART_DIR" --namespace milvaion -f "$values" \
+            helm template fulow "$CHART_DIR" --namespace fulow -f "$values" \
               | kubeconform -strict -summary -kubernetes-version 1.29.0 \
                   -schema-location default \
                   -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
@@ -70,7 +70,7 @@ jobs:
 
       - name: Missing dependencies fail with a clear message
         run: |
-          if helm template milvaion "$CHART_DIR" > /dev/null 2> err.txt; then
+          if helm template fulow "$CHART_DIR" > /dev/null 2> err.txt; then
             echo "Expected the default values to require externalDatabase.host"; exit 1
           fi
           grep -q "externalDatabase.host" err.txt
@@ -112,12 +112,12 @@ jobs:
         run: |
           owner="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
           echo "$GHCR_TOKEN" | helm registry login ghcr.io --username "${{ github.actor }}" --password-stdin
-          helm push "dist/milvaion-${{ steps.version.outputs.version }}.tgz" "oci://ghcr.io/${owner}/charts"
+          helm push "dist/fulow-${{ steps.version.outputs.version }}.tgz" "oci://ghcr.io/${owner}/charts"
 
       - name: Attach the package to a GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "dist/milvaion-${{ steps.version.outputs.version }}.tgz" \
+          gh release create "$GITHUB_REF_NAME" "dist/fulow-${{ steps.version.outputs.version }}.tgz" \
             --title "Helm chart ${{ steps.version.outputs.version }}" \
-            --notes "Install with: helm install milvaion oci://ghcr.io/$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')/charts/milvaion --version ${{ steps.version.outputs.version }}"
+            --notes "Install with: helm install fulow oci://ghcr.io/$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')/charts/fulow --version ${{ steps.version.outputs.version }}"

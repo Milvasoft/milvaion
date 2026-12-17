@@ -47,10 +47,10 @@ fi
 # Paths
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
-DOCKERFILE="$ROOT_DIR/src/Milvaion.Api/Dockerfile"
+DOCKERFILE="$ROOT_DIR/src/Fulow.Api/Dockerfile"
 
 echo -e "${CYAN}===============================================================${NC}"
-echo -e "${CYAN}           Milvaion Scheduler API Build Script            ${NC}"
+echo -e "${CYAN}           Fulow Scheduler API Build Script            ${NC}"
 echo -e "${CYAN}===============================================================${NC}"
 echo -e "${CYAN}  Registry: $REGISTRY"
 echo -e "${CYAN}  Tag:      $TAG"
@@ -59,7 +59,7 @@ echo -e "${CYAN}===============================================================$
 
 # Build Docker Image
 step "Building Docker image..."
-IMAGE_NAME="$REGISTRY/milvaion-api:$TAG"
+IMAGE_NAME="$REGISTRY/fulow-api:$TAG"
 
 info "Building $IMAGE_NAME..."
 cd "$ROOT_DIR"
@@ -69,7 +69,7 @@ success "Image built successfully"
 # Tag as latest
 if [ "$TAG" != "latest" ]; then
     step "Tagging image as 'latest'..."
-    docker tag "$IMAGE_NAME" "$REGISTRY/milvaion-api:latest"
+    docker tag "$IMAGE_NAME" "$REGISTRY/fulow-api:latest"
     success "Image tagged as 'latest'"
 fi
 
@@ -81,8 +81,8 @@ if [ "$SKIP_PUSH" = false ]; then
     docker push "$IMAGE_NAME" || error "Docker push failed"
     
     if [ "$TAG" != "latest" ]; then
-        info "Pushing $REGISTRY/milvaion-api:latest..."
-        docker push "$REGISTRY/milvaion-api:latest" || error "Docker push (latest) failed"
+        info "Pushing $REGISTRY/fulow-api:latest..."
+        docker push "$REGISTRY/fulow-api:latest" || error "Docker push (latest) failed"
     fi
     
     success "Image pushed to registry"

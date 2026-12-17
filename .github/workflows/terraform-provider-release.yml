@@ -4,7 +4,7 @@ name: Terraform Provider - Release
 # platform the Terraform Registry serves, sign the checksums with GPG and attach
 # everything to a GitHub release of that tag.
 #
-# One-time setup (see tools/terraform-provider-milvaion/README.md):
+# One-time setup (see tools/terraform-provider-fulow/README.md):
 #   secrets TERRAFORM_PROVIDER_GPG_PRIVATE_KEY and TERRAFORM_PROVIDER_GPG_PASSPHRASE,
 #   and the public key added to the Terraform Registry namespace.
 on:
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: tools/terraform-provider-milvaion
+        working-directory: tools/terraform-provider-fulow
     steps:
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -29,8 +29,8 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version-file: tools/terraform-provider-milvaion/go.mod
-          cache-dependency-path: tools/terraform-provider-milvaion/go.sum
+          go-version-file: tools/terraform-provider-fulow/go.mod
+          cache-dependency-path: tools/terraform-provider-fulow/go.sum
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
@@ -62,26 +62,26 @@ jobs:
         with:
           distribution: goreleaser
           version: '~> v2'
-          workdir: tools/terraform-provider-milvaion
+          workdir: tools/terraform-provider-fulow
           args: release --clean --skip=validate
         env:
           GORELEASER_CURRENT_TAG: v${{ steps.version.outputs.version }}
           GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
 
       - name: Add the registry manifest
-        run: cp terraform-registry-manifest.json "dist/terraform-provider-milvaion_${{ steps.version.outputs.version }}_manifest.json"
+        run: cp terraform-registry-manifest.json "dist/terraform-provider-fulow_${{ steps.version.outputs.version }}_manifest.json"
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           name: Terraform provider ${{ steps.version.outputs.version }}
           body: |
-            Terraform provider for Milvaion, signed with GPG key ${{ steps.import_gpg.outputs.fingerprint }}.
-            See https://github.com/${{ github.repository }}/blob/master/tools/terraform-provider-milvaion/README.md
+            Terraform provider for Fulow, signed with GPG key ${{ steps.import_gpg.outputs.fingerprint }}.
+            See https://github.com/${{ github.repository }}/blob/master/tools/terraform-provider-fulow/README.md
           prerelease: ${{ contains(steps.version.outputs.version, '-') }}
           make_latest: false
           files: |
-            tools/terraform-provider-milvaion/dist/*.zip
-            tools/terraform-provider-milvaion/dist/*_SHA256SUMS
-            tools/terraform-provider-milvaion/dist/*_SHA256SUMS.sig
-            tools/terraform-provider-milvaion/dist/*_manifest.json
+            tools/terraform-provider-fulow/dist/*.zip
+            tools/terraform-provider-fulow/dist/*_SHA256SUMS
+            tools/terraform-provider-fulow/dist/*_SHA256SUMS.sig
+            tools/terraform-provider-fulow/dist/*_manifest.json

@@ -16,7 +16,7 @@ When 1.6.x support ends, the [upgrade guide to v2](docs/portaldocs/40-upgrading-
 
 ## Reporting a Vulnerability
 
-We take the security of Milvaion seriously. If you believe you have found a security vulnerability, please report it to us as described below.
+We take the security of Fulow seriously. If you believe you have found a security vulnerability, please report it to us as described below.
 
 ### Where to Report
 
@@ -61,11 +61,11 @@ We kindly ask you to:
 - Give us reasonable time to fix the issue before public disclosure
 - Avoid exploiting the vulnerability
 - Demonstrate good faith by not accessing or modifying other users' data
-- Not perform actions that could negatively affect Milvaion users or infrastructure
+- Not perform actions that could negatively affect Fulow users or infrastructure
 
 ### Bug Bounty Program
 
-At this time, Milvaion does not have a paid bug bounty program. However, we deeply appreciate security researchers who responsibly disclose vulnerabilities and will publicly acknowledge contributors (with their permission) in:
+At this time, Fulow does not have a paid bug bounty program. However, we deeply appreciate security researchers who responsibly disclose vulnerabilities and will publicly acknowledge contributors (with their permission) in:
 
 - Security advisories
 - Release notes
@@ -75,7 +75,7 @@ At this time, Milvaion does not have a paid bug bounty program. However, we deep
 
 ### Production Deployments
 
-When deploying Milvaion to production, follow these security best practices:
+When deploying Fulow to production, follow these security best practices:
 
 #### 1. Authentication & Authorization
 
@@ -118,7 +118,7 @@ Recommended port access:
 Example connection string with SSL:
 
 ```
-Host=postgres.example.com;Port=5432;Database=MilvaionDb;Username=milvaion;Password=***;SSL Mode=Require;Trust Server Certificate=false
+Host=postgres.example.com;Port=5432;Database=FulowDb;Username=fulow;Password=***;SSL Mode=Require;Trust Server Certificate=false
 ```
 
 #### 4. Redis Security
@@ -147,10 +147,10 @@ bind 127.0.0.1 ::1
 
 ```bash
 # Create users with limited permissions
-rabbitmqctl add_user milvaion_api secure_password_1
-rabbitmqctl add_user milvaion_worker secure_password_2
-rabbitmqctl set_permissions -p / milvaion_api ".*" ".*" ".*"
-rabbitmqctl set_permissions -p / milvaion_worker ".*" ".*" ".*"
+rabbitmqctl add_user fulow_api secure_password_1
+rabbitmqctl add_user fulow_worker secure_password_2
+rabbitmqctl set_permissions -p / fulow_api ".*" ".*" ".*"
+rabbitmqctl set_permissions -p / fulow_worker ".*" ".*" ".*"
 ```
 
 #### 6. Container Security
@@ -164,8 +164,8 @@ rabbitmqctl set_permissions -p / milvaion_worker ".*" ".*" ".*"
 ```yaml
 # Docker Compose example
 services:
-  milvaion-api:
-    image: milvasoft/milvaion-api:latest
+  fulow-api:
+    image: milvasoft/fulow-api:latest
     user: "1000:1000"
     read_only: true
     security_opt:
@@ -185,7 +185,7 @@ services:
 
 ```bash
 export ConnectionStrings__DefaultConnectionString="Host=..."
-export MilvaionConfig__Redis__Password="..."
+export FulowConfig__Redis__Password="..."
 export Milvasoft__Identity__Token__SymmetricPublicKey="..."
 ```
 
@@ -205,7 +205,7 @@ secrets:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: milvaion-secrets
+  name: fulow-secrets
 type: Opaque
 data:
   db-password: <base64-encoded>
@@ -257,7 +257,7 @@ app.Use(async (context, next) =>
 
 Security advisories will be published on:
 
-- GitHub Security Advisories: https://github.com/Milvasoft/milvaion/security/advisories
+- GitHub Security Advisories: https://github.com/Milvasoft/fulow/security/advisories
 - Release notes for patched versions
 - Project discussions
 
@@ -272,7 +272,7 @@ To stay informed about security updates:
 
 ## Compliance
 
-Milvaion is designed to help you meet compliance requirements, but proper configuration is your responsibility:
+Fulow is designed to help you meet compliance requirements, but proper configuration is your responsibility:
 
 - **GDPR** - Implement proper data retention and deletion policies
 - **HIPAA** - Encrypt data at rest and in transit, implement access controls
@@ -284,7 +284,7 @@ Milvaion is designed to help you meet compliance requirements, but proper config
 We regularly update dependencies to address security vulnerabilities. You can review our dependencies in:
 
 - Backend: `src/*/Directory.Packages.props`
-- Frontend: `src/MilvaionUI/package.json`
+- Frontend: `src/FulowUI/package.json`
 
 We use automated tools (Dependabot) to detect vulnerable dependencies.
 
@@ -313,8 +313,8 @@ Before going to production, verify:
 For security concerns, contact us at:
 
 - **Email**: milvasoft@milvasoft.com
-- **Security Advisory Page**: https://github.com/Milvasoft/milvaion/security/advisories
+- **Security Advisory Page**: https://github.com/Milvasoft/fulow/security/advisories
 
 ---
 
-**Thank you for helping keep Milvaion and our users safe!**
+**Thank you for helping keep Fulow and our users safe!**

@@ -1,0 +1,24 @@
+# PostgreSQL transport with KEDA counting the HTTP worker's rows in TransportMessages.
+transport: postgres
+coordination: postgres
+
+externalDatabase:
+  host: postgres.example.internal
+  existingSecret: fulow-external
+  existingSecretPasswordKey: db-password
+
+workerGateway:
+  existingSecret: fulow-external
+  existingSecretKey: worker-gateway-api-key
+
+workerDefaults:
+  keda:
+    postgres:
+      sslmode: require
+
+workers:
+  http:
+    enabled: true
+    keda:
+      enabled: true
+      maxReplicas: 6

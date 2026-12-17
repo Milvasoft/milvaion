@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Builds and pushes Milvaion Sample Worker Docker image.
+    Builds and pushes Fulow Sample Worker Docker image.
 
 .PARAMETER Registry
     Docker registry URL (e.g., ghcr.io/milvasoft, milvasoft.azurecr.io)
@@ -44,7 +44,7 @@ $dockerfile = Join-Path $rootDir "src/Workers/SampleWorker/Dockerfile"
 
 Write-Host @"
 ===============================================================
-           Milvaion Sample Worker Build Script
+           Fulow Sample Worker Build Script
 ===============================================================
   Registry: $Registry
   Tag:      $Tag
@@ -54,7 +54,7 @@ Write-Host @"
 
 # Build Docker Image
 Write-Step "Building Docker image..."
-$imageName = "$Registry/milvaion-sampleworker:$Tag"
+$imageName = "$Registry/fulow-sampleworker:$Tag"
 
 Write-Info "Building $imageName..."
 Push-Location $rootDir
@@ -70,7 +70,7 @@ Write-Success "Image built successfully"
 # Tag as latest
 if ($Tag -ne "latest") {
     Write-Step "Tagging image as 'latest'..."
-    docker tag $imageName "$Registry/milvaion-sampleworker:latest"
+    docker tag $imageName "$Registry/fulow-sampleworker:latest"
     Write-Success "Image tagged as 'latest'"
 }
 
@@ -87,8 +87,8 @@ if (-not $SkipPush) {
     }
 
     if ($Tag -ne "latest") {
-        Write-Info "Pushing $Registry/milvaion-sampleworker:latest..."
-        docker push "$Registry/milvaion-sampleworker:latest"
+        Write-Info "Pushing $Registry/fulow-sampleworker:latest..."
+        docker push "$Registry/fulow-sampleworker:latest"
 
         if ($LASTEXITCODE -ne 0) {
             Write-Error "Docker push (latest) failed"
@@ -113,7 +113,7 @@ Write-Host @"
 
 Write-Host "`n[INFO] Next steps:" -ForegroundColor Cyan
 Write-Host "  Deploy with Docker:" -ForegroundColor White
-Write-Host "     docker run -d --network milvaion_network $imageName" -ForegroundColor Gray
+Write-Host "     docker run -d --network fulow_network $imageName" -ForegroundColor Gray
 Write-Host "`n  Or scale with Docker Compose:" -ForegroundColor White
 Write-Host "     docker-compose up --scale worker=4 -d" -ForegroundColor Gray
 

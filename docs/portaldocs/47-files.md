@@ -3,18 +3,18 @@ id: files
 title: "Files for Jobs and Workflows"
 sidebar_label: "Files"
 sidebar_position: 137
-description: "Store files that jobs and workflow steps write, pass them between steps with milvaion:// refs, and upload files for job data, on local disk, S3-compatible storage (AWS S3, SeaweedFS, MinIO, R2) or Azure Blob."
-keywords: [milvaion files, file store, s3, seaweedfs, minio, r2, azure blob, presigned url, workflow files, job output files]
+description: "Store files that jobs and workflow steps write, pass them between steps with fulow:// refs, and upload files for job data, on local disk, S3-compatible storage (AWS S3, SeaweedFS, MinIO, R2) or Azure Blob."
+keywords: [fulow files, file store, s3, seaweedfs, minio, r2, azure blob, presigned url, workflow files, job output files]
 ---
 
 # Files for Jobs and Workflows
 
-Jobs often produce or need files: a CSV export, a generated PDF, an image to process. Milvaion keeps these files in a
+Jobs often produce or need files: a CSV export, a generated PDF, an image to process. Fulow keeps these files in a
 file store and refers to each by a ref:
 
 ```
-milvaion://<project>/<scope>/<file id>/<name>
-milvaion://default/runs/0193b6a1-7c2e-7d4f-9a1b-2c3d4e5f6a7b/report.csv
+fulow://<project>/<scope>/<file id>/<name>
+fulow://default/runs/0193b6a1-7c2e-7d4f-9a1b-2c3d4e5f6a7b/report.csv
 ```
 
 A ref is plain text, so it travels in job data, in job results and in workflow step outputs like any other value.
@@ -60,7 +60,7 @@ neither shared nor kept; point it at S3 or Azure Blob.
 | `FileStore:S3:CreateBucket` | `false` | Create the bucket if it is missing. |
 | `FileStore:AzureBlob:ConnectionString` | | Storage account connection string. |
 | `FileStore:AzureBlob:ServiceUri` | | Blob endpoint, used with a managed identity instead of a connection string. |
-| `FileStore:AzureBlob:Container` | `milvaion-files` | Container. |
+| `FileStore:AzureBlob:Container` | `fulow-files` | Container. |
 | `FileStore:AzureBlob:CreateContainer` | `false` | Create the container if it is missing. |
 
 Keep the access keys, the connection string and the signing key in secrets, not in `appsettings.json`.
@@ -75,7 +75,7 @@ Workers reach the file store through the API. Give the worker the API address an
 ```json
 "Worker": {
   "Files": {
-    "ApiBaseUrl": "https://milvaion.example.com",
+    "ApiBaseUrl": "https://fulow.example.com",
     "ApiKey": "<api key>"
   }
 }
@@ -134,7 +134,7 @@ public class ImportData
 }
 ```
 
-The schema of the property gets an `x-milvaion-file` hint, and the job form in the dashboard shows a file picker for it.
+The schema of the property gets an `x-fulow-file` hint, and the job form in the dashboard shows a file picker for it.
 The chosen file is uploaded (scope `uploads`) and its ref written into the job data. The field still accepts a typed
 value, such as a step output expression.
 

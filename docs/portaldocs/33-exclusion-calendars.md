@@ -4,7 +4,7 @@ title: "Exclusion Calendars"
 sidebar_label: "Exclusion Calendars"
 sidebar_position: 58
 description: "Keep jobs from running on public holidays, maintenance days or weekends with named exclusion calendars."
-keywords: [milvaion exclusion calendar, holiday calendar, skip holidays, maintenance window, business days]
+keywords: [fulow exclusion calendar, holiday calendar, skip holidays, maintenance window, business days]
 ---
 
 # Exclusion Calendars

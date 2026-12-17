@@ -1,4 +1,4 @@
-# Milvaion 2.0.0 contracts
+# Fulow 2.0.0 contracts
 
 Shared shapes the streams in [PLAN.md](PLAN.md) build against. The owning stream implements a contract; every other stream only consumes it. A change goes through the main session, which edits this file on `v2`.
 
@@ -40,7 +40,7 @@ Fixes that come with it: an expression or input that does not parse is rejected 
 - `{{secret:name}}` stays as it is. It is resolved at dispatch, is never evaluated by the expression engine, and never appears in a preview.
 - Only upstream steps may be referenced; checked on save. Limits: 10 000 evaluation steps, 1 MB result.
 
-Implementation: `Milvaion.Application/Workflows/Expressions`. Preview: `POST /workflows/expressions/preview` with `{ template, context }`, answers `{ value, type, error }`. The UI has no evaluator of its own.
+Implementation: `Fulow.Application/Workflows/Expressions`. Preview: `POST /workflows/expressions/preview` with `{ template, context }`, answers `{ value, type, error }`. The UI has no evaluator of its own.
 
 ## 3. Runs, engine, triggers (owner: engine)
 
@@ -54,7 +54,7 @@ Webhook: `POST /hooks/{token}`, HMAC or bearer, optional synchronous response.
 
 ## 4. Infrastructure abstractions (owner: standalone)
 
-The existing interfaces are the seams and keep their members; they move from `Interfaces/Redis` to `Interfaces/Coordination` and lose the `Redis` prefix: `ILockService`, `ISchedulerStore`, `IStatsStore`, `IWorkerStore`, `ICancellationBus`. New: `IKeyValueStore` and `ISignalBus`, for what used Redis directly. Two implementations: Redis and Postgres. `MilvaionConfig:Coordination:Type` is `Redis` (default) or `Postgres`.
+The existing interfaces are the seams and keep their members; they move from `Interfaces/Redis` to `Interfaces/Coordination` and lose the `Redis` prefix: `ILockService`, `ISchedulerStore`, `IStatsStore`, `IWorkerStore`, `ICancellationBus`. New: `IKeyValueStore` and `ISignalBus`, for what used Redis directly. Two implementations: Redis and Postgres. `FulowConfig:Coordination:Type` is `Redis` (default) or `Postgres`.
 
 `IJobPublisher`, `IMessageConsumerTransport` and `IMessageTransportInitializer` stay. `MessageTransportType` gains `Http` (workers only) and `Postgres`: a queue table, `SKIP LOCKED`, `LISTEN/NOTIFY`, dead letters. `Transport:Type` and `Coordination:Type` are independent.
 
@@ -63,7 +63,7 @@ Workers in standalone mode do not touch the database. They connect to the API ov
 ## 5. AI (owner: ai)
 
 - `AiConnection` (project scoped): name, provider (`Anthropic`, `OpenAI`, `OpenAICompatible`, `Gemini`), base URL, default model, models, secret name, input/output price per million tokens, enabled. The key is a project secret; the API never returns it. Creating a connection, or changing its provider, base URL or secret, also requires `SecretManagement.Update`, because a connection decides where a secret is sent.
-- `IAiClient` in the shared project `src/Milvaion.Ai` (referenced by Application and by the worker, which cannot reference Application): `CompleteAsync` and `StreamAsync`. The provider code moves there from `AiWorker`. `AiConfig` in appsettings stays as a fallback for the worker.
+- `IAiClient` in the shared project `src/Fulow.Ai` (referenced by Application and by the worker, which cannot reference Application): `CompleteAsync` and `StreamAsync`. The provider code moves there from `AiWorker`. `AiConfig` in appsettings stays as a fallback for the worker.
 - `AiUsage` table: connection, model, tokens, cost, source (`worker`, `assistant`, `agent`, `eval`), project, workflow run and step or occurrence. `AiBudget`: scope (project, workflow), period, limit, action (`warn`, `stop`).
 - The assistant calls the MCP tools in process as the signed-in user, with that user's permissions. Read-only tools run; any other tool waits for the user's confirmation in the UI.
 - Agent node: `connection`, `model`, `instructions`, `tools` (jobs, workflows, MCP servers), `maxTurns`, `approveTools`. Each model and tool call is stored as a step iteration, so a restart continues from the last one.
@@ -82,7 +82,7 @@ Workers in standalone mode do not touch the database. They connect to the API ov
 ## Merge rules
 
 - Each stream merges `v2` into its branch before handing over, and the whole unit and integration suite passes.
-- EF migrations: at hand-over the stream removes its own migrations, merges `v2`, and adds them again as one migration, so `MilvaionDbContextModelSnapshot` never conflicts. Raw SQL migrations for tables outside the EF model (the Postgres coordination and transport tables) are kept and only renumbered. Streams hand over one at a time.
+- EF migrations: at hand-over the stream removes its own migrations, merges `v2`, and adds them again as one migration, so `FulowDbContextModelSnapshot` never conflicts. Raw SQL migrations for tables outside the EF model (the Postgres coordination and transport tables) are kept and only renumbered. Streams hand over one at a time.
 - `App.jsx`, the layout menu, `PermissionCatalog` and the resx files are edited by every stream. Append only, no reordering.
 - Breaking changes go in `docs/v2/breaking/<stream>.md`. Main builds the upgrade guide from them.
 - Streams do not touch `VERSION`, `Chart.yaml` versions, `LICENSE`, tags, master or any server.

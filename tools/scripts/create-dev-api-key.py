@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Create an api key on a local Milvaion for the CLI and Terraform acceptance tests.
+"""Create an api key on a local Fulow for the CLI and Terraform acceptance tests.
 
 Logs in as rootuser and creates a key that holds every ScheduledJobManagement and
 WorkerManagement permission. Prints the key on stdout.
 
-    MILVAION_URL=http://localhost:5000 MILVAION_ROOT_PASSWORD=... python3 tools/scripts/create-dev-api-key.py
+    FULOW_URL=http://localhost:5000 FULOW_ROOT_PASSWORD=... python3 tools/scripts/create-dev-api-key.py
 
 Only for local development stacks: it uses the root password.
 """
@@ -13,8 +13,8 @@ import os
 import sys
 import urllib.request
 
-URL = os.environ.get("MILVAION_URL", "http://localhost:5000").rstrip("/") + "/api/v1"
-PASSWORD = os.environ.get("MILVAION_ROOT_PASSWORD")
+URL = os.environ.get("FULOW_URL", "http://localhost:5000").rstrip("/") + "/api/v1"
+PASSWORD = os.environ.get("FULOW_ROOT_PASSWORD")
 PREFIXES = ("ScheduledJobManagement.", "WorkerManagement.")
 
 
@@ -47,8 +47,8 @@ def walk(node, out):
 
 def main():
     if not PASSWORD:
-        sys.exit("set MILVAION_ROOT_PASSWORD")
-    login = call("POST", "/account/login", {"userName": "rootuser", "password": PASSWORD, "deviceId": "milvaion-cli-dev"})
+        sys.exit("set FULOW_ROOT_PASSWORD")
+    login = call("POST", "/account/login", {"userName": "rootuser", "password": PASSWORD, "deviceId": "fulow-cli-dev"})
     token = login["token"]["accessToken"] if isinstance(login.get("token"), dict) else login.get("accessToken")
     perms = []
     walk(call("PATCH", "/permissions", {}, token), perms)
@@ -56,7 +56,7 @@ def main():
     if not ids:
         sys.exit("no ScheduledJobManagement/WorkerManagement permissions found")
     created = call("POST", "/apikeys/apiKey",
-                   {"name": "milvaion-cli dev", "description": "Created by tools/scripts/create-dev-api-key.py", "permissionIdList": ids},
+                   {"name": "fulow-cli dev", "description": "Created by tools/scripts/create-dev-api-key.py", "permissionIdList": ids},
                    token)
     print(created.get("key") or created.get("apiKey") or created.get("plainKey"))
 

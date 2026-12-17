@@ -52,7 +52,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: sdks/php/milvaion-worker
+        working-directory: sdks/php/fulow-worker
 
     steps:
       - name: Checkout code
@@ -77,5 +77,5 @@ jobs:
 
       - name: Test
         env:
-          MILVAION_KAFKA_BROKERS: localhost:9092
+          FULOW_KAFKA_BROKERS: localhost:9092
         run: vendor/bin/phpunit

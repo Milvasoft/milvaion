@@ -7,7 +7,7 @@ description: Built-in Maintenance Worker for scheduler system housekeeping tasks
 
 # Maintenance Worker
 
-The **MilvaionMaintenance** worker provides essential housekeeping jobs for the Milvaion Job Scheduler system. It handles database cleanup, Redis cache management, and data archival.
+The **FulowMaintenance** worker provides essential housekeeping jobs for the Fulow Job Scheduler system. It handles database cleanup, Redis cache management, and data archival.
 
 ## Overview
 
@@ -108,7 +108,7 @@ Removes orphaned Redis entries that are no longer needed:
 **Configuration:**
 ```json
 "RedisCleanup": {
-  "KeyPrefix": "Milvaion:JobScheduler:",
+  "KeyPrefix": "Fulow:JobScheduler:",
   "CleanOrphanedJobCache": true,
   "CleanStaleLocks": true,
   "CleanOrphanedRunningStates": true,
@@ -155,7 +155,7 @@ JobOccurrences_Archive_2024_03
 ```json
 {
   "MaintenanceConfig": {
-    "DatabaseConnectionString": "Host=postgres;Database=MilvaionDb;...",
+    "DatabaseConnectionString": "Host=postgres;Database=FulowDb;...",
     "RedisConnectionString": "redis:6379",
     "OccurrenceRetention": {
       "CompletedRetentionDays": 30,
@@ -175,7 +175,7 @@ JobOccurrences_Archive_2024_03
       "Tables": ["JobOccurrences", "ScheduledJobs", "FailedOccurrences"]
     },
     "RedisCleanup": {
-      "KeyPrefix": "Milvaion:JobScheduler:",
+      "KeyPrefix": "Fulow:JobScheduler:",
       "CleanOrphanedJobCache": true,
       "CleanStaleLocks": true,
       "CleanOrphanedRunningStates": true,
@@ -199,7 +199,7 @@ JobOccurrences_Archive_2024_03
 ```yaml
 services:
   maintenance-worker:
-    image: milvasoft/milvaion-maintenance-worker:latest
+    image: milvasoft/fulow-maintenance-worker:latest
     environment:
       - Worker__WorkerId=maintenance-worker-01
       - Worker__RabbitMQ__Host=rabbitmq

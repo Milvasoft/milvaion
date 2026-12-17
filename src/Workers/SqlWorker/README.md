@@ -1,6 +1,6 @@
 # SQL Worker
 
-Built-in worker for executing SQL queries/stored procedures from Milvaion scheduler.
+Built-in worker for executing SQL queries/stored procedures from Fulow scheduler.
 
 ## Job: SqlExecutorJob
 
@@ -37,9 +37,9 @@ Executes SQL commands against configured database (PostgreSQL, SQL Server, MySQL
 ### Docker
 ```bash
 docker run -d --name sql-worker \
-  --network milvaion_milvaion-network \
+  --network fulow_fulow-network \
   -e SqlWorkerOptions__DefaultConnectionString="Host=postgres;Database=mydb;..." \
-  milvaion-sql-worker
+  fulow-sql-worker
 ```
 
 ### Development

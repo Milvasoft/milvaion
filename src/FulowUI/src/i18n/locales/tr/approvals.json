@@ -1,0 +1,42 @@
+{
+  "inbox": {
+    "title": "Onaylar",
+    "introWho": "Burada yalnızca bu projede onaylayıcısı olduğunuz çalıştırmaların onay adımları listelenir.",
+    "introFirst": "Her onay bir kez yanıtlanır: kim önce yanıtlarsa onun kararı geçerli olur.",
+    "loadFailed": "Onaylar yüklenemedi.",
+    "answeredApproved": "Onaylandı: {{title}}. <navlink>Çalıştırmayı aç</navlink>",
+    "answeredRejected": "Reddedildi: {{title}}. <navlink>Çalıştırmayı aç</navlink>",
+    "empty": "Yanıtınızı bekleyen bir şey yok.",
+    "workflow": "İş akışı",
+    "timeLeft": "Kalan: {{span}}",
+    "timesOutNow": "şimdi zaman aşımına uğruyor",
+    "timesOutAt": "Zaman aşımı: {{date}}",
+    "waitingSince": "Bekleme başlangıcı",
+    "approverRoles": "Onaylayıcı roller",
+    "total_one": "{{count}} bekliyor",
+    "total_other": "{{count}} bekliyor"
+  },
+  "decision": {
+    "form": "Onay formu",
+    "comment": "Yorum",
+    "commentPlaceholder": "İsteğe bağlı; adımın sonucuna eklenir",
+    "approve": "Onayla",
+    "approving": "Onaylanıyor…",
+    "reject": "Reddet",
+    "rejecting": "Reddediliyor…",
+    "notRecorded": "Yanıt kaydedilemedi."
+  },
+  "link": {
+    "title": "Onay",
+    "unusable": "Bu bağlantı (artık) kullanılamıyor.",
+    "approved": "Onaylandı",
+    "rejected": "Reddedildi",
+    "recorded": "Yanıtınız kaydedildi. Bu sayfayı kapatabilirsiniz.",
+    "signInPrompt": "Bu onayı görmek ve yanıtlamak için giriş yapın.",
+    "signIn": "Giriş yap",
+    "answeringAs": "Yanıtlayan: {{name}}.",
+    "answeringAsSignedIn": "Giriş yapmış kullanıcı olarak yanıtlıyorsunuz.",
+    "expires": "Son geçerlilik: {{date}}.",
+    "requiresForm": "Onaylamak için form doldurulması gerekir. Fulow'da onaylayın; burada reddedebilirsiniz."
+  }
+}

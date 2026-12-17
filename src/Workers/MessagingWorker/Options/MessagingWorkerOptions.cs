@@ -50,7 +50,7 @@ public class MessagingWorkerOptions
     /// <summary>Named Kafka connections.</summary>
     public Dictionary<string, KafkaConnection> Kafka { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Named RabbitMQ (AMQP 0-9-1) connections. Independent of the RabbitMQ that Milvaion itself uses.</summary>
+    /// <summary>Named RabbitMQ (AMQP 0-9-1) connections. Independent of the RabbitMQ that Fulow itself uses.</summary>
     public Dictionary<string, RabbitMqConnection> RabbitMQ { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Named Amazon SQS connections.</summary>
@@ -156,7 +156,7 @@ public class KafkaConnection
     /// <summary>SASL password. Use a secret reference in job data.</summary>
     public string Password { get; set; }
 
-    /// <summary>Client id reported to the brokers. Default: milvaion-messaging-worker.</summary>
+    /// <summary>Client id reported to the brokers. Default: fulow-messaging-worker.</summary>
     public string ClientId { get; set; }
 
     /// <summary>Further librdkafka properties, for example "ssl.ca.location" or "compression.type".</summary>
@@ -165,7 +165,7 @@ public class KafkaConnection
 }
 
 /// <summary>
-/// RabbitMQ (AMQP 0-9-1) connection, separate from the one Milvaion uses internally.
+/// RabbitMQ (AMQP 0-9-1) connection, separate from the one Fulow uses internally.
 /// </summary>
 public class RabbitMqConnection
 {
@@ -306,7 +306,7 @@ public class MqttConnection
 }
 
 /// <summary>
-/// Redis connection for stream jobs. Separate from the Redis Milvaion itself uses.
+/// Redis connection for stream jobs. Separate from the Redis Fulow itself uses.
 /// </summary>
 public class RedisConnection
 {

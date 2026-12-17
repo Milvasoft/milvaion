@@ -53,9 +53,9 @@ jobs:
         id: packages
         run: |
           read_version() { sed -n 's:.*<PackageVersion>\(.*\)</PackageVersion>.*:\1:p' "$1" | head -1; }
-          echo "sdk=$(read_version src/Sdk/Milvasoft.Milvaion.Sdk/Milvasoft.Milvaion.Sdk.csproj)" >> $GITHUB_OUTPUT
-          echo "worker=$(read_version src/Sdk/Milvasoft.Milvaion.Sdk.Worker/Milvasoft.Milvaion.Sdk.Worker.csproj)" >> $GITHUB_OUTPUT
-          echo "template=$(read_version src/Workers/Milvasoft.Templates.Milvaion/Milvasoft.Templates.Milvaion.csproj)" >> $GITHUB_OUTPUT
+          echo "sdk=$(read_version src/Sdk/Milvasoft.Fulow.Sdk/Milvasoft.Fulow.Sdk.csproj)" >> $GITHUB_OUTPUT
+          echo "worker=$(read_version src/Sdk/Milvasoft.Fulow.Sdk.Worker/Milvasoft.Fulow.Sdk.Worker.csproj)" >> $GITHUB_OUTPUT
+          echo "template=$(read_version src/Workers/Milvasoft.Templates.Fulow/Milvasoft.Templates.Fulow.csproj)" >> $GITHUB_OUTPUT
 
       - name: Generate Release Notes
         id: release_notes
@@ -81,7 +81,7 @@ jobs:
         with:
           path: .
           format: spdx-json
-          output-file: release-assets/milvaion-${{ steps.get_version.outputs.version }}.spdx.json
+          output-file: release-assets/fulow-${{ steps.get_version.outputs.version }}.spdx.json
           upload-artifact: false
           upload-release-assets: false
 
@@ -93,31 +93,31 @@ jobs:
         env:
           VERSION: ${{ steps.get_version.outputs.version }}
         run: |
-          helm package deploy/helm/milvaion --destination release-assets
+          helm package deploy/helm/fulow --destination release-assets
           cd release-assets
-          sha256sum * > "milvaion-${VERSION}-SHA256SUMS"
-          cosign sign-blob --yes --bundle "milvaion-${VERSION}-SHA256SUMS.sigstore.json" "milvaion-${VERSION}-SHA256SUMS"
+          sha256sum * > "fulow-${VERSION}-SHA256SUMS"
+          cosign sign-blob --yes --bundle "fulow-${VERSION}-SHA256SUMS.sigstore.json" "fulow-${VERSION}-SHA256SUMS"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', github.event.inputs.version) || github.ref_name }}
-          name: "Milvaion v${{ steps.get_version.outputs.version }}"
+          name: "Fulow v${{ steps.get_version.outputs.version }}"
           body: |
-            ## 🚀 Milvaion v${{ steps.get_version.outputs.version }}
+            ## 🚀 Fulow v${{ steps.get_version.outputs.version }}
 
             ### What's Changed
             ${{ steps.release_notes.outputs.notes }}
 
             ### 📦 Packages
-            - `Milvasoft.Milvaion.Sdk` ${{ steps.packages.outputs.sdk }} - [NuGet](https://www.nuget.org/packages/Milvasoft.Milvaion.Sdk/${{ steps.packages.outputs.sdk }})
-            - `Milvasoft.Milvaion.Sdk.Worker` ${{ steps.packages.outputs.worker }} - [NuGet](https://www.nuget.org/packages/Milvasoft.Milvaion.Sdk.Worker/${{ steps.packages.outputs.worker }})
-            - `Milvasoft.Templates.Milvaion` ${{ steps.packages.outputs.template }} - [NuGet](https://www.nuget.org/packages/Milvasoft.Templates.Milvaion/${{ steps.packages.outputs.template }})
+            - `Milvasoft.Fulow.Sdk` ${{ steps.packages.outputs.sdk }} - [NuGet](https://www.nuget.org/packages/Milvasoft.Fulow.Sdk/${{ steps.packages.outputs.sdk }})
+            - `Milvasoft.Fulow.Sdk.Worker` ${{ steps.packages.outputs.worker }} - [NuGet](https://www.nuget.org/packages/Milvasoft.Fulow.Sdk.Worker/${{ steps.packages.outputs.worker }})
+            - `Milvasoft.Templates.Fulow` ${{ steps.packages.outputs.template }} - [NuGet](https://www.nuget.org/packages/Milvasoft.Templates.Fulow/${{ steps.packages.outputs.template }})
 
             ### 🐳 Docker Images
-            - `milvasoft/milvaion-api:${{ steps.get_version.outputs.version }}`
-            - `milvasoft/milvaion-api:latest`
-            - `milvasoft/milvaion-ui:${{ steps.get_version.outputs.version }}` (dashboard on its own, optional)
+            - `milvasoft/fulow-api:${{ steps.get_version.outputs.version }}`
+            - `milvasoft/fulow-api:latest`
+            - `milvasoft/fulow-ui:${{ steps.get_version.outputs.version }}` (dashboard on its own, optional)
 
             ### 📖 Documentation
             See the [documentation](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/milvaion-doc-guide) for usage instructions.
@@ -126,18 +126,18 @@ jobs:
 
             **SDK (for shared types):**
             ```bash
-            dotnet add package Milvasoft.Milvaion.Sdk --version ${{ steps.packages.outputs.sdk }}
+            dotnet add package Milvasoft.Fulow.Sdk --version ${{ steps.packages.outputs.sdk }}
             ```
 
             **Worker SDK:**
             ```bash
-            dotnet add package Milvasoft.Milvaion.Sdk.Worker --version ${{ steps.packages.outputs.worker }}
+            dotnet add package Milvasoft.Fulow.Sdk.Worker --version ${{ steps.packages.outputs.worker }}
             ```
 
             **Worker Template:**
             ```bash
-            dotnet new install Milvasoft.Templates.Milvaion::${{ steps.packages.outputs.template }}
-            dotnet new milvaion-worker -n MyWorker
+            dotnet new install Milvasoft.Templates.Fulow::${{ steps.packages.outputs.template }}
+            dotnet new fulow-worker -n MyWorker
             ```
           draft: false
           prerelease: ${{ github.event.inputs.prerelease || false }}

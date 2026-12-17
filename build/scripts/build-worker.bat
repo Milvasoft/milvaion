@@ -2,8 +2,8 @@
 setlocal EnableDelayedExpansion
 
 REM ============================================================================
-REM Milvaion Sample Worker Build Script
-REM Builds and pushes Milvaion Sample Worker Docker image.
+REM Fulow Sample Worker Build Script
+REM Builds and pushes Fulow Sample Worker Docker image.
 REM
 REM Usage:
 REM   build-worker.bat -Registry milvasoft -Tag 1.0.0
@@ -60,7 +60,7 @@ set "Dockerfile=%RootDir%\src\Workers\SampleWorker\Dockerfile"
 REM Display configuration
 echo.
 echo ===============================================================
-echo           Milvaion Sample Worker Build Script
+echo           Fulow Sample Worker Build Script
 echo ===============================================================
 echo   Registry: %Registry%
 echo   Tag:      %Tag%
@@ -68,7 +68,7 @@ if %SkipPush%==1 (echo   Push:     Disabled) else (echo   Push:     Enabled)
 echo ===============================================================
 echo.
 
-set "ImageName=%Registry%/milvaion-sampleworker:%Tag%"
+set "ImageName=%Registry%/fulow-sampleworker:%Tag%"
 
 REM Build Docker Image
 echo [BUILD] Building Docker image...
@@ -89,7 +89,7 @@ echo.
 REM Tag as latest
 if /i not "%Tag%"=="latest" (
     echo [TAG] Tagging image as 'latest'...
-    docker tag %ImageName% "%Registry%/milvaion-sampleworker:latest"
+    docker tag %ImageName% "%Registry%/fulow-sampleworker:latest"
     echo [SUCCESS] Image tagged as 'latest'
     echo.
 )
@@ -107,8 +107,8 @@ if %SkipPush%==0 (
     )
     
     if /i not "%Tag%"=="latest" (
-        echo [INFO] Pushing %Registry%/milvaion-sampleworker:latest...
-        docker push "%Registry%/milvaion-sampleworker:latest"
+        echo [INFO] Pushing %Registry%/fulow-sampleworker:latest...
+        docker push "%Registry%/fulow-sampleworker:latest"
         
         if !ERRORLEVEL! neq 0 (
             echo [ERROR] Docker push ^(latest^) failed

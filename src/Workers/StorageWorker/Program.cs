@@ -2,9 +2,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker;
-using Milvasoft.Milvaion.Sdk.Worker.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Utils;
+using Milvasoft.Fulow.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker.Options;
+using Milvasoft.Fulow.Sdk.Worker.Utils;
 using Serilog;
 using Serilog.Debugging;
 using StorageWorker.Jobs;
@@ -41,7 +41,7 @@ builder.Services.AddSerilog((sp, loggerConfig) =>
 // Bind Storage Worker options from configuration
 builder.Services.Configure<StorageWorkerOptions>(builder.Configuration.GetSection(StorageWorkerOptions.SectionKey));
 
-// Register dynamic enum values for connection names (must be before AddMilvaionWorkerWithJobs)
+// Register dynamic enum values for connection names (must be before AddFulowWorkerWithJobs)
 var storageConfig = builder.Configuration.GetSection(StorageWorkerOptions.SectionKey).Get<StorageWorkerOptions>();
 
 if (storageConfig?.Connections?.Count > 0)
@@ -75,7 +75,7 @@ builder.Services.AddHttpClient(StorageUploadJob.UrlSourceClientName, client => c
                 });
 
 // Register Worker SDK with auto job discovery and consumer registration
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 // Add health checks
 builder.Services.AddFileHealthCheck(builder.Configuration);
@@ -88,4 +88,4 @@ var workingDirectory = Path.GetFullPath(storageConfig?.WorkingDirectory ?? new S
 Directory.CreateDirectory(workingDirectory);
 Console.WriteLine($"Storage working directory: {workingDirectory}");
 
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();

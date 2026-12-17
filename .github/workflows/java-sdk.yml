@@ -28,7 +28,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: sdks/java/milvaion-worker
+        working-directory: sdks/java/fulow-worker
 
     steps:
       - name: Checkout code
@@ -40,7 +40,7 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.java }}
           cache: maven
-          cache-dependency-path: sdks/java/milvaion-worker/pom.xml
+          cache-dependency-path: sdks/java/fulow-worker/pom.xml
 
       - name: Build and test
         run: mvn -B verify

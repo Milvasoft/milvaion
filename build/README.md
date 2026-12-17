@@ -1,6 +1,6 @@
-﻿# Milvaion Docker Build Scripts
+﻿# Fulow Docker Build Scripts
 
-Scripts for building and pushing Milvaion Docker images to Docker Hub.
+Scripts for building and pushing Fulow Docker images to Docker Hub.
 
 ```cmd
 build-all.bat -Registry milvasoft -Tag 1.0.0
@@ -19,7 +19,7 @@ build-worker.bat -Registry milvasoft -Tag 1.0.0 -SkipPush
 ## ?? Files
 
 ### Individual Builds
-- `build-api.ps1` / `build-api.sh` - Build Milvaion API
+- `build-api.ps1` / `build-api.sh` - Build Fulow API
 - `build-worker.ps1` / `build-worker.sh` - Build Sample Worker
 - `build-api.bat` / `build-worker.bat` - Windows quick launchers
 
@@ -72,23 +72,23 @@ chmod +x build/*.sh
 
 ## ?? What Gets Built
 
-### Milvaion API (`milvaion-api`)
+### Fulow API (`fulow-api`)
 - ASP.NET Core API
 - React SPA (embedded)
 - Job scheduling engine
 - Worker management
 - PostgreSQL, Redis, RabbitMQ integration
 
-**Docker Image:** `milvasoft/milvaion-api:TAG`
+**Docker Image:** `milvasoft/fulow-api:TAG`
 
-### Sample Worker (`milvaion-sampleworker`)
+### Sample Worker (`fulow-sampleworker`)
 - .NET Console Worker
 - Job execution engine
 - RabbitMQ consumer
 - Redis integration for cancellation
 - Offline resilience (outbox pattern)
 
-**Docker Image:** `milvasoft/milvaion-sampleworker:TAG`
+**Docker Image:** `milvasoft/fulow-sampleworker:TAG`
 
 ## ?? Registry Authentication
 
@@ -151,10 +151,10 @@ docker login -u milvasoft
 ./build/build-all.sh -r milvasoft -t 1.0.0
 
 # Result:
-# - milvasoft/milvaion-api:1.0.0
-# - milvasoft/milvaion-api:latest
-# - milvasoft/milvaion-sampleworker:1.0.0
-# - milvasoft/milvaion-sampleworker:latest
+# - milvasoft/fulow-api:1.0.0
+# - milvasoft/fulow-api:latest
+# - milvasoft/fulow-sampleworker:1.0.0
+# - milvasoft/fulow-sampleworker:latest
 ```
 
 ### Development Build
@@ -203,8 +203,8 @@ docker login -u milvasoft
 ### Pull Images from Docker Hub
 
 ```bash
-docker pull milvasoft/milvaion-api:1.0.0
-docker pull milvasoft/milvaion-sampleworker:1.0.0
+docker pull milvasoft/fulow-api:1.0.0
+docker pull milvasoft/fulow-sampleworker:1.0.0
 ```
 
 ### Deploy with Docker Compose
@@ -213,13 +213,13 @@ docker pull milvasoft/milvaion-sampleworker:1.0.0
 version: '3.8'
 
 services:
-  milvaion-api:
-    image: milvasoft/milvaion-api:1.0.0
+  fulow-api:
+    image: milvasoft/fulow-api:1.0.0
     ports:
       - "5000:5000"
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__PostgreSQL=Host=postgres;Database=milvaion;...
+      - ConnectionStrings__PostgreSQL=Host=postgres;Database=fulow;...
       - ConnectionStrings__Redis=redis:6379
       - ConnectionStrings__RabbitMQ=amqp://guest:guest@rabbitmq:5672
     depends_on:
@@ -227,8 +227,8 @@ services:
       - redis
       - rabbitmq
 
-  milvaion-sampleworker:
-    image: milvasoft/milvaion-sampleworker:1.0.0
+  fulow-sampleworker:
+    image: milvasoft/fulow-sampleworker:1.0.0
     environment:
       - Worker__WorkerId=worker-01
       - Worker__RabbitMQ__Host=rabbitmq
@@ -243,7 +243,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_PASSWORD: yourpass
-      POSTGRES_DB: milvaion
+      POSTGRES_DB: fulow
 
   redis:
     image: redis:7-alpine
@@ -259,32 +259,32 @@ services:
 ```bash
 # API
 docker run -d \
-  --name milvaion-api \
+  --name fulow-api \
   -p 5000:5000 \
   -e ASPNETCORE_ENVIRONMENT=Production \
-  milvasoft/milvaion-api:1.0.0
+  milvasoft/fulow-api:1.0.0
 
 # Worker
 docker run -d \
-  --name milvaion-sampleworker \
+  --name fulow-sampleworker \
   -e Worker__WorkerId=worker-01 \
   -e Worker__RabbitMQ__Host=rabbitmq \
   -e Worker__Redis__ConnectionString=redis:6379 \
-  milvasoft/milvaion-sampleworker:1.0.0
+  milvasoft/fulow-sampleworker:1.0.0
 ```
 
 ### Scale Workers
 
 ```bash
 # With Docker Compose
-docker-compose up --scale milvaion-sampleworker=8 -d
+docker-compose up --scale fulow-sampleworker=8 -d
 
 # Manually
 for i in {1..4}; do
   docker run -d \
     --name worker-$i \
     -e Worker__WorkerId=worker-$i \
-    milvasoft/milvaion-sampleworker:1.0.0
+    milvasoft/fulow-sampleworker:1.0.0
 done
 ```
 
@@ -297,11 +297,11 @@ done
 docker ps
 
 # Check Dockerfiles exist
-ls src/Milvaion.Api/Dockerfile
+ls src/Fulow.Api/Dockerfile
 ls src/Workers/SampleWorker/Dockerfile
 
 # Build manually
-docker build -t test -f src/Milvaion.Api/Dockerfile .
+docker build -t test -f src/Fulow.Api/Dockerfile .
 ```
 
 ### Push Permission Denied
@@ -319,8 +319,8 @@ docker login -u milvasoft
 
 ```bash
 # Verify registry format
-# Correct: milvasoft/milvaion-api:1.0.0
-# Wrong: Milvasoft/milvaion-api:1.0.0 (uppercase not allowed in Docker Hub)
+# Correct: milvasoft/fulow-api:1.0.0
+# Wrong: Milvasoft/fulow-api:1.0.0 (uppercase not allowed in Docker Hub)
 
 # Check you're logged in to correct registry
 docker login
@@ -330,11 +330,11 @@ docker login
 
 ```bash
 # Check sizes
-docker images | grep milvaion
+docker images | grep fulow
 
 # Expected sizes (compressed):
-# - milvaion-api: ~250-300 MB
-# - milvaion-sampleworker: ~150-200 MB
+# - fulow-api: ~250-300 MB
+# - fulow-sampleworker: ~150-200 MB
 
 # Clean up build cache
 docker builder prune -a
@@ -358,19 +358,19 @@ nslookup hub.docker.com
 
 ### Docker Hub Repositories
 
-- **API:** https://hub.docker.com/r/milvasoft/milvaion-api
-- **Worker:** https://hub.docker.com/r/milvasoft/milvaion-sampleworker
+- **API:** https://hub.docker.com/r/milvasoft/fulow-api
+- **Worker:** https://hub.docker.com/r/milvasoft/fulow-sampleworker
 
 ### Pull Commands
 
 ```bash
 # Latest versions
-docker pull milvasoft/milvaion-api:latest
-docker pull milvasoft/milvaion-sampleworker:latest
+docker pull milvasoft/fulow-api:latest
+docker pull milvasoft/fulow-sampleworker:latest
 
 # Specific versions
-docker pull milvasoft/milvaion-api:1.0.0
-docker pull milvasoft/milvaion-sampleworker:1.0.0
+docker pull milvasoft/fulow-api:1.0.0
+docker pull milvasoft/fulow-sampleworker:1.0.0
 ```
 
 ### Image Layers
@@ -385,7 +385,7 @@ Both images use multi-stage builds for optimization:
 - Use **Docker Hub access tokens** instead of passwords
 - Enable **2FA** on Docker Hub account
 - Use **secrets management** in CI/CD
-- Scan images for vulnerabilities: `docker scan milvasoft/milvaion-api:latest`
+- Scan images for vulnerabilities: `docker scan milvasoft/fulow-api:latest`
 - Use specific tags in production (not `latest`)
 
 ## ?? CI/CD Integration
@@ -418,8 +418,8 @@ Both images use multi-stage builds for optimization:
 
 ## ?? Links
 
-- [Docker Hub - milvaion-api](https://hub.docker.com/r/milvasoft/milvaion-api)
-- [Docker Hub - milvaion-sampleworker](https://hub.docker.com/r/milvasoft/milvaion-sampleworker)
-- [Milvaion Documentation](https://github.com/milvasoft/milvaion-api)
+- [Docker Hub - fulow-api](https://hub.docker.com/r/milvasoft/fulow-api)
+- [Docker Hub - fulow-sampleworker](https://hub.docker.com/r/milvasoft/fulow-sampleworker)
+- [Fulow Documentation](https://github.com/milvasoft/fulow-api)
 - [Docker Documentation](https://docs.docker.com/)
 - [Docker Hub Documentation](https://docs.docker.com/docker-hub/)

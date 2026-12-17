@@ -1,8 +1,8 @@
 name: Rust SDK - Publish
 
-# Publishes the Rust worker SDK (crate milvaion-worker) to crates.io when its tag is pushed:
-#   sdk-rust-v1.0.0 -> crates.io milvaion-worker 1.0.0
-# The tag's version must match the version in sdks/rust/milvaion-worker/Cargo.toml.
+# Publishes the Rust worker SDK (crate fulow-worker) to crates.io when its tag is pushed:
+#   sdk-rust-v1.0.0 -> crates.io fulow-worker 1.0.0
+# The tag's version must match the version in sdks/rust/fulow-worker/Cargo.toml.
 #
 # Authentication: if the CARGO_REGISTRY_TOKEN secret is set, it is used. Otherwise the job uses
 # crates.io trusted publishing (configure this repository and workflow on the crate's settings
@@ -27,7 +27,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: sdks/rust/milvaion-worker
+        working-directory: sdks/rust/fulow-worker
 
     env:
       CARGO_TERM_COLOR: always
@@ -41,18 +41,18 @@ jobs:
       - name: Check version
         run: |
           version="${GITHUB_REF_NAME#sdk-rust-v}"
-          manifest="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "milvaion-worker") | .version')"
+          manifest="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "fulow-worker") | .version')"
           echo "tag: $version, Cargo.toml: $manifest"
           test "$version" = "$manifest"
 
       - name: Test
         run: cargo test --locked
         env:
-          MILVAION_TEST_REQUIRE_BROKERS: '1'
+          FULOW_TEST_REQUIRE_BROKERS: '1'
 
       # The optional kafka feature builds librdkafka (and curl) from source; make sure it still
       # builds on a plain runner before publishing. The Kafka integration tests are skipped here
-      # (no MILVAION_KAFKA_BROKERS); the Build & Test workflow runs them.
+      # (no FULOW_KAFKA_BROKERS); the Build & Test workflow runs them.
       - name: Test (kafka)
         run: cargo test --locked --features kafka --lib
 

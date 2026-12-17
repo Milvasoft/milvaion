@@ -9,7 +9,7 @@
 services:
   kafka:
     image: apache/kafka:3.8.0
-    container_name: milvaion-kafka
+    container_name: fulow-kafka
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -26,7 +26,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      # Milvaion creates its topics itself; a typo in a topic name should fail instead of creating a new topic.
+      # Fulow creates its topics itself; a typo in a topic name should fail instead of creating a new topic.
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_LOG_DIRS: /var/lib/kafka/data
     ports:
@@ -34,7 +34,7 @@ services:
     volumes:
       - kafka_data:/var/lib/kafka/data
     networks:
-      - milvaion-network
+      - fulow-network
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
@@ -43,12 +43,12 @@ services:
       retries: 10
       start_period: 20s
 
-  milvaion-api:
+  fulow-api:
     environment:
-      - MilvaionConfig__Transport__Type=Kafka
-      - MilvaionConfig__Kafka__BootstrapServers=kafka:9092
+      - FulowConfig__Transport__Type=Kafka
+      - FulowConfig__Kafka__BootstrapServers=kafka:9092
       # One node, so topics cannot have more than one replica.
-      - MilvaionConfig__Kafka__ReplicationFactor=1
+      - FulowConfig__Kafka__ReplicationFactor=1
     depends_on:
       kafka:
         condition: service_healthy

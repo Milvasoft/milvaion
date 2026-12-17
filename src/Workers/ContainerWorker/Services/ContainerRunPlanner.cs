@@ -1,6 +1,6 @@
 using ContainerWorker.Jobs;
 using ContainerWorker.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using System.Formats.Tar;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -161,7 +161,7 @@ public static partial class ContainerRunPlanner
         if (outputsFile != null && (!outputsFile.StartsWith('/') || outputsFile.EndsWith('/')))
             throw new PermanentJobException("OutputsFile must be an absolute file path in the container.");
 
-        var inputFilesPath = string.IsNullOrWhiteSpace(options.InputFilesPath) ? "/milvaion/files" : options.InputFilesPath.TrimEnd('/');
+        var inputFilesPath = string.IsNullOrWhiteSpace(options.InputFilesPath) ? "/fulow/files" : options.InputFilesPath.TrimEnd('/');
 
         return new ContainerRunSpec
         {

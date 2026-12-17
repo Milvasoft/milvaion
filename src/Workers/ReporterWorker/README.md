@@ -1,6 +1,6 @@
 # Reporter Worker
 
-ReporterWorker is a background worker application that regularly collects metrics and performance reports from the Milvaion job scheduler and saves them to MilvaionDb.
+ReporterWorker is a background worker application that regularly collects metrics and performance reports from the Fulow job scheduler and saves them to FulowDb.
 
 ## Features
 
@@ -48,7 +48,7 @@ ReporterWorker generates the following metric reports:
 ```json
 {
   "Reporter": {
-    "DatabaseConnectionString": "Host=postgres;Port=5432;Database=MilvaionDb;...",
+    "DatabaseConnectionString": "Host=postgres;Port=5432;Database=FulowDb;...",
     "ReportGeneration": {
       "DataRetentionDays": 30,      // Report retention period
       "LookbackHours": 24,           // Analysis window (hours)
@@ -60,7 +60,7 @@ ReporterWorker generates the following metric reports:
 
 ## Scheduling Jobs
 
-You need to schedule these jobs from Milvaion UI to generate reports:
+You need to schedule these jobs from Fulow UI to generate reports:
 
 1. **FailureRateTrendReportJob**
    - Recommended: Hourly
@@ -133,8 +133,8 @@ To add a new metric report:
 
 ## Dependencies
 
-- Milvasoft.Milvaion.Sdk.Worker
-- Milvaion.Infrastructure (for MilvaionDbContext access)
+- Milvasoft.Fulow.Sdk.Worker
+- Fulow.Infrastructure (for FulowDbContext access)
 - Dapper (for SQL queries)
 - Npgsql (for PostgreSQL connection)
 
@@ -147,12 +147,12 @@ dotnet run
 Or with Docker:
 
 ```bash
-docker build -t milvaion-reporterworker .
-docker run -d --name reporter-worker milvaion-reporterworker
+docker build -t fulow-reporterworker .
+docker run -d --name reporter-worker fulow-reporterworker
 ```
 
-Or with default Milvaion Network:
+Or with default Fulow Network:
 
 ```bash
-docker run --name reporter-worker --network milvaion_milvaion-network milvaion-reporterworker
+docker run --name reporter-worker --network fulow_fulow-network fulow-reporterworker
 ```

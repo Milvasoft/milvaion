@@ -50,7 +50,7 @@ jobs:
           context: .
           file: ./src/Workers/SampleWorker/Dockerfile
           platforms: ${{ matrix.platform }}
-          outputs: type=image,"name=${{ secrets.DOCKERHUB_USERNAME }}/milvaion-sample-worker",push-by-digest=true,name-canonical=true,push=true
+          outputs: type=image,"name=${{ secrets.DOCKERHUB_USERNAME }}/fulow-sample-worker",push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=build-${{ env.PLATFORM_PAIR }}
           cache-to: type=gha,mode=max,scope=build-${{ env.PLATFORM_PAIR }}
           provenance: mode=max
@@ -65,7 +65,7 @@ jobs:
       - name: Upload digest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: digests-milvaion-sample-worker-${{ env.PLATFORM_PAIR }}
+          name: digests-fulow-sample-worker-${{ env.PLATFORM_PAIR }}
           path: /tmp/digests/*
           if-no-files-found: error
           retention-days: 1
@@ -81,7 +81,7 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: /tmp/digests
-          pattern: digests-milvaion-sample-worker-*
+          pattern: digests-fulow-sample-worker-*
           merge-multiple: true
 
       - name: Set up Docker Buildx
@@ -96,18 +96,18 @@ jobs:
       - name: Create manifest list and push
         run: |
           docker buildx imagetools create \
-            ${{ github.ref == 'refs/heads/master' && format('-t {0}/milvaion-sample-worker:latest', secrets.DOCKERHUB_USERNAME) || '' }} \
-            -t ${{ secrets.DOCKERHUB_USERNAME }}/milvaion-sample-worker:${{ needs.build.outputs.version }} \
-            $(printf '${{ secrets.DOCKERHUB_USERNAME }}/milvaion-sample-worker@sha256:%s ' $(ls /tmp/digests/))
+            ${{ github.ref == 'refs/heads/master' && format('-t {0}/fulow-sample-worker:latest', secrets.DOCKERHUB_USERNAME) || '' }} \
+            -t ${{ secrets.DOCKERHUB_USERNAME }}/fulow-sample-worker:${{ needs.build.outputs.version }} \
+            $(printf '${{ secrets.DOCKERHUB_USERNAME }}/fulow-sample-worker@sha256:%s ' $(ls /tmp/digests/))
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       # Keyless: the signature is bound to this workflow's GitHub OIDC identity and recorded in the Rekor log.
-      # Verify with: cosign verify <image> --certificate-identity-regexp 'https://github.com/Milvasoft/milvaion/.github/workflows/sampleworker-docker-build.yml@.*' --certificate-oidc-issuer https://token.actions.githubusercontent.com
+      # Verify with: cosign verify <image> --certificate-identity-regexp 'https://github.com/Milvasoft/fulow/.github/workflows/sampleworker-docker-build.yml@.*' --certificate-oidc-issuer https://token.actions.githubusercontent.com
       - name: Sign the image
         env:
-          IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/milvaion-sample-worker:${{ needs.build.outputs.version }}
+          IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/fulow-sample-worker:${{ needs.build.outputs.version }}
         run: |
           digest=$(docker buildx imagetools inspect "$IMAGE" --format '{{json .Manifest}}' | jq -r .digest)
           # The public Rekor log fails now and then (HTTP 500/429), mostly when many images sign at once.

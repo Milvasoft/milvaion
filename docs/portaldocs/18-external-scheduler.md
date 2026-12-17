@@ -2,16 +2,16 @@
 id: external-scheduler
 title: External Scheduler Integration
 sidebar_position: 18
-description: Integrate Quartz.NET, Hangfire, or other external schedulers with Milvaion for unified job monitoring.
+description: Integrate Quartz.NET, Hangfire, or other external schedulers with Fulow for unified job monitoring.
 ---
 
-Milvaion supports integration with external schedulers like **Quartz.NET** and **Hangfire**. This allows you to keep your existing scheduler while gaining Milvaion's powerful monitoring, dashboards, and alerting capabilities.
+Fulow supports integration with external schedulers like **Quartz.NET** and **Hangfire**. This allows you to keep your existing scheduler while gaining Fulow's powerful monitoring, dashboards, and alerting capabilities.
 
 ### Why External Scheduler Integration?
 
 | Scenario | Solution |
 |----------|----------|
-| **Existing Quartz/Hangfire Infrastructure** | Keep your scheduler, add Milvaion monitoring |
+| **Existing Quartz/Hangfire Infrastructure** | Keep your scheduler, add Fulow monitoring |
 | **Complex Scheduling Needs** | Use Quartz's advanced features (calendars, clustering) |
 | **Gradual Migration** | Start with monitoring, migrate jobs later |
 | **Multi-Scheduler Environment** | Monitor all schedulers in one dashboard |
@@ -24,9 +24,9 @@ Milvaion supports integration with external schedulers like **Quartz.NET** and *
 │                     Your Application                            │
 ├─────────────────────────────────────────────────────────────────┤
 │  ┌─────────────────┐    ┌─────────────────────────────────────┐ │
-│  │   Quartz.NET    │───▶   Milvaion.Sdk.Worker.Quartz        │ │
+│  │   Quartz.NET    │───▶   Fulow.Sdk.Worker.Quartz        │ │
 │  │   Scheduler     │    │   ┌───────────────────────────────┐ │ │
-│  │                 │    │   │ MilvaionJobListener           │ │ │
+│  │                 │    │   │ FulowJobListener           │ │ │
 │  │ ┌─────────────┐ │    │   │ • JobToBeExecuted → Starting  │ │ │
 │  │ │ Your Jobs   │ │    │   │ • JobWasExecuted → Completed  │ │ │
 │  │ └─────────────┘ │    │   └───────────────────────────────┘ │ │
@@ -35,7 +35,7 @@ Milvaion supports integration with external schedulers like **Quartz.NET** and *
                                          │ RabbitMQ
                                          ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                     Milvaion Server                             │
+│                     Fulow Server                             │
 ├─────────────────────────────────────────────────────────────────┤
 │  ┌───────────────────────────────────────────────────────────┐  │
 │  │ ExternalJobTrackerService                                 │  │
@@ -60,7 +60,7 @@ While the broker is down:
 
 - Jobs run on schedule. Quartz.NET and Hangfire behave exactly as without the integration.
 - Events that cannot be sent are moved to a local SQLite file, the durable outbox (`external_events_<WorkerId>.db` in `Worker:OfflineResilience:LocalStoragePath`, or in `Worker:ExternalScheduler:OutboxPath`). It survives a restart of your application.
-- The publisher tries again every `RetryIntervalSeconds` (5). When the broker answers, it sends the outbox first, oldest first, then the new events. Milvaion receives every run, in order, and its history has no gap.
+- The publisher tries again every `RetryIntervalSeconds` (5). When the broker answers, it sends the outbox first, oldest first, then the new events. Fulow receives every run, in order, and its history has no gap.
 - If the buffer (`BufferCapacity`, 10,000 events) or the outbox (`MaxOutboxSize`, 100,000 events) is full, the oldest events are dropped and a warning with the count is logged (`External scheduler event buffer full: dropped N oldest events`). Nothing ever blocks a job.
 
 Two automated tests check this on every build (`ExternalSchedulerBrokerOutageTests`): a Quartz.NET scheduler and a Hangfire server run jobs every 250 ms against a broker that accepts connections and never answers, as a stopped broker behind Docker's port forwarding does. All due runs start within 750 ms of their time; when the broker comes back, every start and end event arrives, each run's start before its end and runs in the order they started. With the integration packages up to 11.3.1, the same Quartz.NET test ran 1 of 16 due runs, and Hangfire's events arrived out of order.
@@ -69,14 +69,14 @@ Logs your job sends itself with `ILogPublisher.PublishLogAsync` are buffered too
 
 ### Without a Broker
 
-On an installation without RabbitMQ (`MilvaionConfig:Transport:Type=Postgres`), or when the scheduler's network may reach the API only over HTTPS, set `Worker:Transport:Type` to `Http` or `Grpc`, as for [gateway workers](37-worker-gateway.md). The registrations and run events then go to the API's worker gateway, and the worker registers and sends its heartbeat there.
+On an installation without RabbitMQ (`FulowConfig:Transport:Type=Postgres`), or when the scheduler's network may reach the API only over HTTPS, set `Worker:Transport:Type` to `Http` or `Grpc`, as for [gateway workers](37-worker-gateway.md). The registrations and run events then go to the API's worker gateway, and the worker registers and sends its heartbeat there.
 
 ```json
 {
   "Worker": {
     "WorkerId": "quartz-worker",
     "Transport": { "Type": "Http" },
-    "Http": { "BaseUrl": "https://milvaion.example.com", "ApiKey": "" }
+    "Http": { "BaseUrl": "https://fulow.example.com", "ApiKey": "" }
   }
 }
 ```
@@ -91,14 +91,14 @@ On an installation without RabbitMQ (`MilvaionConfig:Transport:Type=Postgres`), 
 
 | Scheduler | SDK Package | Status |
 |-----------|-------------|--------|
-| **Quartz.NET** | `Milvasoft.Milvaion.Sdk.Worker.Quartz` | ✅ Available |
-| **Hangfire** | `Milvasoft.Milvaion.Sdk.Worker.Hangfire` | ✅ Available |
+| **Quartz.NET** | `Milvasoft.Fulow.Sdk.Worker.Quartz` | ✅ Available |
+| **Hangfire** | `Milvasoft.Fulow.Sdk.Worker.Hangfire` | ✅ Available |
 
 ---
 
 ## Dashboard Behavior for External Jobs
 
-External jobs appear in the Milvaion dashboard with special indicators and restricted actions:
+External jobs appear in the Fulow dashboard with special indicators and restricted actions:
 
 ![Dashboard Overview](./src/externaljobs.png)
 
@@ -114,10 +114,10 @@ When editing external jobs, the following fields are **disabled**:
 
 | Field | Editable | Reason |
 |-------|----------|--------|
-| Display Name | ✅ Yes | Milvaion-only setting |
-| Description | ✅ Yes | Milvaion-only setting |
-| Tags | ✅ Yes | Milvaion-only setting |
-| Zombie Timeout | ✅ Yes | Milvaion zombie detection |
+| Display Name | ✅ Yes | Fulow-only setting |
+| Description | ✅ Yes | Fulow-only setting |
+| Tags | ✅ Yes | Fulow-only setting |
+| Zombie Timeout | ✅ Yes | Fulow zombie detection |
 | **Worker** | 🔒 No | Managed by Quartz |
 | **Job Type** | 🔒 No | Managed by Quartz |
 | **Schedule (Cron)** | 🔒 No | Managed by Quartz |
@@ -137,7 +137,7 @@ External job occurrences show the external job ID:
 EXTERNAL JOB: Samples.SendEmailJob
 ```
 
-The **Cancel** button is disabled for external job occurrences since Milvaion cannot cancel jobs running in external job scheduler.
+The **Cancel** button is disabled for external job occurrences since Fulow cannot cancel jobs running in external job scheduler.
 
 
 ### Worker List
@@ -150,7 +150,7 @@ The **Cancel** button is disabled for external job occurrences since Milvaion ca
 
 ### Worker Configuration
 
-Same as milvaion worker except `ExternalScheduler` config;
+Same as fulow worker except `ExternalScheduler` config;
 
 | Property | Type | Required | Default | Description |
 |----------|------|----------|---------|-------------|
@@ -178,7 +178,7 @@ Same as milvaion worker except `ExternalScheduler` config;
 
 ## Metrics and Monitoring
 
-External jobs contribute to all Milvaion metrics:
+External jobs contribute to all Fulow metrics:
 
 | Metric | External Jobs Included |
 |--------|------------------------|
@@ -196,26 +196,26 @@ External jobs contribute to all Milvaion metrics:
 #### 1. Add NuGet Package
 
 ```bash
-dotnet add package Milvasoft.Milvaion.Sdk.Worker.Quartz
+dotnet add package Milvasoft.Fulow.Sdk.Worker.Quartz
 ```
 
 #### 2. Configure Services
 
 ```csharp
-using Milvasoft.Milvaion.Sdk.Worker.Quartz.Extensions;
+using Milvasoft.Fulow.Sdk.Worker.Quartz.Extensions;
 using Quartz;
 
 var builder = Host.CreateApplicationBuilder(args);
 
-// Add Milvaion Quartz integration
+// Add Fulow Quartz integration
 // This registers core worker services AND Quartz listeners
-builder.Services.AddMilvaionQuartzIntegration(builder.Configuration);
+builder.Services.AddFulowQuartzIntegration(builder.Configuration);
 
 // Configure Quartz with your jobs
 builder.Services.AddQuartz(q =>
 {
-    // Enable Milvaion listeners for job monitoring
-    q.UseMilvaion();
+    // Enable Fulow listeners for job monitoring
+    q.UseFulow();
 
     // Register your jobs
     var myJobKey = new JobKey("MyJob", "MyGroup");
@@ -264,13 +264,13 @@ await builder.Build().RunAsync();
 }
 ```
 
-### Implementing Jobs with Milvaion Integration
+### Implementing Jobs with Fulow Integration
 
-Your Quartz jobs can publish logs to Milvaion for real-time monitoring:
+Your Quartz jobs can publish logs to Fulow for real-time monitoring:
 
 ```csharp
 using Microsoft.Extensions.Logging;
-using Milvasoft.Milvaion.Sdk.Worker.RabbitMQ;
+using Milvasoft.Fulow.Sdk.Worker.RabbitMQ;
 using Quartz;
 
 public class MyJob(ILogger<MyJob> logger, ILogPublisher logPublisher) : IJob
@@ -279,11 +279,11 @@ public class MyJob(ILogger<MyJob> logger, ILogPublisher logPublisher) : IJob
     {
         var dataMap = context.MergedJobDataMap;
         
-        // Get Milvaion tracking info (set by MilvaionJobListener)
-        var correlationId = Guid.Parse(dataMap.GetString("Milvaion_CorrelationId") ?? Guid.Empty.ToString());
-        var workerId = dataMap.GetString("Milvaion_WorkerId") ?? "quartz-worker";
+        // Get Fulow tracking info (set by FulowJobListener)
+        var correlationId = Guid.Parse(dataMap.GetString("Fulow_CorrelationId") ?? Guid.Empty.ToString());
+        var workerId = dataMap.GetString("Fulow_WorkerId") ?? "quartz-worker";
 
-        // Publish log to Milvaion
+        // Publish log to Fulow
         await logPublisher.PublishLogAsync(correlationId, workerId, new OccurrenceLog
         {
             Level = LogLevel.Information.ToString(),
@@ -327,7 +327,7 @@ docker run -d \
   -e Worker__RabbitMQ__Username=guest \
   -e Worker__RabbitMQ__Password=guest \
   -e Worker__Redis__ConnectionString=redis:6379 \
-  milvasoft/milvaion-sample-quartz-worker:latest
+  milvasoft/fulow-sample-quartz-worker:latest
 ```
 
 ### Docker Compose
@@ -335,7 +335,7 @@ docker run -d \
 ```yaml
 services:
   quartz-worker:
-    image: milvasoft/milvaion-sample-quartz-worker:latest
+    image: milvasoft/fulow-sample-quartz-worker:latest
     container_name: quartz-worker
     restart: unless-stopped
     environment:
@@ -347,14 +347,14 @@ services:
       - Worker__Redis__ConnectionString=redis:6379
       - Worker__ExternalScheduler__Source=Quartz
     networks:
-      - milvaion-network
+      - fulow-network
     depends_on:
       - rabbitmq
       - redis
 
   # Add more workers for scaling
   quartz-worker-2:
-    image: milvasoft/milvaion-sample-quartz-worker:latest
+    image: milvasoft/fulow-sample-quartz-worker:latest
     container_name: quartz-worker-2
     restart: unless-stopped
     environment:
@@ -382,7 +382,7 @@ spec:
     spec:
       containers:
         - name: quartz-worker
-          image: milvasoft/milvaion-quartz-worker:latest
+          image: milvasoft/fulow-quartz-worker:latest
           env:
             - name: Worker__WorkerId
               valueFrom:
@@ -391,7 +391,7 @@ spec:
             - name: Worker__RabbitMQ__Host
               valueFrom:
                 configMapKeyRef:
-                  name: milvaion-config
+                  name: fulow-config
                   key: rabbitmq-host
             - name: Worker__RabbitMQ__Username
               valueFrom:
@@ -406,7 +406,7 @@ spec:
             - name: Worker__Redis__ConnectionString
               valueFrom:
                 configMapKeyRef:
-                  name: milvaion-config
+                  name: fulow-config
                   key: redis-connection
           resources:
             requests:
@@ -422,7 +422,7 @@ spec:
 
 ### Job Registration
 
-When Quartz starts, `MilvaionSchedulerListener` registers all jobs:
+When Quartz starts, `FulowSchedulerListener` registers all jobs:
 
 ```
 Quartz → ExternalJobRegistrationMessage → RabbitMQ → ExternalJobTrackerService
@@ -433,7 +433,7 @@ Quartz → ExternalJobRegistrationMessage → RabbitMQ → ExternalJobTrackerSer
 
 ### Job Execution
 
-When a job runs, `MilvaionJobListener` tracks the execution:
+When a job runs, `FulowJobListener` tracks the execution:
 
 ```
 JobToBeExecuted:
@@ -469,7 +469,7 @@ Job → ILogPublisher.PublishLogAsync → RabbitMQ → LogCollectorService
 #### 1. Add NuGet Package
 
 ```bash
-dotnet add package Milvasoft.Milvaion.Sdk.Worker.Hangfire
+dotnet add package Milvasoft.Fulow.Sdk.Worker.Hangfire
 ```
 
 #### 2. Configure Services
@@ -478,13 +478,13 @@ dotnet add package Milvasoft.Milvaion.Sdk.Worker.Hangfire
 using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Milvasoft.Milvaion.Sdk.Worker.Hangfire.Extensions;
+using Milvasoft.Fulow.Sdk.Worker.Hangfire.Extensions;
 
 var builder = Host.CreateApplicationBuilder(args);
 
-// Add Milvaion Hangfire integration
+// Add Fulow Hangfire integration
 // This registers core worker services AND Hangfire filters
-builder.Services.AddMilvaionHangfireIntegration(builder.Configuration);
+builder.Services.AddFulowHangfireIntegration(builder.Configuration);
 
 // Register your job classes
 builder.Services.AddTransient<MyEmailJob>();
@@ -497,8 +497,8 @@ builder.Services.AddHangfire((sp, config) =>
     config.UsePostgreSqlStorage(connectionString);
     // Or for testing: config.UseInMemoryStorage();
     
-    // Enable Milvaion filter for job monitoring
-    config.UseMilvaion(sp);
+    // Enable Fulow filter for job monitoring
+    config.UseFulow(sp);
 });
 
 // Add Hangfire server
@@ -527,7 +527,7 @@ using (var scope = host.Services.CreateScope())
         Cron.Hourly);
 }
 
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();
 ```
 
 #### 3. Configure appsettings.json
@@ -610,14 +610,14 @@ public class MyReportJob(ILogger<MyReportJob> logger)
 
 #### Job Registration
 
-When a Hangfire job is created, `MilvaionJobFilter.OnCreating()` registers it:
+When a Hangfire job is created, `FulowJobFilter.OnCreating()` registers it:
 
 ```
 Hangfire → OnCreating() ? ExternalJobRegistry
                               ↓
                     Stores job config locally
                               ↓
-HangfireWorkerStartupService ? WorkerListenerPublisher ? RabbitMQ ? Milvaion Server
+HangfireWorkerStartupService ? WorkerListenerPublisher ? RabbitMQ ? Fulow Server
                                                                          ↓
                                                                Creates ScheduledJob
                                                                (IsExternal = true)
@@ -625,11 +625,11 @@ HangfireWorkerStartupService ? WorkerListenerPublisher ? RabbitMQ ? Milvaion Ser
 
 #### Job Execution
 
-When a job runs, `MilvaionJobFilter` tracks the execution:
+When a job runs, `FulowJobFilter` tracks the execution:
 
 ```
 OnPerforming():
-Hangfire → MilvaionJobFilter → ExternalJobOccurrenceMessage (Starting) → RabbitMQ
+Hangfire → FulowJobFilter → ExternalJobOccurrenceMessage (Starting) → RabbitMQ
                  ↓                                                          ↓
     • Generate CorrelationId                                    ExternalJobTrackerService
     • Store in JobParameters                                             ↓
@@ -637,7 +637,7 @@ Hangfire → MilvaionJobFilter → ExternalJobOccurrenceMessage (Starting) → R
                                                                (Status = Running)
 
 OnPerformed():
-Hangfire → MilvaionJobFilter → ExternalJobOccurrenceMessage (Completed/Failed) → RabbitMQ
+Hangfire → FulowJobFilter → ExternalJobOccurrenceMessage (Completed/Failed) → RabbitMQ
                  ↓                                                                    ↓
     • Get CorrelationId from JobParameters                           ExternalJobTrackerService
     • Calculate duration from StartTime                                       ↓
@@ -647,11 +647,11 @@ Hangfire → MilvaionJobFilter → ExternalJobOccurrenceMessage (Completed/Faile
 
 #### Job Cancellation
 
-When a job is deleted/cancelled, `MilvaionJobFilter.OnStateElection()` handles it:
+When a job is deleted/cancelled, `FulowJobFilter.OnStateElection()` handles it:
 
 ```
 OnStateElection(DeletedState):
-Hangfire → MilvaionJobFilter → ExternalJobOccurrenceMessage (Cancelled) → RabbitMQ
+Hangfire → FulowJobFilter → ExternalJobOccurrenceMessage (Cancelled) → RabbitMQ
                                                                               →
                                                                ExternalJobTrackerService
                                                                               →
@@ -674,7 +674,7 @@ docker run -d \
   -e Worker__RabbitMQ__Username=guest \
   -e Worker__RabbitMQ__Password=guest \
   -e Worker__Redis__ConnectionString=redis:6379 \
-  milvasoft/milvaion-sample-hangfire-worker:latest
+  milvasoft/fulow-sample-hangfire-worker:latest
 ```
 
 ### Docker Compose
@@ -682,7 +682,7 @@ docker run -d \
 ```yaml
 services:
   hangfire-worker:
-    image: milvasoft/milvaion-sample-hangfire-worker:latest
+    image: milvasoft/fulow-sample-hangfire-worker:latest
     container_name: hangfire-worker
     restart: unless-stopped
     environment:
@@ -694,7 +694,7 @@ services:
       - Worker__Redis__ConnectionString=redis:6379
       - Worker__ExternalScheduler__Source=Hangfire
     networks:
-      - milvaion-network
+      - fulow-network
     depends_on:
       - rabbitmq
       - redis
@@ -713,7 +713,7 @@ services:
 
 2. **Check ExternalJobTrackerService**
    ```bash
-   docker logs milvaion-api | grep -i "external"
+   docker logs fulow-api | grep -i "external"
    ```
 
 3. **Verify Configuration**
@@ -723,10 +723,10 @@ services:
 ### Occurrences Not Updating
 
 1. **Check Correlation ID**
-   - Ensure `Milvaion_CorrelationId` is in JobDataMap
+   - Ensure `Fulow_CorrelationId` is in JobDataMap
 
 2. **Check Listener Registration**
-   - Verify `q.UseMilvaion()` is called
+   - Verify `q.UseFulow()` is called
 
 ### Logs Not Appearing
 

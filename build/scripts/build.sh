@@ -1,5 +1,5 @@
 #!/bin/bash
-# Quick Docker build script for Milvaion API
+# Quick Docker build script for Fulow API
 # Usage: ./build.sh [TAG] [--skip-push]
 
 set -e
@@ -13,7 +13,7 @@ if [ "$2" = "--skip-push" ]; then
 fi
 
 echo "========================================"
-echo "   Milvaion API - Docker Hub Build"
+echo "   Fulow API - Docker Hub Build"
 echo "========================================"
 echo "   Registry: $REGISTRY"
 echo "   Tag:      $TAG"
@@ -29,10 +29,10 @@ if [ $? -eq 0 ]; then
     echo ""
     echo "[SUCCESS] Build complete!"
     echo ""
-    echo "Image: $REGISTRY/milvaion-api:$TAG"
+    echo "Image: $REGISTRY/fulow-api:$TAG"
     echo ""
     if [ -z "$SKIP_PUSH_FLAG" ]; then
-        echo "Pull with: docker pull $REGISTRY/milvaion-api:$TAG"
+        echo "Pull with: docker pull $REGISTRY/fulow-api:$TAG"
     fi
     echo ""
 else

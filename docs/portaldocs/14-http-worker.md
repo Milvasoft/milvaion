@@ -2,7 +2,7 @@
 id: http-worker
 title: HTTP Worker
 sidebar_position: 14
-description: Pre-built workers included with Milvaion for common use cases.
+description: Pre-built workers included with Fulow for common use cases.
 ---
 
 The HTTP Worker is a powerful, general-purpose worker that can make HTTP requests to any endpoint. It supports all HTTP methods, multiple authentication types, retry policies, and response validation.
@@ -93,7 +93,7 @@ When creating a job with the HTTP Worker, you provide configuration through the 
 | `validation` | object | - | - | Response validation rules |
 | `proxy` | object | - | - | HTTP proxy configuration |
 | `clientCertificate` | object | - | - | Client certificate for mTLS |
-| `userAgent` | string | - | `Milvaion-HttpWorker/1.0` | Custom User-Agent header |
+| `userAgent` | string | - | `Fulow-HttpWorker/1.0` | Custom User-Agent header |
 | `cookies` | object | - | - | Cookies to send with request |
 
 #### Request Body Configuration
@@ -508,17 +508,17 @@ The occurrence log shows the URL as written in the job, without user info and wi
 { "url": "https://example.com", "render": "Browser", "browserEndpoint": "{{ steps.browser.result.endpoint }}" }
 ```
 
-Only browsers listed in `HttpWorker:Browser:AllowedEndpoints` are accepted: hosts, `host:port` entries, IP ranges such as `172.17.0.0/16`, or `*`. Empty refuses them all. See [Browser Steps in Workflows](/docs/milvaion/2.0/browser-workflows).
+Only browsers listed in `HttpWorker:Browser:AllowedEndpoints` are accepted: hosts, `host:port` entries, IP ranges such as `172.17.0.0/16`, or `*`. Empty refuses them all. See [Browser Steps in Workflows](/docs/fulow/2.0/browser-workflows).
 
 ### Deployment
 
-The HTTP Worker is included in the Milvaion distribution and can be deployed as a Docker container:
+The HTTP Worker is included in the Fulow distribution and can be deployed as a Docker container:
 
 ```yaml
 # docker-compose.yml
 services:
   http-worker:
-    image: milvasoft/milvaion-http-worker:latest
+    image: milvasoft/fulow-http-worker:latest
     environment:
       - Worker__WorkerId=http-worker
       - Worker__RabbitMQ__Host=rabbitmq
@@ -554,7 +554,7 @@ services:
 
 ## Coming Soon
 
-Future built-in workers planned for Milvaion:
+Future built-in workers planned for Fulow:
 
 - **File Worker** - File operations (copy, move, compress, upload to cloud storage)
 - **Message Queue Worker** - Send messages to other queues (Kafka, Azure Service Bus)

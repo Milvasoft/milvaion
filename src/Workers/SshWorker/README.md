@@ -1,6 +1,6 @@
 # SSH Worker
 
-Built-in Milvaion worker that runs commands on remote hosts over SSH, the equivalent of Kestra's `io.kestra.plugin.fs.ssh.Command`. It uses [SSH.NET](https://github.com/sshnet/SSH.NET).
+Built-in Fulow worker that runs commands on remote hosts over SSH, the equivalent of Kestra's `io.kestra.plugin.fs.ssh.Command`. It uses [SSH.NET](https://github.com/sshnet/SSH.NET).
 
 - Commands run **in order**, each in its own SSH session, through the remote user's shell.
 - Every **output line** goes to the occurrence log as it arrives. Standard error lines are logged as warnings.
@@ -127,5 +127,5 @@ dotnet run --project src/Workers/SshWorker
 ## Docker
 
 ```bash
-docker build -f src/Workers/SshWorker/Dockerfile -t milvaion-ssh-worker .
+docker build -f src/Workers/SshWorker/Dockerfile -t fulow-ssh-worker .
 ```

@@ -5,7 +5,7 @@ sidebar_position: 21
 description: Pre-built Reporter Worker that generates automated metric reports for job performance, worker throughput, and workflow health analytics.
 ---
 
-The Reporter Worker is a built-in analytics worker that automatically generates metric reports about your Milvaion infrastructure. It queries `JobOccurrences`, `ScheduledJobs`, `WorkflowRuns`, and `Workflows` tables using Dapper and writes aggregated JSON reports to the `MetricReports` table for consumption by the API and Dashboard UI.
+The Reporter Worker is a built-in analytics worker that automatically generates metric reports about your Fulow infrastructure. It queries `JobOccurrences`, `ScheduledJobs`, `WorkflowRuns`, and `Workflows` tables using Dapper and writes aggregated JSON reports to the `MetricReports` table for consumption by the API and Dashboard UI.
 
 ### Features
 
@@ -64,7 +64,7 @@ Configure the Reporter Worker in `appsettings.json`:
 ```json
 {
   "Reporter": {
-    "DatabaseConnectionString": "Host=localhost;Port=5432;Database=MilvaionDb;Username=postgres;Password=secret;",
+    "DatabaseConnectionString": "Host=localhost;Port=5432;Database=FulowDb;Username=postgres;Password=secret;",
     "ReportGeneration": {
       "TopNLimit": 10,
       "MaxScheduleDeviations": 500
@@ -97,7 +97,7 @@ A `Daily` report run several times a day produces the same report each time, so 
 
 ### Scheduling Report Jobs
 
-Each report type is an independent job. Schedule them through the Milvaion API just like any other worker job:
+Each report type is an independent job. Schedule them through the Fulow API just like any other worker job:
 
 ```json
 {
@@ -147,7 +147,7 @@ All report jobs follow the same pattern:
 └─────────────────────────────────────────────┘
 ```
 
-> **Note:** The Reporter Worker uses direct Dapper queries instead of EF Core for better performance on aggregation queries. It reads from the same PostgreSQL database that the Milvaion API uses.
+> **Note:** The Reporter Worker uses direct Dapper queries instead of EF Core for better performance on aggregation queries. It reads from the same PostgreSQL database that the Fulow API uses.
 
 ### Report Data Schemas
 
@@ -337,7 +337,7 @@ The Reporter Worker can be deployed as a Docker container:
 # docker-compose.yml
 services:
   reporter-worker:
-    image: milvasoft/milvaion-reporter-worker:latest
+    image: milvasoft/fulow-reporter-worker:latest
     environment:
       - Worker__WorkerId=reporter-worker-01
       - Worker__RabbitMQ__Host=rabbitmq
@@ -345,7 +345,7 @@ services:
       - Worker__RabbitMQ__Username=guest
       - Worker__RabbitMQ__Password=guest
       - Worker__MaxParallelJobs=4
-      - Reporter__DatabaseConnectionString=Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=secret
+      - Reporter__DatabaseConnectionString=Host=postgres;Port=5432;Database=FulowDb;Username=postgres;Password=secret
       - Reporter__ReportGeneration__TopNLimit=10
     depends_on:
       - postgres
@@ -372,7 +372,7 @@ spec:
     spec:
       containers:
         - name: reporter-worker
-          image: milvasoft/milvaion-reporter-worker:latest
+          image: milvasoft/fulow-reporter-worker:latest
           env:
             - name: Worker__WorkerId
               value: "reporter-worker-01"
@@ -381,7 +381,7 @@ spec:
             - name: Reporter__DatabaseConnectionString
               valueFrom:
                 secretKeyRef:
-                  name: milvaion-secrets
+                  name: fulow-secrets
                   key: database-connection-string
           resources:
             requests:
@@ -426,7 +426,7 @@ spec:
 #### Reports Not Being Generated
 
 1. **Check worker connectivity**: Ensure the worker can reach RabbitMQ and PostgreSQL
-2. **Check job schedules**: Verify report jobs are scheduled and active in the Milvaion API
+2. **Check job schedules**: Verify report jobs are scheduled and active in the Fulow API
 3. **Check logs**: Look for `Starting ... Report generation` log entries
 
 #### Reports Show Empty Data

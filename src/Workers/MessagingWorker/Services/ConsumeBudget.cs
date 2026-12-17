@@ -1,6 +1,6 @@
 using MessagingWorker.Jobs;
 using MessagingWorker.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 
 namespace MessagingWorker.Services;
 

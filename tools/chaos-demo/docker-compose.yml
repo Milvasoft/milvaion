@@ -1,13 +1,13 @@
 # Stack of the recorded failure demo: the all-in-one topology (PostgreSQL, Redis, RabbitMQ, the API) with two
 # instances of the chaos worker, all built from this checkout. Started and torn down by run-demo.mjs under its own
-# project name, on ports of its own, so it runs next to another Milvaion stack.
+# project name, on ports of its own, so it runs next to another Fulow stack.
 #
 # Throwaway credentials: this stack only listens on 127.0.0.1 and is deleted when the demo ends.
 
-name: milvaion-chaos-demo
+name: fulow-chaos-demo
 
 x-worker: &worker
-  image: milvaion-chaos-demo/worker:local
+  image: fulow-chaos-demo/worker:local
   environment: &worker-environment
     Worker__WorkerId: chaos-demo
     Worker__MaxParallelJobs: "6"
@@ -30,13 +30,13 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: MilvaionDb
+      POSTGRES_DB: FulowDb
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: demo-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d MilvaionDb"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d FulowDb"]
       interval: 2s
       timeout: 5s
       retries: 300
@@ -70,26 +70,26 @@ services:
       start_period: 180s
 
   api:
-    image: milvaion-chaos-demo/api:local
+    image: fulow-chaos-demo/api:local
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:5000
       MILVA_ENV: demo
-      ConnectionStrings__DefaultConnectionString: Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=demo-postgres;Pooling=true;Maximum Pool Size=60;Command Timeout=30;Timeout=5
+      ConnectionStrings__DefaultConnectionString: Host=postgres;Port=5432;Database=FulowDb;Username=postgres;Password=demo-postgres;Pooling=true;Maximum Pool Size=60;Command Timeout=30;Timeout=5
       Milvasoft__Identity__Token__SymmetricPublicKey: 6368616f732d64656d6f2d6a77742d6b65792d6f6e6c792d666f722d64656d6f
-      MilvaionConfig__ApiKey__Secret: 6368616f732d64656d6f2d6170692d6b65792d7365637265742d64656d6f2d31
-      MilvaionConfig__Secrets__Database__EncryptionKey: Y2hhb3MtZGVtby1lbmNyeXB0aW9uLWtleS0zMmJ5dGU=
+      FulowConfig__ApiKey__Secret: 6368616f732d64656d6f2d6170692d6b65792d7365637265742d64656d6f2d31
+      FulowConfig__Secrets__Database__EncryptionKey: Y2hhb3MtZGVtby1lbmNyeXB0aW9uLWtleS0zMmJ5dGU=
       Milvasoft__FileOperations__Json__EncryptionKey: 6368616f7364656d
-      MilvaionConfig__Redis__ConnectionString: redis:6379
-      MilvaionConfig__RabbitMQ__Host: rabbitmq
-      MilvaionConfig__RabbitMQ__Port: "5672"
-      MilvaionConfig__RabbitMQ__Username: demo
-      MilvaionConfig__RabbitMQ__Password: demo-rabbit
-      MilvaionConfig__RabbitMQ__NetworkRecoveryInterval: "2"
-      MilvaionConfig__Logging__Seq__Enabled: "false"
-      MilvaionConfig__ZombieOccurrenceDetector__CheckIntervalSeconds: "5"
-      MilvaionConfig__JobAutoDisable__Enabled: "false"
-      MilvaionConfig__RateLimiting__LoginPermitPerMinute: "0"
+      FulowConfig__Redis__ConnectionString: redis:6379
+      FulowConfig__RabbitMQ__Host: rabbitmq
+      FulowConfig__RabbitMQ__Port: "5672"
+      FulowConfig__RabbitMQ__Username: demo
+      FulowConfig__RabbitMQ__Password: demo-rabbit
+      FulowConfig__RabbitMQ__NetworkRecoveryInterval: "2"
+      FulowConfig__Logging__Seq__Enabled: "false"
+      FulowConfig__ZombieOccurrenceDetector__CheckIntervalSeconds: "5"
+      FulowConfig__JobAutoDisable__Enabled: "false"
+      FulowConfig__RateLimiting__LoginPermitPerMinute: "0"
     ports:
       - "127.0.0.1:${CHAOS_DEMO_API_PORT:-5610}:5000"
     depends_on:

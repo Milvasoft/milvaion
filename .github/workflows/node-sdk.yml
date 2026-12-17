@@ -29,7 +29,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: sdks/node/milvaion-worker
+        working-directory: sdks/node/fulow-worker
 
     steps:
       - name: Checkout code
@@ -40,7 +40,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-          cache-dependency-path: sdks/node/milvaion-worker/package-lock.json
+          cache-dependency-path: sdks/node/fulow-worker/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -55,4 +55,4 @@ jobs:
         run: npm run build
 
       - name: Load the built package
-        run: node -e "import('./dist/index.js').then(m => { if (!m.MilvaionWorker) process.exit(1) })"
+        run: node -e "import('./dist/index.js').then(m => { if (!m.FulowWorker) process.exit(1) })"

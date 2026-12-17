@@ -1,8 +1,8 @@
 ﻿<p align="center">
-  <img src="./src/MilvaionUI/public/logo.png" alt="Milvaion logo" width="160" />
+  <img src="./docs/images/fulow-logo.png" alt="Fulow logo" width="320" />
 </p>
 
-<h1 align="center">Milvaion</h1>
+<h1 align="center">Fulow</h1>
 
 <p align="center">
   <b>Self-hosted workflow automation with a real job scheduler underneath.</b><br>
@@ -11,41 +11,41 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Milvasoft/milvaion/releases"><img src="https://img.shields.io/github/v/release/Milvasoft/milvaion?style=flat-square" alt="Release"></a>
+  <a href="https://github.com/Milvasoft/fulow/releases"><img src="https://img.shields.io/github/v/release/Milvasoft/fulow?style=flat-square" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-green?style=flat-square" alt="License: Apache 2.0"></a>
-  <a href="https://hub.docker.com/r/milvasoft/milvaion-api"><img src="https://img.shields.io/docker/pulls/milvasoft/milvaion-api?style=flat-square" alt="Docker pulls"></a>
-  <a href="https://github.com/Milvasoft/milvaion/actions/workflows/ci.yml"><img src="https://github.com/Milvasoft/milvaion/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/Milvasoft/milvaion/stargazers"><img src="https://img.shields.io/github/stars/Milvasoft/milvaion?style=flat-square" alt="Stars"></a>
+  <a href="https://hub.docker.com/r/milvasoft/fulow-api"><img src="https://img.shields.io/docker/pulls/milvasoft/fulow-api?style=flat-square" alt="Docker pulls"></a>
+  <a href="https://github.com/Milvasoft/fulow/actions/workflows/ci.yml"><img src="https://github.com/Milvasoft/fulow/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Milvasoft/fulow/stargazers"><img src="https://img.shields.io/github/stars/Milvasoft/fulow?style=flat-square" alt="Stars"></a>
 </p>
 
 <p align="center">
-  <a href="https://www.milvaion.com/">Website</a> ·
+  <a href="https://www.fulow.dev/">Website</a> ·
   <a href="https://portal.milvasoft.com/docs/milvaion/2.0/introduction">Documentation</a> ·
   <a href="https://portal.milvasoft.com/docs/milvaion/2.0/quick-start">Quick start</a> ·
-  <a href="https://github.com/Milvasoft/milvaion/discussions">Discussions</a>
+  <a href="https://github.com/Milvasoft/fulow/discussions">Discussions</a>
 </p>
 
 <p align="center">
-  <img src="./docs/src/workflow-builder.png" alt="A workflow in the Milvaion builder: read a CSV file, wait, insert the rows into a database and send a Google Chat message, with each step's status shown live" width="900" />
+  <img src="./docs/src/workflow-builder.png" alt="A workflow in the Fulow builder: read a CSV file, wait, insert the rows into a database and send a Google Chat message, with each step's status shown live" width="900" />
 </p>
 
 ## Run it locally
 
 ```bash
-git clone https://github.com/Milvasoft/milvaion.git && cd milvaion
+git clone https://github.com/Milvasoft/fulow.git && cd fulow
 cp .env.example .env
 docker compose up -d
 ```
 
-The first start builds the API and a sample worker from source, which takes a few minutes. Then open **http://localhost:5000** and sign in as `rootuser` with the `MILVAION_ROOT_PASSWORD` from `.env`. A sample worker starts with the stack, so you can build a workflow or schedule a job right away.
+The first start builds the API and a sample worker from source, which takes a few minutes. Then open **http://localhost:5000** and sign in as `rootuser` with the `FULOW_ROOT_PASSWORD` from `.env`. A sample worker starts with the stack, so you can build a workflow or schedule a job right away.
 
 Want the smallest setup? [`deploy/compose/standalone.yml`](deploy/compose/standalone.yml) runs only PostgreSQL and the API, and workers connect over HTTP. On Kubernetes, use the [Helm chart](#kubernetes).
 
-## Why Milvaion
+## Why Fulow
 
 Automation tools like n8n run every step inside their own process. Job schedulers like Hangfire run jobs inside the app that schedules them. Both work until a long step blocks the rest, a crash takes everything down, or a step has to run next to your data, behind your firewall or on a GPU.
 
-Milvaion keeps **deciding what runs** (the API and its workflow engine) apart from **running it** (workers). That gives you:
+Fulow keeps **deciding what runs** (the API and its workflow engine) apart from **running it** (workers). That gives you:
 
 - **Workflows anyone can build, on infrastructure you control.** A visual builder, app connectors, forms and chat pages, with every step running on your own machines.
 - **A scheduler you can trust in production.** Time zones, holiday calendars, missed-run policies, retries with backoff, dead-lettering, timeouts and auto-disable for jobs that keep failing.
@@ -80,7 +80,7 @@ Milvaion keeps **deciding what runs** (the API and its workflow engine) apart fr
 
 **AI**
 - Agent steps with Claude, OpenAI or Gemini, using your own API keys
-- Knowledge bases stored in Milvaion's own PostgreSQL, plus prompt and model evaluations
+- Knowledge bases stored in Fulow's own PostgreSQL, plus prompt and model evaluations
 - An assistant in the dashboard that drafts jobs and workflows and changes nothing without your confirmation
 - An [MCP server](https://portal.milvasoft.com/docs/milvaion/2.0/mcp-server) so Claude Code, Cursor or Copilot can run and inspect your jobs and workflows
 
@@ -93,7 +93,7 @@ Milvaion keeps **deciding what runs** (the API and its workflow engine) apart fr
 ## How it works
 
 ```
- Triggers                    Milvaion API                     Your workers
+ Triggers                    Fulow API                     Your workers
  cron · webhooks    ──▶   workflow engine     ── RabbitMQ ──▶  built-in workers
  forms · chat             scheduler · retries     Kafka        .NET · Node · Go
  queues · files     ◀──   dashboard · MCP     ◀─ HTTP/gRPC ──  Python · Java · …
@@ -118,22 +118,22 @@ public class SendInvoice : IAsyncJob
 
 | Language | SDK |
 |---|---|
-| .NET | [`Milvasoft.Milvaion.Sdk.Worker`](./docs/githubdocs/WORKER-SDK.md) |
-| Node.js | [`sdks/node/milvaion-worker`](./sdks/node/milvaion-worker/README.md) |
-| Go | [`sdks/go/milvaion`](./sdks/go/milvaion/README.md) |
-| Python | [`sdks/python/milvaion-worker`](./sdks/python/milvaion-worker/README.md) |
-| Java / Kotlin | [`sdks/java/milvaion-worker`](./sdks/java/milvaion-worker/README.md) |
-| PHP | [`sdks/php/milvaion-worker`](./sdks/php/milvaion-worker/README.md) |
-| Rust | [`sdks/rust/milvaion-worker`](./sdks/rust/milvaion-worker/README.md) |
-| Ruby | [`sdks/ruby/milvaion-worker`](./sdks/ruby/milvaion-worker/README.md) |
+| .NET | [`Milvasoft.Fulow.Sdk.Worker`](./docs/githubdocs/WORKER-SDK.md) |
+| Node.js | [`sdks/node/fulow-worker`](./sdks/node/fulow-worker/README.md) |
+| Go | [`sdks/go/fulow`](./sdks/go/fulow/README.md) |
+| Python | [`sdks/python/fulow-worker`](./sdks/python/fulow-worker/README.md) |
+| Java / Kotlin | [`sdks/java/fulow-worker`](./sdks/java/fulow-worker/README.md) |
+| PHP | [`sdks/php/fulow-worker`](./sdks/php/fulow-worker/README.md) |
+| Rust | [`sdks/rust/fulow-worker`](./sdks/rust/fulow-worker/README.md) |
+| Ruby | [`sdks/ruby/fulow-worker`](./sdks/ruby/fulow-worker/README.md) |
 
 Any other language can use the [worker protocol](./docs/githubdocs/WORKER-PROTOCOL.md). To schedule existing scripts with no SDK, use the built-in command worker.
 
 ![Workers in PHP, Go, Node.js, Python and .NET on the Workers page](./docs/src/workers-languages.png)
 
-## How Milvaion compares
+## How Fulow compares
 
-| | Milvaion | n8n | Hangfire | Quartz.NET |
+| | Fulow | n8n | Hangfire | Quartz.NET |
 |---|---|---|---|---|
 | Visual workflow builder | ✅ | ✅ | ❌ | ❌ |
 | Steps run on your own distributed workers | ✅ | Queue mode, same codebase | ❌ | ❌ |
@@ -142,31 +142,31 @@ Any other language can use the [worker protocol](./docs/githubdocs/WORKER-PROTOC
 | SSO and multiple projects in the free version | ✅ | ❌ | ❌ | ❌ |
 | License | Apache 2.0 | Sustainable Use | LGPL / commercial | Apache 2.0 |
 
-The [introduction](https://portal.milvasoft.com/docs/milvaion/2.0/introduction) has the full comparison and says when Milvaion is not the right fit.
+The [introduction](https://portal.milvasoft.com/docs/milvaion/2.0/introduction) has the full comparison and says when Fulow is not the right fit.
 
 ## Already running Hangfire or Quartz.NET?
 
 Keep it. Two lines give every Hangfire and Quartz.NET job one shared dashboard, full history in PostgreSQL, live logs and alerts, with no change to your job code:
 
 ```csharp
-builder.Services.AddMilvaionHangfireIntegration(builder.Configuration);
-builder.Services.AddHangfire((sp, config) => config.UseMilvaion(sp));
+builder.Services.AddFulowHangfireIntegration(builder.Configuration);
+builder.Services.AddHangfire((sp, config) => config.UseFulow(sp));
 
-builder.Services.AddMilvaionQuartzIntegration(builder.Configuration);
-builder.Services.AddQuartz(q => q.UseMilvaion(builder.Services));
+builder.Services.AddFulowQuartzIntegration(builder.Configuration);
+builder.Services.AddQuartz(q => q.UseFulow(builder.Services));
 ```
 
-Move a job to a Milvaion worker only when it outgrows in-process execution. See [Hangfire and Quartz.NET integration](https://portal.milvasoft.com/docs/milvaion/2.0/external-schedulers).
+Move a job to a Fulow worker only when it outgrows in-process execution. See [Hangfire and Quartz.NET integration](https://portal.milvasoft.com/docs/milvaion/2.0/external-schedulers).
 
 ## Kubernetes
 
 ```bash
-helm install milvaion oci://ghcr.io/milvasoft/charts/milvaion \
-  --namespace milvaion --create-namespace \
+helm install fulow oci://ghcr.io/milvasoft/charts/fulow \
+  --namespace fulow --create-namespace \
   --set postgresql.enabled=true --set rabbitmq.enabled=true --set redis.enabled=true
 ```
 
-For production, point the chart at your own PostgreSQL, RabbitMQ and Redis. See the [chart README](deploy/helm/milvaion/README.md) and the [Kubernetes guide](https://portal.milvasoft.com/docs/milvaion/2.0/kubernetes-helm).
+For production, point the chart at your own PostgreSQL, RabbitMQ and Redis. See the [chart README](deploy/helm/fulow/README.md) and the [Kubernetes guide](https://portal.milvasoft.com/docs/milvaion/2.0/kubernetes-helm).
 
 ## Documentation
 
@@ -183,9 +183,9 @@ Developer docs (architecture, worker protocol, testing) are in [`docs/githubdocs
 
 ## Contributing
 
-Issues, ideas and pull requests are welcome. Start with [CONTRIBUTING](./CONTRIBUTING.md), ask in [Discussions](https://github.com/Milvasoft/milvaion/discussions), or report a bug in the [issue tracker](https://github.com/Milvasoft/milvaion/issues).
+Issues, ideas and pull requests are welcome. Start with [CONTRIBUTING](./CONTRIBUTING.md), ask in [Discussions](https://github.com/Milvasoft/fulow/discussions), or report a bug in the [issue tracker](https://github.com/Milvasoft/fulow/issues).
 
-If Milvaion is useful to you, a ⭐ helps other people find it.
+If Fulow is useful to you, a ⭐ helps other people find it.
 
 ## License
 

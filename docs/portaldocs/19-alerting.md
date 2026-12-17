@@ -2,12 +2,12 @@
 id: alerting
 title: Alerting System
 sidebar_position: 99
-description: Multi-channel alerting system for Milvaion with Google Chat, Slack, Email, and Internal Notifications.
+description: Multi-channel alerting system for Fulow with Google Chat, Slack, Email, and Internal Notifications.
 ---
 
 # Alerting System
 
-Milvaion includes a powerful multi-channel alerting system that can send notifications through various channels when important events occur in your job scheduling infrastructure.
+Fulow includes a powerful multi-channel alerting system that can send notifications through various channels when important events occur in your job scheduling infrastructure.
 
 ## Overview
 
@@ -21,13 +21,13 @@ The alerting system provides:
 
 ## Configuration
 
-Configure alerting in `appsettings.json` under `MilvaionConfig:Alerting`:
+Configure alerting in `appsettings.json` under `FulowConfig:Alerting`:
 
 ```json
 {
-  "MilvaionConfig": {
+  "FulowConfig": {
     "Alerting": {
-      "MilvaionAppUrl": "https://your-milvaion-domain.com",
+      "FulowAppUrl": "https://your-fulow-domain.com",
       "DefaultChannel": "InternalNotification",
       "SendOnlyInProduction": true,
       "Channels": {
@@ -56,7 +56,7 @@ Configure alerting in `appsettings.json` under `MilvaionConfig:Alerting`:
         "Email": {
           "Enabled": true,
           "SendOnlyInProduction": true,
-          "DisplayName": "Milvaion Alerts",
+          "DisplayName": "Fulow Alerts",
           "From": "alerts@yourdomain.com",
           "SenderEmail": "smtp-user@yourdomain.com",
           "SenderPassword": "your-smtp-password",
@@ -89,7 +89,7 @@ Configure alerting in `appsettings.json` under `MilvaionConfig:Alerting`:
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `MilvaionAppUrl` | string | - | Base URL for action links in alerts |
+| `FulowAppUrl` | string | - | Base URL for action links in alerts |
 | `DefaultChannel` | string | `InternalNotification` | Default channel when no routes configured |
 | `SendOnlyInProduction` | bool | `true` | Global production-only setting |
 
@@ -107,12 +107,12 @@ Each channel has common options:
 Channels can also be added in the panel, under **Settings → Notification channels**, without a restart: e-mail (SMTP), Slack, Teams, Telegram, Google Chat, Crewhall, a generic webhook, and e-mail through Notifike. Notifike is never required.
 
 - The channels in the configuration file keep working as described below. A panel channel cannot use one of their names (`Email`, `Slack`, `Teams`, `GoogleChat`, `Crewhall`, `InternalNotification`).
-- The same page lists the configuration channels under **From the configuration file**, marked *From configuration, read-only*: whether each is enabled, whether it sends only in production, its default space, channel or chat (the sender name for e-mail), and the enabled alerts whose rules route to it. An enabled channel that no enabled alert routes to is flagged **Not used by any alert rule**, because it sends nothing. They have no edit, delete or test buttons; change them in the configuration file or with `MilvaionConfig__Alerting__Channels__<Name>__*` variables and restart the API. Webhook addresses, passwords and the other settings that hold keys are never returned. Everyone who may list notification channels sees them.
+- The same page lists the configuration channels under **From the configuration file**, marked *From configuration, read-only*: whether each is enabled, whether it sends only in production, its default space, channel or chat (the sender name for e-mail), and the enabled alerts whose rules route to it. An enabled channel that no enabled alert routes to is flagged **Not used by any alert rule**, because it sends nothing. They have no edit, delete or test buttons; change them in the configuration file or with `FulowConfig__Alerting__Channels__<Name>__*` variables and restart the API. Webhook addresses, passwords and the other settings that hold keys are never returned. Everyone who may list notification channels sees them.
 - A channel is only a destination. Which alert goes to which channel is set under **Settings → Alert rules**, where rules pick panel channels by name. A rule that names a deleted or renamed channel skips it.
 - The server needs the encryption key of [database secrets](./30-secret-references.md). Webhook addresses, passwords, tokens and keys are stored encrypted and never shown again; leave a field empty to keep the stored value. The SMTP password and the Notifike key have to be entered again when their server changes.
 - **Send test message** sends a fixed text through a saved channel, enabled or not. It needs the update permission, times out after 15 seconds, does not follow redirects and reports only whether it worked.
 - A panel channel sends in every environment while it is enabled; `SendOnlyInProduction` does not apply to it.
-- A channel can be limited to one project, chosen when it is added and fixed afterwards. It then receives every enabled alert of that project, without a route, and no message of another project. Alert rules cannot pick it, because they apply to the whole installation. Alerts about jobs, workflow steps, failed executions and API keys belong to the project of the job or key; alerts about workers belong to the Default project; alerts about Milvaion itself belong to none.
+- A channel can be limited to one project, chosen when it is added and fixed afterwards. It then receives every enabled alert of that project, without a route, and no message of another project. Alert rules cannot pick it, because they apply to the whole installation. Alerts about jobs, workflow steps, failed executions and API keys belong to the project of the job or key; alerts about workers belong to the Default project; alerts about Fulow itself belong to none.
 - Managing channels needs the `NotificationChannelManagement` permissions, which apply in the project of the request: their holders see and manage only the channels of that project. **Global channels, and channels of other projects, belong to the super admin.** While projects are disabled, everything runs in the Default project, so a global channel, the kind alert rules can pick, needs a super admin. Api keys are refused.
 - Names are unique within a project and among the global channels. When both have a channel of the same name, messages go to the global one.
 
@@ -120,17 +120,17 @@ Channels can also be added in the panel, under **Settings → Notification chann
 
 ### Addresses That Are Not Contacted
 
-No channel contacts link-local addresses, where cloud metadata services live. A channel of a project also does not contact loopback and private addresses, because its managers could otherwise reach services inside the server's network. Set `MilvaionConfig__Alerting__AllowPrivateAddressesForProjectChannels` to `true` when your projects send to internal servers. Channels of a project do not use the system proxy while this is off.
+No channel contacts link-local addresses, where cloud metadata services live. A channel of a project also does not contact loopback and private addresses, because its managers could otherwise reach services inside the server's network. Set `FulowConfig__Alerting__AllowPrivateAddressesForProjectChannels` to `true` when your projects send to internal servers. Channels of a project do not use the system proxy while this is off.
 
 ### Generic Webhook
 
 Messages are posted as JSON with `title`, `body`, `severity`, `category`, `source`, `link`, `actions` (`text`, `url`), `projectId` and `timestamp`. Redirects are not followed, and the answer is ignored except for its status.
 
-With a signing secret, two headers are added: `X-Milvaion-Timestamp` (Unix seconds) and `X-Milvaion-Signature`, the hex HMAC-SHA256 of `{timestamp}.{body}`. Check the signature and refuse old timestamps.
+With a signing secret, two headers are added: `X-Fulow-Timestamp` (Unix seconds) and `X-Fulow-Signature`, the hex HMAC-SHA256 of `{timestamp}.{body}`. Check the signature and refuse old timestamps.
 
 ## Alert Types
 
-Milvaion supports the following built-in alert types:
+Fulow supports the following built-in alert types:
 
 | Value | Alert Type | Description | Severity |
 |-------|------------|-------------|------------------|
@@ -258,7 +258,7 @@ SMTP-based email alerts with HTML formatting. They can be delivered through Noti
   "Email": {
     "Enabled": true,
     "SendOnlyInProduction": true,
-    "DisplayName": "Milvaion Alerts",
+    "DisplayName": "Fulow Alerts",
     "From": "alerts@yourdomain.com",
     "SenderEmail": "smtp-user@yourdomain.com",
     "SenderPassword": "your-smtp-password",
@@ -283,7 +283,7 @@ SMTP-based email alerts with HTML formatting. They can be delivered through Noti
 
 ### Internal Notification
 
-Database-stored notifications visible in the Milvaion dashboard.
+Database-stored notifications visible in the Fulow dashboard.
 
 ```json
 {
@@ -306,39 +306,39 @@ Configure alerting using environment variables in your `docker-compose.yml`:
 
 ```yaml
 services:
-  milvaion-api:
-    image: milvasoft/milvaion-api:latest
+  fulow-api:
+    image: milvasoft/fulow-api:latest
     environment:
       # Base URL for action links
-      - MilvaionConfig__Alerting__MilvaionAppUrl=https://milvaion.example.com
-      - MilvaionConfig__Alerting__SendOnlyInProduction=true
+      - FulowConfig__Alerting__FulowAppUrl=https://fulow.example.com
+      - FulowConfig__Alerting__SendOnlyInProduction=true
       
       # Google Chat Configuration
-      - MilvaionConfig__Alerting__Channels__GoogleChat__Enabled=true
-      - MilvaionConfig__Alerting__Channels__GoogleChat__DefaultSpace=monitoring-alerts
-      - MilvaionConfig__Alerting__Channels__GoogleChat__Spaces__0__Space=monitoring-alerts
-      - MilvaionConfig__Alerting__Channels__GoogleChat__Spaces__0__WebhookUrl=${GOOGLE_CHAT_WEBHOOK_URL}
+      - FulowConfig__Alerting__Channels__GoogleChat__Enabled=true
+      - FulowConfig__Alerting__Channels__GoogleChat__DefaultSpace=monitoring-alerts
+      - FulowConfig__Alerting__Channels__GoogleChat__Spaces__0__Space=monitoring-alerts
+      - FulowConfig__Alerting__Channels__GoogleChat__Spaces__0__WebhookUrl=${GOOGLE_CHAT_WEBHOOK_URL}
       
       # Slack Configuration
-      - MilvaionConfig__Alerting__Channels__Slack__Enabled=true
-      - MilvaionConfig__Alerting__Channels__Slack__DefaultChannel=alerts
-      - MilvaionConfig__Alerting__Channels__Slack__Channels__0__Channel=alerts
-      - MilvaionConfig__Alerting__Channels__Slack__Channels__0__WebhookUrl=${SLACK_WEBHOOK_URL}
+      - FulowConfig__Alerting__Channels__Slack__Enabled=true
+      - FulowConfig__Alerting__Channels__Slack__DefaultChannel=alerts
+      - FulowConfig__Alerting__Channels__Slack__Channels__0__Channel=alerts
+      - FulowConfig__Alerting__Channels__Slack__Channels__0__WebhookUrl=${SLACK_WEBHOOK_URL}
       
       # Email Configuration
-      - MilvaionConfig__Alerting__Channels__Email__Enabled=true
-      - MilvaionConfig__Alerting__Channels__Email__DisplayName=Milvaion Alerts
-      - MilvaionConfig__Alerting__Channels__Email__From=alerts@example.com
-      - MilvaionConfig__Alerting__Channels__Email__SenderEmail=${SMTP_USER}
-      - MilvaionConfig__Alerting__Channels__Email__SenderPassword=${SMTP_PASSWORD}
-      - MilvaionConfig__Alerting__Channels__Email__SmtpHost=smtp.example.com
-      - MilvaionConfig__Alerting__Channels__Email__SmtpPort=587
-      - MilvaionConfig__Alerting__Channels__Email__UseSsl=true
-      - MilvaionConfig__Alerting__Channels__Email__DefaultRecipients__0=admin@example.com
+      - FulowConfig__Alerting__Channels__Email__Enabled=true
+      - FulowConfig__Alerting__Channels__Email__DisplayName=Fulow Alerts
+      - FulowConfig__Alerting__Channels__Email__From=alerts@example.com
+      - FulowConfig__Alerting__Channels__Email__SenderEmail=${SMTP_USER}
+      - FulowConfig__Alerting__Channels__Email__SenderPassword=${SMTP_PASSWORD}
+      - FulowConfig__Alerting__Channels__Email__SmtpHost=smtp.example.com
+      - FulowConfig__Alerting__Channels__Email__SmtpPort=587
+      - FulowConfig__Alerting__Channels__Email__UseSsl=true
+      - FulowConfig__Alerting__Channels__Email__DefaultRecipients__0=admin@example.com
       
       # Internal Notification (always enabled)
-      - MilvaionConfig__Alerting__Channels__InternalNotification__Enabled=true
-      - MilvaionConfig__Alerting__Channels__InternalNotification__SendOnlyInProduction=false
+      - FulowConfig__Alerting__Channels__InternalNotification__Enabled=true
+      - FulowConfig__Alerting__Channels__InternalNotification__SendOnlyInProduction=false
 ```
 
 ### Using .env File
@@ -357,7 +357,7 @@ Then reference in docker-compose:
 
 ```yaml
 services:
-  milvaion-api:
+  fulow-api:
     env_file:
       - .env
 ```
@@ -370,21 +370,21 @@ services:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: milvaion-alerting-config
+  name: fulow-alerting-config
 data:
-  MilvaionConfig__Alerting__MilvaionAppUrl: "https://milvaion.example.com"
-  MilvaionConfig__Alerting__SendOnlyInProduction: "true"
-  MilvaionConfig__Alerting__DefaultChannel: "InternalNotification"
-  MilvaionConfig__Alerting__Channels__GoogleChat__Enabled: "true"
-  MilvaionConfig__Alerting__Channels__GoogleChat__DefaultSpace: "monitoring-alerts"
-  MilvaionConfig__Alerting__Channels__Slack__Enabled: "true"
-  MilvaionConfig__Alerting__Channels__Slack__DefaultChannel: "alerts"
-  MilvaionConfig__Alerting__Channels__Email__Enabled: "true"
-  MilvaionConfig__Alerting__Channels__Email__DisplayName: "Milvaion Alerts"
-  MilvaionConfig__Alerting__Channels__Email__SmtpHost: "smtp.example.com"
-  MilvaionConfig__Alerting__Channels__Email__SmtpPort: "587"
-  MilvaionConfig__Alerting__Channels__Email__UseSsl: "true"
-  MilvaionConfig__Alerting__Channels__InternalNotification__Enabled: "true"
+  FulowConfig__Alerting__FulowAppUrl: "https://fulow.example.com"
+  FulowConfig__Alerting__SendOnlyInProduction: "true"
+  FulowConfig__Alerting__DefaultChannel: "InternalNotification"
+  FulowConfig__Alerting__Channels__GoogleChat__Enabled: "true"
+  FulowConfig__Alerting__Channels__GoogleChat__DefaultSpace: "monitoring-alerts"
+  FulowConfig__Alerting__Channels__Slack__Enabled: "true"
+  FulowConfig__Alerting__Channels__Slack__DefaultChannel: "alerts"
+  FulowConfig__Alerting__Channels__Email__Enabled: "true"
+  FulowConfig__Alerting__Channels__Email__DisplayName: "Fulow Alerts"
+  FulowConfig__Alerting__Channels__Email__SmtpHost: "smtp.example.com"
+  FulowConfig__Alerting__Channels__Email__SmtpPort: "587"
+  FulowConfig__Alerting__Channels__Email__UseSsl: "true"
+  FulowConfig__Alerting__Channels__InternalNotification__Enabled: "true"
 ```
 
 ### Using Secret for Sensitive Settings
@@ -393,13 +393,13 @@ data:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: milvaion-alerting-secrets
+  name: fulow-alerting-secrets
 type: Opaque
 stringData:
-  MilvaionConfig__Alerting__Channels__GoogleChat__Spaces__0__WebhookUrl: "https://chat.googleapis.com/v1/spaces/..."
-  MilvaionConfig__Alerting__Channels__Slack__Channels__0__WebhookUrl: "https://hooks.slack.com/services/..."
-  MilvaionConfig__Alerting__Channels__Email__SenderEmail: "smtp-user@example.com"
-  MilvaionConfig__Alerting__Channels__Email__SenderPassword: "your-smtp-password"
+  FulowConfig__Alerting__Channels__GoogleChat__Spaces__0__WebhookUrl: "https://chat.googleapis.com/v1/spaces/..."
+  FulowConfig__Alerting__Channels__Slack__Channels__0__WebhookUrl: "https://hooks.slack.com/services/..."
+  FulowConfig__Alerting__Channels__Email__SenderEmail: "smtp-user@example.com"
+  FulowConfig__Alerting__Channels__Email__SenderPassword: "your-smtp-password"
 ```
 
 ### Deployment Example
@@ -408,23 +408,23 @@ stringData:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: milvaion-api
+  name: fulow-api
 spec:
   template:
     spec:
       containers:
-        - name: milvaion-api
-          image: milvasoft/milvaion-api:latest
+        - name: fulow-api
+          image: milvasoft/fulow-api:latest
           envFrom:
             - configMapRef:
-                name: milvaion-alerting-config
+                name: fulow-alerting-config
             - secretRef:
-                name: milvaion-alerting-secrets
+                name: fulow-alerting-secrets
 ```
 
 ## Built-in Alerts
 
-Milvaion automatically sends alerts for the following events:
+Fulow automatically sends alerts for the following events:
 
 | Event | Alert Type | Trigger |
 |-------|------------|---------|

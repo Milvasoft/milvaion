@@ -3,7 +3,7 @@ id: ai-worker
 title: AI Worker
 sidebar_position: 22.5
 description: Pre-built AI Worker that sends prompts to Claude, OpenAI (ChatGPT) or Gemini on a schedule or as a workflow step, and passes the answer to the next step.
-keywords: [milvaion ai, scheduled ai jobs, claude job, openai job, chatgpt scheduler, gemini job, llm workflow step, ai workflow]
+keywords: [fulow ai, scheduled ai jobs, claude job, openai job, chatgpt scheduler, gemini job, llm workflow step, ai workflow]
 ---
 
 # AI Worker
@@ -35,13 +35,13 @@ The **Settings → AI connections** page of the dashboard keeps the providers of
 - **Fallback.** When the project has no connection with that name, the worker uses its own `AiConfig:Providers` entry of that name, and fails the job when it has none. `connection` wins over `configName`.
 - **Permissions:** `AiConnectionManagement.List`, `.Create`, `.Update` (also needed to test a saved connection) and `.Delete`. A connection sends a secret to its provider or base URL, so creating one, or changing its provider, base URL or secret, also needs `SecretManagement.Update`. Without it the other fields can still be changed and the page hides those three. Only saved connections can be tested.
 
-- **Addresses.** Calls the API makes itself (tests, analyses, summaries, the assistant, evaluations and agents) do not contact link-local addresses, where cloud metadata services live, and do not follow redirects. They do not contact loopback and private addresses either. For an Ollama or vLLM server in your network, a super admin ticks **Allow a private address** on that connection; a change of its provider or base URL by anyone else turns it off again. `MilvaionConfig__Ai__AllowPrivateAddresses=true` allows private addresses for every connection. The system proxy is used only for connections that may use a private address. An answer larger than `MilvaionConfig__Ai__MaxAnswerBytes` (64 MB) is stopped while it is received. The AI worker connects as before.
+- **Addresses.** Calls the API makes itself (tests, analyses, summaries, the assistant, evaluations and agents) do not contact link-local addresses, where cloud metadata services live, and do not follow redirects. They do not contact loopback and private addresses either. For an Ollama or vLLM server in your network, a super admin ticks **Allow a private address** on that connection; a change of its provider or base URL by anyone else turns it off again. `FulowConfig__Ai__AllowPrivateAddresses=true` allows private addresses for every connection. The system proxy is used only for connections that may use a private address. An answer larger than `FulowConfig__Ai__MaxAnswerBytes` (64 MB) is stopped while it is received. The AI worker connects as before.
 
 Only the job named `AiPromptJob` is given connection settings. Connections work with AI Worker 2.0.0 and later; earlier versions ignore `connection` and use their default configuration, so update the worker first.
 
 ## Usage and Cost
 
-Milvaion records every answered call: the AI worker's results and the calls the API makes itself (connection tests, failure analyses, summaries and the [assistant](./36-ai-assistant.md)). A record holds the connection, model, token counts, the job execution or workflow run it belongs to, and the prices the cost was computed with.
+Fulow records every answered call: the AI worker's results and the calls the API makes itself (connection tests, failure analyses, summaries and the [assistant](./36-ai-assistant.md)). A record holds the connection, model, token counts, the job execution or workflow run it belongs to, and the prices the cost was computed with.
 
 - **Prices** come from the connection at the time of the call. Changing a price later does not change earlier records.
 - **Unknown is not zero.** Without both prices, without token counts from the provider, or with the worker's own `AiConfig`, the cost is unknown. Unknown costs are counted separately and never added as zero.
@@ -68,7 +68,7 @@ A budget limits what the AI calls of a project, or of one of its workflows, cost
 
 ## Failure Analysis
 
-The page of a failed or timed out execution has an **Analyze with AI** button. It first shows, word for word, what would be sent; nothing leaves Milvaion until you pick a connection and press Send. If the data changes in between, you are asked to review it again.
+The page of a failed or timed out execution has an **Analyze with AI** button. It first shows, word for word, what would be sent; nothing leaves Fulow until you pick a connection and press Send. If the data changes in between, you are asked to review it again.
 
 - **What is sent:** the execution's status and times, its exception, job data and result, and its last 200 log messages. Long parts are cut.
 - **Secrets are masked** before anything is shown or sent: the values of every secret of the project and of the secrets the job data refers to are replaced by their names. Values that were never stored as a secret, old values of a secret that was changed or deleted since, and secrets shorter than the mask's minimum length, cannot be recognised. Read the preview.
@@ -223,7 +223,7 @@ Every call costs money at the provider. Keep `MaxRetries` low on the `AiPromptJo
 
 ## Deployment
 
-Docker image: `milvasoft/milvaion-ai-worker`. In the Helm chart, enable `workers.ai` and pass each key from a Secret:
+Docker image: `milvasoft/fulow-ai-worker`. In the Helm chart, enable `workers.ai` and pass each key from a Secret:
 
 ```yaml
 workers:

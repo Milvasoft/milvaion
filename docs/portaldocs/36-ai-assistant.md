@@ -2,13 +2,13 @@
 id: ai-assistant
 title: AI Assistant
 sidebar_position: 22.7
-description: Ask about jobs, executions, logs and workflows in the Milvaion panel. The assistant uses Milvaion's tools with your own permissions and changes nothing without your confirmation.
-keywords: [milvaion assistant, ai assistant, mcp tools, confirmation, prompt injection]
+description: Ask about jobs, executions, logs and workflows in the Fulow panel. The assistant uses Fulow's tools with your own permissions and changes nothing without your confirmation.
+keywords: [fulow assistant, ai assistant, mcp tools, confirmation, prompt injection]
 ---
 
 # AI Assistant
 
-The assistant is a chat panel on every page of the dashboard. It answers questions about the current project and can make changes for you. It uses one of the project's [AI connections](./35-ai-worker.md#ai-connections); Milvaion ships no model.
+The assistant is a chat panel on every page of the dashboard. It answers questions about the current project and can make changes for you. It uses one of the project's [AI connections](./35-ai-worker.md#ai-connections); Fulow ships no model.
 
 ## What It Can Do
 
@@ -49,7 +49,7 @@ Every model call counts as usage and is subject to [budgets](./35-ai-worker.md#b
 
 The panel appears for users with `AiAssistantManagement.Use`. API keys cannot use it.
 
-| `MilvaionConfig:Assistant` | Default | Meaning |
+| `FulowConfig:Assistant` | Default | Meaning |
 |----------------------------|---------|---------|
 | `MaxTurns` | 12 | Model calls per message |
 | `MaxOutputTokens` | 8192 | Output tokens per model call |

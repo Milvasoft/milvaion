@@ -1,0 +1,213 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <BuildType Name="TemplateTest" />
+  </Configurations>
+  <Folder Name="/build/">
+    <File Path="build/README.md" />
+    <File Path="docker-compose.yml" />
+  </Folder>
+  <Folder Name="/build/github/">
+    <File Path=".github/workflows/api-docker-build.yml" />
+    <File Path=".github/workflows/ci.yml" />
+    <File Path=".github/workflows/emailworker-docker-build.yml" />
+    <File Path=".github/workflows/hangfireworker-docker-build.yml" />
+    <File Path=".github/workflows/httpworker-docker-build.yml" />
+    <File Path=".github/workflows/maintenanceworker-docker-build.yml" />
+    <File Path=".github/workflows/quartzworker-docker-build.yml" />
+    <File Path=".github/workflows/README.md" />
+    <File Path=".github/workflows/release.yml" />
+    <File Path=".github/workflows/sampleworker-docker-build.yml" />
+    <File Path=".github/workflows/sdk-nuget-publish.yml" />
+    <File Path=".github/workflows/sqlworker-docker-build.yml" />
+    <File Path=".github/workflows/worker-template-nuget-publish.yml" />
+  </Folder>
+  <Folder Name="/build/scripts/">
+    <File Path="build/scripts/build-all.bat" />
+    <File Path="build/scripts/build-all.ps1" />
+    <File Path="build/scripts/build-all.sh" />
+    <File Path="build/scripts/build-api.bat" />
+    <File Path="build/scripts/build-api.ps1" />
+    <File Path="build/scripts/build-api.sh" />
+    <File Path="build/scripts/build-email-worker.bat" />
+    <File Path="build/scripts/build-email-worker.ps1" />
+    <File Path="build/scripts/build-email-worker.sh" />
+    <File Path="build/scripts/build-http-worker.bat" />
+    <File Path="build/scripts/build-http-worker.ps1" />
+    <File Path="build/scripts/build-http-worker.sh" />
+    <File Path="build/scripts/build-maintenance-worker.bat" />
+    <File Path="build/scripts/build-maintenance-worker.ps1" />
+    <File Path="build/scripts/build-maintenance-worker.sh" />
+    <File Path="build/scripts/build-sql-worker.bat" />
+    <File Path="build/scripts/build-sql-worker.ps1" />
+    <File Path="build/scripts/build-sql-worker.sh" />
+    <File Path="build/scripts/build-worker.bat" />
+    <File Path="build/scripts/build-worker.ps1" />
+    <File Path="build/scripts/build-worker.sh" />
+    <File Path="build/scripts/build.bat" />
+    <File Path="build/scripts/build.sh" />
+    <File Path="build/scripts/quick-start.ps1" />
+    <File Path="build/scripts/quick-start.sh" />
+    <File Path="build/scripts/QUICKSTART.md" />
+  </Folder>
+  <Folder Name="/docs/" />
+  <Folder Name="/docs/githubdocs/">
+    <File Path="docs/githubdocs/ARCHITECTURE.md" />
+    <File Path="docs/githubdocs/DEVELOPMENT.md" />
+    <File Path="docs/githubdocs/TESTING.md" />
+    <File Path="docs/githubdocs/TROUBLESHOOTING.md" />
+    <File Path="docs/githubdocs/WORKER-SDK.md" />
+  </Folder>
+  <Folder Name="/docs/portaldocs/">
+    <File Path="docs/portaldocs/00-guide.md" />
+    <File Path="docs/portaldocs/01-introduction.md" />
+    <File Path="docs/portaldocs/02-quick-start.md" />
+    <File Path="docs/portaldocs/03-core-concepts.md" />
+    <File Path="docs/portaldocs/04-your-first-worker.md" />
+    <File Path="docs/portaldocs/05-implementing-jobs.md" />
+    <File Path="docs/portaldocs/06-configuration.md" />
+    <File Path="docs/portaldocs/07-deployment.md" />
+    <File Path="docs/portaldocs/08-reliability.md" />
+    <File Path="docs/portaldocs/09-scaling.md" />
+    <File Path="docs/portaldocs/10-monitoring.md" />
+    <File Path="docs/portaldocs/11-maintenance.md" />
+    <File Path="docs/portaldocs/12-security.md" />
+    <File Path="docs/portaldocs/13-dashboard-screenshots.md" />
+    <File Path="docs/portaldocs/14-http-worker.md" />
+    <File Path="docs/portaldocs/15-sql-worker.md" />
+    <File Path="docs/portaldocs/16-email-worker.md" />
+    <File Path="docs/portaldocs/17-maintenance-worker.md" />
+    <File Path="docs/portaldocs/18-external-scheduler.md" />
+    <File Path="docs/portaldocs/19-alerting.md" />
+    <File Path="docs/portaldocs/20-workflows.md" />
+    <File Path="docs/portaldocs/21-reporter-worker.md" />
+    <File Path="docs/portaldocs/22-reports.md" />
+    <File Path="docs/portaldocs/23-local-job-testing.md" />
+  </Folder>
+  <Folder Name="/src/">
+  </Folder>
+  <Folder Name="/src/Scheduler/" />
+  <Folder Name="/src/Scheduler/Core/">
+    <Project Path="src/Fulow.Ai/Fulow.Ai.csproj" />
+    <Project Path="src/Fulow.Application/Fulow.Application.csproj" />
+    <Project Path="src/Fulow.Domain/Fulow.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Scheduler/Infrastructure/">
+    <Project Path="src/Fulow.Infrastructure/Fulow.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Scheduler/Presentation/">
+    <Project Path="src/Fulow.Api/Fulow.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/Operator/">
+    <Project Path="src/Fulow.Operator/Fulow.Operator.csproj">
+      <BuildType Solution="TemplateTest|*" Project="Release" />
+    </Project>
+  </Folder>
+  <Folder Name="/src/Sdk/">
+    <Project Path="src/Sdk/Milvasoft.Fulow.Sdk.Worker.Hangfire/Milvasoft.Fulow.Sdk.Worker.Hangfire.csproj" Id="ab4e48cf-c814-4051-8b17-3e1af6a03940">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Sdk/Milvasoft.Fulow.Sdk.Worker.Quartz/Milvasoft.Fulow.Sdk.Worker.Quartz.csproj" Id="f3f3b8e3-4822-42ca-9ca6-8ebee3692074">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Sdk/Milvasoft.Fulow.Sdk.Worker/Milvasoft.Fulow.Sdk.Worker.csproj">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Sdk/Milvasoft.Fulow.Sdk.Worker.Testing/Milvasoft.Fulow.Sdk.Worker.Testing.csproj">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Sdk/Milvasoft.Fulow.Sdk/Milvasoft.Fulow.Sdk.csproj" Id="848b918f-4553-4e07-8531-3c9423a9fa5e">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+  </Folder>
+  <Folder Name="/src/Workers/">
+    <Project Path="src/Workers/Milvasoft.Templates.Fulow/Milvasoft.Templates.Fulow.csproj" Id="21854a56-b551-435e-9e66-4f9cee8804b5">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+  </Folder>
+  <Folder Name="/src/Workers/Built-in/">
+    <Project Path="src/Workers/AiWorker/AiWorker.csproj" Id="7c3e2a51-9b84-4d6f-a2e1-5f0b8c9d4e63">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/CommandWorker/CommandWorker.csproj" Id="3116fb79-f1da-4b6f-9250-846e740bb392">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/EmailWorker/EmailWorker.csproj" Id="b346bdda-4a00-4b12-b506-8cdcd5a481a2">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/HttpWorker/HttpWorker.csproj" Id="0ecd2308-b61a-4f20-af6b-bb2690813187">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/FulowMaintenanceWorker/FulowMaintenanceWorker.csproj" Id="362332d9-cbf0-44a9-a624-c34247fadcf0">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/ReporterWorker/ReporterWorker.csproj" Id="4827b588-a73f-453e-a516-a24fc9c8654a">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/SampleHangfireWorker/SampleHangfireWorker.csproj" Id="1f9d05b1-d49a-459b-b02d-611c29dacbf8">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/SampleQuartzWorker/SampleQuartzWorker.csproj" Id="328e737f-23cf-4598-9429-dfe0d41b659f">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/SampleWorker/SampleWorker.csproj" Id="340388ca-5f48-45f0-8a6b-eb83d35e44d4">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/SqlWorker/SqlWorker.csproj" Id="bb5cda39-7a78-492b-8f63-5e61ffbb2a55">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/CloudJobsWorker/CloudJobsWorker.csproj" Id="96d92f87-ac52-4ba6-951a-c30305ef8239">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/ContainerWorker/ContainerWorker.csproj" Id="596b1e7b-1b60-4b59-aa61-16b333863e21">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/FileTransferWorker/FileTransferWorker.csproj" Id="e0e4a22f-141d-4b4a-8245-d1ec3ce74b12">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/MessagingWorker/MessagingWorker.csproj" Id="a1d9f2b2-1eda-43af-9b0c-77bbb6a33b2f">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/NoSqlWorker/NoSqlWorker.csproj" Id="5c957efb-0411-4e49-b876-e5ea2ecf636f">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/ScriptWorker/ScriptWorker.csproj" Id="15e21f6f-bdca-4d0e-abf8-23c0a29288ac">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/SshWorker/SshWorker.csproj" Id="844be4ac-a7d9-4f1e-9c19-80890a27d0d7">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/StorageWorker/StorageWorker.csproj" Id="ddfc0665-19d5-47d1-8093-165ab87a6c4c">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SampleWorker.Tests/SampleWorker.Tests.csproj">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+      <Build Solution="Debug|*" Project="false" />
+      <Build Solution="TemplateTest|*" Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/ChaosTests/">
+    <Project Path="tests/Fulow.ChaosTests/Fulow.ChaosTests.csproj">
+      <BuildType Solution="TemplateTest|*" Project="Release" />
+    </Project>
+    <Project Path="tests/Fulow.ChaosTests.Worker/Fulow.ChaosTests.Worker.csproj">
+      <BuildType Solution="TemplateTest|*" Project="Release" />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/IntegrationTests/">
+    <Project Path="tests/Fulow.IntegrationTests/Fulow.IntegrationTests.csproj">
+      <BuildType Solution="TemplateTest|*" Project="Release" />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/UnitTests/">
+    <Project Path="tests/Fulow.Operator.Tests/Fulow.Operator.Tests.csproj">
+      <BuildType Solution="TemplateTest|*" Project="Release" />
+    </Project>
+    <Project Path="tests/Fulow.UnitTests/Fulow.UnitTests.csproj">
+      <BuildType Solution="TemplateTest|*" Project="Release" />
+    </Project>
+  </Folder>
+</Solution>

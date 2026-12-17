@@ -23,7 +23,7 @@ HTML taslak yok (Buğra, 2026-12-16): ekranlar mevcut tasarım diliyle doğrudan
 Paketler dosya bazında ayrık, bu yüzden paralel oturumlarda yürüyebilir. Ekranlar taslak olmadan doğrudan yazılır. Sıra önceliği gösterir.
 
 ### P1. Tetikleyiciler (backend, tasarım gerektirmez)
-Dosyalar: `src/Milvaion.Infrastructure/Services/Triggers/Sources/`, `EventTriggerConfigs.cs`, `WorkflowTriggers.jsx` içindeki kaynak alanları, `GitSync/`, `Api/Mcp/`.
+Dosyalar: `src/Fulow.Infrastructure/Services/Triggers/Sources/`, `EventTriggerConfigs.cs`, `WorkflowTriggers.jsx` içindeki kaynak alanları, `GitSync/`, `Api/Mcp/`.
 1. Postgres CDC: logical replication (pgoutput) ile tablo/işlem filtresi, slot yönetimi, kaldığı LSN'den devam.
 2. MQTT (MQTTnet), NATS (JetStream dahil), Redis Streams (consumer group), Google Pub/Sub: Queue tetikleyicisine yeni broker olarak.
 3. WebSocket tetikleyici: dış bir WS'e bağlanıp her mesajda çalıştırma, yeniden bağlanma.
@@ -35,23 +35,23 @@ Dosyalar: `src/Milvaion.Infrastructure/Services/Triggers/Sources/`, `EventTrigge
 Windmill'de Kafka/NATS/SQS/GCP/Azure tetikleyicileri Enterprise; bizde hepsi ücretsiz.
 
 ### P2. Flow editörü
-Dosyalar: `src/MilvaionUI/src/pages/Workflows/WorkflowBuilder/`, planlayıcı (`WorkflowRunPlanner.cs`, `WorkflowDefinitionRules.cs`).
-1. YAML görünümü: tuval ile YAML arasında sekme, CodeMirror ile düzenleme, iki yönlü senkron, CLI'ın `milvaion/v1` formatıyla aynı. Hata satırında işaret.
+Dosyalar: `src/FulowUI/src/pages/Workflows/WorkflowBuilder/`, planlayıcı (`WorkflowRunPlanner.cs`, `WorkflowDefinitionRules.cs`).
+1. YAML görünümü: tuval ile YAML arasında sekme, CodeMirror ile düzenleme, iki yönlü senkron, CLI'ın `fulow/v1` formatıyla aynı. Hata satırında işaret.
 2. Satır içi döngü: ForEach adımının içinde gövde adımları (ayrı workflow gerekmez), tuvalde grup kutusu olarak. Mevcut "workflow çağır" modu kalır.
 3. Try/Catch bloğu: bir grup adımı sarıp hata olursa catch dalına giden yeni node türü (enum'a yeni değer, mevcutlarla çakışmasın).
 4. Adım çıktısını sabitleme: bir adımın çıktısını pinle, test çalıştırmasında o adım çalışmadan pinlenen veri kullanılsın.
 5. Çoklu seçim: kutu ile seçme, birden çok adımı kopyala/yapıştır/sil/taşı.
 
 ### P3. Formlar ve uygulama oluşturucu
-Dosyalar: `src/MilvaionUI/src/pages/PublicPages/`, `PageTriggerFields.jsx`, yeni `pages/Apps/`, backend `Features/Apps/`.
-1. Form tasarlayıcı: bölümler, sütunlar, sıralama; dosya yükleme alanı (file store'a `milvaion://` ref olarak); koşullu alanlar; çok adımlı form; "sonucu bekle ve göster" seçeneği (endpoint'in senkron yolunu kullanır).
+Dosyalar: `src/FulowUI/src/pages/PublicPages/`, `PageTriggerFields.jsx`, yeni `pages/Apps/`, backend `Features/Apps/`.
+1. Form tasarlayıcı: bölümler, sütunlar, sıralama; dosya yükleme alanı (file store'a `fulow://` ref olarak); koşullu alanlar; çok adımlı form; "sonucu bekle ve göster" seçeneği (endpoint'in senkron yolunu kullanır).
 2. Uygulama oluşturucu v1: sürükle-bırak sayfa, bileşenler: metin, form, buton, tablo, grafik, KV değeri, run listesi. Bileşenler workflow endpoint'lerine ve run sonuçlarına bağlanır. Yayın `/a/:token`, rol bazlı erişim, embed.
 3. MCP ve Git sync uygulamaları da kapsasın.
 
 ### P4. Kubernetes
-Dosyalar: `deploy/helm/milvaion/`, yeni `src/Milvaion.Operator/`.
+Dosyalar: `deploy/helm/fulow/`, yeni `src/Fulow.Operator/`.
 1. Helm'de worker başına KEDA `ScaledObject` (RabbitMQ kuyruk derinliği; Redis/Postgres kuyruğu kullanan standalone mod için de) ve KEDA yoksa worker HPA'sı.
-2. Operator MVP (.NET, KubeOps): CRD'ler `MilvaionJob`, `MilvaionWorkflow`, `MilvaionCalendar`. Mevcut GitOps planlayıcısını kullanarak API'ye uygular; durum (status) alanına sürüm ve son hata yazar. Helm'de isteğe bağlı.
+2. Operator MVP (.NET, KubeOps): CRD'ler `FulowJob`, `FulowWorkflow`, `FulowCalendar`. Mevcut GitOps planlayıcısını kullanarak API'ye uygular; durum (status) alanına sürüm ve son hata yazar. Helm'de isteğe bağlı.
 3. Doküman: `28-kubernetes-helm.md` güncellemesi + yeni operator sayfası.
 
 ### P5. AI ile oluşturma (P2 ve P3'ten sonra, onların dosyalarına dokunur)
@@ -89,7 +89,7 @@ Dosyalar: `src/Sdk/` (.NET SDK ve dil SDK'ları), iş dağıtımı ve occurrence
 
 1. **22.00:** P1, P2, P3, P4 ve P6 paralel başlar. Her paket ayrı oturumda, ayrı worktree'de.
 2. P2 ve P3 bitince P5.
-3. Hepsi birleşince: yerelde tam kurulum (`MILVAION_VERSION=local-dev`, `/api/v1/version` kontrolü), entegrasyon testleri, Buğra yerelde dener.
+3. Hepsi birleşince: yerelde tam kurulum (`FULOW_VERSION=local-dev`, `/api/v1/version` kontrolü), entegrasyon testleri, Buğra yerelde dener.
 4. Onaydan sonra: VERSION 2.9.0, worker ve SDK sürümleri, portal dokümanları (yeni tetikleyiciler, YAML görünümü, formlar, uygulamalar, operator, tuvalde AI), tag'ler tek tek, Crewhall duyurusu, kullanım videosu hatırlatması.
 5. Test ve prod kurulumu DevOpsçu üzerinden, prod için Buğra'nın onayıyla.
 

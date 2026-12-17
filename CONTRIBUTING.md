@@ -1,6 +1,6 @@
-# Contributing to Milvaion
+# Contributing to Fulow
 
-First off, thank you for considering contributing to Milvaion! It's people like you that make Milvaion such a great tool.
+First off, thank you for considering contributing to Fulow! It's people like you that make Fulow such a great tool.
 
 ## Table of Contents
 
@@ -39,13 +39,13 @@ Before you begin, ensure you have the following installed:
 
 2. **Clone your fork**
    ```bash
-   git clone https://github.com/YOUR_USERNAME/milvaion.git
-   cd milvaion
+   git clone https://github.com/YOUR_USERNAME/fulow.git
+   cd fulow
    ```
 
 3. **Add upstream remote**
    ```bash
-   git remote add upstream https://github.com/Milvasoft/milvaion.git
+   git remote add upstream https://github.com/Milvasoft/fulow.git
    ```
 
 4. **Start infrastructure services**
@@ -60,7 +60,7 @@ Before you begin, ensure you have the following installed:
 
 6. **Run the API**
    ```bash
-   cd src/Milvaion.Api
+   cd src/Fulow.Api
    dotnet run
    ```
 
@@ -94,7 +94,7 @@ Feature suggestions are welcome! Before creating a feature request:
 
 - Check if the feature already exists
 - Check if there's an existing feature request
-- Consider if the feature aligns with Milvaion's goals
+- Consider if the feature aligns with Fulow's goals
 
 **When suggesting a feature, include:**
 
@@ -160,13 +160,13 @@ git checkout -b feature/my-awesome-feature
 dotnet test
 
 # Run specific test project
-dotnet test tests/Milvaion.UnitTests
+dotnet test tests/Fulow.UnitTests
 
 # Run with coverage
 dotnet test --collect:"XPlat Code Coverage"
 
 # Run integration tests (requires infrastructure)
-dotnet test tests/Milvaion.IntegrationTests
+dotnet test tests/Fulow.IntegrationTests
 ```
 
 ### Building the Project
@@ -280,7 +280,7 @@ We follow the [Conventional Commits](https://www.conventionalcommits.org/) speci
 
 | Scope | Description |
 |-------|-------------|
-| `api` | Milvaion.Api changes |
+| `api` | Fulow.Api changes |
 | `worker` | Worker SDK changes |
 | `domain` | Domain layer changes |
 | `infra` | Infrastructure changes |
@@ -378,18 +378,18 @@ git push origin main
 Understanding the project structure helps in contributing effectively:
 
 ```
-milvaion/
+fulow/
 ??? src/
-?   ??? Milvaion.Domain/        # Core domain entities, enums
-?   ??? Milvaion.Application/   # Use cases, DTOs, interfaces
-?   ??? Milvaion.Infrastructure/# EF Core, external services
-?   ??? Milvaion.Api/           # REST API, controllers
+?   ??? Fulow.Domain/        # Core domain entities, enums
+?   ??? Fulow.Application/   # Use cases, DTOs, interfaces
+?   ??? Fulow.Infrastructure/# EF Core, external services
+?   ??? Fulow.Api/           # REST API, controllers
 ?   ??? Sdk/                    # Client and Worker SDKs
 ?   ??? Workers/                # Built-in workers
-?   ??? MilvaionUI/             # React dashboard
+?   ??? FulowUI/             # React dashboard
 ??? tests/
-?   ??? Milvaion.UnitTests/
-?   ??? Milvaion.IntegrationTests/
+?   ??? Fulow.UnitTests/
+?   ??? Fulow.IntegrationTests/
 ??? docs/
 ?   ??? portaldocs/             # User documentation
 ?   ??? githubdocs/             # Developer documentation
@@ -401,8 +401,8 @@ milvaion/
 ## Getting Help
 
 - ?? Read the [Documentation](../portaldocs/00-guide.md)
-- ?? Ask in [Discussions](https://github.com/Milvasoft/milvaion/discussions)
-- ?? Check existing [Issues](https://github.com/Milvasoft/milvaion/issues)
+- ?? Ask in [Discussions](https://github.com/Milvasoft/fulow/discussions)
+- ?? Check existing [Issues](https://github.com/Milvasoft/fulow/issues)
 - ?? Email us at milvasoft@milvasoft.com
 
 ---
@@ -424,6 +424,6 @@ By contributing, you agree that your contributions will be licensed under the [A
 
 ---
 
-Thank you for contributing to Milvaion! ??
+Thank you for contributing to Fulow! ??
 
 

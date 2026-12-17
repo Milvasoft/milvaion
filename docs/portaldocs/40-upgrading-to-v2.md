@@ -18,14 +18,14 @@ This page is for an installation that runs 1.6.x today. It lists what 2.0 change
 
 ## License: Apache-2.0
 
-Milvaion is licensed under the **Apache License 2.0**, worker SDKs in every language and the `Milvasoft.Templates.Milvaion` project templates included.
+Fulow is licensed under the **Apache License 2.0**, worker SDKs in every language and the `Milvasoft.Templates.Fulow` project templates included.
 
-- Anyone may install, use, change, redistribute and sell Milvaion, including as a hosted service. Every feature is free.
+- Anyone may install, use, change, redistribute and sell Fulow, including as a hosted service. Every feature is free.
 - Releases 2.0.0 to 2.8.0 were published under FSL-1.1-ALv2. Milvasoft makes them available under the Apache License 2.0 as well, so the FSL restrictions no longer apply to any 2.x release.
 - Versions published before 2.0 keep the license they were published under: the repository was Apache-2.0 and the NuGet packages declared MIT.
 - Code generated from the project templates is yours.
 
-The full text is in [`LICENSE`](https://github.com/Milvasoft/milvaion/blob/master/LICENSE).
+The full text is in [`LICENSE`](https://github.com/Milvasoft/fulow/blob/master/LICENSE).
 
 ## Upgrade Order
 
@@ -35,9 +35,9 @@ Upgrade in this order. Each step works with the parts not yet upgraded, so you c
 |------|------|-------|
 | 1 | **API** (with the dashboard) | Migrates the database on startup. Run one instance while it does, see below. |
 | 2 | **Built-in workers** | HTTP, SQL, Email, Command, Maintenance, Reporter and AI workers. 1.6 workers keep running against a 2.0 API, but miss the 2.0 behaviours listed below. |
-| 3 | **Your own .NET workers** | Update the `Milvasoft.Milvaion.Sdk.Worker` packages (and the Hangfire or Quartz package if you use one) to the 2.0 release, rebuild, redeploy. |
+| 3 | **Your own .NET workers** | Update the `Milvasoft.Fulow.Sdk.Worker` packages (and the Hangfire or Quartz package if you use one) to the 2.0 release, rebuild, redeploy. |
 | 4 | **Workers in other languages** | Update the Node.js, Go, Python, Java, PHP, Rust or Ruby SDK. On RabbitMQ and Kafka nothing in your code has to change. |
-| 5 | **CLI and Terraform provider** | Use the releases that come with 2.0. Workflows in `milvaion apply` and `milvaion_workflow` use the 2.0 definition and need a 2.0 API. |
+| 5 | **CLI and Terraform provider** | Use the releases that come with 2.0. Workflows in `fulow apply` and `fulow_workflow` use the 2.0 definition and need a 2.0 API. |
 
 Workers go after the API because a 2.0 worker sends fields a 1.6 API does not read, while a 1.6 worker is understood by a 2.0 API: the messages between them only gained optional fields. A 1.6 worker under a 2.0 API:
 
@@ -55,8 +55,8 @@ Run **one API instance** during the upgrade, so a 1.6 instance does not keep wor
 
 ```bash
 docker compose pull
-docker compose up -d milvaion-api      # your API service; one instance
-docker compose logs -f milvaion-api    # wait for "Database initialization result"
+docker compose up -d fulow-api      # your API service; one instance
+docker compose logs -f fulow-api    # wait for "Database initialization result"
 docker compose up -d                   # then the workers
 ```
 
@@ -65,7 +65,7 @@ Two new compose files come with 2.0: `deploy/compose/all-in-one.yml` (API, every
 **Helm**: the API image defaults to the chart's `appVersion`, and each built-in worker has its own `workers.<name>.image.tag`. Upgrade to the chart release that ships 2.0, or set the tags yourself:
 
 ```bash
-helm upgrade milvaion oci://ghcr.io/milvasoft/charts/milvaion -n milvaion --reuse-values \
+helm upgrade fulow oci://ghcr.io/milvasoft/charts/fulow -n fulow --reuse-values \
   --set api.replicaCount=1 --set api.autoscaling.enabled=false
 # when the API is ready, restore your replica count or autoscaling
 ```
@@ -74,9 +74,9 @@ The chart's new values (`transport: postgres`, `coordination`, `workerGateway.*`
 
 ### SDKs
 
-- **.NET**: update every `Milvasoft.Milvaion.Sdk*` package to the 2.0 release together. `Worker:Transport:Type` gains `Http` (see [Worker Gateway](37-worker-gateway.md)); `RabbitMQ` stays the default.
+- **.NET**: update every `Milvasoft.Fulow.Sdk*` package to the 2.0 release together. `Worker:Transport:Type` gains `Http` (see [Worker Gateway](37-worker-gateway.md)); `RabbitMQ` stays the default.
 - **Other languages**: the 2.0 releases briefly changed the license to FSL-1.1-ALv2; it is Apache-2.0 again. The HTTP transport arrives in the .NET SDK first.
-- **Custom code built against the API's assemblies** (not the SDK): `Milvaion.Application.Interfaces.Redis` is now `Milvaion.Application.Interfaces.Coordination`, and `IRedisLockService`, `IRedisSchedulerService`, `IRedisStatsService`, `IRedisWorkerService` and `IRedisCancellationService` became `ILockService`, `ISchedulerStore`, `IStatsStore`, `IWorkerStore` and `ICancellationBus`. An `ILdapAuthenticator` implementation receives the LDAP options as its first argument.
+- **Custom code built against the API's assemblies** (not the SDK): `Fulow.Application.Interfaces.Redis` is now `Fulow.Application.Interfaces.Coordination`, and `IRedisLockService`, `IRedisSchedulerService`, `IRedisStatsService`, `IRedisWorkerService` and `IRedisCancellationService` became `ILockService`, `ISchedulerStore`, `IStatsStore`, `IWorkerStore` and `ICancellationBus`. An `ILdapAuthenticator` implementation receives the LDAP options as its first argument.
 
 ## Configuration
 
@@ -86,23 +86,23 @@ New keys you may want:
 
 | Key | Default | What it does |
 |-----|---------|--------------|
-| `MilvaionConfig:Coordination:Type` | `Redis` | `Postgres` keeps locks, the schedule and counters in PostgreSQL instead of Redis. |
-| `MilvaionConfig:Transport:Type` | `RabbitMQ` | Gains `Postgres`: the queue is a table of the application database. |
-| `MilvaionConfig:PostgresTransport:*` | | Lease, polling and dead-letter settings of the Postgres transport. |
-| `MilvaionConfig:WorkflowEngine:SweepIntervalSeconds` | `30` | How often an engine instance looks for runs nobody has picked up and takes over expired claims. |
-| `MilvaionConfig:WorkflowEngine:ClaimSeconds` | `60` | How long an instance holds a run it is working on. |
-| `MilvaionConfig:WorkflowEngine:BatchSize` | `100` | Runs an instance takes per pass. |
-| `MilvaionConfig:Alerting:AllowPrivateAddressesForProjectChannels` | `false` | Lets notification channels of a project send to private addresses. |
-| `MilvaionConfig:Ai:*`, `MilvaionConfig:Assistant:*`, `MilvaionConfig:Agents:*` | | Limits for AI connections, the assistant and Agent steps. Nothing calls an AI provider until you add a connection. |
+| `FulowConfig:Coordination:Type` | `Redis` | `Postgres` keeps locks, the schedule and counters in PostgreSQL instead of Redis. |
+| `FulowConfig:Transport:Type` | `RabbitMQ` | Gains `Postgres`: the queue is a table of the application database. |
+| `FulowConfig:PostgresTransport:*` | | Lease, polling and dead-letter settings of the Postgres transport. |
+| `FulowConfig:WorkflowEngine:SweepIntervalSeconds` | `30` | How often an engine instance looks for runs nobody has picked up and takes over expired claims. |
+| `FulowConfig:WorkflowEngine:ClaimSeconds` | `60` | How long an instance holds a run it is working on. |
+| `FulowConfig:WorkflowEngine:BatchSize` | `100` | Runs an instance takes per pass. |
+| `FulowConfig:Alerting:AllowPrivateAddressesForProjectChannels` | `false` | Lets notification channels of a project send to private addresses. |
+| `FulowConfig:Ai:*`, `FulowConfig:Assistant:*`, `FulowConfig:Agents:*` | | Limits for AI connections, the assistant and Agent steps. Nothing calls an AI provider until you add a connection. |
 | `Worker:Transport:Type` = `Http`, `Worker:Http:*` | | A worker that connects to the API over HTTP with an API key that has `WorkerGateway.Connect`. |
 
-`MilvaionConfig:Projects:Enabled` is now optional. When you set it (many 1.6 installations set it to `true`), it still decides and wins over the new switch in **Settings → Projects**; leave it as it is and nothing changes. When it is not set, projects are off until a super admin turns them on there. See [Projects](41-projects.md).
+`FulowConfig:Projects:Enabled` is now optional. When you set it (many 1.6 installations set it to `true`), it still decides and wins over the new switch in **Settings → Projects**; leave it as it is and nothing changes. When it is not set, projects are off until a super admin turns them on there. See [Projects](41-projects.md).
 
 Changed meaning:
 
-- `MilvaionConfig:Alerting:Channels:InternalNotification:Enabled` and `SendOnlyInProduction` no longer switch off the dashboard's notifications. Every enabled alert is shown in the panel; the settings still apply to the other channels.
-- `MILVAION_ROOT_PASSWORD` matters only for a new, empty database. An existing database keeps its root user. On a new database without it (an empty value counts as unset), the API no longer makes up a random password: it prints a setup token, and the dashboard asks for it once.
-- If `MilvaionConfig:Redis:Database` is not `0` and the emergency stop is on during the upgrade, switch it on again afterwards: it moved to the database the connection string selects.
+- `FulowConfig:Alerting:Channels:InternalNotification:Enabled` and `SendOnlyInProduction` no longer switch off the dashboard's notifications. Every enabled alert is shown in the panel; the settings still apply to the other channels.
+- `FULOW_ROOT_PASSWORD` matters only for a new, empty database. An existing database keeps its root user. On a new database without it (an empty value counts as unset), the API no longer makes up a random password: it prints a setup token, and the dashboard asks for it once.
+- If `FulowConfig:Redis:Database` is not `0` and the emergency stop is on during the upgrade, switch it on again afterwards: it moved to the database the connection string selects.
 
 ## What Runs on First Start
 
@@ -153,7 +153,7 @@ Most of the 2.0 work is here; the [Workflows](20-workflows.md) page describes th
 
 **Direct database changes.** The engine locks runs and step runs with `FOR NO KEY UPDATE`, several rows in id order. A script that changes many of them while the API runs should do the same, or it can deadlock with the engine.
 
-**Agents.** A new agent service runs Agent nodes; it follows `MilvaionConfig:WorkflowEngine:Enabled`. Jobs an agent starts are occurrences like a manual trigger, with the model's arguments merged into the job's data, and are not steps of the run. Workflows have `exposeAsTool` (default `false`): whether AI clients may start them as a tool.
+**Agents.** A new agent service runs Agent nodes; it follows `FulowConfig:WorkflowEngine:Enabled`. Jobs an agent starts are occurrences like a manual trigger, with the model's arguments merged into the job's data, and are not steps of the run. Workflows have `exposeAsTool` (default `false`): whether AI clients may start them as a tool.
 
 **Run detail.** `stepRuns` also lists nodes without a job (Condition, Switch, Merge, Delay), with `port` and without `occurrenceId`. `steps` and `edges` of a run are those of the run's version.
 
@@ -161,7 +161,7 @@ Most of the 2.0 work is here; the [Workflows](20-workflows.md) page describes th
 
 1.6 had projects in its data model, with the Default project holding everything. 2.0 adds the management: creating projects, members with project roles, archiving, deleting and moving jobs and workflows between projects, in **Settings → Projects**. See [Projects](41-projects.md). Data stays in the Default project and every user keeps what they could do there.
 
-- **The switch.** `MilvaionConfig:Projects:Enabled` wins when it is set. Without it, the switch in Settings decides, off by default.
+- **The switch.** `FulowConfig:Projects:Enabled` wins when it is set. Without it, the switch in Settings decides, off by default.
 - **Roles have a scope.** Every existing role is an instance role and works as before. Project roles hold project permissions only and are given to the members of a project; they cannot be given to users directly.
 - **Rows of other projects stay hidden while projects are off.** Once other projects exist, turning projects off shows the Default project only.
 - **Archived projects pause their schedules.** Jobs and cron workflows of an archived project do not start until it is restored.

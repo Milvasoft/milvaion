@@ -1,4 +1,4 @@
-# Milvaion AI Worker
+# Fulow AI Worker
 
 Sends a prompt to Claude, OpenAI (ChatGPT, or any OpenAI-compatible API) or Gemini and returns the answer as the job result. Run it on a schedule, or use it as a workflow step and map its `Text` or `Json` output into the next step.
 
@@ -21,5 +21,5 @@ Full guide: [docs/portaldocs/35-ai-worker.md](../../../docs/portaldocs/35-ai-wor
 ## Docker
 
 ```bash
-docker build -f src/Workers/AiWorker/Dockerfile -t milvasoft/milvaion-ai-worker:1.0.0 .
+docker build -f src/Workers/AiWorker/Dockerfile -t milvasoft/fulow-ai-worker:1.0.0 .
 ```

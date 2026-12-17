@@ -3,19 +3,19 @@ id: operations-runbook
 title: "Operations Runbook"
 sidebar_label: "Operations Runbook"
 sidebar_position: 133
-description: "Run Milvaion in production: sizing, the Day-1 checklist, what to monitor and alert on, a tested backup and restore, incident playbooks and the upgrade procedure."
-keywords: [milvaion operations, runbook, backup restore, pg_dump, disaster recovery, incident playbook, monitoring, alerting, upgrade, sizing]
+description: "Run Fulow in production: sizing, the Day-1 checklist, what to monitor and alert on, a tested backup and restore, incident playbooks and the upgrade procedure."
+keywords: [fulow operations, runbook, backup restore, pg_dump, disaster recovery, incident playbook, monitoring, alerting, upgrade, sizing]
 ---
 
 # Operations Runbook
 
-This page is for the team that runs a Milvaion installation. It assumes the installation was made with `deploy/compose/all-in-one.yml`, `deploy/compose/standalone.yml` or the [Helm chart](28-kubernetes-helm.md). Commands use the compose file names; replace the service names with your own if you wrote your own compose file.
+This page is for the team that runs a Fulow installation. It assumes the installation was made with `deploy/compose/all-in-one.yml`, `deploy/compose/standalone.yml` or the [Helm chart](28-kubernetes-helm.md). Commands use the compose file names; replace the service names with your own if you wrote your own compose file.
 
-For bringing Milvaion into an organisation step by step, see the [Adoption Guide](42-adoption-guide.md).
+For bringing Fulow into an organisation step by step, see the [Adoption Guide](42-adoption-guide.md).
 
 ## Day-1: Sizing
 
-Milvaion has three moving parts: the **API** (dashboard, REST API, scheduler and background services), the **workers**, and the **stores** (PostgreSQL always; Redis and RabbitMQ unless you run the PostgreSQL-only mode).
+Fulow has three moving parts: the **API** (dashboard, REST API, scheduler and background services), the **workers**, and the **stores** (PostgreSQL always; Redis and RabbitMQ unless you run the PostgreSQL-only mode).
 
 ### Reference Numbers
 
@@ -28,7 +28,7 @@ From [Scaling](09-scaling.md), measured on one machine with every component on i
 | One worker, simple logging job, concurrency 50 | 500 jobs/s |
 | One worker, 100 ms API call, concurrency 10 | 100 jobs/s |
 
-A worker's capacity is `MaxParallelJobs / average job duration`. 10 parallel jobs of 2 seconds each is 5 jobs/s, 18,000 per hour. Most installations are limited by how long their jobs take, not by Milvaion.
+A worker's capacity is `MaxParallelJobs / average job duration`. 10 parallel jobs of 2 seconds each is 5 jobs/s, 18,000 per hour. Most installations are limited by how long their jobs take, not by Fulow.
 
 ### Sizes
 
@@ -52,10 +52,10 @@ PostgreSQL connections: each API instance uses a pool of up to `Maximum Pool Siz
 
 | Item | How | Check |
 |---|---|---|
-| **TLS** | A reverse proxy or ingress terminates TLS in front of the API. The compose files publish the API on `127.0.0.1` only (`MILVAION_BIND`, `MILVAION_PORT`). | `curl -I https://milvaion.example.com/api/v1/healthcheck` answers 200 over HTTPS; plain HTTP redirects. |
+| **TLS** | A reverse proxy or ingress terminates TLS in front of the API. The compose files publish the API on `127.0.0.1` only (`FULOW_BIND`, `FULOW_PORT`). | `curl -I https://fulow.example.com/api/v1/healthcheck` answers 200 over HTTPS; plain HTTP redirects. |
 | **TLS to the stores** | `SSL Mode=Require` in the PostgreSQL connection string; TLS for Redis and RabbitMQ if they are on another network. | |
-| **Secrets** | Every password and key in a secret store, not in `appsettings.json`: `ConnectionStrings__DefaultConnectionString`, `Milvasoft__Identity__Token__SymmetricPublicKey`, `MilvaionConfig__ApiKey__Secret`, `MilvaionConfig__Secrets__Database__EncryptionKey`, `Milvasoft__FileOperations__Json__EncryptionKey`, the Redis and RabbitMQ passwords. The compose files generate them into the `secrets_*` volumes; the Helm chart into its Secret (or use `auth.existingSecret`). | `docker compose config` / `kubectl get configmap` shows no password. |
-| **Encryption key copy** | A copy of `MilvaionConfig__Secrets__Database__EncryptionKey` outside the installation, in your password vault. **Without it every secret, SSO provider and notification channel stored in the dashboard is lost.** | Two people know where it is. |
+| **Secrets** | Every password and key in a secret store, not in `appsettings.json`: `ConnectionStrings__DefaultConnectionString`, `Milvasoft__Identity__Token__SymmetricPublicKey`, `FulowConfig__ApiKey__Secret`, `FulowConfig__Secrets__Database__EncryptionKey`, `Milvasoft__FileOperations__Json__EncryptionKey`, the Redis and RabbitMQ passwords. The compose files generate them into the `secrets_*` volumes; the Helm chart into its Secret (or use `auth.existingSecret`). | `docker compose config` / `kubectl get configmap` shows no password. |
+| **Encryption key copy** | A copy of `FulowConfig__Secrets__Database__EncryptionKey` outside the installation, in your password vault. **Without it every secret, SSO provider and notification channel stored in the dashboard is lost.** | Two people know where it is. |
 | **Backups** | Nightly `pg_dump` plus continuous WAL archiving, the secrets, a tested restore. See [Backup and Restore](#backup-and-restore). | One restore done before go-live, and then every quarter. |
 | **Retention** | Create the [Maintenance Worker](17-maintenance-worker.md) jobs (`OccurrenceRetentionJob`, `FailedOccurrenceCleanupJob`, `ActivityLogCleanupJob`, `NotificationCleanupJob`, `WorkflowRunRetentionJob`, `DatabaseMaintenanceJob`). They are not created for you. | The jobs exist and their last run is green. |
 | **Resource limits** | Memory limits on the API and every worker; CPU requests. The chart sets API 250m / 512Mi requests and a 2Gi memory limit, workers 100m / 256Mi and 1Gi. | `kubectl describe pod` or `docker stats` |
@@ -64,7 +64,7 @@ PostgreSQL connections: each API instance uses a pool of up to `Maximum Pool Siz
 | **Worker health** | `Worker:HealthCheck:Enabled` writes `/tmp/live` and `/tmp/ready` for exec probes. | |
 | **Monitoring and alerts** | See [Monitoring](#monitoring). | A test alert reached the on-call channel. |
 | **Break-glass account** | A local administrator (`rootuser` or another local user with `App.SuperAdmin`) whose password is in the vault, for when SSO is down. | Someone signed in with it this quarter. |
-| **Version pinning** | Fixed image tags (`MILVAION_VERSION=2.1.0`, or digests), never `latest`. | |
+| **Version pinning** | Fixed image tags (`FULOW_VERSION=2.1.0`, or digests), never `latest`. | |
 | **Network** | PostgreSQL, Redis and RabbitMQ reachable only from the API and the workers. RabbitMQ management UI not public. | |
 
 The [Security checklist](12-security.md#security-checklist) has the hardening items in more detail.
@@ -96,10 +96,10 @@ With an API key or user that has `SystemAdministration.List`:
 
 ### Metrics
 
-The API serves Prometheus metrics at `/api/metrics` (`MilvaionConfig:OpenTelemetry:ExportPath`) when `MilvaionConfig:OpenTelemetry:Enabled` is true, which is the default. The names, from the `Milvaion.BackgroundServices` meter, are listed in [Monitoring](10-monitoring.md#available-metrics); the bundled Grafana dashboards in `build/grafana` use them.
+The API serves Prometheus metrics at `/api/metrics` (`FulowConfig:OpenTelemetry:ExportPath`) when `FulowConfig:OpenTelemetry:Enabled` is true, which is the default. The names, from the `Fulow.BackgroundServices` meter, are listed in [Monitoring](10-monitoring.md#available-metrics); the bundled Grafana dashboards in `build/grafana` use them.
 
 :::warning Check that the endpoint returns data
-In a test of the 2.1.0 image, `/api/metrics` answered `200` with an empty body. Before you build alerts on these metrics, check that a scrape returns series (`curl -s https://milvaion.example.com/api/metrics | head`). Until it does, alert on the health endpoints, the admin endpoints above and Milvaion's own alerts.
+In a test of the 2.1.0 image, `/api/metrics` answered `200` with an empty body. Before you build alerts on these metrics, check that a scrape returns series (`curl -s https://fulow.example.com/api/metrics | head`). Until it does, alert on the health endpoints, the admin endpoints above and Fulow's own alerts.
 :::
 
 ### What to Alert On
@@ -109,21 +109,21 @@ In a test of the 2.1.0 image, `/api/metrics` answered `200` with an empty body. 
 | API not ready | `/api/v1/healthcheck/ready` not 200, or not `Healthy` | 2 minutes | Page |
 | All API instances down | `/api/v1/healthcheck/live` from outside | 1 minute | Page |
 | Dispatcher stopped | `dispatcherEnabled: false` in `/api/v1/admin/system-health` while nobody is doing maintenance | 5 minutes | Page |
-| No worker heartbeats | `sum(rate(milvaion_worker_discovery_heartbeats_total[5m])) == 0` | 2 minutes | Page |
-| Dispatch failures | `rate(milvaion_dispatcher_dispatch_failures_total[5m]) > 0` | 5 minutes | High |
-| Dead-letter growth | `increase(milvaion_failed_handler_processed_total[10m]) > 50`, or `FailedOccurrenceReceived` alerts | 10 minutes | High |
+| No worker heartbeats | `sum(rate(fulow_worker_discovery_heartbeats_total[5m])) == 0` | 2 minutes | Page |
+| Dispatch failures | `rate(fulow_dispatcher_dispatch_failures_total[5m]) > 0` | 5 minutes | High |
+| Dead-letter growth | `increase(fulow_failed_handler_processed_total[10m]) > 50`, or `FailedOccurrenceReceived` alerts | 10 minutes | High |
 | Queue backlog | `messageCount` of `scheduled_jobs_queue` (or a worker queue) above `QueueDepthWarningThreshold` (5,000) and growing | 15 minutes | High; Critical at `QueueDepthCriticalThreshold` (10,000) |
-| Zombie occurrences | `increase(milvaion_zombie_detector_detected_total[15m]) > 5` | 15 minutes | Medium |
-| Background service errors | `rate(milvaion_background_service_errors_total[5m]) > 0` | 10 minutes | Medium |
+| Zombie occurrences | `increase(fulow_zombie_detector_detected_total[15m]) > 5` | 15 minutes | Medium |
+| Background service errors | `rate(fulow_background_service_errors_total[5m]) > 0` | 10 minutes | Medium |
 | PostgreSQL disk | Free space on the data volume | below 20% | High; Page below 10% |
 | PostgreSQL connections | `count(pg_stat_activity) / max_connections` | above 80% | High |
 | Redis memory | `used_memory / maxmemory` | above 80% | High |
 | RabbitMQ | Node down, memory or disk alarm | any | Page |
 | Backup | Age of the newest successful backup | over 26 hours | High |
 
-### Milvaion's Own Alerts
+### Fulow's Own Alerts
 
-Milvaion sends alerts about itself through the channels in **Settings → Notification channels**, routed by **Settings → Alert rules** (see [Alerting](19-alerting.md)). Route at least these to the operations channel:
+Fulow sends alerts about itself through the channels in **Settings → Notification channels**, routed by **Settings → Alert rules** (see [Alerting](19-alerting.md)). Route at least these to the operations channel:
 
 | Alert | Means |
 |---|---|
@@ -148,14 +148,14 @@ A notification channel cannot tell you that the API itself is down: it is the AP
 
 | Where | What | Back up? |
 |---|---|---|
-| **PostgreSQL** (`MilvaionDb`) | Everything that matters: jobs, workflows, executions and logs, users, roles, projects, API key records, the encrypted dashboard secrets, SSO providers, notification channels, audit log, settings. In the PostgreSQL-only mode also the queue, locks and schedule. | **Yes**, nightly dump plus WAL archiving. |
-| **The keys** | `MilvaionConfig__Secrets__Database__EncryptionKey` (dashboard secrets, SSO providers, notification channels), `MilvaionConfig__ApiKey__Secret` (every API key), `Milvasoft__Identity__Token__SymmetricPublicKey` (sign-in tokens), `Milvasoft__FileOperations__Json__EncryptionKey`, and the store passwords. In the compose files they are all in the `secrets_master` volume; in Helm in the chart's Secret or your `existingSecret`. | **Yes**, separately from the database dump, encrypted, in your vault. |
+| **PostgreSQL** (`FulowDb`) | Everything that matters: jobs, workflows, executions and logs, users, roles, projects, API key records, the encrypted dashboard secrets, SSO providers, notification channels, audit log, settings. In the PostgreSQL-only mode also the queue, locks and schedule. | **Yes**, nightly dump plus WAL archiving. |
+| **The keys** | `FulowConfig__Secrets__Database__EncryptionKey` (dashboard secrets, SSO providers, notification channels), `FulowConfig__ApiKey__Secret` (every API key), `Milvasoft__Identity__Token__SymmetricPublicKey` (sign-in tokens), `Milvasoft__FileOperations__Json__EncryptionKey`, and the store passwords. In the compose files they are all in the `secrets_master` volume; in Helm in the chart's Secret or your `existingSecret`. | **Yes**, separately from the database dump, encrypted, in your vault. |
 | **Redis** | The live schedule (next run of each job), locks, worker registrations, counters, the emergency stop switch. | Not required. On start the API rebuilds the schedule from the database (see below). Keep AOF on so a Redis restart does not lose it. |
 | **RabbitMQ** | Messages in flight: dispatched jobs not yet picked up, status updates and logs not yet stored. | No. Queues are durable across restarts; on a full loss, the in-flight jobs show up as zombies and are failed and retried by the zombie detector. |
 | **Workers** | With offline resilience on, a local SQLite file of status updates and logs that could not be sent yet (`Worker:OfflineResilience:LocalStoragePath`). | No. Give it a volume so a worker restart during a broker outage does not lose it. |
 
 :::danger Losing the encryption key loses the secrets
-Dashboard secrets are encrypted with `MilvaionConfig__Secrets__Database__EncryptionKey`. A database backup without that key restores the secrets as rows nobody can read. There is no recovery: every secret, SSO provider secret and notification channel password has to be entered again. Keep the key in your vault, separate from the backups, and test that you can find it.
+Dashboard secrets are encrypted with `FulowConfig__Secrets__Database__EncryptionKey`. A database backup without that key restores the secrets as rows nobody can read. There is no recovery: every secret, SSO provider secret and notification channel password has to be entered again. Keep the key in your vault, separate from the backups, and test that you can find it.
 :::
 
 ### Backing Up PostgreSQL
@@ -163,18 +163,18 @@ Dashboard secrets are encrypted with `MilvaionConfig__Secrets__Database__Encrypt
 **Nightly logical dump.** The custom format (`-Fc`) is compressed and can be restored selectively:
 
 ```bash
-pg_dump -h db.internal -U milvaion -d MilvaionDb -Fc -f /backups/milvaion_$(date +%Y%m%d_%H%M%S).dump
+pg_dump -h db.internal -U fulow -d FulowDb -Fc -f /backups/fulow_$(date +%Y%m%d_%H%M%S).dump
 ```
 
 With the compose files:
 
 ```bash
-docker compose -f all-in-one.yml exec -T postgres pg_dump -U postgres -d MilvaionDb -Fc > milvaion.dump
+docker compose -f all-in-one.yml exec -T postgres pg_dump -U postgres -d FulowDb -Fc > fulow.dump
 ```
 
 `pg_dump` takes a consistent snapshot while the API keeps working; there is no need to stop anything.
 
-**Continuous archiving** for a recovery point of minutes instead of a day: enable WAL archiving on the server (`wal_level = replica`, `archive_mode = on`, `archive_command` to your storage) and take a base backup with `pg_basebackup` or a tool such as pgBackRest, Barman or WAL-G. Managed PostgreSQL services (RDS, Azure Database, Cloud SQL) do this for you with point-in-time restore; turn it on and set the retention. A point-in-time restore of `MilvaionDb` is restored like a dump: stop the API, restore, start the API.
+**Continuous archiving** for a recovery point of minutes instead of a day: enable WAL archiving on the server (`wal_level = replica`, `archive_mode = on`, `archive_command` to your storage) and take a base backup with `pg_basebackup` or a tool such as pgBackRest, Barman or WAL-G. Managed PostgreSQL services (RDS, Azure Database, Cloud SQL) do this for you with point-in-time restore; turn it on and set the retention. A point-in-time restore of `FulowDb` is restored like a dump: stop the API, restore, start the API.
 
 **Large installations.** Executions and their logs are most of the database. [Maintenance](11-maintenance.md#exclude-large-tables-from-daily-backups) shows how to dump them separately or less often.
 
@@ -189,7 +189,7 @@ docker run --rm -v <project>_secrets_master:/from:ro postgres:16-alpine \
 
 Store the file encrypted (for example `gpg -c` or your vault's file storage). Its content is every password of the installation.
 
-Helm: `kubectl get secret -n milvaion <release>-milvaion -o yaml > milvaion-secret.yaml` (or your `existingSecret`), and store it the same way.
+Helm: `kubectl get secret -n fulow <release>-fulow -o yaml > fulow-secret.yaml` (or your `existingSecret`), and store it the same way.
 
 If you supply the keys yourself (environment variables from a vault), the vault is the backup.
 
@@ -205,36 +205,36 @@ If you supply the keys yourself (environment variables from a vault), the vault 
 
 What this cannot know:
 
-- **Runs after the backup.** The start of the outage is the newest execution *in the restored database*. Runs that happened between the backup and the failure are not in it, so they count as missed and are caught up again under `RunOnce` or `RunAll`. With a nightly dump this can be most of a day; with WAL archiving (point-in-time restore) it is minutes. If those jobs must not run twice, start the API first with `MilvaionConfig__JobDispatcher__Enabled=false` (no dispatching, no recovery), switch them off (`milvaion jobs disable --tag ...` or the Jobs page) or set their policy to `Skip`, then restart the API without the setting.
+- **Runs after the backup.** The start of the outage is the newest execution *in the restored database*. Runs that happened between the backup and the failure are not in it, so they count as missed and are caught up again under `RunOnce` or `RunAll`. With a nightly dump this can be most of a day; with WAL archiving (point-in-time restore) it is minutes. If those jobs must not run twice, start the API first with `FulowConfig__JobDispatcher__Enabled=false` (no dispatching, no recovery), switch them off (`fulow jobs disable --tag ...` or the Jobs page) or set their policy to `Skip`, then restart the API without the setting.
 - **A quiet installation.** If nothing ran for a while before the failure, the outage is taken to start at the last execution. That is still correct for the policy: a run due in that time did not happen either.
 - **The PostgreSQL-only mode** keeps the record of the outage in PostgreSQL. A restore brings it back with the rest, and the outage is measured from the last poll in the dump.
 - **Multiple API instances.** Only the instance that wins the startup recovery lock derives the outage. Start one instance first, as the restore order says.
 
 ### Tested Procedure (Compose)
 
-This is the procedure as it was run on a local `all-in-one.yml` stack with Milvaion 2.1.0, compose project `milvaion-runbook`, API on port 5100. Replace `milvaion-runbook` with your project name (the `name:` in the compose file, or your `-p`).
+This is the procedure as it was run on a local `all-in-one.yml` stack with Fulow 2.1.0, compose project `fulow-runbook`, API on port 5100. Replace `fulow-runbook` with your project name (the `name:` in the compose file, or your `-p`).
 
-**Before:** 6 jobs (4 run by Milvaion, 2 reported by a Quartz.NET scheduler), 2 dashboard secrets, executions and logs from about 15 minutes of runs. One job, `secret-check`, calls an authenticated API endpoint with an API key that it reads from a dashboard secret (`X-ApiKey: {{secret:runbook-api-key}}`), so it only succeeds if the secret decrypts to the right value. A second job calls the same endpoint without a key and fails (401), to show that the check can fail.
+**Before:** 6 jobs (4 run by Fulow, 2 reported by a Quartz.NET scheduler), 2 dashboard secrets, executions and logs from about 15 minutes of runs. One job, `secret-check`, calls an authenticated API endpoint with an API key that it reads from a dashboard secret (`X-ApiKey: {{secret:runbook-api-key}}`), so it only succeeds if the secret decrypts to the right value. A second job calls the same endpoint without a key and fails (401), to show that the check can fail.
 
 **1. Back up** (the stack keeps running):
 
 ```bash
-docker compose -p milvaion-runbook -f all-in-one.yml exec -T postgres \
-  pg_dump -U postgres -d MilvaionDb -Fc > milvaion.dump
+docker compose -p fulow-runbook -f all-in-one.yml exec -T postgres \
+  pg_dump -U postgres -d FulowDb -Fc > fulow.dump
 
-docker run --rm -v milvaion-runbook_secrets_master:/from:ro postgres:16-alpine \
+docker run --rm -v fulow-runbook_secrets_master:/from:ro postgres:16-alpine \
   tar czf - -C /from . > secrets_master.tgz
 ```
 
 **2. Check the dump** by restoring it into a scratch database on the same server:
 
 ```bash
-docker compose -p milvaion-runbook -f all-in-one.yml exec -T postgres createdb -U postgres restore_check
-docker compose -p milvaion-runbook -f all-in-one.yml exec -T postgres \
-  pg_restore -U postgres -d restore_check --no-owner < milvaion.dump
-docker compose -p milvaion-runbook -f all-in-one.yml exec -T postgres psql -U postgres -d restore_check -Atc \
+docker compose -p fulow-runbook -f all-in-one.yml exec -T postgres createdb -U postgres restore_check
+docker compose -p fulow-runbook -f all-in-one.yml exec -T postgres \
+  pg_restore -U postgres -d restore_check --no-owner < fulow.dump
+docker compose -p fulow-runbook -f all-in-one.yml exec -T postgres psql -U postgres -d restore_check -Atc \
   'select (select count(*) from "ScheduledJobs"), (select count(*) from "JobOccurrences"), (select count(*) from "JobOccurrenceLogs"), (select count(*) from "Secrets")'
-docker compose -p milvaion-runbook -f all-in-one.yml exec -T postgres dropdb -U postgres restore_check
+docker compose -p fulow-runbook -f all-in-one.yml exec -T postgres dropdb -U postgres restore_check
 ```
 
 Result: `6|125|1201|2` (jobs, executions, log lines, secrets).
@@ -242,29 +242,29 @@ Result: `6|125|1201|2` (jobs, executions, log lines, secrets).
 **3. Destroy** everything, volumes included:
 
 ```bash
-docker compose -p milvaion-runbook -f all-in-one.yml down -v
+docker compose -p fulow-runbook -f all-in-one.yml down -v
 ```
 
 **4. Restore:**
 
 ```bash
 # Containers, network and empty volumes, without starting anything
-docker compose -p milvaion-runbook -f all-in-one.yml create
+docker compose -p fulow-runbook -f all-in-one.yml create
 
 # Keys first: the secrets container keeps existing files and publishes them again
-docker run --rm -i -v milvaion-runbook_secrets_master:/to postgres:16-alpine \
+docker run --rm -i -v fulow-runbook_secrets_master:/to postgres:16-alpine \
   tar xzf - -C /to < secrets_master.tgz
 
 # PostgreSQL alone; wait until it is healthy (the first initialisation can take minutes on a slow disk)
-docker compose -p milvaion-runbook -f all-in-one.yml up -d postgres
-until docker compose -p milvaion-runbook -f all-in-one.yml exec -T postgres pg_isready -U postgres -d MilvaionDb; do sleep 5; done
+docker compose -p fulow-runbook -f all-in-one.yml up -d postgres
+until docker compose -p fulow-runbook -f all-in-one.yml exec -T postgres pg_isready -U postgres -d FulowDb; do sleep 5; done
 
 # The database
-docker compose -p milvaion-runbook -f all-in-one.yml exec -T postgres \
-  pg_restore -U postgres -d MilvaionDb --no-owner --exit-on-error < milvaion.dump
+docker compose -p fulow-runbook -f all-in-one.yml exec -T postgres \
+  pg_restore -U postgres -d FulowDb --no-owner --exit-on-error < fulow.dump
 
 # Everything else
-docker compose -p milvaion-runbook -f all-in-one.yml up -d
+docker compose -p fulow-runbook -f all-in-one.yml up -d
 until curl -sf http://127.0.0.1:5100/api/v1/healthcheck/ready; do sleep 3; done
 ```
 
@@ -277,7 +277,7 @@ until curl -sf http://127.0.0.1:5100/api/v1/healthcheck/ready; do sleep 3; done
 | Sign-in | `rootuser` with the old password works; `GET /api/v1/setup/status` answers `false` |
 | Old API key | Works (the API key signing secret came back with the volume) |
 | Encryption key | `GET /api/v1/secrets/settings` shows the same `currentKeyId` as before the backup |
-| Jobs | `milvaion get jobs` lists all 6; `milvaion diff -f jobs/` against the original YAML: `0 to create, 0 to update, ... 4 unchanged` |
+| Jobs | `fulow get jobs` lists all 6; `fulow diff -f jobs/` against the original YAML: `0 to create, 0 to update, ... 4 unchanged` |
 | Secrets decrypt | `secret-check` runs `Completed` again from the first run after the restore; the job without a key still fails |
 | History | Executions and logs from before the backup are on the job pages |
 
@@ -301,7 +301,7 @@ The database size, not the procedure, dominates on a real installation: time a r
 ```text
 Secret resolution failed, so the job was not published to a worker. Job data references secret(s) could not be read:
 runbook-api-key (db: The key that encrypted this secret (id 45b191a9be860b69) is not configured.
-Add it to MilvaionConfig:Secrets:Database:PreviousEncryptionKeys.).
+Add it to FulowConfig:Secrets:Database:PreviousEncryptionKeys.).
 ```
 
 Putting the original key back from `secrets_master.tgz` and restarting the API made the next run `Completed`.
@@ -317,13 +317,13 @@ Two tools, used together:
 | | Emergency stop | Bulk disable |
 |---|---|---|
 | What | No API instance dispatches anything | The chosen jobs are switched off (`isActive: false`) |
-| How | **Monitoring → Emergency stop**, or `POST /api/v1/admin/jobdispatcher/stop?reason=...`; `.../resume` to undo | **Jobs** page (table view): select jobs or use **Disable all**; `milvaion jobs disable --all` / `--tag x` / `--worker w` / job names; `PUT /api/v1/jobs/active` |
+| How | **Monitoring → Emergency stop**, or `POST /api/v1/admin/jobdispatcher/stop?reason=...`; `.../resume` to undo | **Jobs** page (table view): select jobs or use **Disable all**; `fulow jobs disable --all` / `--tag x` / `--worker w` / job names; `PUT /api/v1/jobs/active` |
 | Scope | Every job and workflow of the installation | All jobs of the current project, a tag, a worker, or the selected jobs. External jobs are never switched |
-| Lasts | Until resumed; kept in Redis, so lost if Redis loses its data | In the database, until the jobs are enabled again or the next `milvaion apply` puts the files' `active` back |
+| Lasts | Until resumed; kept in Redis, so lost if Redis loses its data | In the database, until the jobs are enabled again or the next `fulow apply` puts the files' `active` back |
 | Afterwards | Runs missed while it was on follow each job's missed-run policy on resume | Enabled jobs resume at their next cron time; nothing is caught up |
 | Permission | `SystemAdministration.Update` | `ScheduledJobManagement.BulkSetActive` |
 
-In an incident: emergency stop first (it acts at once on everything), then bulk-disable what must stay off, then resume. Each bulk switch is one entry in the activity log. To undo, `milvaion jobs enable` with the same filter, or `milvaion apply` your job files (which restores each job's own state). The bulk permission is new in this version: existing roles do not have it, so add it to the roles of the people on call.
+In an incident: emergency stop first (it acts at once on everything), then bulk-disable what must stay off, then resume. Each bulk switch is one entry in the activity log. To undo, `fulow jobs enable` with the same filter, or `fulow apply` your job files (which restores each job's own state). The bulk permission is new in this version: existing roles do not have it, so add it to the roles of the people on call.
 
 ### Jobs Stuck in Queued
 
@@ -340,7 +340,7 @@ In an incident: emergency stop first (it acts at once on everything), then bulk-
 
 - Start the worker, or fix its connection (RabbitMQ credentials, `Worker:Http:*` and the API key).
 - For a gateway worker in the wrong project: run one with a key created in the job's project and its own worker id, or move the job ([Projects: Moving](41-projects.md#moving-jobs-and-workflows)).
-- Wrong `worker` or `jobName` on the job: correct the job (`milvaion apply`).
+- Wrong `worker` or `jobName` on the job: correct the job (`fulow apply`).
 - Queued executions older than `ZombieOccurrenceDetector:ZombieTimeoutMinutes` (10) are failed by the zombie detector; the next scheduled run will be picked up once a worker serves the job.
 
 ### A Worker Shown Offline
@@ -394,7 +394,7 @@ In an incident: emergency stop first (it acts at once on everything), then bulk-
 - Slow downstream: lower the job's concurrency instead, and accept the backlog, or pause the job.
 - Status or log queue: add API instances, check PostgreSQL, reduce log volume of chatty jobs.
 - Wrong schedule: fix the cron and set the job inactive until the backlog drains.
-- To stop the inflow at once: emergency stop (`POST /api/v1/admin/jobdispatcher/stop?reason=backlog`). Then switch off the jobs that cause it, so they stay off after the resume: `milvaion jobs disable --tag <tag>` or `--worker <worker id>`, or select them on the Jobs page and use **Disable** (see [Stopping Jobs in an Emergency](#stopping-jobs-in-an-emergency)). Resume with `POST /api/v1/admin/jobdispatcher/resume`.
+- To stop the inflow at once: emergency stop (`POST /api/v1/admin/jobdispatcher/stop?reason=backlog`). Then switch off the jobs that cause it, so they stay off after the resume: `fulow jobs disable --tag <tag>` or `--worker <worker id>`, or select them on the Jobs page and use **Disable** (see [Stopping Jobs in an Emergency](#stopping-jobs-in-an-emergency)). Resume with `POST /api/v1/admin/jobdispatcher/resume`.
 
 ### PostgreSQL Full or Slow
 
@@ -457,8 +457,8 @@ Applications still on the 11.3.1 integration packages (the 2.1.0 sample images) 
 
 **Fix.**
 
-- **Workers only:** roll back the worker image tag (`MILVAION_VERSION`, `workers.<name>.image.tag`). Workers hold no state.
-- **API, no migration in the release** (the log shows no `Applying migration` on that start): roll back the image tag, or `helm rollback milvaion <revision>`. The previous version runs on the same database.
+- **Workers only:** roll back the worker image tag (`FULOW_VERSION`, `workers.<name>.image.tag`). Workers hold no state.
+- **API, no migration in the release** (the log shows no `Applying migration` on that start): roll back the image tag, or `helm rollback fulow <revision>`. The previous version runs on the same database.
 - **API, the release migrated the database:** migrations only add tables and columns, but an older API may not understand data the new one wrote, as with the 2.0 workflow definitions (see [Upgrading to 2.0: Rolling Back](40-upgrading-to-v2.md#rolling-back)). The supported way back is: stop every API instance and worker, restore the database from the backup taken just before the upgrade (everything since is lost), deploy the previous images, start the API, then the workers. If you cannot lose the data since the upgrade, fix forward and open an issue.
 - That is why the upgrade procedure below takes a backup right before every upgrade.
 
@@ -469,8 +469,8 @@ Applications still on the 11.3.1 integration packages (the 2.1.0 sample images) 
 1. **Revoke** the key: **Settings → API keys → Revoke**, or `POST /api/v1/apikeys/apiKey/revoke`. It stops working at once on every API instance. Revoke, do not delete: the record keeps the audit trail.
 2. Create a replacement with the same permissions and deploy it where the old one was used. The old key's **Last Used** time tells you whether anything still tries to use it.
 3. **Check what it did:** **Settings → Activity log**, filtered on the key (its actions are recorded as `apikey:<name>`), from the time of the leak. Look for changed jobs (job data pointing somewhere new), new secrets, new keys, triggered runs.
-4. Undo changes: `milvaion diff -f` against your job files shows any job that was changed; `milvaion apply` puts them back.
-5. If you believe `MilvaionConfig__ApiKey__Secret` itself leaked (anyone with it can mint keys), rotate it and increment `MilvaionConfig:ApiKey:Version`. **Every** key stops working; recreate the ones you need. See [Api Keys: Rotating the Signing Secret](24-api-keys.md#rotating-the-signing-secret).
+4. Undo changes: `fulow diff -f` against your job files shows any job that was changed; `fulow apply` puts them back.
+5. If you believe `FulowConfig__ApiKey__Secret` itself leaked (anyone with it can mint keys), rotate it and increment `FulowConfig:ApiKey:Version`. **Every** key stops working; recreate the ones you need. See [Api Keys: Rotating the Signing Secret](24-api-keys.md#rotating-the-signing-secret).
 
 ### A Lost Encryption Key
 
@@ -480,7 +480,7 @@ Applications still on the 11.3.1 integration packages (the 2.1.0 sample images) 
 
 **Fix.**
 
-- **Find the old key** (vault, `secrets_master` backup, old Kubernetes Secret, old pipeline variable). Either set it back as `MilvaionConfig__Secrets__Database__EncryptionKey`, or keep the new key and add the old one as `MilvaionConfig__Secrets__Database__PreviousEncryptionKeys__0`. Restart the API. This was tested: putting the key back made the next run succeed.
+- **Find the old key** (vault, `secrets_master` backup, old Kubernetes Secret, old pipeline variable). Either set it back as `FulowConfig__Secrets__Database__EncryptionKey`, or keep the new key and add the old one as `FulowConfig__Secrets__Database__PreviousEncryptionKeys__0`. Restart the API. This was tested: putting the key back made the next run succeed.
 - **If the key is gone for good:** the encrypted values cannot be recovered. Keep the new key, then enter every secret again on the Secrets page, the client secrets and bind passwords of SSO providers, and the passwords and tokens of notification channels. The job definitions refer to secrets by name, so they work again once the values are re-entered.
 - Afterwards: store the key in the vault and add it to the restore test.
 
@@ -493,7 +493,7 @@ Applications still on the 11.3.1 integration packages (the 2.1.0 sample images) 
 **Fix.**
 
 1. Sign in with the break-glass local administrator (the password is in the vault).
-2. If the provider is misconfigured in Milvaion: **Settings → Single sign-on**, correct it, and use **Test** before enabling it again.
+2. If the provider is misconfigured in Fulow: **Settings → Single sign-on**, correct it, and use **Test** before enabling it again.
 3. If the provider is down: wait, or for an urgent need create a temporary local user with the required role, and delete it afterwards.
 4. Afterwards, change the break-glass password and check the activity log for what was done with it.
 
@@ -501,15 +501,15 @@ Applications still on the 11.3.1 integration packages (the 2.1.0 sample images) 
 
 ### Version Policy
 
-- Milvaion uses semantic versions for the API, the built-in workers and the Helm chart, released together (`2.1.0`). Patch releases fix bugs; minor releases add features and may add database migrations; major releases can change behaviour and require the steps in an upgrade guide (see [Upgrading to 2.0](40-upgrading-to-v2.md)).
+- Fulow uses semantic versions for the API, the built-in workers and the Helm chart, released together (`2.1.0`). Patch releases fix bugs; minor releases add features and may add database migrations; major releases can change behaviour and require the steps in an upgrade guide (see [Upgrading to 2.0](40-upgrading-to-v2.md)).
 - The .NET SDK packages, the CLI and the Terraform provider are versioned on their own. The release notes of each API release name the SDK version that goes with it.
 - Every key has a default that keeps the earlier behaviour; renamed or removed keys are listed in the upgrade notes.
 - Security fixes go to the latest release. Plan to stay within one minor version of the latest.
 
 ### Before Each Upgrade
 
-1. **Read the release notes** on the [GitHub releases](https://github.com/Milvasoft/milvaion/releases) page for every version between yours and the target, and the upgrade guide for a major version. Look for: migrations, changed defaults, new permissions you have to grant to roles, changed behaviour of workflows or alerts.
-2. **Upgrade staging first** with a copy of production's database (a restored dump), and let it run for a day with the same jobs (`milvaion apply` the same files).
+1. **Read the release notes** on the [GitHub releases](https://github.com/Milvasoft/fulow/releases) page for every version between yours and the target, and the upgrade guide for a major version. Look for: migrations, changed defaults, new permissions you have to grant to roles, changed behaviour of workflows or alerts.
+2. **Upgrade staging first** with a copy of production's database (a restored dump), and let it run for a day with the same jobs (`fulow apply` the same files).
 3. **Back up** the database right before the production upgrade, and check that the dump restores.
 
 ### Order

@@ -4,9 +4,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker;
-using Milvasoft.Milvaion.Sdk.Worker.Options;
-using Milvasoft.Milvaion.Sdk.Worker.Utils;
+using Milvasoft.Fulow.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker.Options;
+using Milvasoft.Fulow.Sdk.Worker.Utils;
 using Serilog;
 using Serilog.Debugging;
 
@@ -39,14 +39,14 @@ builder.Services.AddSerilog((sp, loggerConfig) =>
 
 builder.Services.Configure<FileTransferWorkerOptions>(builder.Configuration.GetSection(FileTransferWorkerOptions.SectionKey));
 
-// Offer the configured connection and key names in the dashboard's job data forms (must be before AddMilvaionWorkerWithJobs)
+// Offer the configured connection and key names in the dashboard's job data forms (must be before AddFulowWorkerWithJobs)
 var configured = builder.Configuration.GetSection(FileTransferWorkerOptions.SectionKey).Get<FileTransferWorkerOptions>();
 
 JobDataTypeHelper.RegisterDynamicEnumValues(EndpointSettings.ConnectionsConfigKey, configured?.Connections?.Keys ?? Enumerable.Empty<string>());
 JobDataTypeHelper.RegisterDynamicEnumValues(PgpJobDataBase.KeysConfigKey, configured?.PgpKeys?.Keys ?? Enumerable.Empty<string>());
 
 // Register Worker SDK with auto job discovery and consumer registration
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 // Add health checks
 builder.Services.AddFileHealthCheck(builder.Configuration);
@@ -71,4 +71,4 @@ if (fileOptions.AllowUnknownHostKeys)
 if (fileOptions.AllowInvalidCertificates)
     Console.WriteLine("WARNING: FileTransferWorker:AllowInvalidCertificates is on. FTPS endpoints accept certificates that do not validate.");
 
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();

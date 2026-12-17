@@ -71,12 +71,12 @@ jobs:
 
     defaults:
       run:
-        working-directory: sdks/ruby/milvaion-worker
+        working-directory: sdks/ruby/fulow-worker
 
     env:
-      MILVAION_TEST_RABBITMQ_URL: amqp://guest:guest@localhost:5672
-      MILVAION_TEST_REDIS_URL: redis://localhost:6379
-      MILVAION_KAFKA_BROKERS: localhost:9092
+      FULOW_TEST_RABBITMQ_URL: amqp://guest:guest@localhost:5672
+      FULOW_TEST_REDIS_URL: redis://localhost:6379
+      FULOW_KAFKA_BROKERS: localhost:9092
 
     steps:
       - name: Checkout code
@@ -87,10 +87,10 @@ jobs:
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
-          working-directory: sdks/ruby/milvaion-worker
+          working-directory: sdks/ruby/fulow-worker
 
       - name: Test
         run: bundle exec rspec
 
       - name: Build gem
-        run: gem build milvaion-worker.gemspec
+        run: gem build fulow-worker.gemspec

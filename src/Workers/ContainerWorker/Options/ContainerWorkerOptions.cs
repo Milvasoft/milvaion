@@ -21,7 +21,7 @@ public class ContainerWorkerOptions
     public int MaxLoggedLines { get; set; } = 1000;
 
     /// <summary>
-    /// Most bytes of outputs (<c>::milvaion-output::</c> lines and the outputs file) one run may return. Default: 1 MiB.
+    /// Most bytes of outputs (<c>::fulow-output::</c> lines and the outputs file) one run may return. Default: 1 MiB.
     /// </summary>
     public int MaxOutputBytes { get; set; } = 1024 * 1024;
 
@@ -137,9 +137,9 @@ public class DockerOptions
     public bool KeepContainers { get; set; }
 
     /// <summary>
-    /// Folder inside the container the job's input files are copied into. Default: <c>/milvaion/files</c>.
+    /// Folder inside the container the job's input files are copied into. Default: <c>/fulow/files</c>.
     /// </summary>
-    public string InputFilesPath { get; set; } = "/milvaion/files";
+    public string InputFilesPath { get; set; } = "/fulow/files";
 
     /// <summary>
     /// Settings of the service container jobs (StartServiceContainerJob, StopServiceContainerJob).
@@ -268,9 +268,9 @@ public class KubernetesOptions
     public List<string> AllowedServiceAccounts { get; set; } = [];
 
     /// <summary>
-    /// Field manager name used for server-side apply and patches. Default: <c>milvaion</c>.
+    /// Field manager name used for server-side apply and patches. Default: <c>fulow</c>.
     /// </summary>
-    public string FieldManager { get; set; } = "milvaion";
+    public string FieldManager { get; set; } = "fulow";
 
     /// <summary>
     /// Seconds Kubernetes keeps a finished Job before deleting it, when the job data keeps it. Default: 600.
@@ -288,9 +288,9 @@ public class KubernetesOptions
     public int PodStartTimeoutSeconds { get; set; } = 600;
 
     /// <summary>
-    /// Folder inside the pod the job's input files are mounted at. Default: <c>/milvaion/files</c>.
+    /// Folder inside the pod the job's input files are mounted at. Default: <c>/fulow/files</c>.
     /// </summary>
-    public string InputFilesPath { get; set; } = "/milvaion/files";
+    public string InputFilesPath { get; set; } = "/fulow/files";
 }
 
 /// <summary>

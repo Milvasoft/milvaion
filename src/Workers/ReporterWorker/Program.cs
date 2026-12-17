@@ -2,8 +2,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Milvasoft.Milvaion.Sdk.Worker;
-using Milvasoft.Milvaion.Sdk.Worker.Options;
+using Milvasoft.Fulow.Sdk.Worker;
+using Milvasoft.Fulow.Sdk.Worker.Options;
 using ReporterWorker.Options;
 using Serilog;
 using Serilog.Debugging;
@@ -39,7 +39,7 @@ builder.Services.AddSerilog((sp, loggerConfig) =>
 builder.Services.Configure<ReporterOptions>(builder.Configuration.GetSection(ReporterOptions.SectionKey));
 
 // Register Worker SDK with auto job discovery and consumer registration
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 // Add health checks
 builder.Services.AddFileHealthCheck(builder.Configuration);
@@ -47,4 +47,4 @@ builder.Services.AddFileHealthCheck(builder.Configuration);
 // Build and run
 var host = builder.Build();
 
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();

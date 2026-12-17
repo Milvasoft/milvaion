@@ -1,6 +1,6 @@
 ﻿# Development Guide
 
-This guide provides detailed instructions for setting up and working with the Milvaion development environment.
+This guide provides detailed instructions for setting up and working with the Fulow development environment.
 
 ## Table of Contents
 
@@ -53,8 +53,8 @@ This guide provides detailed instructions for setting up and working with the Mi
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/Milvasoft/milvaion.git
-cd milvaion
+git clone https://github.com/Milvasoft/fulow.git
+cd fulow
 ```
 
 ### 2. Start Infrastructure Services
@@ -74,10 +74,10 @@ docker compose -f docker-compose.infra.yml ps
 Expected output:
 ```
 NAME                STATUS          PORTS
-milvaion-postgres   Up (healthy)    5432->5432
-milvaion-redis      Up (healthy)    6379->6379
-milvaion-rabbitmq   Up (healthy)    5672->5672, 15672->15672
-milvaion-seq        Up              5341->5341, 80->80
+fulow-postgres   Up (healthy)    5432->5432
+fulow-redis      Up (healthy)    6379->6379
+fulow-rabbitmq   Up (healthy)    5672->5672, 15672->15672
+fulow-seq        Up              5341->5341, 80->80
 ```
 
 ### 3. Infrastructure Access
@@ -98,7 +98,7 @@ dotnet restore
 ### 5. Apply Database Migrations
 
 ```bash
-cd src/Milvaion.Api
+cd src/Fulow.Api
 dotnet ef database update
 ```
 
@@ -111,7 +111,7 @@ dotnet run
 ### 6. Verify Setup
 
 Access the API documentation:
-- **Scalar UI**: http://localhost:5000/api/documentation/index.html (requires `MilvaionConfig:Developer:ApiDocsEnabled`, on by default in `appsettings.Development.json`; authorize with your own token)
+- **Scalar UI**: http://localhost:5000/api/documentation/index.html (requires `FulowConfig:Developer:ApiDocsEnabled`, on by default in `appsettings.Development.json`; authorize with your own token)
 - **Dashboard**: http://localhost:5000
 
 ---
@@ -119,14 +119,14 @@ Access the API documentation:
 ## Project Structure
 
 ```
-milvaion/
+fulow/
 ├── src/
-│   ├── Milvaion.Domain/              # Domain entities and enums
+│   ├── Fulow.Domain/              # Domain entities and enums
 │   │   ├── Entities/
 │   │   ├── Enums/
 │   │   └── JsonModels/
 │   │
-│   ├── Milvaion.Application/         # Application layer (CQRS)
+│   ├── Fulow.Application/         # Application layer (CQRS)
 │   │   ├── Behaviours/               # MediatR pipeline behaviors
 │   │   ├── Dtos/                     # Data transfer objects
 │   │   ├── Features/                 # Commands and queries by feature
@@ -137,7 +137,7 @@ milvaion/
 │   │   ├── Interfaces/               # Repository and service interfaces
 │   │   └── Utils/
 │   │
-│   ├── Milvaion.Infrastructure/      # Infrastructure implementations
+│   ├── Fulow.Infrastructure/      # Infrastructure implementations
 │   │   ├── Extensions/               # DI extensions
 │   │   ├── Persistence/              # EF Core, repositories
 │   │   ├── Services/                 # External service implementations
@@ -146,7 +146,7 @@ milvaion/
 │   │   │   └── Scheduling/           # Job scheduling
 │   │   └── Utils/
 │   │
-│   ├── Milvaion.Api/                 # API layer
+│   ├── Fulow.Api/                 # API layer
 │   │   ├── AppStartup/               # Startup configuration
 │   │   ├── Controllers/              # API controllers
 │   │   ├── Middlewares/              # Custom middlewares
@@ -157,24 +157,24 @@ milvaion/
 │   │   └── wwwroot/                  # Static files
 │   │
 │   ├── Sdk/
-│   │   ├── Milvasoft.Milvaion.Sdk/        # Client SDK
-│   │   └── Milvasoft.Milvaion.Sdk.Worker/ # Worker SDK
+│   │   ├── Milvasoft.Fulow.Sdk/        # Client SDK
+│   │   └── Milvasoft.Fulow.Sdk.Worker/ # Worker SDK
 │   │
 │   ├── Workers/
 │   │   ├── HttpWorker/               # HTTP request worker
 │   │   ├── SqlWorker/                # SQL execution worker
 │   │   ├── EmailWorker/              # Email sending worker
-│   │   ├── MilvaionMaintenanceWorker/ # Maintenance worker
+│   │   ├── FulowMaintenanceWorker/ # Maintenance worker
 │   │   └── SampleWorker/             # Example worker
 │   │
-│   └── MilvaionUI/                   # React dashboard
+│   └── FulowUI/                   # React dashboard
 │       ├── src/
 │       ├── public/
 │       └── package.json
 │
 ├── tests/
-│   ├── Milvaion.UnitTests/           # Unit tests
-│   └── Milvaion.IntegrationTests/    # Integration tests
+│   ├── Fulow.UnitTests/           # Unit tests
+│   └── Fulow.IntegrationTests/    # Integration tests
 │
 ├── docs/
 │   ├── portaldocs/                   # User documentation
@@ -188,7 +188,7 @@ milvaion/
 │
 ├── docker-compose.yml                # Full stack compose
 ├── docker-compose.infra.yml          # Infrastructure only
-└── Milvaion.slnx                     # Solution file
+└── Fulow.slnx                     # Solution file
 ```
 
 ---
@@ -199,13 +199,13 @@ milvaion/
 
 **Using CLI:**
 ```bash
-cd src/Milvaion.Api
+cd src/Fulow.Api
 dotnet run
 ```
 
 **Using Visual Studio:**
-1. Open `Milvaion.slnx`
-2. Set `Milvaion.Api` as startup project
+1. Open `Fulow.slnx`
+2. Set `Fulow.Api` as startup project
 3. Press F5 or click "Start"
 
 **Environment Variables:**
@@ -216,7 +216,7 @@ MILVA_ENV=dev
 
 # Override connection strings
 ConnectionStrings__DefaultConnectionString=Host=localhost;Port=5432;...
-MilvaionConfig__Redis__ConnectionString=localhost:6379
+FulowConfig__Redis__ConnectionString=localhost:6379
 ```
 
 ### Running Workers
@@ -255,7 +255,7 @@ docker compose up -d
 **API only (with local workers):**
 ```bash
 docker compose -f docker-compose.infra.yml up -d
-cd src/Milvaion.Api && dotnet run
+cd src/Fulow.Api && dotnet run
 ```
 
 ---
@@ -265,13 +265,13 @@ cd src/Milvaion.Api && dotnet run
 ### Creating Migrations
 
 ```bash
-cd src/Milvaion.Api
+cd src/Fulow.Api
 
 # Create a new migration
 dotnet ef migrations add MigrationName
 
 # Create migration with specific context
-dotnet ef migrations add MigrationName --context MilvaionDbContext
+dotnet ef migrations add MigrationName --context FulowDbContext
 ```
 
 ### Applying Migrations
@@ -309,7 +309,7 @@ dotnet ef database update
 
 ```bash
 # Using psql
-docker exec -it milvaion-postgres psql -U postgres -d MilvaionDb
+docker exec -it fulow-postgres psql -U postgres -d FulowDb
 
 # Common queries
 \dt                          # List tables
@@ -328,10 +328,10 @@ SELECT * FROM "ScheduledJobs" LIMIT 10;
 dotnet test
 
 # Unit tests only
-dotnet test tests/Milvaion.UnitTests
+dotnet test tests/Fulow.UnitTests
 
 # Integration tests (requires infrastructure)
-dotnet test tests/Milvaion.IntegrationTests
+dotnet test tests/Fulow.IntegrationTests
 
 # With verbose output
 dotnet test --verbosity normal
@@ -408,9 +408,9 @@ Tests use `appsettings.Testing.json`:
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnectionString": "Host=localhost;Port=5432;Database=MilvaionTestDb;..."
+    "DefaultConnectionString": "Host=localhost;Port=5432;Database=FulowTestDb;..."
   },
-  "MilvaionConfig": {
+  "FulowConfig": {
     "Redis": {
       "ConnectionString": "localhost:6379",
       "Database": 1
@@ -451,7 +451,7 @@ ENTRYPOINT ["dotnet", "run", "--no-build"]
     "LogLevel": {
       "Default": "Debug",
       "Microsoft.EntityFrameworkCore": "Information",
-      "Milvaion": "Debug"
+      "Fulow": "Debug"
     }
   }
 }
@@ -477,7 +477,7 @@ CorrelationId = "abc-123"
 ### Setup
 
 ```bash
-cd src/MilvaionUI
+cd src/FulowUI
 
 # Install dependencies
 npm install
@@ -495,16 +495,16 @@ npm run dev
 ### Building for Production
 
 ```bash
-cd src/MilvaionUI
+cd src/FulowUI
 npm run build
 ```
 
-Output is copied to `src/Milvaion.Api/wwwroot/` during build.
+Output is copied to `src/Fulow.Api/wwwroot/` during build.
 
 ### UI Structure
 
 ```
-MilvaionUI/
+FulowUI/
 ├── src/
 │   ├── components/         # Reusable components
 │   ├── pages/              # Page components
@@ -525,10 +525,10 @@ MilvaionUI/
 
 ```bash
 # Install template
-dotnet new install Milvasoft.Templates.Milvaion
+dotnet new install Milvasoft.Templates.Fulow
 
 # Create worker project
-dotnet new milvaion-console-worker -n MyCompany.MyWorker
+dotnet new fulow-console-worker -n MyCompany.MyWorker
 ```
 
 ### Worker Structure
@@ -585,11 +585,11 @@ var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddScoped<IMyService, MyService>();
 builder.Services.AddHttpClient<IExternalApi, ExternalApiClient>();
 
-// Register Milvaion Worker SDK
-builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
+// Register Fulow Worker SDK
+builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
 
 var host = builder.Build();
-return await host.RunMilvaionWorkerAsync();
+return await host.RunFulowWorkerAsync();
 ```
 
 ### Job Configuration
@@ -621,7 +621,7 @@ return await host.RunMilvaionWorkerAsync();
 docker ps | grep postgres
 
 # Check logs
-docker logs milvaion-postgres
+docker logs fulow-postgres
 
 # Restart container
 docker compose -f docker-compose.infra.yml restart postgres
@@ -631,7 +631,7 @@ docker compose -f docker-compose.infra.yml restart postgres
 
 ```bash
 # Check container status
-docker logs milvaion-rabbitmq
+docker logs fulow-rabbitmq
 
 # Verify management UI works
 curl http://localhost:15672
@@ -641,7 +641,7 @@ curl http://localhost:15672
 
 ```bash
 # Reset migrations
-rm -rf src/Milvaion.Api/Migrations/*
+rm -rf src/Fulow.Api/Migrations/*
 dotnet ef migrations add Initial
 dotnet ef database update
 ```
@@ -667,8 +667,8 @@ taskkill /PID <PID> /F
 
 ### Getting Help
 
-- Check existing [GitHub Issues](https://github.com/Milvasoft/milvaion/issues)
-- Ask in [Discussions](https://github.com/Milvasoft/milvaion/discussions)
+- Check existing [GitHub Issues](https://github.com/Milvasoft/fulow/issues)
+- Ask in [Discussions](https://github.com/Milvasoft/fulow/discussions)
 - Review [Documentation](../portaldocs/00-guide.md)
 
 ---

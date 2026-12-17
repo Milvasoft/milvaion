@@ -1,17 +1,17 @@
-# MilvaionWorker
+# FulowWorker
 
-A Milvaion console worker project for executing scheduled jobs from the Milvaion Scheduler API.
+A Fulow console worker project for executing scheduled jobs from the Fulow Scheduler API.
 
 ## Getting Started
 
-This project was created from the **Milvaion Console Worker** template.
+This project was created from the **Fulow Console Worker** template.
 
 ### Prerequisites
 
 - .NET 10.0 SDK or later
 - Access to RabbitMQ instance
 - Access to Redis instance
-- Milvaion Scheduler API running
+- Fulow Scheduler API running
 
 ### Configuration
 
@@ -43,13 +43,13 @@ dotnet run
 Or with Docker:
 
 ```bash
-docker build -t milvaion-sampleworker .
+docker build -t fulow-sampleworker .
 
-docker run -d --name worker milvaion-sampleworker
+docker run -d --name worker fulow-sampleworker
 ```
-or with default Milvaion Network:
+or with default Fulow Network:
 ```bash
-docker run --name worker --network milvaion_milvaion-network milvaion-sampleworker
+docker run --name worker --network fulow_fulow-network fulow-sampleworker
 ```
 
 ### Adding New Jobs
@@ -91,8 +91,8 @@ Add to `appsettings.json`:
 
 ### Documentation
 
-- [Milvaion Documentation](https://github.com/Milvasoft/milvaion)
-- [Worker SDK Guide](https://www.nuget.org/packages/Milvasoft.Milvaion.Sdk.Worker)
+- [Fulow Documentation](https://github.com/Milvasoft/fulow)
+- [Worker SDK Guide](https://www.nuget.org/packages/Milvasoft.Fulow.Sdk.Worker)
 
 ### License
 MIT License

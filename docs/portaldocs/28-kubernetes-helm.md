@@ -3,16 +3,16 @@ id: kubernetes-helm
 title: Installing on Kubernetes with Helm
 sidebar_label: Kubernetes (Helm)
 sidebar_position: 124
-description: Install Milvaion on Kubernetes with the official Helm chart - the API and dashboard, built-in workers, Ingress with TLS, secrets and external or bundled PostgreSQL, RabbitMQ and Redis.
-keywords: [milvaion kubernetes, milvaion helm chart, job scheduler kubernetes, helm install milvaion, milvaion k8s]
+description: Install Fulow on Kubernetes with the official Helm chart - the API and dashboard, built-in workers, Ingress with TLS, secrets and external or bundled PostgreSQL, RabbitMQ and Redis.
+keywords: [fulow kubernetes, fulow helm chart, job scheduler kubernetes, helm install fulow, fulow k8s]
 ---
 
 
 # Installing on Kubernetes with Helm
 
-The Milvaion Helm chart installs the API (which also serves the dashboard) and, if you want them, the built-in
-workers. It is published to GitHub Container Registry as `oci://ghcr.io/milvasoft/charts/milvaion`, and its source
-is in [`deploy/helm/milvaion`](https://github.com/Milvasoft/milvaion/tree/master/deploy/helm/milvaion).
+The Fulow Helm chart installs the API (which also serves the dashboard) and, if you want them, the built-in
+workers. It is published to GitHub Container Registry as `oci://ghcr.io/milvasoft/charts/fulow`, and its source
+is in [`deploy/helm/fulow`](https://github.com/Milvasoft/fulow/tree/master/deploy/helm/fulow).
 
 You need Kubernetes 1.25 or later and Helm 3.8 or later.
 
@@ -25,10 +25,10 @@ You need Kubernetes 1.25 or later and Helm 3.8 or later.
 | PodDisruptionBudget | Only when more than one API pod can run. |
 | HorizontalPodAutoscaler | Optional, for the API and for each worker. |
 | Ingress | Optional, with TLS. |
-| ServiceAccount | Without a mounted token: Milvaion never calls the Kubernetes API. |
+| ServiceAccount | Without a mounted token: Fulow never calls the Kubernetes API. |
 | Worker Deployments | Optional: HTTP, SQL, Email, Command, Maintenance and AI workers. |
 | KEDA ScaledObject | Optional, per worker: scales it on the jobs waiting in its queue. Needs KEDA in the cluster. |
-| Operator | Optional: `MilvaionJob`, `MilvaionWorkflow` and `MilvaionCalendar` resources, see [Kubernetes Operator](56-kubernetes-operator.md). |
+| Operator | Optional: `FulowJob`, `FulowWorkflow` and `FulowCalendar` resources, see [Kubernetes Operator](56-kubernetes-operator.md). |
 | PostgreSQL, RabbitMQ, Redis | Optional single-pod StatefulSets for evaluation. Off by default. |
 
 ## Try it out
@@ -36,8 +36,8 @@ You need Kubernetes 1.25 or later and Helm 3.8 or later.
 This installs everything in one namespace, including small PostgreSQL, RabbitMQ and Redis pods:
 
 ```bash
-helm install milvaion oci://ghcr.io/milvasoft/charts/milvaion \
-  --namespace milvaion --create-namespace \
+helm install fulow oci://ghcr.io/milvasoft/charts/fulow \
+  --namespace fulow --create-namespace \
   --set postgresql.enabled=true \
   --set rabbitmq.enabled=true \
   --set redis.enabled=true \
@@ -47,20 +47,20 @@ helm install milvaion oci://ghcr.io/milvasoft/charts/milvaion \
 Open the dashboard through a port-forward:
 
 ```bash
-kubectl -n milvaion port-forward svc/milvaion-api 5000:80
+kubectl -n fulow port-forward svc/fulow-api 5000:80
 ```
 
 Then go to http://localhost:5000 and sign in as `rootuser`. The chart generated the password; read it with:
 
 ```bash
-kubectl -n milvaion get secret milvaion -o jsonpath="{.data.root-password}" | base64 -d
+kubectl -n fulow get secret fulow -o jsonpath="{.data.root-password}" | base64 -d
 ```
 
-Check the installation at any time with `helm test milvaion -n milvaion`.
+Check the installation at any time with `helm test fulow -n fulow`.
 
 :::warning
 The bundled PostgreSQL, RabbitMQ and Redis have no replication, failover or backups. Use them to evaluate
-Milvaion. In production, use managed services or operators (for example CloudNativePG and the RabbitMQ Cluster
+Fulow. In production, use managed services or operators (for example CloudNativePG and the RabbitMQ Cluster
 Operator) and the `external*` settings below.
 :::
 
@@ -75,16 +75,16 @@ transport: postgres
 coordination: postgres
 externalDatabase:
   host: postgres.internal
-  existingSecret: milvaion-external
+  existingSecret: fulow-external
 ```
 
 The workers need an API key with the `WorkerGateway.Connect` permission, which can only be created in the dashboard.
 Install without workers, sign in, create the key, store it in a Secret and upgrade:
 
 ```bash
-kubectl -n milvaion create secret generic milvaion-gateway --from-literal=worker-gateway-api-key='...'
-helm upgrade milvaion oci://ghcr.io/milvasoft/charts/milvaion -n milvaion --reuse-values \
-  --set workerGateway.existingSecret=milvaion-gateway \
+kubectl -n fulow create secret generic fulow-gateway --from-literal=worker-gateway-api-key='...'
+helm upgrade fulow oci://ghcr.io/milvasoft/charts/fulow -n fulow --reuse-values \
+  --set workerGateway.existingSecret=fulow-gateway \
   --set workers.http.enabled=true
 ```
 
@@ -96,8 +96,8 @@ cannot be cancelled then. See [Coordination](06-configuration.md#coordination) f
 ### 1. Store the passwords in a Secret
 
 ```bash
-kubectl create namespace milvaion
-kubectl -n milvaion create secret generic milvaion-external \
+kubectl create namespace fulow
+kubectl -n fulow create secret generic fulow-external \
   --from-literal=db-password='...' \
   --from-literal=rabbitmq-password='...' \
   --from-literal=redis-password='...'
@@ -114,16 +114,16 @@ set `auth.existingSecret`.
 # values-production.yaml
 externalDatabase:
   host: postgres.internal
-  database: MilvaionDb
-  username: milvaion
-  existingSecret: milvaion-external
+  database: FulowDb
+  username: fulow
+  existingSecret: fulow-external
 externalRabbitmq:
   host: rabbitmq.internal
-  username: milvaion
-  existingSecret: milvaion-external
+  username: fulow
+  existingSecret: fulow-external
 externalRedis:
   host: redis.internal
-  existingSecret: milvaion-external
+  existingSecret: fulow-external
 
 ingress:
   enabled: true
@@ -140,9 +140,9 @@ ingress:
       hosts: [jobs.example.com]
 
 config:
-  MilvaionConfig:
+  FulowConfig:
     Alerting:
-      MilvaionAppUrl: https://jobs.example.com
+      FulowAppUrl: https://jobs.example.com
 
 workers:
   http:
@@ -155,19 +155,19 @@ workers:
 ### 3. Install
 
 ```bash
-helm install milvaion oci://ghcr.io/milvasoft/charts/milvaion -n milvaion -f values-production.yaml
+helm install fulow oci://ghcr.io/milvasoft/charts/fulow -n fulow -f values-production.yaml
 ```
 
 If a required setting is missing, for example the database host, the install stops and names it.
 
-## Configuring Milvaion
+## Configuring Fulow
 
 Any setting from the API's `appsettings.json` goes under `config`, with the same structure. See
 [Configuration](06-configuration.md) for the settings themselves.
 
 ```yaml
 config:
-  MilvaionConfig:
+  FulowConfig:
     JobDispatcher:
       BatchSize: 500
     Logging:
@@ -176,12 +176,12 @@ config:
         Uri: http://seq.logging:5341
 ```
 
-By default these become environment variables (`MilvaionConfig__JobDispatcher__BatchSize=500`) in a ConfigMap. Set
+By default these become environment variables (`FulowConfig__JobDispatcher__BatchSize=500`) in a ConfigMap. Set
 `configFormat: file` to mount them as `appsettings.Production.json` instead. Either way, changing them rolls the API
 pods.
 
-To serve Milvaion under a path such as `https://example.com/milvaion`, set `config.MilvaionConfig.BasePath` to
-`/milvaion` and use the same path in the Ingress.
+To serve Fulow under a path such as `https://example.com/fulow`, set `config.FulowConfig.BasePath` to
+`/fulow` and use the same path in the Ingress.
 
 ## Database migrations
 
@@ -211,9 +211,9 @@ one pod, hence the session affinity settings above.
 
 ## Dashboard in its own Deployment
 
-With `ui.enabled: true` the chart runs the `milvaion-ui` image next to the API. The ingress then points at the ui
+With `ui.enabled: true` the chart runs the `fulow-ui` image next to the API. The ingress then points at the ui
 Service, which serves the dashboard and forwards the API's routes (`/api`, `/hubs`, `/hooks`, `/mcp`) to the API
-Service inside the cluster. The API gets `MilvaionConfig__Ui__Enabled=false` and trusts `X-Forwarded-For` from
+Service inside the cluster. The API gets `FulowConfig__Ui__Enabled=false` and trusts `X-Forwarded-For` from
 `ui.trustedNetworks` (the pod network). `/api/metrics` is not forwarded; the ServiceMonitor scrapes the API Service.
 
 ```yaml
@@ -223,7 +223,7 @@ ui:
 ingress:
   enabled: true
   hosts:
-    - host: milvaion.example.com
+    - host: fulow.example.com
       paths:
         - path: /
 ```
@@ -319,7 +319,7 @@ setting; a pod that is stopped finishes its running jobs within `terminationGrac
 
 ## Jobs and workflows as Kubernetes resources
 
-With `operator.enabled: true` the chart installs the Milvaion operator: jobs, workflows and exclusion calendars become
+With `operator.enabled: true` the chart installs the Fulow operator: jobs, workflows and exclusion calendars become
 resources you keep next to your other manifests and apply with `kubectl`, Argo CD or Flux. See
 [Kubernetes Operator](56-kubernetes-operator.md).
 
@@ -330,4 +330,4 @@ Set `metrics.serviceMonitor.enabled: true` to let the Prometheus Operator scrape
 
 ## All values
 
-The chart's [README](https://github.com/Milvasoft/milvaion/tree/master/deploy/helm/milvaion#values) lists every value.
+The chart's [README](https://github.com/Milvasoft/fulow/tree/master/deploy/helm/fulow#values) lists every value.
