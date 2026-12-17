@@ -76,18 +76,43 @@ public sealed class AesGcmSecretCipher(IOptionsMonitor<SecretsOptions> options) 
         {
             using var aes = new AesGcm(key, TagSize);
 
-            aes.Decrypt(buffer.AsSpan(0, NonceSize), buffer.AsSpan(NonceSize + TagSize), buffer.AsSpan(NonceSize, TagSize), plain, Encoding.UTF8.GetBytes(context ?? string.Empty));
+            foreach (var candidate in Contexts(context))
+            {
+                try
+                {
+                    aes.Decrypt(buffer.AsSpan(0, NonceSize), buffer.AsSpan(NonceSize + TagSize), buffer.AsSpan(NonceSize, TagSize), plain, Encoding.UTF8.GetBytes(candidate));
 
-            return Encoding.UTF8.GetString(plain);
-        }
-        catch (AuthenticationTagMismatchException)
-        {
+                    return Encoding.UTF8.GetString(plain);
+                }
+                catch (AuthenticationTagMismatchException)
+                {
+                    // The next context, if any.
+                }
+            }
+
             throw new InvalidOperationException("The stored secret could not be decrypted: it was changed, moved to another project or renamed outside Fulow.");
         }
         finally
         {
             CryptographicOperations.ZeroMemory(plain);
         }
+    }
+
+    /// <summary>The prefix of the contexts values were encrypted under before Milvaion was renamed Fulow.</summary>
+    public const string LegacyContextPrefix = "milvaion-";
+
+    /// <summary>
+    /// The contexts a value may have been encrypted under: the one given, and for a "fulow-" context the "milvaion-" one
+    /// it had before the rename. A value is encrypted under the new context the next time it is saved.
+    /// </summary>
+    internal static IEnumerable<string> Contexts(string context)
+    {
+        context ??= string.Empty;
+
+        yield return context;
+
+        if (context.StartsWith("fulow-", StringComparison.Ordinal))
+            yield return LegacyContextPrefix + context["fulow-".Length..];
     }
 
     /// <summary>

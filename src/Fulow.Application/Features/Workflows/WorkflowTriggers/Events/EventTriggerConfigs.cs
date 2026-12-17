@@ -959,10 +959,11 @@ public sealed partial class DatabaseTriggerConfig : EventTriggerConfig, IStreamT
     public override IEnumerable<string> SecretNames => ConnectionSecret == null ? [] : [ConnectionSecret];
 
     /// <summary>The publication of a trigger: its own, or the one named.</summary>
-    public string PublicationFor(Guid triggerId) => Publication ?? $"fulow_{triggerId:N}";
+    // Named as before Milvaion was renamed Fulow, so the triggers made then find their publication and slot.
+    public string PublicationFor(Guid triggerId) => Publication ?? $"milvaion_{triggerId:N}";
 
     /// <summary>The slot of a trigger: its own, or the one named.</summary>
-    public string SlotFor(Guid triggerId) => Slot ?? $"fulow_{triggerId:N}";
+    public string SlotFor(Guid triggerId) => Slot ?? $"milvaion_{triggerId:N}";
 
     /// <summary>The operations that start a run.</summary>
     [JsonIgnore]

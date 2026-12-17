@@ -104,8 +104,8 @@ public class StreamTriggerSourceTests
         var id = Guid.Parse("0193a1b2-0000-7000-8000-00000000000a");
 
         config.EffectiveOperations.Should().BeEquivalentTo(["insert", "update", "delete"]);
-        config.SlotFor(id).Should().Be($"fulow_{id:N}");
-        config.PublicationFor(id).Should().Be($"fulow_{id:N}");
+        config.SlotFor(id).Should().Be($"milvaion_{id:N}");
+        config.PublicationFor(id).Should().Be($"milvaion_{id:N}");
         DatabaseTriggerConfig.SplitTable("items").Should().Be(("public", "items"));
         DatabaseTriggerConfig.SplitTable("sales.orders").Should().Be(("sales", "orders"));
     }

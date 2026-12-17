@@ -895,7 +895,8 @@ public static partial class GitOpsFormat
     /// </summary>
     public static Guid IdFromPath(string path)
     {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes($"fulow-gitops:{path.ToLowerInvariant()}"))[..16];
+        // The prefix is from before Milvaion was renamed Fulow; it stays, or every file written without an id gets a new one.
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes($"milvaion-gitops:{path.ToLowerInvariant()}"))[..16];
 
         bytes[7] = (byte)((bytes[7] & 0x0F) | 0x50);
         bytes[8] = (byte)((bytes[8] & 0x3F) | 0x80);

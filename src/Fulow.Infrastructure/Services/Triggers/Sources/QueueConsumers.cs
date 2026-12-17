@@ -111,6 +111,7 @@ public sealed class QueueConsumerFactory(EventTriggerSecrets secrets, IOptions<E
         var config = (QueueTriggerConfig)settings;
         var secret = await secrets.GetAsync(trigger, config.ConnectionSecret, cancellationToken);
 
+        // Consumer groups keep the names they had before Milvaion was renamed Fulow, so a trigger goes on where it stopped.
         switch (config.Broker)
         {
             case "rabbitmq":
@@ -118,7 +119,7 @@ public sealed class QueueConsumerFactory(EventTriggerSecrets secrets, IOptions<E
 
             case "kafka":
                 await TriggerNetwork.CheckAsync(config.BootstrapServers.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(TriggerNetwork.HostOf), allowPrivate, cancellationToken);
-                return new KafkaConsumer(config, secret, $"fulow-trigger-{trigger.Id:N}");
+                return new KafkaConsumer(config, secret, $"milvaion-trigger-{trigger.Id:N}");
 
             case "sqs":
                 await TriggerNetwork.ResolveAsync(new Uri(config.ServiceUrl ?? config.Queue).Host, allowPrivate, cancellationToken);
@@ -128,13 +129,13 @@ public sealed class QueueConsumerFactory(EventTriggerSecrets secrets, IOptions<E
                 return await ServiceBusConsumer.CreateAsync(secret, config, allowPrivate, cancellationToken);
 
             case "mqtt":
-                return await MqttConsumer.CreateAsync(config, secret, config.GroupId ?? $"fulow-trigger-{trigger.Id:N}", allowPrivate, cancellationToken);
+                return await MqttConsumer.CreateAsync(config, secret, config.GroupId ?? $"milvaion-trigger-{trigger.Id:N}", allowPrivate, cancellationToken);
 
             case "nats":
-                return await NatsConsumer.CreateAsync(config, secret, $"fulow-trigger-{trigger.Id:N}", allowPrivate, cancellationToken);
+                return await NatsConsumer.CreateAsync(config, secret, $"milvaion-trigger-{trigger.Id:N}", allowPrivate, cancellationToken);
 
             case "redisStreams":
-                return await RedisStreamConsumer.CreateAsync(config, secret, $"fulow-trigger-{trigger.Id:N}", allowPrivate, cancellationToken);
+                return await RedisStreamConsumer.CreateAsync(config, secret, $"milvaion-trigger-{trigger.Id:N}", allowPrivate, cancellationToken);
 
             case "pubsub":
                 return await PubSubConsumer.CreateAsync(config, secret, allowPrivate, cancellationToken);

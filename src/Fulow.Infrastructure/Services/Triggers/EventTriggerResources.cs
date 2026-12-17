@@ -33,13 +33,13 @@ public sealed class EventTriggerResources(EventTriggerSecrets secrets, IOptions<
             var connection = await secrets.GetAsync(trigger, config.ConnectionSecret, timeout.Token);
             var error = await PostgresChangeConsumer.DropOwnAsync(trigger.Id, config, connection, options.Value.AllowPrivateAddresses, timeout.Token);
 
-            return error == null ? null : $"The replication slot or publication of the trigger could not be dropped: {error}. Drop it on the database (fulow_{trigger.Id:N}).";
+            return error == null ? null : $"The replication slot or publication of the trigger could not be dropped: {error}. Drop it on the database (milvaion_{trigger.Id:N}).";
         }
         catch (Exception ex) when (ex is EventTriggerException or FormatException or System.Text.Json.JsonException or OperationCanceledException)
         {
             logger.LogWarning("The replication slot of trigger {TriggerId} could not be dropped: {Error}", trigger.Id, ex.Message);
 
-            return $"The replication slot or publication of the trigger could not be dropped: {ex.Message} Drop fulow_{trigger.Id:N} on the database, or it keeps WAL.";
+            return $"The replication slot or publication of the trigger could not be dropped: {ex.Message} Drop milvaion_{trigger.Id:N} on the database, or it keeps WAL.";
         }
     }
 }

@@ -116,7 +116,7 @@ public class DatabaseChangeTriggerTests(ServicesWebApplicationFactory factory, I
     }
 
     private async Task<string> SlotStateAsync(Guid triggerId)
-        => await ScalarAsync<string>("SELECT CASE WHEN active THEN 'active' ELSE 'idle' END FROM pg_replication_slots WHERE slot_name = @name", new { name = $"fulow_{triggerId:N}" });
+        => await ScalarAsync<string>("SELECT CASE WHEN active THEN 'active' ELSE 'idle' END FROM pg_replication_slots WHERE slot_name = @name", new { name = $"milvaion_{triggerId:N}" });
 
     [Fact]
     public async Task Changes_ShouldStartRuns_GoOnFromTheLastHandled_AndTheSlotShouldGoWithTheTrigger()
@@ -193,7 +193,7 @@ public class DatabaseChangeTriggerTests(ServicesWebApplicationFactory factory, I
 
         (await resources.ReleaseAsync(await ReloadAsync(trigger.Id), CancellationToken.None)).Should().BeNull();
         (await SlotStateAsync(trigger.Id)).Should().BeNull();
-        (await ScalarAsync<long>("SELECT count(*) FROM pg_publication WHERE pubname = @name", new { name = $"fulow_{trigger.Id:N}" })).Should().Be(0);
+        (await ScalarAsync<long>("SELECT count(*) FROM pg_publication WHERE pubname = @name", new { name = $"milvaion_{trigger.Id:N}" })).Should().Be(0);
     }
 
     [Fact]
