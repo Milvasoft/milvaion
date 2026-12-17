@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fulow-worker"
-version = "1.3.2"
+version = "1.4.0"
 description = "Python worker SDK for the Fulow job scheduler"
 readme = "README.md"
 license = "Apache-2.0"

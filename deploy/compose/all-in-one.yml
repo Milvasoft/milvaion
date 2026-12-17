@@ -200,7 +200,7 @@ services:
       start_period: 30s
 
   api:
-    image: milvasoft/fulow-api:${FULOW_VERSION:-2.8.0}
+    image: milvasoft/fulow-api:${FULOW_VERSION:-2.9.0}
     entrypoint: ["sh", "-c", "set -a; . /run/fulow/api.env; set +a; exec dotnet Fulow.Api.dll"]
     environment:
       ASPNETCORE_ENVIRONMENT: Production
@@ -237,41 +237,41 @@ services:
 
   http-worker:
     <<: *worker
-    image: milvasoft/fulow-http-worker:${FULOW_WORKER_VERSION:-2.7.1}
+    image: milvasoft/fulow-http-worker:${FULOW_WORKER_VERSION:-2.8.0}
     entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet HttpWorker.dll"]
 
   sql-worker:
     <<: *worker
-    image: milvasoft/fulow-sql-worker:${FULOW_WORKER_VERSION:-2.7.1}
+    image: milvasoft/fulow-sql-worker:${FULOW_WORKER_VERSION:-2.8.0}
     entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet SqlWorker.dll"]
 
   email-worker:
     <<: *worker
-    image: milvasoft/fulow-email-worker:${FULOW_WORKER_VERSION:-2.7.1}
+    image: milvasoft/fulow-email-worker:${FULOW_WORKER_VERSION:-2.8.0}
     entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet EmailWorker.dll"]
 
   ai-worker:
     <<: *worker
-    image: milvasoft/fulow-ai-worker:${FULOW_WORKER_VERSION:-2.7.1}
+    image: milvasoft/fulow-ai-worker:${FULOW_WORKER_VERSION:-2.8.0}
     entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet AiWorker.dll"]
 
   maintenance-worker:
     <<: *worker
-    image: milvasoft/fulow-maintenance-worker:${FULOW_WORKER_VERSION:-2.7.1}
+    image: milvasoft/fulow-maintenance-worker:${FULOW_WORKER_VERSION:-2.8.0}
     entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet FulowMaintenanceWorker.dll"]
     volumes:
       - secrets_worker_db:/run/fulow:ro
 
   reporter-worker:
     <<: *worker
-    image: milvasoft/fulow-reporter-worker:${FULOW_WORKER_VERSION:-2.7.1}
+    image: milvasoft/fulow-reporter-worker:${FULOW_WORKER_VERSION:-2.8.0}
     entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet ReporterWorker.dll"]
     volumes:
       - secrets_worker_db:/run/fulow:ro
 
   command-worker:
     <<: *worker
-    image: milvasoft/fulow-command-worker:${FULOW_WORKER_VERSION:-2.7.1}
+    image: milvasoft/fulow-command-worker:${FULOW_WORKER_VERSION:-2.8.0}
     entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet CommandWorker.dll"]
     profiles: ["command"]
 

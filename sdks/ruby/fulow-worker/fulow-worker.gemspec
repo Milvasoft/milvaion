@@ -3,7 +3,7 @@
 Gem::Specification.new do |spec|
   spec.name = "fulow-worker"
   # Kept equal to Fulow::Worker::VERSION by a spec; the publish workflow checks it against the tag.
-  spec.version = "1.3.2"
+  spec.version = "1.4.0"
   spec.authors = ["Milvasoft"]
   spec.summary = "Ruby worker SDK for the Fulow distributed job scheduler."
   spec.description = "Run Fulow jobs in Ruby: registration, heartbeats, live logs, retries with " \

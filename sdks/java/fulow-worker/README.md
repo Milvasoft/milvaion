@@ -8,11 +8,11 @@ It requires Java 17 or later, and connects to the same message broker (RabbitMQ 
 <dependency>
   <groupId>com.milvasoft</groupId>
   <artifactId>fulow-worker</artifactId>
-  <version>1.3.2</version>
+  <version>1.4.0</version>
 </dependency>
 ```
 
-With Gradle: `implementation("com.milvasoft:fulow-worker:1.3.2")`.
+With Gradle: `implementation("com.milvasoft:fulow-worker:1.4.0")`.
 
 The SDK logs through SLF4J. Add a binding such as `slf4j-simple` or Logback to see its output.
 
@@ -279,5 +279,5 @@ mvn test
 FULOW_KAFKA_BROKERS=localhost:9092 mvn test
 mvn -q package dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/lib
 java -cp "target/fulow-worker-1.0.0.jar:target/lib/*" examples/BasicWorker.java   # configure with FULOW_* variables
-FULOW_BASE_URL=http://localhost:5000 FULOW_API_KEY=... FULOW_WORKER_ID=java-http-worker   java -cp "target/fulow-worker-1.3.2.jar:target/lib/*" examples/HttpWorker.java
+FULOW_BASE_URL=http://localhost:5000 FULOW_API_KEY=... FULOW_WORKER_ID=java-http-worker   java -cp "target/fulow-worker-1.4.0.jar:target/lib/*" examples/HttpWorker.java
 ```

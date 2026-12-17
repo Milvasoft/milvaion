@@ -4,7 +4,7 @@ package fulow
 // See docs/githubdocs/WORKER-PROTOCOL.md in the repository for the full protocol.
 
 // SDKVersion is the version of this SDK, reported to the dashboard.
-const SDKVersion = "1.3.2"
+const SDKVersion = "1.4.0"
 
 const (
 	exchangeJobs         = "jobs.topic"

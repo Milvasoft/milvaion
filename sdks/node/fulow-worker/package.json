@@ -1,6 +1,6 @@
 {
   "name": "@milvasoft/fulow-worker",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "description": "Node.js worker SDK for the Fulow job scheduler",
   "license": "Apache-2.0",
   "type": "module",

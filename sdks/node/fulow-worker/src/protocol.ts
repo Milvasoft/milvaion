@@ -13,7 +13,7 @@ export const Exchanges = {
 export const DeadLetterRoutingKey = 'failed_jobs';
 
 /** Version of this SDK, reported to the dashboard. Kept equal to package.json by a test. */
-export const SdkVersion = '1.3.2';
+export const SdkVersion = '1.4.0';
 
 export const Queues = {
   jobs: 'scheduled_jobs_queue',
