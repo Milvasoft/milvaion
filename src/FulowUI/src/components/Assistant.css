@@ -643,11 +643,24 @@
   margin-right: auto;
 }
 
-/* The approval mode sits next to the attach button, as small as the model chip; the model takes the room that is left. */
+/* The approval mode is only its icon, a round button like attach; its name is in the tooltip and the open list. */
 .as-compose-bar .as-approval.mv-select-control {
   flex-shrink: 0;
+  justify-content: center;
+  width: 28px;
   max-width: none;
   margin-right: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.as-compose-bar .as-approval .mv-select-label,
+.as-compose-bar .as-approval .mv-select-chevron {
+  display: none;
+}
+
+.as-compose-bar .as-approval .mv-select-icon {
+  margin: 0;
 }
 
 .as-attach {
