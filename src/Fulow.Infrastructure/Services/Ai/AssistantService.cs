@@ -40,6 +40,9 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
     private const int _holdSeconds = 15;
     private static readonly TimeSpan _renewInterval = TimeSpan.FromSeconds(5);
 
+    // The work running on this server, per conversation, so a stop reaches it at once.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, CancellationTokenSource> _running = new();
+
     private readonly AssistantOptions _options = options.Value;
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<AssistantService>();
     // Read when a request starts work: which workflows are tools can change.
@@ -54,7 +57,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         return await Conversations(Db(scope), userId).OrderByDescending(c => c.UpdatedAt)
                                                      .Take(100)
-                                                     .Select(c => new AssistantConversationDto { Id = c.Id, Title = c.Title, UpdatedAt = c.UpdatedAt })
+                                                     .Select(c => new AssistantConversationDto { Id = c.Id, Title = c.Title, UpdatedAt = c.UpdatedAt, Busy = c.BusyUntil != null && c.BusyUntil > DateTime.UtcNow })
                                                      .ToListAsync(cancellationToken);
     }
 
@@ -82,6 +85,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             Id = conversation.Id,
             Title = conversation.Title,
             UpdatedAt = conversation.UpdatedAt,
+            Busy = conversation.BusyUntil != null && conversation.BusyUntil > DateTime.UtcNow,
             Messages = [.. messages.Where(m => m.Role is AiConversationRole.User or AiConversationRole.Assistant).Select(m => new AssistantMessageDto { Role = m.Role, Text = m.Text, ToolCalls = [.. calls[m.Id].Select(ToDto)], Attachments = [.. files[m.Id]] })]
         };
     }
@@ -105,6 +109,30 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         await using var scope = scopeFactory.CreateAsyncScope();
 
         return await Conversations(Db(scope), userId).Where(c => c.Id == conversationId).ExecuteDeleteAsync(cancellationToken) > 0;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> StopAsync(int userId, Guid conversationId, CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+
+        var db = Db(scope);
+
+        if (!await Conversations(db, userId).AnyAsync(c => c.Id == conversationId, cancellationToken))
+            return false;
+
+        if (_running.TryGetValue(conversationId, out var stop))
+        {
+            await stop.CancelAsync();
+
+            return true;
+        }
+
+        // Another server works on it, or the work ended without letting go: releasing the conversation stops that server at its next renewal.
+        await db.AiConversations.Where(c => c.Id == conversationId)
+                                .ExecuteUpdateAsync(s => s.SetProperty(c => c.BusyUntil, (DateTime?)null).SetProperty(c => c.BusyBy, (Guid?)null), cancellationToken);
+
+        return true;
     }
 
     /// <inheritdoc/>
@@ -923,7 +951,10 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         using var lost = new CancellationTokenSource();
         using var ended = new CancellationTokenSource();
-        using var working = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lost.Token);
+        using var stop = new CancellationTokenSource();
+        using var working = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lost.Token, stop.Token);
+
+        _running[run.Conversation.Id] = stop;
 
         var renewal = RenewAsync(run.Conversation.Id, holder, lost, ended.Token);
 
@@ -934,12 +965,19 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
             await work(working.Token);
         }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            // Stopped by the user.
+            await run.Events.WriteAsync(new AssistantEventDto { Type = "stopped" }, CancellationToken.None);
+        }
         catch (OperationCanceledException) when (lost.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             throw new AssistantException("This server lost the conversation to another request.");
         }
         finally
         {
+            _running.TryRemove(new KeyValuePair<Guid, CancellationTokenSource>(run.Conversation.Id, stop));
+
             await ended.CancelAsync();
             await renewal;
 

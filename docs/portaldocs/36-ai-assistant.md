@@ -55,6 +55,8 @@ Your messages and the results of the tools it uses go to the AI connection you c
 
 Conversations are stored per user and project. Nobody else can read, continue or delete yours. Deleting one removes everything in it; usage records stay. They are deleted with the user account.
 
+The assistant keeps working when you close the panel, go to another page or close the tab. The server finishes the answer and stores it in the conversation. When you open the panel again, it opens the conversation you left; while the assistant is still working on it, the panel shows that and adds each step as it is stored. Only **Stop** ends the work. A restart of the server also ends it.
+
 ### Tools
 
 The model starts with the tools that read jobs, workflows, runs, failures, workers and logs, plus `find_tools`, which names every other tool and loads the ones it needs (creating and changing things, triggers, apps, key-value entries, limits, reports, workflows exposed as tools). A loaded tool stays for the rest of the conversation. Sending only these keeps every call smaller and helps smaller models choose the right tool. With `ToolCatalog` off, every tool is sent on every call.

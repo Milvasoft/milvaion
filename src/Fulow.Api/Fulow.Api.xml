@@ -761,7 +761,7 @@
             The assistant. Conversations belong to the signed-in user; API keys cannot use it.
             </summary>
         </member>
-        <member name="M:Fulow.Api.Controllers.AiAssistantController.#ctor(Fulow.Application.Interfaces.Ai.IAssistantService,Fulow.Application.Interfaces.Ai.IAssistantMemory,Fulow.Application.Interfaces.IFulowDbContextAccessor,Microsoft.Extensions.Options.IOptions{Fulow.Application.Utils.Models.Options.AssistantOptions})">
+        <member name="M:Fulow.Api.Controllers.AiAssistantController.#ctor(Fulow.Application.Interfaces.Ai.IAssistantService,Fulow.Application.Interfaces.Ai.IAssistantMemory,Fulow.Application.Interfaces.IFulowDbContextAccessor,Microsoft.Extensions.Options.IOptions{Fulow.Application.Utils.Models.Options.AssistantOptions},Microsoft.Extensions.Hosting.IHostApplicationLifetime)">
             <summary>
             The assistant. Conversations belong to the signed-in user; API keys cannot use it.
             </summary>
@@ -791,14 +791,19 @@
             Deletes one of the user's conversations with everything in it.
             </summary>
         </member>
+        <member name="M:Fulow.Api.Controllers.AiAssistantController.StopAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Stops the assistant working on a conversation.
+            </summary>
+        </member>
         <member name="M:Fulow.Api.Controllers.AiAssistantController.SendAsync(Fulow.Application.Dtos.AiAssistantDtos.AssistantMessageRequest,System.Threading.CancellationToken)">
             <summary>
-            Says something and streams the answer as server-sent events. Ending the request stops the assistant.
+            Says something and streams the answer as server-sent events. The work goes on when the request ends: the conversation keeps what it does.
             </summary>
         </member>
         <member name="M:Fulow.Api.Controllers.AiAssistantController.DecideAsync(Fulow.Application.Dtos.AiAssistantDtos.AssistantDecisionRequest,System.Threading.CancellationToken)">
             <summary>
-            Confirms or refuses a tool call and streams what follows.
+            Confirms or refuses a tool call and streams what follows. The work goes on when the request ends.
             </summary>
         </member>
         <member name="M:Fulow.Api.Controllers.AiAssistantController.GetMemoriesAsync(System.Threading.CancellationToken)">

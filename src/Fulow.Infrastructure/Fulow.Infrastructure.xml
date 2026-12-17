@@ -2714,6 +2714,9 @@
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.DeleteAsync(System.Int32,System.Guid,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.StopAsync(System.Int32,System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.SendAsync(System.Int32,Fulow.Application.Dtos.AiAssistantDtos.AssistantMessageRequest,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>

@@ -2280,6 +2280,9 @@
         <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantConversationDto.UpdatedAt">
             <summary>When something was last said (UTC).</summary>
         </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantConversationDto.Busy">
+            <summary>The assistant is working on it now, also when nobody watches.</summary>
+        </member>
         <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantConversationDetailDto">
             <summary>
             A conversation with its messages.
@@ -28481,6 +28484,9 @@
         </member>
         <member name="M:Fulow.Application.Interfaces.Ai.IAssistantService.DeleteAsync(System.Int32,System.Guid,System.Threading.CancellationToken)">
             <summary>Deletes a conversation with everything in it.</summary>
+        </member>
+        <member name="M:Fulow.Application.Interfaces.Ai.IAssistantService.StopAsync(System.Int32,System.Guid,System.Threading.CancellationToken)">
+            <summary>Stops the work on a conversation, wherever it runs.</summary>
         </member>
         <member name="M:Fulow.Application.Interfaces.Ai.IAssistantService.GetAttachmentAsync(System.Int32,System.Guid,System.Guid,System.Threading.CancellationToken)">
             <summary>A file attached to one of the user's conversations, with its content; null when there is none.</summary>

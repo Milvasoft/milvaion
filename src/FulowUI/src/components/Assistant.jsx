@@ -155,7 +155,7 @@ export const DOCK_MAX = 640
  * (`variant="page"`) it lists the conversations beside the open one. Answers are rendered as plain text: the model reads
  * untrusted data, so its output is never treated as markup and cannot load anything.
  */
-function Assistant({ variant = 'dock', conversationId: requestedId = null, onClose, width, onResize, onNavigate, editor = null, onDetachEditor }) {
+function Assistant({ variant = 'dock', conversationId: requestedId = null, onClose, width, onResize, onNavigate, editor = null, onDetachEditor, rememberKey = null }) {
   const { t } = useTranslation('assistant')
   const navigate = useNavigate()
   const isPage = variant === 'page'
@@ -175,6 +175,11 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
   const [error, setError] = useState('')
   const [resizing, setResizing] = useState(false)
   const abortRef = useRef(null)
+  // A conversation the assistant works on without this panel watching its stream: it is read again until the work ends.
+  const followRef = useRef(null)
+  const conversationIdRef = useRef(null)
+  // The conversation open when the panel was last closed, to open again.
+  const [rememberedId] = useState(() => { try { return rememberKey ? localStorage.getItem(rememberKey) : null } catch { return null } })
   const listRef = useRef(null)
   const inputRef = useRef(null)
   // The attached editor, and what of it the conversation has seen: its content goes along only when it changed.
@@ -198,8 +203,54 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
     loadSettings().catch(() => setSettings(null))
     inputRef.current?.focus()
 
-    return () => abortRef.current?.abort()
+    // Leaving does not stop the assistant: the server finishes the work and keeps it in the conversation.
+    return () => {
+      abortRef.current?.abort()
+      clearTimeout(followRef.current)
+    }
   }, [loadSettings])
+
+  useEffect(() => {
+    conversationIdRef.current = conversationId
+    if (rememberKey && conversationId) {
+      try { localStorage.setItem(rememberKey, conversationId) } catch { /* private mode */ }
+    }
+  }, [conversationId, rememberKey])
+
+  const forget = useCallback(() => {
+    if (!rememberKey) return
+    try { localStorage.removeItem(rememberKey) } catch { /* private mode */ }
+  }, [rememberKey])
+
+  const stopFollowing = () => {
+    clearTimeout(followRef.current)
+    followRef.current = null
+  }
+
+  // Reads the conversation again every few seconds while the assistant still works on it.
+  const follow = useCallback((id) => {
+    clearTimeout(followRef.current)
+    setBusy(true)
+
+    const tick = async () => {
+      try {
+        const response = await assistantService.getConversation(id)
+        if (conversationIdRef.current !== id) return
+
+        const data = response?.data
+        if (data) setMessages(data.messages || [])
+        if (data?.busy) followRef.current = setTimeout(tick, 2000)
+        else {
+          followRef.current = null
+          setBusy(false)
+        }
+      } catch {
+        if (conversationIdRef.current === id) followRef.current = setTimeout(tick, 5000)
+      }
+    }
+
+    followRef.current = setTimeout(tick, 2000)
+  }, [])
 
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
@@ -222,9 +273,6 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
   useEffect(() => {
     if (isPage) loadConversations()
   }, [isPage, loadConversations])
-
-  const conversationIdRef = useRef(null)
-  useEffect(() => { conversationIdRef.current = conversationId }, [conversationId])
 
   // A page the assistant opened: the dock goes on beside it; from the assistant's own page the conversation moves into
   // the dock, so it stays in view on the page it opened.
@@ -289,9 +337,11 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
 
   const apply = useCallback((event) => {
     if (event.type === 'conversation') {
+      conversationIdRef.current = event.conversationId
       setConversationId(event.conversationId)
       if (isPage) window.history.replaceState(window.history.state, '', `/assistant/${event.conversationId}`)
     } else if (event.type === 'error') setError(event.text)
+    else if (event.type === 'stopped') setNote(t('stopped'))
     // The stored files of the message just sent: their ids, so they can be read again later.
     else if (event.type === 'attachments') {
       let stored = []
@@ -359,19 +409,35 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
         apply(event)
       }
     } catch (err) {
-      // Aborted by opening another conversation: that one was not stopped.
-      if (controller.signal.aborted) { if (abortRef.current === controller) setNote(t('stopped')) }
-      else setError(err.message || t('errors.failed'))
+      // Aborted by opening another conversation: that one goes on on the server.
+      if (controller.signal.aborted) return
+      // The connection broke: the server goes on, so the conversation is read until it ends.
+      if (abortRef.current === controller && conversationIdRef.current) {
+        abortRef.current = null
+        follow(conversationIdRef.current)
+      } else setError(err.message || t('errors.failed'))
     } finally {
       if (abortRef.current === controller) setBusy(false)
       if (isPage) loadConversations()
     }
   }
 
-  // Ends a running answer for good: nothing that still arrives belongs to what is shown next.
+  // Stops the assistant: the server ends the work, the stream or the next reading shows that.
+  const stop = () => {
+    const id = conversationIdRef.current
+    if (!id) {
+      abortRef.current?.abort()
+      return
+    }
+    assistantService.stop(id).catch(err => setError(getApiErrorMessage(err, t('errors.failed'))))
+    if (!abortRef.current) setNote(t('stopped'))
+  }
+
+  // Stops showing a running answer: nothing that still arrives belongs to what is shown next. The server goes on with it.
   const leave = () => {
     abortRef.current?.abort()
     abortRef.current = null
+    stopFollowing()
     setBusy(false)
   }
 
@@ -448,6 +514,7 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
 
   const startNew = () => {
     leave()
+    forget()
     sentContentRef.current = null
     setConversationId(null)
     setMessages([])
@@ -458,23 +525,34 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
     inputRef.current?.focus()
   }
 
-  const openConversation = useCallback(async (id) => {
+  const openConversation = useCallback(async (id, quiet = false) => {
     abortRef.current?.abort()
     abortRef.current = null
+    clearTimeout(followRef.current)
+    followRef.current = null
     setBusy(false)
     try {
       const response = await assistantService.getConversation(id)
+      const data = response?.data
+      if (!data) {
+        if (quiet) forget()
+        else setError(t('errors.openFailed'))
+        return
+      }
       sentContentRef.current = null
+      conversationIdRef.current = id
       setConversationId(id)
-      setMessages(response?.data?.messages || [])
+      setMessages(data.messages || [])
       setNote('')
       setError('')
       setShowHistory(false)
       if (isPage) window.history.replaceState(window.history.state, '', `/assistant/${id}`)
+      if (data.busy) follow(id)
     } catch (err) {
-      setError(getApiErrorMessage(err, t('errors.openFailed')))
+      if (quiet) forget()
+      else setError(getApiErrorMessage(err, t('errors.openFailed')))
     }
-  }, [isPage, t])
+  }, [isPage, t, follow, forget])
 
   // An editor attached from its AI button starts a conversation about it, with the request it suggests.
   const editorId = editor?.id ?? null
@@ -499,6 +577,14 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
   useEffect(() => {
     if (requestedId) openConversation(requestedId)
   }, [requestedId, openConversation])
+
+  // Otherwise the one open when the panel was closed, with what the assistant did meanwhile.
+  const restoreRef = useRef(!requestedId && !editor?.id ? rememberedId : null)
+  useEffect(() => {
+    const id = restoreRef.current
+    restoreRef.current = null
+    if (id) openConversation(id, true)
+  }, [openConversation])
 
   const deleteConversation = async (id) => {
     try {
@@ -653,7 +739,7 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
                   {settings.connections.map(c => <option key={c.id} value={c.id}>{c.name === c.defaultModel ? c.name : `${c.name} · ${c.defaultModel}`}</option>)}
                 </Select>
                 {busy
-                  ? <button type="button" className="as-send is-stop" onClick={() => abortRef.current?.abort()} title={t('common:actions.stop')} aria-label={t('common:actions.stop')}><Icon name="stop" size={18} /></button>
+                  ? <button type="button" className="as-send is-stop" onClick={stop} title={t('common:actions.stop')} aria-label={t('common:actions.stop')}><Icon name="stop" size={18} /></button>
                   : <button type="button" className="as-send" onClick={send} disabled={!text.trim() && !files.length} title={t('send')} aria-label={t('send')}><Icon name="arrow_upward" size={18} /></button>}
               </div>
             </div>
@@ -698,6 +784,7 @@ Assistant.propTypes = {
   width: PropTypes.number,
   onResize: PropTypes.func,
   onNavigate: PropTypes.func,
+  rememberKey: PropTypes.string,
   editor: PropTypes.shape({
     id: PropTypes.string.isRequired,
     kind: PropTypes.oneOf(['workflow', 'fix', 'form', 'app']).isRequired,

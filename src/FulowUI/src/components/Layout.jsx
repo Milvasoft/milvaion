@@ -539,6 +539,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
             key={projectSlug}
             variant="dock"
             conversationId={dockConversation?.id ?? null}
+            rememberKey={`fulow.assistant.conversation.${projectSlug}`}
             onClose={closeDock}
             editor={editorTarget}
             onDetachEditor={() => editorTarget && detachEditor(editorTarget.id)}

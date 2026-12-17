@@ -23,7 +23,7 @@ namespace Fulow.Api.Controllers;
 [ApiVersion(GlobalConstant.CurrentApiVersion)]
 [ApiExplorerSettings(GroupName = "v1.0")]
 [Auth(PermissionCatalog.AiAssistantManagement.Use)]
-public class AiAssistantController(IAssistantService assistant, IAssistantMemory memory, IFulowDbContextAccessor dbContextAccessor, IOptions<AssistantOptions> options) : ControllerBase
+public class AiAssistantController(IAssistantService assistant, IAssistantMemory memory, IFulowDbContextAccessor dbContextAccessor, IOptions<AssistantOptions> options, IHostApplicationLifetime lifetime) : ControllerBase
 {
     private const string _signInMessage = "Sign in with a user account to use the assistant.";
 
@@ -99,17 +99,26 @@ public class AiAssistantController(IAssistantService assistant, IAssistantMemory
             : Response<Guid>.Error(conversationId, "Conversation not found.");
 
     /// <summary>
-    /// Says something and streams the answer as server-sent events. Ending the request stops the assistant.
+    /// Stops the assistant working on a conversation.
+    /// </summary>
+    [HttpPost("conversations/stop")]
+    public async Task<Response<Guid>> StopAsync([FromQuery] Guid conversationId, CancellationToken cancellation)
+        => UserId is { } userId && await assistant.StopAsync(userId, conversationId, cancellation)
+            ? Response<Guid>.Success(conversationId)
+            : Response<Guid>.Error(conversationId, "Conversation not found.");
+
+    /// <summary>
+    /// Says something and streams the answer as server-sent events. The work goes on when the request ends: the conversation keeps what it does.
     /// </summary>
     [HttpPost("messages")]
     [RequestSizeLimit(32 * 1024 * 1024)]
-    public Task SendAsync(AssistantMessageRequest request, CancellationToken cancellation) => StreamAsync(userId => assistant.SendAsync(userId, request, cancellation), cancellation);
+    public Task SendAsync(AssistantMessageRequest request, CancellationToken cancellation) => StreamAsync(userId => assistant.SendAsync(userId, request, lifetime.ApplicationStopping), cancellation);
 
     /// <summary>
-    /// Confirms or refuses a tool call and streams what follows.
+    /// Confirms or refuses a tool call and streams what follows. The work goes on when the request ends.
     /// </summary>
     [HttpPost("decisions")]
-    public Task DecideAsync(AssistantDecisionRequest request, CancellationToken cancellation) => StreamAsync(userId => assistant.DecideAsync(userId, request, cancellation), cancellation);
+    public Task DecideAsync(AssistantDecisionRequest request, CancellationToken cancellation) => StreamAsync(userId => assistant.DecideAsync(userId, request, lifetime.ApplicationStopping), cancellation);
 
     /// <summary>
     /// Lists what the assistant remembers: the user's own memories and those of the project.
@@ -164,14 +173,22 @@ public class AiAssistantController(IAssistantService assistant, IAssistantMemory
             return;
         }
 
-        try
+        // The reader may leave (a closed tab, another page): the events are read to the end anyway, so the work finishes and is kept.
+        var reading = true;
+
+        await foreach (var item in events(userId))
         {
-            await foreach (var item in events(userId).WithCancellation(cancellation))
+            if (!reading)
+                continue;
+
+            try
+            {
                 await WriteAsync(item, cancellation);
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            // Stopped.
+            }
+            catch (Exception ex) when (cancellation.IsCancellationRequested || ex is IOException or OperationCanceledException)
+            {
+                reading = false;
+            }
         }
     }
 

@@ -41,6 +41,8 @@ export const assistantService = {
   getConversations: async () => api.get('/aiassistant/conversations'),
   getConversation: async (conversationId) => api.get('/aiassistant/conversations/conversation', { params: { conversationId } }),
   deleteConversation: async (conversationId) => api.delete('/aiassistant/conversations/conversation', { params: { conversationId } }),
+  // Stops the assistant working on a conversation; the work otherwise goes on when the page is left.
+  stop: async (conversationId) => api.post('/aiassistant/conversations/stop', null, { params: { conversationId } }),
   // A file attached to a message, as a Blob.
   getAttachment: async (conversationId, attachmentId) => api.get('/aiassistant/conversations/attachment', { params: { conversationId, attachmentId }, responseType: 'blob' }),
   getMemories: async () => api.get('/aiassistant/memories'),

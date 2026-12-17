@@ -27,6 +27,9 @@ public class AssistantConversationDto
 
     /// <summary>When something was last said (UTC).</summary>
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>The assistant is working on it now, also when nobody watches.</summary>
+    public bool Busy { get; set; }
 }
 
 /// <summary>
