@@ -1,11 +1,13 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Fulow.Api.Services.Webhooks;
 using Fulow.Application.Features.Apps;
 using Fulow.Application.Features.ScheduledJobs.TriggerScheduledJob;
 using Fulow.Application.Features.Workflows.TriggerWorkflow;
 using Fulow.Application.Features.Workflows.WorkflowTriggers;
 using Fulow.Application.Interfaces;
+using Fulow.Application.Interfaces.Ai;
 using Fulow.Application.Utils.Projects;
 using Fulow.Infrastructure.Persistence.Context;
 using Milvasoft.Fulow.Sdk.Domain.Enums;
@@ -28,7 +30,10 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
                                       WebhookService webhooks,
                                       WebhookLimiter limiter,
                                       AppRunLimiter runLimiter,
-                                      TimeProvider timeProvider)
+                                      TimeProvider timeProvider,
+                                      IAssistantTools tools,
+                                      IHttpContextAccessor httpContextAccessor,
+                                      IMemoryCache cache)
 {
     /// <summary>Path of the public app endpoints. The token comes in <see cref="TokenHeader"/>.</summary>
     public const string PublicPath = "/api/v1/public/apps";
@@ -241,6 +246,11 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
 
             case AppComponentTypes.Kv:
                 return Results.Json(new { data = Walk(await ReadKvAsync(component.Namespace, component.Key, cancellationToken), component.Path) });
+
+            case AppComponentTypes.Table or AppComponentTypes.Chart or AppComponentTypes.Code when component.Source?.Kind == AppSourceKinds.Tool:
+                var (toolData, toolError) = await ReadToolAsync(app, component, cancellationToken);
+
+                return toolError ?? Results.Json(new { data = Walk(toolData, component.Path) });
 
             case AppComponentTypes.Table or AppComponentTypes.Chart or AppComponentTypes.Code when component.Source != null:
                 JsonNode data = component.Source?.Kind switch
@@ -529,6 +539,47 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
                                    .FirstOrDefaultAsync(cancellationToken);
 
         return runId == null ? null : await webhooks.GetResultsAsync(runId.Value, cancellationToken);
+    }
+
+    /// <summary>
+    /// Runs the read-only tool of a source as the user who opened the app, with that user's permissions: a user who may not
+    /// read the data gets an error, not the data. A public app has no user, so it shows no tool data. Results are kept a
+    /// minute per user, so a page that many people open does not run the tool for every one of them.
+    /// </summary>
+    private async Task<(JsonNode Data, IResult Error)> ReadToolAsync(FulowApp app, AppComponent component, CancellationToken cancellationToken)
+    {
+        var user = httpContextAccessor.HttpContext?.User;
+
+        if (app.Access == AppAccess.Public || user?.Identity?.IsAuthenticated != true || user.FindFirstValue(FulowClaimTypes.UserId) is not { } userId)
+            return (null, Error(StatusCodes.Status403Forbidden, "This component reads Fulow data as the signed-in user; a public app cannot show it."));
+
+        if (!AppToolSources.Allowed.Contains(component.Source.Tool))
+            return (null, Error(StatusCodes.Status400BadRequest, "This component reads from a tool that is not allowed."));
+
+        var key = $"app-tool:{app.Id:N}:{component.Id}:{userId}:{component.Source.Tool}:{component.Source.Arguments}";
+
+        if (cache.TryGetValue(key, out JsonNode cached))
+            return (cached?.DeepClone(), null);
+
+        var result = await tools.InvokeAsync(component.Source.Tool, component.Source.Arguments ?? "{}", cancellationToken);
+
+        if (result.IsError)
+            return (null, Error(StatusCodes.Status422UnprocessableEntity, result.Content));
+
+        JsonNode data;
+
+        try
+        {
+            data = JsonNode.Parse(result.Content);
+        }
+        catch (JsonException)
+        {
+            data = JsonValue.Create(result.Content);
+        }
+
+        cache.Set(key, data, TimeSpan.FromMinutes(1));
+
+        return (data?.DeepClone(), null);
     }
 
     private async Task<JsonNode> ReadKvAsync(string ns, string key, CancellationToken cancellationToken)

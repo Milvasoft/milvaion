@@ -8,6 +8,8 @@ import { getApiErrorMessage } from '../utils/errorUtils'
 import { formatDateTimeIntl } from '../i18n/format'
 import { diffLines, visible } from '../utils/assistantText'
 import { useNavigate } from 'react-router-dom'
+import appService from '../services/appService'
+import { ChartBlock, KvBlock, TableBlock } from '../pages/Apps/AppView'
 import './Assistant.css'
 
 // AiToolCallStatus on the API.
@@ -86,6 +88,56 @@ function ToolCall({ call, onDecide, busy }) {
 }
 
 ToolCall.propTypes = { call: PropTypes.object.isRequired, onDecide: PropTypes.func.isRequired, busy: PropTypes.bool.isRequired }
+
+// The part of the data a dot path names, as an app component reads it.
+const walk = (data, path) => (path ? path.split('.').reduce((node, key) => (node == null ? node : node[key]), data) : data)
+
+/** Data the assistant showed, drawn like an app component, with a way to pin it to an app where it stays live. */
+function ResultCard({ result }) {
+  const { t } = useTranslation('assistant')
+  const navigate = useNavigate()
+  const [apps, setApps] = useState(null)
+  const [appId, setAppId] = useState('')
+  const data = walk(result.data, result.path)
+  const component = { columns: [], chartType: result.chartType || 'bar', xField: result.xField || '', yFields: result.yFields || [], autoHeight: true }
+
+  const choose = () => {
+    appService.getAll({ rowCount: 200 })
+      .then(r => {
+        const list = r?.data?.data ?? r?.data ?? []
+        setApps(list)
+        setAppId(list[0]?.id ?? '')
+      })
+      .catch(() => setApps([]))
+  }
+
+  const pin = () => {
+    navigate(`/apps/${appId}`, { state: { pin: { ...result, data: undefined } } })
+  }
+
+  return (
+    <div className="as-result">
+      <b>{result.title}</b>
+      <div className="as-result-body">
+        {result.kind === 'chart' ? <ChartBlock component={component} data={data} /> : result.kind === 'kv' ? <KvBlock data={data} /> : <TableBlock component={component} data={data} />}
+      </div>
+      {apps === null ? (
+        <button type="button" className="as-btn" onClick={choose}><Icon name="push_pin" size={16} />{t('pinToApp')}</button>
+      ) : apps.length === 0 ? (
+        <p className="as-note">{t('noApps')}</p>
+      ) : (
+        <div className="as-compose">
+          <Select className="form-input" value={appId} onChange={(e) => setAppId(e.target.value)} aria-label={t('chooseApp')}>
+            {apps.map(app => <option key={app.id} value={app.id}>{app.name}</option>)}
+          </Select>
+          <button type="button" className="as-btn is-primary" onClick={pin} disabled={!appId}><Icon name="push_pin" size={16} />{t('pin')}</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+ResultCard.propTypes = { result: PropTypes.object.isRequired }
 
 /** The page the user is on, as its path and title: the assistant reads "this job" from it. */
 const currentPage = () => `${window.location.pathname}${window.location.search} — ${document.title}`.slice(0, 300)
@@ -172,6 +224,17 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
         const at = list.map(m => m.role).lastIndexOf(0)
         return at < 0 ? list : list.map((m, i) => (i === at ? { ...m, understood: event.text, intent: event.reason } : m))
       })
+    } else if (event.type === 'result') {
+      let result = null
+      try { result = JSON.parse(event.text) } catch { /* not drawn */ }
+      if (result) {
+        setMessages(list => {
+          const last = list[list.length - 1]
+          return last?.role === 1
+            ? [...list.slice(0, -1), { ...last, results: [...(last.results || []), result] }]
+            : [...list, { role: 1, text: '', toolCalls: [], results: [result] }]
+        })
+      }
     } else if (event.type === 'clarify') setMessages(list => [...list, { role: 1, text: event.text, toolCalls: [], options: event.options || [] }])
     else if (event.type === 'ui' && event.reason === 'navigate' && typeof event.text === 'string' && event.text.startsWith('/') && !event.text.startsWith('//')) openPage(event.text)
     else if (event.type === 'text') {
@@ -367,6 +430,7 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
                 </div>
               )}
               {message.toolCalls.map(call => <ToolCall key={call.id} call={call} onDecide={decide} busy={busy} />)}
+              {message.results?.map((result, i) => <ResultCard key={i} result={result} />)}
             </div>
           ))}
           {busy && <p className="as-note"><Icon name="progress_activity" size={16} className="mv-spin" /> {t('working')}</p>}

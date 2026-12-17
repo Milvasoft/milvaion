@@ -171,7 +171,11 @@
     "kindWorkflow": "Workflow",
     "kindJob": "Job",
     "autoHeight": "Grow with the content",
-    "autoHeightHint": "On the page the component starts at its height and grows when its content is taller, moving the components under it down."
+    "autoHeightHint": "On the page the component starts at its height and grows when its content is taller, moving the components under it down.",
+    "tool": "Tool",
+    "toolHint": "A read-only Fulow tool, run as the person who opens the app with their permissions. A public app cannot show it. Results are kept for a minute.",
+    "toolArguments": "Arguments",
+    "toolArgumentsHint": "A JSON object, such as {\"period\":\"7d\"}. Fixed: everyone sees the same query."
   },
   "variants": {
     "heading": "Heading",
@@ -182,7 +186,8 @@
     "lastRun": "Latest run of a workflow or a job",
     "component": "Result of a form, button or code",
     "kv": "Key/value store",
-    "none": "None"
+    "none": "None",
+    "tool": "Fulow data (read-only tool)"
   },
   "charts": {
     "bar": "Bar",

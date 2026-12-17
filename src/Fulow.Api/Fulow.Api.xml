@@ -5554,7 +5554,7 @@
             address never opens more of the project than the page shows.
             </summary>
         </member>
-        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.#ctor(Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Application.Interfaces.IProjectContext,MediatR.IMediator,Fulow.Api.Services.Webhooks.WebhookService,Fulow.Api.Services.Webhooks.WebhookLimiter,Fulow.Api.Services.Apps.AppRunLimiter,System.TimeProvider)">
+        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.#ctor(Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Application.Interfaces.IProjectContext,MediatR.IMediator,Fulow.Api.Services.Webhooks.WebhookService,Fulow.Api.Services.Webhooks.WebhookLimiter,Fulow.Api.Services.Apps.AppRunLimiter,System.TimeProvider,Fulow.Application.Interfaces.Ai.IAssistantTools,Microsoft.AspNetCore.Http.IHttpContextAccessor,Microsoft.Extensions.Caching.Memory.IMemoryCache)">
             <summary>
             Runs published apps (<c>/a/{token}</c>) and the preview of the app designer. A form or a button of the app starts
             its workflow or its job; a table, a chart, a key/value value or a run list reads only what the app's components name, so the
@@ -5619,6 +5619,13 @@
             <summary>
             A form of the keys of a job's saved data that a visitor can type: text, numbers and yes/no. Text shows no saved
             value, since job data can hold what the page must not show; numbers and yes/no start at it.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.ReadToolAsync(Fulow.Domain.FulowApp,Fulow.Application.Features.Apps.AppComponent,System.Threading.CancellationToken)">
+            <summary>
+            Runs the read-only tool of a source as the user who opened the app, with that user's permissions: a user who may not
+            read the data gets an error, not the data. A public app has no user, so it shows no tool data. Results are kept a
+            minute per user, so a page that many people open does not run the tool for every one of them.
             </summary>
         </member>
         <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.Walk(System.Text.Json.Nodes.JsonNode,System.String)">

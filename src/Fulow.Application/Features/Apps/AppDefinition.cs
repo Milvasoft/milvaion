@@ -217,6 +217,25 @@ public static class AppSourceKinds
 
     /// <summary>A value of the key/value store.</summary>
     public const string Kv = "kv";
+
+    /// <summary>A read-only Fulow tool, with fixed arguments, run as the user who opens the app.</summary>
+    public const string Tool = "tool";
+}
+
+/// <summary>
+/// The tools a table or a chart may read from, such as one the assistant showed and the user pinned. All of them only read.
+/// </summary>
+public static class AppToolSources
+{
+    /// <summary>Longest arguments, as JSON.</summary>
+    public const int MaxArgumentsLength = 2_000;
+
+    /// <summary>The tools.</summary>
+    public static IReadOnlySet<string> Allowed { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "get_overview", "get_system_health", "get_queue_stats", "get_resource_usage", "get_job_statistics", "get_latest_report",
+        "list_jobs", "list_workers", "list_workflows", "list_workflow_runs", "list_occurrences", "list_failures", "summarize_logs",
+    };
 }
 
 /// <summary>
@@ -550,8 +569,14 @@ public sealed class AppComponent
 /// <summary>Where a table or a chart reads its rows.</summary>
 public sealed class AppDataSource
 {
-    /// <summary>lastRun, component or kv.</summary>
+    /// <summary>lastRun, component, kv or tool.</summary>
     public string Kind { get; set; }
+
+    /// <summary>tool: one of <see cref="AppToolSources.Allowed"/>.</summary>
+    public string Tool { get; set; }
+
+    /// <summary>tool: its arguments, a JSON object, fixed when the source was saved.</summary>
+    public string Arguments { get; set; }
 
     /// <summary>lastRun: the workflow; or <see cref="JobId"/>.</summary>
     public Guid? WorkflowId { get; set; }
@@ -574,6 +599,11 @@ public sealed class AppDataSource
         ComponentId = string.IsNullOrWhiteSpace(ComponentId) ? null : ComponentId.Trim();
         Namespace = string.IsNullOrWhiteSpace(Namespace) ? null : Namespace.Trim();
         Key = string.IsNullOrWhiteSpace(Key) ? null : Key.Trim();
+        Tool = string.IsNullOrWhiteSpace(Tool) ? null : Tool.Trim();
+        Arguments = string.IsNullOrWhiteSpace(Arguments) ? null : Arguments.Trim();
+
+        if (Kind != AppSourceKinds.Tool)
+            Tool = Arguments = null;
 
         switch (Kind)
         {
@@ -606,9 +636,36 @@ public sealed class AppDataSource
                 ComponentId = null;
                 break;
 
-            default:
-                errors.Add($"{name}: The data comes from lastRun, component or kv.");
+            case AppSourceKinds.Tool:
+                if (Tool == null || !AppToolSources.Allowed.Contains(Tool))
+                    errors.Add($"{name}: The data comes from one of the tools {string.Join(", ", AppToolSources.Allowed.Order(StringComparer.Ordinal))}.");
+
+                if (Arguments?.Length > AppToolSources.MaxArgumentsLength)
+                    errors.Add($"{name}: The arguments are at most {AppToolSources.MaxArgumentsLength} characters.");
+                else if (Arguments != null && !IsObject(Arguments))
+                    errors.Add($"{name}: The arguments are a JSON object.");
+
+                WorkflowId = JobId = null;
+                ComponentId = Namespace = Key = null;
                 break;
+
+            default:
+                errors.Add($"{name}: The data comes from lastRun, component, kv or tool.");
+                break;
+        }
+    }
+
+    private static bool IsObject(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+
+            return document.RootElement.ValueKind == JsonValueKind.Object;
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 }

@@ -55,6 +55,10 @@ Conversations are stored per user and project. Nobody else can read, continue or
 
 **Understanding the request.** Before the assistant starts, a short model call reads your message with the end of the conversation and the page you are on, and writes the request out in full ("why did it fail?" becomes "find out why nightly-sync failed last night"). It is shown under your message as **Understood**, folded; the assistant gets both, and your words win where they differ. The tools it names are loaded at once. When going on without an answer would change or build the wrong thing (which of two jobs, delete or only pause), it asks one question with up to three answers to click instead, and the assistant waits for your answer. It calls no tool and changes nothing. Its cost appears on **AI usage** as `assistant-refine`; turn it off with `RefineRequests`.
 
+## Tables and Charts
+
+When the answer is rows or numbers ("failures per day this week", "which workers are busiest"), the assistant shows them as a table, a chart or a list of values, drawn the same way as an [app](57-apps.md) component. It reads the data with a read-only tool, as you. **Pin to an app** opens the app you pick in the designer with the component added at the bottom, reading the same tool with the same arguments; save the app to keep it. The pinned component stays live: it reads the data again whenever the app is opened.
+
 ## Memory
 
 The assistant remembers between conversations. When you tell it something that will matter later ("answer in Turkish", "nightly-sync may fail on Sundays, ignore it") or ask it to remember, it saves a **personal memory** at once; only you have it. A **project memory** is for everybody who uses the assistant in the project: saving one asks for your confirmation and needs `AiAssistantManagement.ManageMemory`.

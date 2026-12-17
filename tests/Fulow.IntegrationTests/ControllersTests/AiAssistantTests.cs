@@ -851,6 +851,24 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         events.Where(e => e.Type == "tool" && e.Call.Tool == "open_page").Select(e => e.Call.Status).Should().Contain((int)AiToolCallStatus.Failed);
     }
 
+    [Fact]
+    public async Task ShowResult_ShouldSendTheDataToTheBrowser_ReadAsTheUser()
+    {
+        await SeedUserAsync("sam", 690, PermissionCatalog.AiAssistantManagement.Use, PermissionCatalog.ScheduledJobManagement.List);
+        var sam = await _factory.CreateClient().LoginAsync("sam");
+        Script(_ => new AiCompletion { Text = string.Empty, StopReason = "tool_use", InputTokens = 3, OutputTokens = 2, ToolCalls = [new Fulow.Ai.AiToolCall("call_r", "show_result", """{"kind":"table","title":"Jobs","tool":"list_jobs","arguments":{}}"""), new Fulow.Ai.AiToolCall("call_s", "show_result", """{"kind":"table","title":"Health","tool":"get_system_health"}""")] }, _ => Text("Here."));
+
+        var events = await SendAsync(sam, "show my jobs");
+
+        var shown = events.Where(e => e.Type == "result").Select(e => JsonDocument.Parse(e.Text).RootElement).ToList();
+        shown.Should().ContainSingle();
+        shown[0].GetProperty("tool").GetString().Should().Be("list_jobs");
+        shown[0].GetProperty("data").ValueKind.Should().NotBe(JsonValueKind.Null);
+
+        // Without the permission of the source tool, nothing is shown.
+        events.Last(e => e.Type == "tool" && e.Call.Arguments.Contains("get_system_health")).Call.Status.Should().Be((int)AiToolCallStatus.Failed);
+    }
+
     #endregion
 
     #region Pre-layer

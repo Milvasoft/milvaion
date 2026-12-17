@@ -392,3 +392,20 @@
   margin: 0.25rem 0 0;
   white-space: pre-wrap;
 }
+
+/* Data the assistant showed, drawn like an app component. */
+.as-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+}
+
+.as-result-body {
+  max-height: 320px;
+  overflow: auto;
+}

@@ -11,7 +11,31 @@ export const ROW_HEIGHT = 40
 export const ACCESS_KINDS = ['Public', 'SignedIn', 'Roles']
 export const CHART_TYPES = ['bar', 'line', 'pie']
 export const TEXT_VARIANTS = ['heading', 'body', 'note']
-export const SOURCE_KINDS = ['lastRun', 'component', 'kv']
+export const SOURCE_KINDS = ['lastRun', 'component', 'kv', 'tool']
+
+/** Read-only Fulow tools a table or a chart may read from; the server holds the same list. */
+export const TOOL_SOURCES = [
+  'get_job_statistics', 'get_latest_report', 'get_overview', 'get_queue_stats', 'get_resource_usage', 'get_system_health',
+  'list_failures', 'list_jobs', 'list_occurrences', 'list_workers', 'list_workflow_runs', 'list_workflows', 'summarize_logs',
+]
+
+/**
+ * A component made from a result the assistant showed, placed under the others: a table, a chart or values that keep
+ * reading the same tool with the same arguments.
+ */
+export function pinnedComponent(pin, components = []) {
+  const type = pin.kind === 'chart' ? 'chart' : pin.kind === 'kv' ? 'kv' : 'table'
+  const base = newComponent(type === 'kv' ? 'table' : type, components)
+  const source = { kind: 'tool', tool: pin.tool, arguments: pin.arguments || '{}' }
+
+  return {
+    ...base,
+    title: pin.title || '',
+    source,
+    path: pin.path || '',
+    ...(type === 'chart' ? { chartType: pin.chartType || 'bar', xField: pin.xField || '', yFields: pin.yFields || [] } : { columns: [] }),
+  }
+}
 
 /** The kinds of components, in the order of the palette. */
 export const COMPONENT_TYPES = [

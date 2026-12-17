@@ -122,7 +122,7 @@ function ButtonBlock({ component, run }) {
 
 ButtonBlock.propTypes = { component: PropTypes.object.isRequired, run: PropTypes.func.isRequired }
 
-function TableBlock({ component, data }) {
+export function TableBlock({ component, data }) {
   const { t } = useTranslation('apps')
   const { columns, rows } = useMemo(() => tableOf(data, component.columns), [data, component.columns])
 
@@ -144,7 +144,7 @@ function TableBlock({ component, data }) {
 
 TableBlock.propTypes = { component: PropTypes.object.isRequired, data: PropTypes.any }
 
-function ChartBlock({ component, data }) {
+export function ChartBlock({ component, data }) {
   const { t } = useTranslation('apps')
   const x = component.xField
   const ys = useMemo(() => component.yFields ?? [], [component.yFields])
@@ -191,7 +191,7 @@ function ChartBlock({ component, data }) {
 
 ChartBlock.propTypes = { component: PropTypes.object.isRequired, data: PropTypes.any }
 
-function KvBlock({ data }) {
+export function KvBlock({ data }) {
   const { t } = useTranslation('apps')
 
   if (data === null || data === undefined) return <p className="av-muted">{t('view.noValue')}</p>

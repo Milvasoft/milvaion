@@ -259,6 +259,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
                 {
                     AssistantToolCatalog.FindTool => await FindToolsAsync(run, call, cancellationToken),
                     AssistantUiTools.OpenPage => await OpenPageAsync(run, call, cancellationToken),
+                    AssistantUiTools.ShowResult => await ShowResultAsync(run, call, cancellationToken),
                     _ => await InvokeAsync(call, cancellationToken)
                 };
 
@@ -618,6 +619,48 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         return new AssistantToolResult($"Opened {path} for the user.", false);
     }
 
+    // Reads the data with the read-only tool, as the user, and sends it to the browser with how to draw it.
+    private async Task<AssistantToolResult> ShowResultAsync(Run run, AiToolCall call, CancellationToken cancellationToken)
+    {
+        var (shown, error) = AssistantUiTools.ReadResult(call.Arguments);
+
+        if (error != null)
+            return new AssistantToolResult(error, true);
+
+        var read = await InvokeAsync(new AiToolCall { ToolName = shown.Tool, Arguments = shown.Arguments, ProjectId = call.ProjectId }, cancellationToken);
+
+        if (read.IsError)
+            return read;
+
+        System.Text.Json.Nodes.JsonNode data;
+
+        try
+        {
+            data = System.Text.Json.Nodes.JsonNode.Parse(read.Content);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return new AssistantToolResult("The data is too large to show. Ask the tool for less (a shorter period, fewer rows).", true);
+        }
+
+        var payload = new System.Text.Json.Nodes.JsonObject
+        {
+            ["kind"] = shown.Kind,
+            ["title"] = shown.Title,
+            ["tool"] = shown.Tool,
+            ["arguments"] = shown.Arguments,
+            ["path"] = shown.Path,
+            ["chartType"] = shown.ChartType,
+            ["xField"] = shown.XField,
+            ["yFields"] = new System.Text.Json.Nodes.JsonArray([.. shown.YFields.Select(f => (System.Text.Json.Nodes.JsonNode)f)]),
+            ["data"] = data,
+        };
+
+        await run.Events.WriteAsync(new AssistantEventDto { Type = "result", Text = payload.ToJsonString() }, cancellationToken);
+
+        return new AssistantToolResult($"Shown to the user as a {shown.Kind} titled \"{shown.Title}\". The data:\n{AssistantCompaction.Cut(read.Content, 4_000)}", false);
+    }
+
     private async Task LoadToolsAsync(Run run, IEnumerable<string> names, CancellationToken cancellationToken)
     {
         if (!_options.ToolCatalog)
@@ -877,6 +920,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
             _tools = (await tools.ListAsync(cancellationToken)).Where(t => t.Name != AssistantToolCatalog.FindTool).ToDictionary(t => t.Name, StringComparer.Ordinal);
             _tools[AssistantUiTools.OpenPage] = AssistantUiTools.OpenPageTool;
+            _tools[AssistantUiTools.ShowResult] = AssistantUiTools.ShowResultTool;
             _tools[AssistantToolCatalog.FindTool] = AssistantToolCatalog.Finder(_tools.Values.Where(t => !AssistantToolCatalog.Core.Contains(t.Name)));
 
             await work(new Run { Db = Db(scope), Events = events }, cancellationToken);

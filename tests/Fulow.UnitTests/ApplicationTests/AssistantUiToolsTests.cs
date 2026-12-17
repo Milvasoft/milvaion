@@ -29,4 +29,17 @@ public class AssistantUiToolsTests
         AssistantUiTools.ReadPath("""{"path":1}""").Should().BeNull();
         AssistantUiTools.ReadPath("nonsense").Should().BeNull();
     }
+
+    [Fact]
+    public void ReadResult_ShouldTakeOnlyReadOnlySourceTools()
+    {
+        var (result, error) = AssistantUiTools.ReadResult("""{"kind":"chart","title":"Failures","tool":"get_job_statistics","arguments":{"days":7},"path":"days","chartType":"line","xField":"day","yFields":["failed"]}""");
+
+        error.Should().BeNull();
+        result.Should().BeEquivalentTo(new AssistantUiTools.Result("chart", "Failures", "get_job_statistics", """{"days":7}""", "days", "day", ["failed"], "line"));
+
+        AssistantUiTools.ReadResult("""{"kind":"table","tool":"delete_job"}""").Error.Should().Contain("tool is one of");
+        AssistantUiTools.ReadResult("""{"kind":"map","tool":"list_jobs"}""").Error.Should().Contain("kind");
+        AssistantUiTools.ReadResult("""{"kind":"table","tool":"list_jobs"}""").Result.Title.Should().Be("list_jobs");
+    }
 }

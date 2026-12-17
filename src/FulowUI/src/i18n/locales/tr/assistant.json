@@ -60,5 +60,10 @@
   "closeShortcut": "Kapat (Ctrl+J)",
   "resize": "Asistanı yeniden boyutlandır",
   "understood": "Anladığım",
-  "answers": "Cevaplar"
+  "answers": "Cevaplar",
+  "pinToApp": "App'e sabitle",
+  "pin": "Sabitle",
+  "chooseApp": "App",
+  "noApps": "Henüz app yok. Önce Apps altında bir app oluşturun.",
+  "resultError": "Bu sonuç çizilemiyor."
 }

@@ -172,7 +172,11 @@
     "kindWorkflow": "Workflow",
     "kindJob": "Job",
     "autoHeight": "Grandir avec le contenu",
-    "autoHeightHint": "Sur la page, le composant commence à sa hauteur et grandit quand son contenu est plus haut, en poussant les composants situés dessous."
+    "autoHeightHint": "Sur la page, le composant commence à sa hauteur et grandit quand son contenu est plus haut, en poussant les composants situés dessous.",
+    "tool": "Outil",
+    "toolHint": "Un outil Fulow en lecture seule, exécuté au nom de la personne qui ouvre l'app, avec ses droits. Une app publique ne peut pas l'afficher. Les résultats sont gardés une minute.",
+    "toolArguments": "Arguments",
+    "toolArgumentsHint": "Un objet JSON, par exemple {\"period\":\"7d\"}. Fixe : tout le monde voit la même requête."
   },
   "variants": {
     "heading": "Titre",
@@ -183,7 +187,8 @@
     "lastRun": "Dernière exécution d'un workflow ou d'un job",
     "component": "Résultat d'un formulaire, d'un bouton ou d'un code",
     "kv": "Magasin clé/valeur",
-    "none": "Aucune"
+    "none": "Aucune",
+    "tool": "Données Fulow (outil en lecture seule)"
   },
   "charts": {
     "bar": "Barres",

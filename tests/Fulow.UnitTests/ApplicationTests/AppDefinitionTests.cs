@@ -57,7 +57,7 @@ public class AppDefinitionTests
     [InlineData("""{ "id": "a", "type": "text" }""", "Write the text")]
     [InlineData("""{ "id": "a", "type": "form" }""", "Choose the workflow")]
     [InlineData("""{ "id": "a", "type": "table" }""", "Choose where its data comes from")]
-    [InlineData("""{ "id": "a", "type": "table", "source": { "kind": "web" } }""", "lastRun, component or kv")]
+    [InlineData("""{ "id": "a", "type": "table", "source": { "kind": "web" } }""", "lastRun, component, kv or tool")]
     [InlineData("""{ "id": "a", "type": "chart", "source": { "kind": "kv", "key": "k" }, "xField": "day" }""", "1 to 8 keys of values")]
     [InlineData("""{ "id": "a", "type": "kv", "namespace": "Bad Space", "key": "k" }""", "The namespace")]
     [InlineData("""{ "id": "a", "type": "kv", "key": "k", "path": "a..b" }""", "The path")]

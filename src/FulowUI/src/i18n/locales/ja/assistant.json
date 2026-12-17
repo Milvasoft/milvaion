@@ -60,5 +60,10 @@
   "closeShortcut": "閉じる (Ctrl+J)",
   "resize": "アシスタントのサイズを変更",
   "understood": "理解した内容",
-  "answers": "回答"
+  "answers": "回答",
+  "pinToApp": "アプリにピン留め",
+  "pin": "ピン留め",
+  "chooseApp": "アプリ",
+  "noApps": "アプリがまだありません。まず Apps で作成してください。",
+  "resultError": "この結果は表示できません。"
 }

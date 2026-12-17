@@ -55,6 +55,7 @@ Forms, buttons, run lists, code, code actions and the **Latest run** data source
 | **Latest run of a workflow or a job** | The results of its latest completed run. |
 | **Result of a form or button** | What a form or button of the same page got back, once it ran. |
 | **Key/value store** | A value of the key/value store (a list of rows, typically written by a workflow). |
+| **Fulow data** | A read-only Fulow tool with fixed arguments: job statistics, runs, failures, workers, queues, a log summary, the latest report. It runs as the person who opens the app, with that person's permissions, so someone who may not read the data gets an error instead. A public app has nobody signed in and cannot show it. Results are kept for a minute per person. The [assistant](36-ai-assistant.md#tables-and-charts) makes these when you pin a result it showed. |
 
 The **path** picks a part of the data, as keys joined with dots: `items`, `order.lines`. For the results of a run, which are keyed by step, the path is looked for in each step's result in turn, so `rows` finds the `rows` of whichever step made them. Rows are a list of objects; a list of plain values becomes a `value` column, and an object with a list in it shows that list.
 

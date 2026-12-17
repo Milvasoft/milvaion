@@ -18,7 +18,7 @@ import 'react-resizable/css/styles.css'
 import AppView from './AppView'
 import CodeEditor from '../../components/CodeEditor'
 import {
-  ACCESS_KINDS, CHART_TYPES, COMPONENT_TYPES, GRID_COLUMNS, MAX_COMPONENTS, MAX_ROWS, ROW_HEIGHT, clampRows, SOURCE_KINDS, TEXT_VARIANTS,
+  ACCESS_KINDS, CHART_TYPES, COMPONENT_TYPES, GRID_COLUMNS, MAX_COMPONENTS, MAX_ROWS, ROW_HEIGHT, clampRows, SOURCE_KINDS, TEXT_VARIANTS, TOOL_SOURCES, pinnedComponent,
   appUrl, applyLayout, clampWidth, cleanComponents, embedFrame, newComponent, pageProblems, placeComponents,
   removeComponent, settle, sortByPlace, splitList, startsRuns, targetPatch, targetValue, typeInfo, updateComponent, hasTarget,
 } from './appModel'
@@ -341,6 +341,20 @@ function ComponentPanel({ component, components, targets, client, onChange, onRe
                 </Field>
               )}
 
+              {c.source?.kind === 'tool' && (
+                <>
+                  <Field id="appSourceTool" label={t('settings.tool')} hint={t('settings.toolHint')}>
+                    <Select id="appSourceTool" value={c.source.tool ?? ''} onChange={(e) => setSource({ tool: e.target.value || null })}>
+                      <option value="">{t('sources.none')}</option>
+                      {TOOL_SOURCES.map(name => <option key={name} value={name}>{name}</option>)}
+                    </Select>
+                  </Field>
+                  <Field id="appSourceArgs" label={t('settings.toolArguments')} hint={t('settings.toolArgumentsHint')}>
+                    <textarea id="appSourceArgs" className="form-input" rows={3} value={c.source.arguments ?? ''} onChange={(e) => setSource({ arguments: e.target.value })} />
+                  </Field>
+                </>
+              )}
+
               {c.source?.kind === 'kv' && (
                 <>
                   <Field id="appSourceNs" label={t('settings.namespace')} hint={t('settings.namespaceHint')}>
@@ -624,6 +638,8 @@ export default function AppDesigner() {
   const [showSettings, setShowSettings] = useState(false)
   const [showAi, setShowAi] = useState(false)
   const [address, setAddress] = useState(location.state?.address ?? null)
+  // A result the assistant showed, to add to the page once it is loaded.
+  const pinRef = useRef(location.state?.pin ?? null)
   // The address and whether the saved app is published; the address answers only for the saved state.
   const [saved, setSaved] = useState({ path: location.state?.address ?? null, published: false })
   const [workflows, setWorkflows] = useState([])
@@ -645,7 +661,7 @@ export default function AppDesigner() {
 
   // The address is shown once; a reload of the page must not show it again.
   useEffect(() => {
-    if (location.state?.address) navigate(location.pathname, { replace: true, state: null })
+    if (location.state?.address || location.state?.pin) navigate(location.pathname, { replace: true, state: null })
   }, [location.pathname, location.state, navigate])
 
   useEffect(() => {
@@ -657,7 +673,19 @@ export default function AppDesigner() {
 
         const dto = r?.data ?? r
 
-        setApp(fromDto(dto))
+        const loaded = fromDto(dto)
+        const pin = pinRef.current
+        pinRef.current = null
+
+        // A result pinned from the assistant goes under the page, selected and not saved: the user looks at it and saves.
+        if (pin) {
+          const added = pinnedComponent(pin, loaded.components)
+          loaded.components = placeComponents([...loaded.components, added])
+          setSelected(added.id)
+          setDirty(true)
+        }
+
+        setApp(loaded)
         setSaved(prev => ({ path: dto.path ?? prev.path, published: !!dto.isPublished }))
       })
       .catch(err => { if (active) setError(getApiErrorMessage(err, t('errors.load'))) })

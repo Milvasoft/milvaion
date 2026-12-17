@@ -60,5 +60,10 @@
   "closeShortcut": "Fermer (Ctrl+J)",
   "resize": "Redimensionner l'assistant",
   "understood": "Compris",
-  "answers": "Réponses"
+  "answers": "Réponses",
+  "pinToApp": "Épingler dans une app",
+  "pin": "Épingler",
+  "chooseApp": "App",
+  "noApps": "Il n'y a pas encore d'app. Créez-en une dans Apps.",
+  "resultError": "Ce résultat ne peut pas être affiché."
 }

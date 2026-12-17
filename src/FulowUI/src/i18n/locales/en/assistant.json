@@ -60,5 +60,10 @@
   "closeShortcut": "Close (Ctrl+J)",
   "resize": "Resize the assistant",
   "understood": "Understood",
-  "answers": "Answers"
+  "answers": "Answers",
+  "pinToApp": "Pin to an app",
+  "pin": "Pin",
+  "chooseApp": "App",
+  "noApps": "There is no app yet. Create one under Apps first.",
+  "resultError": "This result cannot be drawn."
 }

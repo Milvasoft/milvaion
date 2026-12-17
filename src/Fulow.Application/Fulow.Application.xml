@@ -11215,6 +11215,21 @@
         <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantUiTools.OpenPage">
             <summary>Name of the tool that opens a page.</summary>
         </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantUiTools.ShowResult">
+            <summary>Name of the tool that shows data as a table, a chart or values.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantUiTools.Result">
+            <summary>A result to show: how, under which title, read by which tool with which arguments.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantUiTools.Result.#ctor(System.String,System.String,System.String,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.String)">
+            <summary>A result to show: how, under which title, read by which tool with which arguments.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantUiTools.ShowResultTool">
+            <summary>The tool that shows data in the conversation, the same way an app does; the user can pin it to an app.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantUiTools.ReadResult(System.String)">
+            <summary>The result a <see cref="F:Fulow.Application.Features.Ai.Assistant.AssistantUiTools.ShowResult"/> call asks for, or the reason it cannot be shown.</summary>
+        </member>
         <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantUiTools.MaxPathLength">
             <summary>Longest path.</summary>
         </member>
@@ -13319,6 +13334,20 @@
         <member name="F:Fulow.Application.Features.Apps.AppSourceKinds.Kv">
             <summary>A value of the key/value store.</summary>
         </member>
+        <member name="F:Fulow.Application.Features.Apps.AppSourceKinds.Tool">
+            <summary>A read-only Fulow tool, with fixed arguments, run as the user who opens the app.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Apps.AppToolSources">
+            <summary>
+            The tools a table or a chart may read from, such as one the assistant showed and the user pinned. All of them only read.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Apps.AppToolSources.MaxArgumentsLength">
+            <summary>Longest arguments, as JSON.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppToolSources.Allowed">
+            <summary>The tools.</summary>
+        </member>
         <member name="T:Fulow.Application.Features.Apps.AppComponent">
             <summary>
             A component of an app. Which settings apply depends on <see cref="P:Fulow.Application.Features.Apps.AppComponent.Type"/>; the others are left out.
@@ -13424,7 +13453,13 @@
             <summary>Where a table or a chart reads its rows.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppDataSource.Kind">
-            <summary>lastRun, component or kv.</summary>
+            <summary>lastRun, component, kv or tool.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppDataSource.Tool">
+            <summary>tool: one of <see cref="P:Fulow.Application.Features.Apps.AppToolSources.Allowed"/>.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppDataSource.Arguments">
+            <summary>tool: its arguments, a JSON object, fixed when the source was saved.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppDataSource.WorkflowId">
             <summary>lastRun: the workflow; or <see cref="P:Fulow.Application.Features.Apps.AppDataSource.JobId"/>.</summary>

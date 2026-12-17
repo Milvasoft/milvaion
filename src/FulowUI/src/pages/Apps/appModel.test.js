@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  pinnedComponent,
   appUrl, clampRows, cellText, chartOf, cleanComponents, clampWidth, dependents, embedFrame, applyLayout, placeComponents, settle, sortByPlace, bottomOf,
   newComponent, nextId, pageProblems, readsData, rowsOf, splitList, tableOf, walkPath, workflowsOf, hasTarget, targetPatch, targetValue, startsRuns,
 } from './appModel'
@@ -216,5 +217,21 @@ describe('settle', () => {
     const overlapping = [{ i: 'a', x: 0, y: 0, w: 12, h: 3 }, { i: 'b', x: 4, y: 1, w: 4, h: 2 }]
 
     expect(settle(overlapping, new Map(), null).map(p => p.y)).toEqual([0, 3])
+  })
+})
+
+describe('pinnedComponent', () => {
+  it('turns a shown chart into a chart that reads the same tool, under the page', () => {
+    const existing = [{ id: 'table1', type: 'table', x: 0, y: 0, width: 12, height: 4 }]
+    const pinned = pinnedComponent({ kind: 'chart', title: 'Runs', tool: 'get_job_statistics', arguments: '{"days":7}', path: 'days', chartType: 'line', xField: 'day', yFields: ['failed'] }, existing)
+
+    expect(pinned.type).toBe('chart')
+    expect(pinned.y).toBe(4)
+    expect(pinned.source).toEqual({ kind: 'tool', tool: 'get_job_statistics', arguments: '{"days":7}' })
+    expect(pinned).toMatchObject({ title: 'Runs', path: 'days', chartType: 'line', xField: 'day', yFields: ['failed'] })
+  })
+
+  it('shows values as a table', () => {
+    expect(pinnedComponent({ kind: 'kv', tool: 'get_overview' }).type).toBe('table')
   })
 })

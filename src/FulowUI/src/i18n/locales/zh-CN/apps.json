@@ -170,7 +170,11 @@
     "kindWorkflow": "工作流",
     "kindJob": "作业",
     "autoHeight": "随内容增高",
-    "autoHeightHint": "在页面上组件从此高度开始，内容更高时会增高，并把下方的组件往下推。"
+    "autoHeightHint": "在页面上组件从此高度开始，内容更高时会增高，并把下方的组件往下推。",
+    "tool": "工具",
+    "toolHint": "只读的 Fulow 工具,以打开应用者的身份和权限运行。公开应用无法显示。结果保留一分钟。",
+    "toolArguments": "参数",
+    "toolArgumentsHint": "一个 JSON 对象,例如 {\"period\":\"7d\"}。固定不变:所有人看到相同的查询。"
   },
   "variants": {
     "heading": "标题",
@@ -181,7 +185,8 @@
     "lastRun": "工作流或作业的最近运行",
     "component": "表单、按钮或代码的结果",
     "kv": "键/值存储",
-    "none": "无"
+    "none": "无",
+    "tool": "Fulow 数据(只读工具)"
   },
   "charts": {
     "bar": "柱状",

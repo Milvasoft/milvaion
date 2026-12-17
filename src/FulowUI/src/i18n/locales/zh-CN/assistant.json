@@ -60,5 +60,10 @@
   "closeShortcut": "关闭 (Ctrl+J)",
   "resize": "调整助手大小",
   "understood": "理解为",
-  "answers": "回答"
+  "answers": "回答",
+  "pinToApp": "固定到应用",
+  "pin": "固定",
+  "chooseApp": "应用",
+  "noApps": "还没有应用。请先在 Apps 中创建一个。",
+  "resultError": "无法绘制此结果。"
 }
