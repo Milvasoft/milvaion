@@ -21,8 +21,8 @@
   /* Above the page, so the profile menu that opens beside the collapsed sidebar is not painted under it; below dialogs. */
   z-index: 60;
   height: 100vh;
-  overflow-y: auto;
-  overflow-x: hidden;
+  /* Only the menu scrolls: the header, the project switcher and the footer stay in place. */
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   transition: width var(--transition-slow), background-color var(--transition-slow);
@@ -136,8 +136,15 @@
 }
 .nav-menu {
   list-style: none;
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding-bottom: 1rem;
+}
+
+.sidebar > :not(.nav-menu) {
+  flex-shrink: 0;
 }
 
   .nav-menu li {
@@ -511,9 +518,7 @@
     bottom: 0;
     height: 100vh;
     height: 100dvh; /* Dynamic viewport height for mobile browsers */
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
+    overflow: hidden; /* Smooth scrolling on iOS */
   }
 
   .sidebar.mobile-open {
