@@ -3,6 +3,8 @@ using Anthropic.Exceptions;
 using Anthropic.Models.Messages;
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -54,7 +56,7 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
                 blocks.Add(new JsonObject { ["type"] = "tool_use", ["id"] = toolUse.ID, ["name"] = toolUse.Name, ["input"] = JsonSerializer.Serialize(toolUse.Input) });
         }
 
-        return ToCompletion(blocks, response.Model.Raw(), stopReason, Usage.From(response.Usage));
+        return ToCompletion(blocks, response.Model.Raw(), stopReason, Usage.From(response.Usage), Binding(request));
     }
 
     public async IAsyncEnumerable<AiStreamEvent> StreamAsync(AiCompletionRequest request, [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -108,12 +110,40 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
             }
         }
 
-        yield return new AiStreamEvent { Completion = ToCompletion(new JsonArray([.. blocks.Values]), model, stopReason, usage) };
+        yield return new AiStreamEvent { Completion = ToCompletion(new JsonArray([.. blocks.Values]), model, stopReason, usage, Binding(request)) };
     }
 
     private static void Append(JsonObject block, string property, string text) => block[property] = block[property]?.GetValue<string>() + text;
 
-    private static AiCompletion ToCompletion(JsonArray blocks, string model, string stopReason, Usage usage) => new()
+    private static AiCompletion ToCompletion(JsonArray blocks, string model, string stopReason, Usage usage, string binding)
+    {
+        // Reasoning is signed for the system prompt and the tools it was made under; the mark says which, so that it is sent
+        // back only to a request that has the same (see ToMessages).
+        foreach (var block in blocks.OfType<JsonObject>().Where(b => BlockType(b) is "thinking" or "redacted_thinking"))
+            block["binding"] = binding;
+
+        return NewCompletion(blocks, model, stopReason, usage);
+    }
+
+    /// <summary>
+    /// What reasoning blocks are bound to: the model, the system prompt and the tools of the request. Anthropic refuses a block
+    /// sent back under other ones ("bound to a different conversation"), as happens when a conversation loads more tools.
+    /// </summary>
+    internal static string Binding(AiCompletionRequest request)
+    {
+        var text = new StringBuilder().Append(request.Model ?? FallbackModel).Append('\u0001').Append(SystemOf(request));
+
+        foreach (var tool in request.Tools)
+            text.Append('\u0001').Append(tool.Name).Append('\u0002').Append(tool.Description).Append('\u0002').Append(tool.InputSchema);
+
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())))[..24];
+    }
+
+    private static string SystemOf(AiCompletionRequest request) => request.JsonOutput
+        ? string.IsNullOrWhiteSpace(request.SystemPrompt) ? AiPromptHelper.JsonInstruction : $"{request.SystemPrompt}\n\n{AiPromptHelper.JsonInstruction}"
+        : request.SystemPrompt;
+
+    private static AiCompletion NewCompletion(JsonArray blocks, string model, string stopReason, Usage usage) => new()
     {
         Text = string.Concat(blocks.Where(b => BlockType(b) == "text").Select(b => b["text"]?.GetValue<string>())),
         ToolCalls = [.. blocks.Where(b => BlockType(b) == "tool_use").Select(b => new AiToolCall(b["id"]!.GetValue<string>(), b["name"]!.GetValue<string>(), AiPromptHelper.EmptyObjectIfBlank(b["input"]?.GetValue<string>())))],
@@ -141,13 +171,14 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
 
     private static string BlockType(JsonNode block) => block["type"]!.GetValue<string>();
 
+    // A block stored before the mark existed is bound to something unknown, and is left out.
+    private static bool Bound(JsonNode block, string binding) => block["binding"]?.GetValue<string>() == binding;
+
     private AnthropicClient GetClient(AiCompletionRequest request) => BoundedClientCache.GetOrAdd(_clients, (request.ApiKey, request.Config.BaseUrl, request.Config.TimeoutSeconds, AiServiceCollectionExtensions.HttpClientFor(request.Config)), CreateClient);
 
     internal static MessageCreateParams BuildParameters(AiCompletionRequest request)
     {
-        var system = request.JsonOutput
-            ? string.IsNullOrWhiteSpace(request.SystemPrompt) ? AiPromptHelper.JsonInstruction : $"{request.SystemPrompt}\n\n{AiPromptHelper.JsonInstruction}"
-            : request.SystemPrompt;
+        var system = SystemOf(request);
 
         var cache = CacheControl(request.Cache);
         var tools = request.Tools.Select((t, index) => new ToolUnion(new Tool
@@ -167,7 +198,7 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
             // the conversation and keeps everything up to its last message for the next call.
             System = string.IsNullOrWhiteSpace(system) ? null : cache == null ? system : new List<TextBlockParam> { new() { Text = system, CacheControl = cache } },
             CacheControl = cache,
-            Messages = ToMessages(request.Conversation(), request.StableSystemPrompt),
+            Messages = ToMessages(request.Conversation(), request.StableSystemPrompt, Binding(request)),
             Tools = tools.Count == 0 ? null : tools,
             OutputConfig = ParseEffort(request.Effort) is { } effort ? new OutputConfig { Effort = effort } : null,
         };
@@ -186,17 +217,19 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
     /// that keeps that prompt the same for the whole conversation (<see cref="AiCompletionRequest.StableSystemPrompt"/>) gets
     /// them back on every turn, so the conversation stays in the prompt cache. For the others a block of an earlier turn could
     /// be refused as bound to another prompt: only the turn in progress - everything after the user's last message, where a
-    /// tool loop needs its reasoning back - keeps them; earlier turns go without, which the API allows.
+    /// tool loop needs its reasoning back - keeps them; earlier turns go without, which the API allows. Either way a block goes
+    /// back only under the system prompt and tools it was made under (<see cref="Binding"/>): once a conversation loads more
+    /// tools or its prompt changes, the reasoning before that is left out rather than refused.
     /// </summary>
-    private static List<MessageParam> ToMessages(IEnumerable<AiMessage> conversation, bool stableSystemPrompt)
+    private static List<MessageParam> ToMessages(IEnumerable<AiMessage> conversation, bool stableSystemPrompt, string binding)
     {
         var messages = conversation.ToList();
         var lastUser = stableSystemPrompt ? -1 : messages.FindLastIndex(m => m.Role == AiMessageRole.User);
 
-        return [.. messages.Select((message, index) => ToMessage(message, keepReasoning: index > lastUser))];
+        return [.. messages.Select((message, index) => ToMessage(message, keepReasoning: index > lastUser, binding))];
     }
 
-    private static MessageParam ToMessage(AiMessage message, bool keepReasoning)
+    private static MessageParam ToMessage(AiMessage message, bool keepReasoning, string binding)
     {
         if (message.Role == AiMessageRole.User)
             return new UserMessageParam { Content = message.Text };
@@ -220,10 +253,10 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
                     case "text" when block["text"]?.GetValue<string>() is { Length: > 0 } text:
                         content.Add(new TextBlockParam { Text = text });
                         break;
-                    case "thinking" when keepReasoning:
+                    case "thinking" when keepReasoning && Bound(block, binding):
                         content.Add(new ThinkingBlockParam { Thinking = block["thinking"]?.GetValue<string>() ?? string.Empty, Signature = block["signature"]?.GetValue<string>() ?? string.Empty });
                         break;
-                    case "redacted_thinking" when keepReasoning:
+                    case "redacted_thinking" when keepReasoning && Bound(block, binding):
                         content.Add(new RedactedThinkingBlockParam { Data = block["data"]!.GetValue<string>() });
                         break;
                     case "tool_use":

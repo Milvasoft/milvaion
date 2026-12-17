@@ -80,7 +80,7 @@ public class PromptCacheTests
         AiMessage Thinking(string signature) => new()
         {
             Role = AiMessageRole.Assistant,
-            ProviderContent = new AiProviderContent(AiProviderType.Anthropic, $$"""[{"type":"thinking","thinking":"plan","signature":"{{signature}}"},{"type":"text","text":"ok"}]""")
+            ProviderContent = new AiProviderContent(AiProviderType.Anthropic, $$"""[{"type":"thinking","thinking":"plan","signature":"{{signature}}","binding":"{{AnthropicAiProvider.Binding(Request(AiCachePolicy.Default))}}"},{"type":"text","text":"ok"}]""")
         };
 
         AiMessage[] conversation = [new() { Role = AiMessageRole.User, Text = "one" }, Thinking("sig-old"), new() { Role = AiMessageRole.User, Text = "two" }];
