@@ -199,7 +199,8 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
       </NodeDataColumn>
 
       <FieldsContext.Provider value={pickable}>
-      <div className="wfb-node-col wfb-node-col--params">
+      {/* The guided tour lists every field of the step as it is: tagging each one would never keep up with the step types. */}
+      <div className="wfb-node-col wfb-node-col--params" data-tour-scope="step.params">
       {inputOpen && <ColumnResizer side="input" columnSelector=".wfb-node-col--input" width={inputWidth} onWidth={setInputWidth} label={t('panel.resizeInput')} />}
       {outputOpen && <ColumnResizer side="output" columnSelector=".wfb-node-col--output" width={outputWidth} onWidth={setOutputWidth} label={t('panel.resizeOutput')} />}
       <div className="wfb-config-header">

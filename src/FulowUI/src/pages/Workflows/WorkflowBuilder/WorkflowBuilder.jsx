@@ -85,7 +85,7 @@ import { Skeleton } from '../../../components/Skeleton'
 import './WorkflowBuilder.css'
 import Select from '../../../components/Select'
 import InfoTip from '../../../components/InfoTip'
-import { WORKFLOW_SAVED_EVENT } from '../../../utils/tourScreen'
+import { WORKFLOW_SAVED_EVENT, setTourRequirements } from '../../../utils/tourScreen'
 
 const nodeTypes = { flow: FlowNode, box: BoxFlowNode, note: NoteNode }
 const edgeTypes = { custom: CustomEdge }
@@ -521,6 +521,15 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   useEffect(() => {
     onProblemsChange?.(problems)
   }, [problems, onProblemsChange])
+
+  // The guided tour reads what Save checks (a saved workflow keeps a draft, which may be unfinished), so it never
+  // sends the user to Save while saving would fail.
+  const saveProblems = useMemo(() => findSaveErrors(doc, { draft: isEdit }).map(p => p.message), [doc, isEdit])
+
+  useEffect(() => {
+    setTourRequirements('builder', saveProblems)
+    return () => setTourRequirements('builder', [])
+  }, [saveProblems])
 
   useEffect(() => {
     if (!embedded) return undefined

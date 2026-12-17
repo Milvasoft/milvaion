@@ -85,6 +85,7 @@ function TourHost() {
         title: screen.title,
         state: screen.state + (current.goalReached ? '; the workflow was saved' : ''),
         elements: screen.elements,
+        unmet: screen.unmet,
         steps: current.steps,
         screenMs: screen.ms
       })

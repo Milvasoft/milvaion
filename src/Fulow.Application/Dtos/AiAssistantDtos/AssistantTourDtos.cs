@@ -59,6 +59,9 @@ public record AssistantTourNextRequest
     /// <summary>A short summary of the page's state (an open dialog, a panel, a message on screen).</summary>
     public string State { get; set; }
 
+    /// <summary>What the page says still stops the goal (for the builder: what stops saving, from its own check).</summary>
+    public List<string> Unmet { get; set; } = [];
+
     /// <summary>The elements the step may point at.</summary>
     public List<AssistantTourElementDto> Elements { get; set; } = [];
 

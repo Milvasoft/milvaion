@@ -15,6 +15,24 @@ const CONTROLS = [
   '[role=combobox]', '[contenteditable=true]'
 ].join(',')
 const EXCLUDED = '.as-dock-host, .tour-root, .mv-select-panel[data-tour-ignore]'
+// Only modal dialogs block the page; a side panel with role=dialog (the step palette) does not.
+const DIALOGS = '[aria-modal=true], [role=alertdialog], .modal-overlay, dialog[open]'
+// Untagged mode reads the content area and the main navigation only: the header, footers and side panels of
+// other features would double the list without helping the step.
+const UNTAGGED_SCOPE = 'main, nav.sidebar a[href]'
+const MAX_UNTAGGED = 60
+
+/**
+ * What stops the current goal, as a page reports it: for the workflow builder, everything that stops saving, from
+ * the same check the Save button runs. Keyed by the page, so a page that goes away takes its list with it.
+ */
+const requirements = new Map()
+
+/** Sets (or, with an empty list, clears) what a page says is still missing. */
+export const setTourRequirements = (key, list) => {
+  if (list?.length) requirements.set(key, list)
+  else requirements.delete(key)
+}
 
 /** Masks e-mail addresses, long numbers, ids and tokens. */
 export const maskPersonal = (text) => (text || '')
@@ -55,14 +73,19 @@ const labelOf = (el) => {
   return [...new Set(parts)].join(' · ').slice(0, 120)
 }
 
-const stateOf = () => {
+/** The dialog in front, if one is open: everything behind it cannot be used until it is closed or answered. */
+const frontDialog = () => {
+  const open = [...document.querySelectorAll(DIALOGS)].filter(d => !d.closest(EXCLUDED) && !d.parentElement?.closest(DIALOGS) && isVisible(d))
+  return open[open.length - 1] ?? null
+}
+
+const stateOf = (dialog) => {
   const parts = []
-  document.querySelectorAll('[role=dialog], .modal, dialog[open]').forEach(d => {
-    if (d.closest(EXCLUDED) || !isVisible(d)) return
-    const title = d.getAttribute('aria-label') || d.querySelector('h1, h2, h3')?.textContent
-    const body = d.querySelector('.modal-body, [class*=body], p')?.textContent
-    parts.push(`dialog open: ${clean(title, 60) || 'untitled'}${body ? ` - ${clean(body, 200)}` : ''}`)
-  })
+  if (dialog) {
+    const title = dialog.getAttribute('aria-label') || dialog.querySelector('h1, h2, h3, .modal-title')?.textContent
+    const body = dialog.querySelector('.modal-body, [class*=body], p')?.textContent
+    parts.push(`BLOCKING dialog in front: ${clean(title, 60) || 'untitled'}${body ? ` - ${clean(body, 200)}` : ''}. Only its controls are listed; it must be closed or answered first`)
+  }
   // Marks a page sets for the tour, such as unsaved changes.
   document.querySelectorAll('[data-tour-state]').forEach(s => {
     if (!s.closest(EXCLUDED) && isVisible(s)) parts.push(`${s.getAttribute('data-tour-state')}: ${clean(s.textContent, 60)}`)
@@ -90,19 +113,31 @@ export function readScreen(mode) {
     found.push(el)
   }
 
-  // Tagged elements come first in both modes; untagged mode adds every other control after them.
-  document.querySelectorAll('[data-tour]').forEach(add)
-  if (mode === 'untagged') document.querySelectorAll(CONTROLS).forEach(add)
+  // A dialog in front hides the page: only its own controls can be used, in either mode.
+  const dialog = frontDialog()
+  const within = (el) => !dialog || dialog.contains(el)
+
+  if (mode === 'untagged') {
+    // Untagged mode gets no help from tags: every control of the content area and the navigation links.
+    const scopes = dialog ? [dialog] : [...document.querySelectorAll(UNTAGGED_SCOPE)]
+    scopes.forEach(scope => (scope.matches(CONTROLS) ? [scope] : scope.querySelectorAll(CONTROLS)).forEach(add))
+  } else {
+    document.querySelectorAll('[data-tour]').forEach(el => within(el) && add(el))
+    // A tour scope (a step's fields) lists its controls without a tag of their own.
+    document.querySelectorAll('[data-tour-scope]').forEach(scope => within(scope) && scope.querySelectorAll(CONTROLS).forEach(add))
+    // A dialog's own buttons are rarely tagged: they are listed as they are, so the dialog can be answered.
+    if (dialog) dialog.querySelectorAll(CONTROLS).forEach(add)
+  }
 
   const map = new Map()
   const elements = []
 
-  for (const el of found.slice(0, MAX_ELEMENTS)) {
+  for (const el of found.slice(0, mode === 'untagged' ? MAX_UNTAGGED : MAX_ELEMENTS)) {
     const id = `e${elements.length + 1}`
     let label = labelOf(el)
     // Whether a field is filled, never what it holds: the tour must know a name was typed.
     if (el.matches('input:not([type=checkbox]):not([type=radio]), textarea')) label = `${label} (${el.value ? 'filled' : 'empty'})`
-    const tour = el.getAttribute('data-tour') || null
+    const tour = el.getAttribute('data-tour') || (el.closest('[data-tour-scope]') ? `${el.closest('[data-tour-scope]').getAttribute('data-tour-scope')}.field` : null)
     if (!label && !tour) continue
     map.set(id, el)
     elements.push({ id, role: roleOf(el), label, tour: mode === 'tagged' ? tour : null })
@@ -111,7 +146,8 @@ export function readScreen(mode) {
   return {
     route: window.location.pathname,
     title: clean(document.title, 120),
-    state: stateOf(),
+    state: stateOf(dialog),
+    unmet: [...requirements.values()].flat().map(r => clean(r, 160)).slice(0, 10),
     elements,
     map,
     ms: Math.round(performance.now() - started)

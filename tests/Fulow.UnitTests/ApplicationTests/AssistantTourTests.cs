@@ -63,4 +63,15 @@ public class AssistantTourTests
         elements.Should().ContainSingle().Which.Should().Be("e1 | link | New workflow | tour=workflows.new");
         input.Should().Contain("<goal>how do I create a workflow?</goal>").And.Contain("route=\"/workflows\"").And.Contain("1. Open Workflows. [target: Workflows; user: done]").And.Contain("order-api");
     }
+
+    [Fact]
+    public void Input_ShouldListWhatStillStopsSaving()
+    {
+        var request = new AssistantTourNextRequest { Goal = "create a workflow", Route = "/workflows/new/builder", Unmet = ["Workflow name is required.", " "] };
+
+        var input = AssistantTour.Input(request, [], "");
+
+        input.Should().Contain("<unmet>\n- Workflow name is required.\n</unmet>".ReplaceLineEndings());
+        AssistantTour.Instructions.Should().Contain("never").And.Contain("BLOCKING dialog");
+    }
 }

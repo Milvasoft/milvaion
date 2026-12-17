@@ -2534,6 +2534,9 @@
         <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest.State">
             <summary>A short summary of the page's state (an open dialog, a panel, a message on screen).</summary>
         </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest.Unmet">
+            <summary>What the page says still stops the goal (for the builder: what stops saving, from its own check).</summary>
+        </member>
         <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest.Elements">
             <summary>The elements the step may point at.</summary>
         </member>
