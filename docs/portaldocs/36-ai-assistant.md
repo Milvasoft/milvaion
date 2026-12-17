@@ -10,6 +10,14 @@ keywords: [fulow assistant, ai assistant, mcp tools, confirmation, prompt inject
 
 The assistant is a chat panel on every page of the dashboard. It answers questions about the current project and can make changes for you. It uses one of the project's [AI connections](./35-ai-worker.md#ai-connections); Fulow ships no model.
 
+## Opening It
+
+The assistant button sits at the bottom of the sidebar (the theme switch moved to the account menu). It opens the assistant next to the sidebar and pushes the page aside, so the page stays usable while you talk; drag its right edge to make it between 360 and 640 pixels wide. **Ctrl+J** (**Cmd+J** on a Mac) opens and closes it, and so does the command palette. Whether it is open and its width are kept between visits.
+
+**Open on its own page** moves the conversation to **/assistant**, with your conversations listed beside it; **/assistant/&lt;id&gt;** opens one directly.
+
+The assistant can open pages for you ("show me the failed runs of nightly-sync", "take me to the AI connections"). It only navigates inside the dashboard and changes nothing by doing so; from the assistant's own page, the conversation goes on in the panel next to the page it opened.
+
 ## What It Can Do
 
 It uses the same tools as the [MCP server](./25-mcp-server.md), run inside the API as the signed-in user, in the current project. It can do nothing you could not do yourself: a tool whose permission you lack answers with an error.

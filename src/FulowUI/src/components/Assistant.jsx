@@ -7,7 +7,7 @@ import Select from './Select'
 import { getApiErrorMessage } from '../utils/errorUtils'
 import { formatDateTimeIntl } from '../i18n/format'
 import { diffLines, visible } from '../utils/assistantText'
-import { COMMANDS, registerCommand } from '../utils/appCommands'
+import { useNavigate } from 'react-router-dom'
 import './Assistant.css'
 
 // AiToolCallStatus on the API.
@@ -90,15 +90,20 @@ ToolCall.propTypes = { call: PropTypes.object.isRequired, onDecide: PropTypes.fu
 /** The page the user is on, as its path and title: the assistant reads "this job" from it. */
 const currentPage = () => `${window.location.pathname}${window.location.search} — ${document.title}`.slice(0, 300)
 
+// Widths of the dock the user can drag it to.
+export const DOCK_MIN = 360
+export const DOCK_MAX = 640
+
 /**
- * The assistant, on every page. Answers are rendered as plain text: the model reads untrusted data, so its output is
- * never treated as markup and cannot load anything.
+ * The assistant. Docked next to the sidebar (`variant="dock"`) it pushes the page aside; on its own page
+ * (`variant="page"`) it lists the conversations beside the open one. Answers are rendered as plain text: the model reads
+ * untrusted data, so its output is never treated as markup and cannot load anything.
  */
-function Assistant() {
+function Assistant({ variant = 'dock', conversationId: requestedId = null, onClose, width, onResize, onNavigate }) {
   const { t } = useTranslation('assistant')
+  const navigate = useNavigate()
+  const isPage = variant === 'page'
   const [settings, setSettings] = useState(null)
-  const [open, setOpen] = useState(false)
-  const [closing, setClosing] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const [conversations, setConversations] = useState([])
   const [conversationId, setConversationId] = useState(null)
@@ -108,8 +113,10 @@ function Assistant() {
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
+  const [resizing, setResizing] = useState(false)
   const abortRef = useRef(null)
   const listRef = useRef(null)
+  const inputRef = useRef(null)
 
   const loadSettings = useCallback(() => (
     assistantService.getSettings().then(response => {
@@ -123,39 +130,43 @@ function Assistant() {
   ), [])
 
   useEffect(() => {
-    // Without the permission the panel is not there.
     loadSettings().catch(() => setSettings(null))
+    inputRef.current?.focus()
 
     return () => abortRef.current?.abort()
   }, [loadSettings])
 
-  // While the user may use the assistant, the command palette can open it.
-  const available = !!settings
-
-  useEffect(() => {
-    if (!available) return undefined
-
-    return registerCommand(COMMANDS.openAssistant, () => {
-      setClosing(false)
-      setOpen(true)
-      loadSettings().catch(() => {})
-    })
-  }, [available, loadSettings])
-
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
-  }, [messages, note, error, open])
+  }, [messages, note, error])
 
   const loadConversations = useCallback(() => {
     assistantService.getConversations().then(response => setConversations(response?.data || [])).catch(() => setConversations([]))
   }, [])
 
+  useEffect(() => {
+    if (isPage) loadConversations()
+  }, [isPage, loadConversations])
+
+  const conversationIdRef = useRef(null)
+  useEffect(() => { conversationIdRef.current = conversationId }, [conversationId])
+
+  // A page the assistant opened: the dock goes on beside it; from the assistant's own page the conversation moves into
+  // the dock, so it stays in view on the page it opened.
+  const openPage = useCallback((path) => {
+    if (isPage) onNavigate?.(conversationIdRef.current)
+    navigate(path)
+  }, [isPage, navigate, onNavigate])
+
   const apply = useCallback((event) => {
-    if (event.type === 'conversation') setConversationId(event.conversationId)
-    else if (event.type === 'error') setError(event.text)
+    if (event.type === 'conversation') {
+      setConversationId(event.conversationId)
+      if (isPage) window.history.replaceState(window.history.state, '', `/assistant/${event.conversationId}`)
+    } else if (event.type === 'error') setError(event.text)
     // A note of this turn (the conversation was summarized) stays unless the end of the turn has one of its own.
     else if (event.type === 'done') setNote(note => (DONE_NOTES[event.reason] ? t(DONE_NOTES[event.reason]) : note))
     else if (event.type === 'summary') setNote(t('doneNotes.summarized'))
+    else if (event.type === 'ui' && event.reason === 'navigate' && typeof event.text === 'string' && event.text.startsWith('/') && !event.text.startsWith('//')) openPage(event.text)
     else if (event.type === 'text') {
       setMessages(list => {
         const last = list[list.length - 1]
@@ -175,7 +186,7 @@ function Assistant() {
           : [...list, { role: 1, text: '', toolCalls: [event.call] }]
       })
     }
-  }, [t])
+  }, [t, isPage, openPage])
 
   const run = async (start) => {
     const controller = new AbortController()
@@ -196,6 +207,7 @@ function Assistant() {
       else setError(err.message || t('errors.failed'))
     } finally {
       if (abortRef.current === controller) setBusy(false)
+      if (isPage) loadConversations()
     }
   }
 
@@ -230,10 +242,14 @@ function Assistant() {
     setNote('')
     setError('')
     setShowHistory(false)
+    if (isPage) window.history.replaceState(window.history.state, '', '/assistant')
+    inputRef.current?.focus()
   }
 
-  const openConversation = async (id) => {
-    leave()
+  const openConversation = useCallback(async (id) => {
+    abortRef.current?.abort()
+    abortRef.current = null
+    setBusy(false)
     try {
       const response = await assistantService.getConversation(id)
       setConversationId(id)
@@ -241,75 +257,89 @@ function Assistant() {
       setNote('')
       setError('')
       setShowHistory(false)
+      if (isPage) window.history.replaceState(window.history.state, '', `/assistant/${id}`)
     } catch (err) {
       setError(getApiErrorMessage(err, t('errors.openFailed')))
     }
-  }
+  }, [isPage, t])
+
+  // A conversation asked for from outside: the address of the page, or the page handing it to the dock.
+  useEffect(() => {
+    if (requestedId) openConversation(requestedId)
+  }, [requestedId, openConversation])
 
   const deleteConversation = async (id) => {
     try {
       await assistantService.deleteConversation(id)
       if (id === conversationId) startNew()
       loadConversations()
-      setShowHistory(true)
+      if (!isPage) setShowHistory(true)
     } catch (err) {
       setError(getApiErrorMessage(err, t('errors.deleteFailed')))
     }
   }
 
-  // The panel slides out before it unmounts. Without motion there is no animation to wait for.
-  const close = () => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) setOpen(false)
-    else setClosing(true)
+  // Dragging the right edge sets the dock's width, within bounds; the page follows.
+  const startResize = (event) => {
+    if (!onResize) return
+    event.preventDefault()
+    const startX = event.clientX
+    const startWidth = width
+    setResizing(true)
+
+    const move = (e) => onResize(Math.min(DOCK_MAX, Math.max(DOCK_MIN, startWidth + e.clientX - startX)))
+    const up = () => {
+      setResizing(false)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+    }
+
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
   }
 
-  const closed = (event) => {
-    if (event.target !== event.currentTarget || !closing) return
-    setClosing(false)
-    setOpen(false)
+  const resizeWithKeys = (event) => {
+    if (!onResize) return
+    if (event.key === 'ArrowLeft') onResize(Math.max(DOCK_MIN, width - 20))
+    else if (event.key === 'ArrowRight') onResize(Math.min(DOCK_MAX, width + 20))
   }
 
-  if (!settings) return null
+  if (!settings) return isPage ? <p className="as-note">{t('errors.notAllowed')}</p> : null
 
-  if (!open) {
-    return (
-      <button type="button" className="as-open" onClick={() => { setOpen(true); loadSettings().catch(() => {}) }} title={t('title')} aria-label={t('open')}>
-        <Icon name="smart_toy" size={24} />
-      </button>
-    )
-  }
+  const history = (
+    <div className="as-list">
+      {conversations.length === 0 && <p className="as-note">{t('noConversations')}</p>}
+      {conversations.map(c => (
+        <div key={c.id} className={`as-history${c.id === conversationId ? ' is-current' : ''}`}>
+          <button type="button" className="as-history-open" onClick={() => openConversation(c.id)}>
+            <span>{c.title}</span>
+            <small>{formatDateTimeIntl(c.updatedAt)}</small>
+          </button>
+          <button type="button" className="as-icon" onClick={() => deleteConversation(c.id)} title={t('common:actions.delete')} aria-label={t('deleteConversation', { title: c.title })}><Icon name="delete" size={18} /></button>
+        </div>
+      ))}
+    </div>
+  )
 
-  return (
-    <aside className={`as-panel${closing ? ' is-closing' : ''}`} aria-label={t('title')} onAnimationEnd={closed}>
+  const panel = (
+    <section className={`as-panel${isPage ? '' : ' as-dock'}`} aria-label={t('title')}>
       <header className="as-head">
         <Icon name="smart_toy" size={20} />
         <b>{t('title')}</b>
         <div className="as-space" />
         <button type="button" className="as-icon" onClick={startNew} title={t('newConversation')} aria-label={t('newConversation')}><Icon name="add_comment" size={18} /></button>
-        <button type="button" className="as-icon" onClick={() => { loadConversations(); setShowHistory(v => !v) }} title={t('conversations')} aria-label={t('conversations')} aria-pressed={showHistory}><Icon name="history" size={18} /></button>
-        <button type="button" className="as-icon" onClick={close} disabled={closing} title={t('common:actions.close')} aria-label={t('common:actions.close')}><Icon name="close" size={18} /></button>
+        {!isPage && (
+          <>
+            <button type="button" className="as-icon" onClick={() => { loadConversations(); setShowHistory(v => !v) }} title={t('conversations')} aria-label={t('conversations')} aria-pressed={showHistory}><Icon name="history" size={18} /></button>
+            <button type="button" className="as-icon" onClick={() => { navigate(conversationId ? `/assistant/${conversationId}` : '/assistant'); onClose?.() }} title={t('openPage')} aria-label={t('openPage')}><Icon name="open_in_full" size={18} /></button>
+            <button type="button" className="as-icon" onClick={onClose} title={t('closeShortcut')} aria-label={t('common:actions.close')}><Icon name="close" size={18} /></button>
+          </>
+        )}
       </header>
 
-      {showHistory ? (
-        <div className="as-list">
-          {conversations.length === 0 && <p className="as-note">{t('noConversations')}</p>}
-          {conversations.map(c => (
-            <div key={c.id} className="as-history">
-              <button type="button" className="as-history-open" onClick={() => openConversation(c.id)}>
-                <span>{c.title}</span>
-                <small>{formatDateTimeIntl(c.updatedAt)}</small>
-              </button>
-              <button type="button" className="as-icon" onClick={() => deleteConversation(c.id)} title={t('common:actions.delete')} aria-label={t('deleteConversation', { title: c.title })}><Icon name="delete" size={18} /></button>
-            </div>
-          ))}
-        </div>
-      ) : (
+      {showHistory ? history : (
         <div className="as-list" ref={listRef} aria-live="polite">
-          {messages.length === 0 && (
-            <p className="as-note">
-              {t('intro')}
-            </p>
-          )}
+          {messages.length === 0 && <p className="as-note">{t('intro')}</p>}
           {messages.length === 0 && (
             <div className="as-starts">
               {STARTS.map(start => <button key={start} type="button" className="as-btn" onClick={() => setText(t(`starts.${start}.text`))}>{t(`starts.${start}.label`)}</button>)}
@@ -337,6 +367,7 @@ function Assistant() {
             </Select>
             <div className="as-compose">
               <textarea
+                ref={inputRef}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } }}
@@ -352,8 +383,44 @@ function Assistant() {
           </>
         )}
       </footer>
-    </aside>
+
+      {!isPage && onResize && (
+        <div
+          className={`as-resize${resizing ? ' is-active' : ''}`}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t('resize')}
+          aria-valuemin={DOCK_MIN}
+          aria-valuemax={DOCK_MAX}
+          aria-valuenow={width}
+          tabIndex={0}
+          onPointerDown={startResize}
+          onKeyDown={resizeWithKeys}
+        />
+      )}
+    </section>
   )
+
+  if (!isPage) return panel
+
+  return (
+    <div className="as-page">
+      <aside className="as-page-side" aria-label={t('conversations')}>
+        <header className="as-head"><Icon name="history" size={20} /><b>{t('conversations')}</b></header>
+        {history}
+      </aside>
+      {panel}
+    </div>
+  )
+}
+
+Assistant.propTypes = {
+  variant: PropTypes.oneOf(['dock', 'page']),
+  conversationId: PropTypes.string,
+  onClose: PropTypes.func,
+  width: PropTypes.number,
+  onResize: PropTypes.func,
+  onNavigate: PropTypes.func
 }
 
 export default Assistant

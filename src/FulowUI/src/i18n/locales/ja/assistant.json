@@ -55,5 +55,8 @@
     "failed": "アシスタントでエラーが発生しました。",
     "openFailed": "会話を開けませんでした。",
     "deleteFailed": "会話を削除できませんでした。"
-  }
+  },
+  "openPage": "専用ページで開く",
+  "closeShortcut": "閉じる (Ctrl+J)",
+  "resize": "アシスタントのサイズを変更"
 }

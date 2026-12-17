@@ -33,5 +33,6 @@
   "user": "ユーザー",
   "accountMenu": "{{name}} のアカウントメニュー",
   "profile": "プロフィール",
-  "signOut": "ログアウト"
+  "signOut": "ログアウト",
+  "assistant": "アシスタント"
 }

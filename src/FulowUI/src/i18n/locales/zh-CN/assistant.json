@@ -55,5 +55,8 @@
     "failed": "助手出错了。",
     "openFailed": "无法打开对话。",
     "deleteFailed": "无法删除对话。"
-  }
+  },
+  "openPage": "在单独页面中打开",
+  "closeShortcut": "关闭 (Ctrl+J)",
+  "resize": "调整助手大小"
 }

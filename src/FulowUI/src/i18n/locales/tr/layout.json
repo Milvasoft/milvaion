@@ -35,5 +35,6 @@
   "user": "Kullanıcı",
   "accountMenu": "{{name}} hesap menüsü",
   "profile": "Profil",
-  "signOut": "Çıkış yap"
+  "signOut": "Çıkış yap",
+  "assistant": "Asistan"
 }

@@ -1,84 +1,126 @@
-/* The assistant panel. Sits above pages and the sidebar, below dialogs and drop-down lists. */
-
-.as-open {
-  position: fixed;
-  right: 1.25rem;
-  bottom: 1.25rem;
-  z-index: 1050;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border: none;
-  border-radius: 50%;
-  background: var(--accent-color);
-  color: #fff;
-  cursor: pointer;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-}
-
-/* The auto-refresh pill sits left of the button instead of under it, centred on the same line. */
-.main-content:has(~ .as-open) .auto-refresh-indicator {
-  right: calc(1.25rem + 48px + 0.75rem);
-  bottom: calc(1.25rem + 6px);
-}
-
-/* The workspace's dock runs along the bottom edge: its collapse button stays left of the assistant button. */
-.main-content:has(~ .as-open) .wsx .wsx-dock-tabs {
-  padding-right: calc(1.25rem + 48px + 0.5rem);
-}
-
-/* The builder fills the window, so there the map moves out of the button's way. */
-.main-content:has(~ .as-open) .wfb-page .react-flow__minimap {
-  margin-bottom: 64px;
-}
+/* The assistant: a panel docked next to the sidebar that pushes the page aside, or a page of its own. */
 
 .as-panel {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 1050;
   display: flex;
   flex-direction: column;
-  width: min(440px, 100vw);
+  min-width: 0;
   text-align: left;
-  border-left: 1px solid var(--border-color);
   background: var(--bg-card);
   color: var(--text-primary);
-  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2);
-  animation: as-panel-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.as-panel.is-closing {
-  animation: as-panel-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
-  pointer-events: none;
+/* Docked: from the sidebar's edge, as wide as the user dragged it. The page moves right by the same width. */
+.as-dock {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: var(--as-dock-left, 250px);
+  z-index: 900;
+  width: var(--assistant-width, 420px);
+  border-right: 1px solid var(--border-color);
+  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.08);
+  transition: left 0.3s ease;
+  animation: as-dock-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.as-open {
-  animation: as-open-in 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+.as-resize {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  z-index: 1;
+  touch-action: none;
 }
 
-@keyframes as-panel-in {
-  from { transform: translateX(100%); opacity: 0.4; }
+.as-resize:hover,
+.as-resize.is-active {
+  background: linear-gradient(to right, transparent 3px, var(--accent-color) 3px, var(--accent-color) 5px, transparent 5px);
+}
+
+.main-content.assistant-open {
+  margin-left: calc(250px + var(--assistant-width));
+  width: calc(100% - 250px - var(--assistant-width));
+  max-width: calc(100% - 250px - var(--assistant-width));
+}
+
+.main-content.sidebar-collapsed.assistant-open {
+  margin-left: calc(70px + var(--assistant-width));
+  width: calc(100% - 70px - var(--assistant-width));
+  max-width: calc(100% - 70px - var(--assistant-width));
+}
+
+@keyframes as-dock-in {
+  from { transform: translateX(-24px); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
 
-@keyframes as-panel-out {
-  from { transform: translateX(0); opacity: 1; }
-  to { transform: translateX(100%); opacity: 0.4; }
-}
+/* On a phone the dock covers the page instead of pushing it. */
+@media (max-width: 768px) {
+  .as-dock {
+    left: 0;
+    width: 100vw;
+    z-index: 1050;
+  }
 
-@keyframes as-open-in {
-  from { transform: scale(0.4); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+  .as-resize {
+    display: none;
+  }
+
+  .main-content.assistant-open,
+  .main-content.sidebar-collapsed.assistant-open {
+    margin-left: 0;
+    width: 100%;
+    max-width: 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .as-panel,
-  .as-panel.is-closing,
-  .as-open {
+  .as-dock {
     animation: none;
+  }
+}
+
+/* The page: conversations on the left, the conversation on the right. */
+.as-page {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) 1fr;
+  height: calc(100vh - 3rem);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg, 12px);
+  overflow: hidden;
+  background: var(--bg-card);
+}
+
+.as-page-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--border-color);
+}
+
+.as-page-side .as-list {
+  flex: 1;
+}
+
+.as-page .as-panel {
+  min-height: 0;
+}
+
+.as-history.is-current {
+  background: var(--bg-hover, rgba(127, 127, 127, 0.08));
+  border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+  .as-page {
+    grid-template-columns: 1fr;
+    height: calc(100dvh - 5.5rem);
+  }
+
+  .as-page-side {
+    display: none;
   }
 }
 

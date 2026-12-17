@@ -55,5 +55,8 @@
     "failed": "L'assistant a échoué.",
     "openFailed": "La conversation n'a pas pu être ouverte.",
     "deleteFailed": "La conversation n'a pas pu être supprimée."
-  }
+  },
+  "openPage": "Ouvrir sur sa propre page",
+  "closeShortcut": "Fermer (Ctrl+J)",
+  "resize": "Redimensionner l'assistant"
 }

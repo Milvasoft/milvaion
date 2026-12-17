@@ -33,5 +33,6 @@
   "user": "用户",
   "accountMenu": "{{name}} 的账户菜单",
   "profile": "个人资料",
-  "signOut": "退出登录"
+  "signOut": "退出登录",
+  "assistant": "助手"
 }

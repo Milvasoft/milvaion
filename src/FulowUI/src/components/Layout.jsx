@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next'
 import PropTypes from 'prop-types'
 import Icon from './Icon'
 import NotificationPanel from './NotificationPanel'
-import Assistant from './Assistant'
+import Assistant, { DOCK_MAX, DOCK_MIN } from './Assistant'
+import { COMMANDS, registerCommand } from '../utils/appCommands'
+import { AssistantDockContext } from '../contexts/AssistantDockContext'
 import authService from '../services/authService'
 import signalRService from '../services/signalRService'
 import { useBranding } from '../contexts/BrandingContext'
@@ -40,6 +42,10 @@ function readClosedGroups() {
     return new Set()
   }
 }
+
+const ASSISTANT_OPEN_KEY = 'fulow.assistant.open'
+const ASSISTANT_WIDTH_KEY = 'fulow.assistant.width'
+const clampDock = (width) => Math.min(DOCK_MAX, Math.max(DOCK_MIN, width))
 
 function Layout({ children }) {
 const location = useLocation()
@@ -80,6 +86,55 @@ const { current: currentProject } = useProjects()
 const projectSlug = currentProject?.slug ?? 'default'
 // eslint-disable-next-line react-hooks/exhaustive-deps -- the permissions change with the project
 const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [projectSlug])
+// eslint-disable-next-line react-hooks/exhaustive-deps -- the permissions change with the project
+const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [projectSlug])
+
+  // The assistant docks next to the sidebar and pushes the page aside. Whether it is open and how wide it is stay
+  // between visits. Its own page (/assistant) has no dock.
+  const [assistantOpen, setAssistantOpen] = useState(() => { try { return localStorage.getItem(ASSISTANT_OPEN_KEY) === '1' } catch { return false } })
+  const [assistantWidth, setAssistantWidth] = useState(() => { try { return clampDock(Number(localStorage.getItem(ASSISTANT_WIDTH_KEY)) || 420) } catch { return 420 } })
+  const [dockConversation, setDockConversation] = useState(null)
+  const onAssistantPage = location.pathname === '/assistant' || location.pathname.startsWith('/assistant/')
+  const dockOpen = canUseAssistant && assistantOpen && !onAssistantPage
+
+  const setDock = useCallback((open) => {
+    setAssistantOpen(open)
+    try { localStorage.setItem(ASSISTANT_OPEN_KEY, open ? '1' : '0') } catch { /* private mode */ }
+  }, [])
+
+  const resizeDock = useCallback((width) => {
+    setAssistantWidth(width)
+    try { localStorage.setItem(ASSISTANT_WIDTH_KEY, String(width)) } catch { /* private mode */ }
+  }, [])
+
+  const toggleDock = useCallback(() => {
+    if (onAssistantPage) return
+    setDock(!assistantOpen)
+  }, [assistantOpen, onAssistantPage, setDock])
+
+  // Ctrl+J (Cmd+J on a Mac) opens and closes it; the command palette opens it.
+  useEffect(() => {
+    if (!canUseAssistant) return undefined
+
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'j') {
+        e.preventDefault()
+        toggleDock()
+      }
+    }
+
+    document.addEventListener('keydown', onKey)
+    const unregister = registerCommand(COMMANDS.openAssistant, () => { if (!onAssistantPage) setDock(true) })
+
+    return () => { document.removeEventListener('keydown', onKey); unregister() }
+  }, [canUseAssistant, toggleDock, onAssistantPage, setDock])
+
+  // The assistant's page handing its conversation to the dock, when the assistant opened another page.
+  const continueInDock = useCallback((conversationId) => {
+    setDockConversation(conversationId ? { id: conversationId } : null)
+    setDock(true)
+  }, [setDock])
+  const assistantDock = useMemo(() => ({ continueInDock }), [continueInDock])
 
   // The signed-in user's preferences (theme, workflow view): asked once when the panel opens after sign-in.
   useEffect(() => {
@@ -369,15 +424,19 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
               )}
             </button>
 
-            {/* Theme Toggle with Circular Reveal Animation */}
-            <button
-              className="sidebar-action-btn theme-toggle-btn"
-              onClick={(e) => toggleTheme(e)}
-              title={isDark ? t('lightMode') : t('darkMode')}
-              aria-label={isDark ? t('lightMode') : t('darkMode')}
-            >
-              <Icon name={isDark ? 'light_mode' : 'dark_mode'} size={20} />
-            </button>
+            {/* The assistant: opens next to the sidebar and pushes the page aside */}
+            {canUseAssistant && (
+              <button
+                className={`sidebar-action-btn assistant-trigger-btn${dockOpen ? ' is-active' : ''}`}
+                onClick={() => (onAssistantPage ? undefined : toggleDock())}
+                disabled={onAssistantPage}
+                title={`${t('assistant')} (${formatShortcut(['mod', 'J'], MAC)})`}
+                aria-label={t('assistant')}
+                aria-pressed={dockOpen}
+              >
+                <Icon name="smart_toy" size={20} />
+              </button>
+            )}
 
 
             {/* Documentation Link */}
@@ -433,6 +492,10 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
                   <Icon name="account_circle" size={20} />
                   <span>{t('profile')}</span>
                 </button>
+                <button onClick={(e) => { setShowUserMenu(false); toggleTheme(e) }} className="profile-button theme-toggle-btn">
+                  <Icon name={isDark ? 'light_mode' : 'dark_mode'} size={20} />
+                  <span>{isDark ? t('lightMode') : t('darkMode')}</span>
+                </button>
                 <button onClick={handleLogout} className="logout-button">
                   <Icon name="logout" size={20} />
                   <span>{t('signOut')}</span>
@@ -442,15 +505,31 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
           </div>
         </div>
       </nav>
-      <main className={`main-content ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <main
+        className={`main-content ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}${dockOpen ? ' assistant-open' : ''}`}
+        style={dockOpen ? { '--assistant-width': `${assistantWidth}px` } : undefined}
+      >
         {/* Keyed by the project and the language: switching remounts the page, which loads the new project's data
             and rebuilds every text, including those formatted outside React. */}
         <div className="project-scope" key={`${projectSlug}:${i18n.language}`}>
-          {children}
+          <AssistantDockContext.Provider value={assistantDock}>
+            {children}
+          </AssistantDockContext.Provider>
         </div>
       </main>
       <NotificationPanel isOpen={isNotificationOpen} onClose={handleNotificationClose} />
-      <Assistant key={projectSlug} />
+      {dockOpen && (
+        <div className="as-dock-host" style={{ '--assistant-width': `${assistantWidth}px`, '--as-dock-left': isSidebarCollapsed ? '70px' : '250px' }}>
+          <Assistant
+            key={projectSlug}
+            variant="dock"
+            conversationId={dockConversation?.id ?? null}
+            onClose={() => setDock(false)}
+            width={assistantWidth}
+            onResize={resizeDock}
+          />
+        </div>
+      )}
       <ShortcutsHost paletteOpen={isPaletteOpen} onPaletteOpenChange={setIsPaletteOpen} showSettings={showSettings} />
     </div>
   )

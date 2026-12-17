@@ -43,6 +43,7 @@ const SettingsHub = lazy(() => import('./pages/Settings/SettingsHub'))
 const Tags = lazy(() => import('./pages/Tags'))
 const CalendarList = lazy(() => import('./pages/Calendars/CalendarList'))
 const AiUsage = lazy(() => import('./pages/AiUsage/AiUsage'))
+const AssistantPage = lazy(() => import('./pages/Assistant/AssistantPage'))
 const AiEvalList = lazy(() => import('./pages/AiEvals/AiEvalList'))
 const AiEvalDataset = lazy(() => import('./pages/AiEvals/AiEvalDataset'))
 const TopSlowJobsReport = lazy(() => import('./pages/Reports/TopSlowJobsReport'))
@@ -154,6 +155,8 @@ function App() {
                       <Route path="/apps" element={<AppList />} />
                       <Route path="/apps/:id" element={<AppDesigner />} />
                       <Route path="/ai-usage" element={<AiUsage />} />
+                      <Route path="/assistant" element={<AssistantPage />} />
+                      <Route path="/assistant/:conversationId" element={<AssistantPage />} />
                       <Route path="/ai-evals" element={<AiEvalList />} />
                       <Route path="/ai-evals/:id" element={<AiEvalDataset />} />
                       <Route path="/failed-executions" element={<FailedOccurrenceList />} />

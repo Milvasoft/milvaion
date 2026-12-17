@@ -35,5 +35,6 @@
   "user": "User",
   "accountMenu": "Account menu for {{name}}",
   "profile": "Profile",
-  "signOut": "Sign out"
+  "signOut": "Sign out",
+  "assistant": "Assistant"
 }

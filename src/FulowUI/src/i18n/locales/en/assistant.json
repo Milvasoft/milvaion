@@ -55,5 +55,8 @@
     "failed": "The assistant failed.",
     "openFailed": "The conversation could not be opened.",
     "deleteFailed": "The conversation could not be deleted."
-  }
+  },
+  "openPage": "Open on its own page",
+  "closeShortcut": "Close (Ctrl+J)",
+  "resize": "Resize the assistant"
 }
