@@ -14,6 +14,7 @@ import AiDraftCard from './AiDraft/AiDraftCard'
 import AssistantMarkdown from './AssistantMarkdown'
 import AssistantFiles from './AssistantFiles'
 import { ACCEPT, MAX_FILES, formatSize, limitFor, toBase64 } from '../utils/assistantFiles'
+import { TOUR_START_EVENT } from '../utils/tourScreen'
 import './Assistant.css'
 
 // AiToolCallStatus on the API.
@@ -475,6 +476,14 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
     return current.filter(f => f.key !== target.key)
   })
 
+  // Show me: the message becomes the goal of a guided tour on the page instead of a question.
+  const showMe = () => {
+    const goal = text.trim()
+    if (!goal || !connectionId) return
+    window.dispatchEvent(new CustomEvent(TOUR_START_EVENT, { detail: { goal, connectionId } }))
+    setText('')
+  }
+
   const send = async (answer) => {
     const typed = typeof answer !== 'string'
     const value = (typed ? text : answer).trim()
@@ -748,6 +757,11 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
                 <Select className="as-model" value={connectionId} onChange={(e) => setConnectionId(e.target.value)} aria-label={t('connection')} title={t('connection')} disabled={busy}>
                   {settings.connections.map(c => <option key={c.id} value={c.id}>{c.name === c.defaultModel ? c.name : `${c.name} · ${c.defaultModel}`}</option>)}
                 </Select>
+                {!busy && text.trim() && (
+                  <button type="button" className="as-attach as-show-me" onClick={showMe} title={t('tour.showMe')} aria-label={t('tour.showMe')} data-tour="assistant.show-me">
+                    <Icon name="tour" size={18} />
+                  </button>
+                )}
                 {busy
                   ? <button type="button" className="as-send is-stop" onClick={stop} title={t('common:actions.stop')} aria-label={t('common:actions.stop')}><Icon name="stop" size={18} /></button>
                   : <button type="button" className="as-send" onClick={send} disabled={!text.trim() && !files.length} title={t('send')} aria-label={t('send')}><Icon name="arrow_upward" size={18} /></button>}

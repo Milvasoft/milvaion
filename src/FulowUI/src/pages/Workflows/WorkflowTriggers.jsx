@@ -430,7 +430,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
               <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={copyOpenApiLink} title={t('triggers.endpoint.openApiHint')}><Icon name={openApiCopied ? 'check' : 'link'} size={16} /> {openApiCopied ? t('common:actions.copied') : t('triggers.endpoint.copyOpenApiLink')}</button>
             </>
           )}
-          <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => open(null)}><Icon name="add" size={16} /> {t('triggers.addTrigger')}</button>
+          <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" data-tour="triggers.add" onClick={() => open(null)}><Icon name="add" size={16} /> {t('triggers.addTrigger')}</button>
         </div>
       </div>
 
@@ -582,7 +582,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
                 <button className="wfd-btn wft-test-btn" onClick={testForm} disabled={busy}><Icon name="science" size={16} /> {t('triggers.test')}</button>
               )}
               <button className="wfd-btn" onClick={() => setForm(null)} disabled={busy}>{t('common:actions.cancel')}</button>
-              <button className="wfd-btn wfd-btn-primary" onClick={save} disabled={busy}>{busy ? t('common:state.saving') : editing ? t('common:actions.save') : t('common:actions.add')}</button>
+              <button className="wfd-btn wfd-btn-primary" data-tour="triggers.save" onClick={save} disabled={busy}>{busy ? t('common:state.saving') : editing ? t('common:actions.save') : t('common:actions.add')}</button>
             </div>
           </div>
         </div>

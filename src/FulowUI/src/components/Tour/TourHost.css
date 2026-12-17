@@ -1,0 +1,131 @@
+/* The tour draws over the page without catching the pointer: the user clicks the real element under the spotlight. */
+.tour-root {
+  position: fixed;
+  inset: 0;
+  /* Above the app's modals (10000): a step can point inside a dialog. */
+  z-index: 10050;
+  pointer-events: none;
+}
+
+.tour-spot {
+  position: fixed;
+  border: 2px solid var(--accent-color);
+  border-radius: 10px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+  transition: top 0.15s ease, left 0.15s ease, width 0.15s ease, height 0.15s ease;
+}
+
+.tour-bubble {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+}
+
+.tour-head {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  color: var(--accent-color);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.tour-title {
+  flex: 1;
+}
+
+.tour-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.tour-icon:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.tour-text {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.tour-muted {
+  color: var(--text-secondary);
+}
+
+.tour-error {
+  color: var(--danger, #f87171);
+}
+
+.tour-foot {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.tour-spacer {
+  flex: 1;
+}
+
+.tour-mode {
+  height: 26px;
+  padding: 0 0.3rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.tour-btn {
+  height: 28px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.tour-btn:hover {
+  background: var(--bg-hover);
+}
+
+.tour-btn--primary {
+  border-color: var(--accent-color);
+  background: var(--accent-color);
+  color: #fff;
+}
+
+.tour-btn--primary:hover {
+  filter: brightness(1.1);
+  background: var(--accent-color);
+}
+
+.tour-metrics {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.68rem;
+}

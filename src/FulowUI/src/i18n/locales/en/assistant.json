@@ -84,5 +84,22 @@
     "autoHint": "Changes run without asking; deleting still asks.",
     "all": "Don't ask",
     "allHint": "Everything runs without asking, deleting too."
+  },
+  "tour": {
+    "showMe": "Show me on the screen, step by step",
+    "title": "Guided tour",
+    "step": "Step {{number}}",
+    "reading": "Reading the screen",
+    "thinking": "Working out the next step…",
+    "close": "End the tour",
+    "skip": "Skip",
+    "next": "Next",
+    "retry": "Try again",
+    "finish": "Done",
+    "timeout": "No move for a while. Shall I look at the screen again?",
+    "mode": "Tour mode",
+    "modeHint": "Tagged: only elements marked for the tour. Untagged: every visible control.",
+    "tagged": "Tagged",
+    "untagged": "Untagged"
   }
 }

@@ -85,6 +85,7 @@ import { Skeleton } from '../../../components/Skeleton'
 import './WorkflowBuilder.css'
 import Select from '../../../components/Select'
 import InfoTip from '../../../components/InfoTip'
+import { WORKFLOW_SAVED_EVENT } from '../../../utils/tourScreen'
 
 const nodeTypes = { flow: FlowNode, box: BoxFlowNode, note: NoteNode }
 const edgeTypes = { custom: CustomEdge }
@@ -197,7 +198,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   const navigate = useNavigate()
   const location = useLocation()
   const isEdit = !!id
-  const { modalProps, showSuccess, showError, showConfirm } = useModal()
+  const { modalProps, showSuccess, showError, showConfirm, showWarning } = useModal()
   const { fitView, screenToFlowPosition, setCenter, getZoom } = useReactFlow()
 
   const [jobs, setJobs] = useState([])
@@ -1054,11 +1055,13 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
         await workflowService.update(id, { ...toPayload(current), publish: false })
         setSavedKey(docKey(await adoptServerIds(current)))
         setHasDraft(true)
+        window.dispatchEvent(new CustomEvent(WORKFLOW_SAVED_EVENT, { detail: { id } }))
         return true
       }
 
       const res = await workflowService.create(toPayload(current))
       setSavedKey(docKey(current))
+      window.dispatchEvent(new CustomEvent(WORKFLOW_SAVED_EVENT, { detail: { id: res.data } }))
 
       // A test asked for before the first save starts on the saved workflow, without a message in between.
       if (pendingTestRef.current) {
@@ -1625,7 +1628,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
   const toolbarActions = (
     <div className="wfb-toolbar-right">
-      {isDirty && <span className="wfb-unsaved">{t('toolbar.unsaved')}</span>}
+      {isDirty && <span className="wfb-unsaved" data-tour-state="unsaved">{t('toolbar.unsaved')}</span>}
       {isEdit && hasDraft && !isDirty && (
         <span className="wfb-draft-chip" title={t('toolbar.draftTitle', { version: publishedVersion })}>{t('toolbar.draft')}</span>
       )}
@@ -1646,6 +1649,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       </button>
       <button
         className={`wfb-toolbar-btn${showSettings ? ' wfb-toolbar-btn--pressed' : ''}`}
+        data-tour="builder.settings"
         onClick={() => {
           if (!showSettings) clearSelection()
           setShowSettings(p => !p)
@@ -1653,11 +1657,12 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       >
         <Icon name="settings" size={17} /> {t('toolbar.settings')}
       </button>
-      <button className="wfb-toolbar-btn" onClick={() => handleTest(null)} disabled={steps.length === 0 || saving || testBusy} title={t('test.runTitle')}>
+      <button className="wfb-toolbar-btn" data-tour="builder.test" onClick={() => handleTest(null)} disabled={steps.length === 0 || saving || testBusy} title={t('test.runTitle')}>
         <Icon name={testBusy ? 'hourglass_empty' : 'science'} size={17} /> {t('test.run')}
       </button>
       <button
         ref={addButtonRef}
+        data-tour="builder.add-step"
         className="wfb-toolbar-btn wfb-toolbar-btn--add"
         onClick={togglePalette}
         title={t('toolbar.addStepShortcut')}
@@ -1671,6 +1676,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       )}
       <button
         className={`wfb-toolbar-btn${isEdit ? '' : ' wfb-toolbar-btn--save'}`}
+        data-tour="builder.save"
         onClick={handleSave}
         disabled={saving}
         title={isEdit ? t('toolbar.saveDraftTitle') : t('toolbar.saveTitle')}
@@ -1679,7 +1685,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
         {saving ? t('common:state.saving') : isEdit ? t('toolbar.saveDraft') : t('common:actions.save')}
       </button>
       {isEdit && (
-        <button className="wfb-toolbar-btn wfb-toolbar-btn--save" onClick={handlePublish} disabled={saving || (!hasDraft && !isDirty)} title={t('toolbar.publishTitle')}>
+        <button className="wfb-toolbar-btn wfb-toolbar-btn--save" data-tour="builder.publish" onClick={handlePublish} disabled={saving || (!hasDraft && !isDirty)} title={t('toolbar.publishTitle')}>
           <Icon name="publish" size={17} /> {t('toolbar.publish')}
         </button>
       )}
@@ -1717,6 +1723,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
             ref={embedded ? undefined : nameInputRef}
             className="wfb-name-input"
             value={form.name}
+            data-tour="builder.name"
             onChange={e => setField('name', e.target.value, true)}
             placeholder={t('toolbar.namePlaceholder')}
           />
@@ -1761,7 +1768,12 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
             onClose={closePalette}
             leaving={!palette}
             onExited={unmountPalette}
-            onAddTrigger={embedded ? () => { setPalette(null); window.dispatchEvent(new CustomEvent(ADD_TRIGGER_EVENT)) } : null}
+            onAddTrigger={embedded ? () => {
+              setPalette(null)
+              // Triggers belong to a saved workflow: a new one has no triggers panel to open yet.
+              if (isEdit) window.dispatchEvent(new CustomEvent(ADD_TRIGGER_EVENT))
+              else showWarning(t('addPanel.trigger.saveFirst'))
+            } : null}
           />
         )}
         {/* The workflow on the canvas, or as YAML in the format of the CLI; both edit the same workflow. */}
@@ -1865,6 +1877,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
                   ref={nameInputRef}
                   className="wfb-input"
                   value={form.name}
+                  data-tour="builder.name"
                   onChange={e => setField('name', e.target.value, true)}
                   placeholder={t('toolbar.namePlaceholder')}
                 />

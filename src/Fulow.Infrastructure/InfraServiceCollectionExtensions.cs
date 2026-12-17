@@ -241,6 +241,7 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<FailureAnalysisSource>();
         services.AddScoped<SummarySource>();
         services.AddScoped<IAssistantService, AssistantService>();
+        services.AddScoped<IAssistantTourService, AssistantTourService>();
         services.AddScoped<IAssistantMemory, AssistantMemory>();
         services.AddAgents(configuration);
         services.AddHostedService<AiEvalRunService>();

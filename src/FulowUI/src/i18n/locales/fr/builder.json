@@ -731,7 +731,8 @@
     "noApps": "Aucune application pour le moment.",
     "trigger": {
       "label": "Ajouter un déclencheur",
-      "description": "Ce qui lance le workflow : un webhook, une planification, un e-mail, un message ou un fichier. Un workflow peut en avoir plusieurs."
+      "description": "Ce qui lance le workflow : un webhook, une planification, un e-mail, un message ou un fichier. Un workflow peut en avoir plusieurs.",
+      "saveFirst": "Enregistrez d'abord le workflow ; les déclencheurs s'ajoutent à un workflow enregistré."
     },
     "sections": {
       "ai": {

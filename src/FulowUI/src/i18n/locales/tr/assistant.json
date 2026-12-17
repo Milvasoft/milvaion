@@ -84,5 +84,22 @@
     "autoHint": "Değişiklikler sormadan yapılır; silme yine sorulur.",
     "all": "Hiç sorma",
     "allHint": "Silme dahil her şey sormadan yapılır."
+  },
+  "tour": {
+    "showMe": "Ekranda adım adım göster",
+    "title": "Rehberli tur",
+    "step": "Adım {{number}}",
+    "reading": "Ekran okunuyor",
+    "thinking": "Sonraki adım hazırlanıyor…",
+    "close": "Turu bitir",
+    "skip": "Atla",
+    "next": "Devam",
+    "retry": "Tekrar dene",
+    "finish": "Tamam",
+    "timeout": "Bir süredir hareket yok. Ekrana yeniden bakayım mı?",
+    "mode": "Tur modu",
+    "modeHint": "Etiketli: yalnızca tur için işaretli elemanlar. Etiketsiz: görünen her kontrol.",
+    "tagged": "Etiketli",
+    "untagged": "Etiketsiz"
   }
 }

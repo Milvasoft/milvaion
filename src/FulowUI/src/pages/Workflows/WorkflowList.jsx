@@ -295,7 +295,7 @@ function WorkflowList() {
       </>}
       actions={<>
         <ImportButton />
-        <Link to="/workflows/new/builder" className="dtl-btn dtl-btn--primary">
+        <Link to="/workflows/new/builder" className="dtl-btn dtl-btn--primary" data-tour="workflows.new">
           <Icon name="add" size={18} />
           {t('list.create')}
         </Link>
@@ -342,7 +342,7 @@ function WorkflowList() {
         <Icon name="account_tree" size={40} />
         <h3>{t('list.emptyTitle')}</h3>
         <p>{t('list.emptyText')}</p>
-        <Link to="/workflows/new/builder" className="dtl-btn dtl-btn--primary">{t('list.create')}</Link>
+        <Link to="/workflows/new/builder" className="dtl-btn dtl-btn--primary" data-tour="workflows.new">{t('list.create')}</Link>
       </div>
     )
     : <div className="wv-list-empty"><p>{t('list.empty')}</p></div>

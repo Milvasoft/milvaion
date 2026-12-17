@@ -2477,6 +2477,168 @@
         <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantEventDto.Options">
             <summary>For a question of the pre-layer: the answers the user can pick.</summary>
         </member>
+        <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourElementDto">
+            <summary>
+            An element of the screen the user is on, as the guided tour read it.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourElementDto.Id">
+            <summary>Id the tour gave it for this screen (e1, e2, ...).</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourElementDto.Role">
+            <summary>button, link, input, select, option, tab, ...</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourElementDto.Label">
+            <summary>What it says, cut and with personal data masked.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourElementDto.Tour">
+            <summary>Its data-tour name, when it has one.</summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourStepDto">
+            <summary>
+            A step of the tour that was shown, and what the user did with it.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourStepDto.Target">
+            <summary>What it pointed at, as the label of the element; null for a step that only explained.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourStepDto.Text">
+            <summary>What it said.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourStepDto.Outcome">
+            <summary>done, skipped, timeout or offtrack (the user did something else).</summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest">
+            <summary>
+            Asks for the next step of a guided tour, from the screen as it is now.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest.ConnectionId">
+            <summary>The connection to use; the project's quick-step connection is used when there is one.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest.TourId">
+            <summary>Identifies the tour in the measurements.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest.Goal">
+            <summary>What the user wants to learn to do, in their words.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest.Mode">
+            <summary><c>tagged</c> (elements with data-tour) or <c>untagged</c> (every visible control).</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest.Route">
+            <summary>The path of the page.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest.Title">
+            <summary>The page's title.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest.State">
+            <summary>A short summary of the page's state (an open dialog, a panel, a message on screen).</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest.Elements">
+            <summary>The elements the step may point at.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest.Steps">
+            <summary>The steps shown so far.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest.ScreenMs">
+            <summary>How long reading the screen took in the browser, in milliseconds.</summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextDto">
+            <summary>
+            The next step of a tour.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextDto.Target">
+            <summary>Id of the element to point at, one of the request's; null for a step that only explains.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextDto.Text">
+            <summary>What to say.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextDto.WaitFor">
+            <summary>click, input, route or none.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextDto.Done">
+            <summary>The goal is reached; the tour ends with this text.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextDto.ModelMs">
+            <summary>How long the model call took, in milliseconds.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextDto.InputTokens">
+            <summary>Input tokens of the call.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextDto.OutputTokens">
+            <summary>Output tokens of the call.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextDto.Cost">
+            <summary>Cost of the call with the connection's prices, when they are known.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextDto.Model">
+            <summary>The model that answered.</summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourFinishRequest">
+            <summary>
+            How a tour ended.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourFinishRequest.TourId">
+            <summary>The tour.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourFinishRequest.Mode">
+            <summary><c>tagged</c> or <c>untagged</c>.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourFinishRequest.Outcome">
+            <summary>done (the model said so), closed, timeout or error.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourFinishRequest.GoalReached">
+            <summary>Whether the target action happened (for the workflow tour: a workflow was saved).</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourFinishRequest.Steps">
+            <summary>Steps shown.</summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourModeStatsDto">
+            <summary>
+            What the tours of one mode measured since the server started.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourModeStatsDto.Mode">
+            <summary><c>tagged</c> or <c>untagged</c>.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourModeStatsDto.Started">
+            <summary>Tours that asked for a first step.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourModeStatsDto.Finished">
+            <summary>Tours that reported how they ended.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourModeStatsDto.GoalReached">
+            <summary>Tours that reached the target action.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourModeStatsDto.CompletionRate">
+            <summary>GoalReached / Started.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourModeStatsDto.Steps">
+            <summary>Steps produced.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourModeStatsDto.InvalidTargets">
+            <summary>Steps whose target the model invented (not on the screen); they were shown without a highlight.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourModeStatsDto.Failures">
+            <summary>Calls that failed or could not be read.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourModeStatsDto.AverageModelMs">
+            <summary>Average model call per step, in milliseconds.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourModeStatsDto.AverageScreenMs">
+            <summary>Average screen reading per step in the browser, in milliseconds.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourModeStatsDto.InputTokens">
+            <summary>Input tokens, all steps.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourModeStatsDto.OutputTokens">
+            <summary>Output tokens, all steps.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantTourModeStatsDto.Cost">
+            <summary>Cost, all steps whose cost is known.</summary>
+        </member>
         <member name="T:Fulow.Application.Dtos.AiBudgetDtos.AiBudgetDto">
             <summary>
             A budget and how much of it is used in the current period.
@@ -11544,6 +11706,45 @@
         </member>
         <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantToolCatalog.Split(System.String)">
             <summary>Loaded tools from their stored form.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantTour">
+            <summary>
+            A guided tour written live by a model: one step at a time, from the screen the user is on now. Each step points at one
+            element the browser listed; the model cannot point anywhere else. It shows and explains, it never acts.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantTour.Marker">
+            <summary>The first line of the instructions; lets a test tell a tour call from the others.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantTour.MaxElements">
+            <summary>Most elements a screen may list.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantTour.MaxSteps">
+            <summary>Most steps of the history the model reads.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantTour.Modes">
+            <summary>The modes: elements with data-tour names, or every visible control.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantTour.Mode(System.String)">
+            <summary>The mode, or tagged.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantTour.Instructions">
+            <summary>Instructions of a step call.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantTour.Input(Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest,System.Collections.Generic.IReadOnlyList{System.String},System.String)">
+            <summary>The prompt of a step call.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantTour.Elements(System.Collections.Generic.IEnumerable{Fulow.Application.Dtos.AiAssistantDtos.AssistantTourElementDto})">
+            <summary>The element lines of the prompt, at most <see cref="F:Fulow.Application.Features.Ai.Assistant.AssistantTour.MaxElements"/>; ids are kept as the browser gave them.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantTour.Step">
+            <summary>A step read from the model's answer; null when the answer cannot be used.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantTour.Step.#ctor(System.String,System.String,System.String,System.Boolean,System.Boolean)">
+            <summary>A step read from the model's answer; null when the answer cannot be used.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantTour.Read(System.String,System.Collections.Generic.IReadOnlySet{System.String})">
+            <summary>Reads the model's answer against the ids that were on the screen.</summary>
         </member>
         <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantUiTools">
             <summary>
@@ -28601,6 +28802,20 @@
         </member>
         <member name="P:Fulow.Application.Interfaces.Ai.AssistantToolResult.IsError">
             <summary>Whether it failed or was refused.</summary>
+        </member>
+        <member name="T:Fulow.Application.Interfaces.Ai.IAssistantTourService">
+            <summary>
+            Guided tours written live by a model, step by step from the screen the user is on, and what they measured.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Interfaces.Ai.IAssistantTourService.NextAsync(Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest,System.Threading.CancellationToken)">
+            <summary>The next step for the screen as it is now; throws <see cref="T:System.InvalidOperationException"/> with a message for the user.</summary>
+        </member>
+        <member name="M:Fulow.Application.Interfaces.Ai.IAssistantTourService.Finish(Fulow.Application.Dtos.AiAssistantDtos.AssistantTourFinishRequest)">
+            <summary>Records how a tour ended.</summary>
+        </member>
+        <member name="M:Fulow.Application.Interfaces.Ai.IAssistantTourService.Stats">
+            <summary>What the tours measured since the server started, per mode.</summary>
         </member>
         <member name="T:Fulow.Application.Interfaces.Approvals.IApprovalLinkService">
             <summary>

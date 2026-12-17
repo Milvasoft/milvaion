@@ -84,5 +84,22 @@
     "autoHint": "Les modifications se font sans demander ; une suppression demande toujours.",
     "all": "Ne pas demander",
     "allHint": "Tout se fait sans demander, suppressions comprises."
+  },
+  "tour": {
+    "showMe": "Me montrer à l'écran, pas à pas",
+    "title": "Visite guidée",
+    "step": "Étape {{number}}",
+    "reading": "Lecture de l'écran",
+    "thinking": "Préparation de l'étape suivante…",
+    "close": "Terminer la visite",
+    "skip": "Passer",
+    "next": "Suivant",
+    "retry": "Réessayer",
+    "finish": "Terminé",
+    "timeout": "Rien ne bouge depuis un moment. Je relis l'écran ?",
+    "mode": "Mode de visite",
+    "modeHint": "Balisé : seuls les éléments marqués pour la visite. Non balisé : tous les contrôles visibles.",
+    "tagged": "Balisé",
+    "untagged": "Non balisé"
   }
 }

@@ -695,7 +695,8 @@
     "noApps": "暂无应用。",
     "trigger": {
       "label": "添加触发器",
-      "description": "启动工作流的方式：Webhook、计划、邮件、消息或文件。一个工作流可以有多个触发器。"
+      "description": "启动工作流的方式：Webhook、计划、邮件、消息或文件。一个工作流可以有多个触发器。",
+      "saveFirst": "请先保存工作流；触发器只能添加到已保存的工作流。"
     },
     "sections": {
       "ai": {

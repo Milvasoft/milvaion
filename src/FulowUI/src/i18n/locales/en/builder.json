@@ -713,7 +713,8 @@
     "noApps": "No apps yet.",
     "trigger": {
       "label": "Add a trigger",
-      "description": "What starts the workflow: a webhook, a schedule, a mail, a message or a file. A workflow can have several."
+      "description": "What starts the workflow: a webhook, a schedule, a mail, a message or a file. A workflow can have several.",
+      "saveFirst": "Save the workflow first; triggers are added to a saved workflow."
     },
     "sections": {
       "ai": {

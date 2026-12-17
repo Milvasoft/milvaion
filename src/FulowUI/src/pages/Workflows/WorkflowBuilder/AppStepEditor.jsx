@@ -66,6 +66,7 @@ function AppStepEditor({ step, onChange, workers = [], context }) {
         <label htmlFor="wfb-app-connection">{t('apps.connection')}</label>
         <Select
           id="wfb-app-connection"
+          data-tour="step.app-connection"
           className="wfb-select"
           value={call.connection}
           onChange={e => onChange(withConnectorCall(step, { connection: e.target.value }, definition))}

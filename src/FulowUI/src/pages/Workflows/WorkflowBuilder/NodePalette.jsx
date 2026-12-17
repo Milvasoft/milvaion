@@ -160,6 +160,7 @@ function NodePalette({ onPick, onClose, onAddTrigger = null, leaving = false, on
       tabIndex={0}
       draggable
       className="wfb-add-item"
+      data-tour={`palette.step.${type.id}`}
       onDragStart={event => onDragStart(event, type)}
       onClick={() => onPick(type)}
       onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onPick(type) } }}
@@ -212,6 +213,7 @@ function NodePalette({ onPick, onClose, onAddTrigger = null, leaving = false, on
           onChange={e => setQuery(e.target.value)}
           placeholder={t('palette.searchPlaceholder')}
           aria-label={t('palette.search')}
+          data-tour="palette.search"
         />
       </div>
 
@@ -242,6 +244,7 @@ function NodePalette({ onPick, onClose, onAddTrigger = null, leaving = false, on
                     tabIndex={0}
                     draggable
                     className="wfb-add-fav"
+                    data-tour={`palette.recent.${type.id}`}
                     onDragStart={event => onDragStart(event, type)}
                     onClick={() => onPick(type)}
                     onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); onPick(type) } }}
@@ -257,7 +260,7 @@ function NodePalette({ onPick, onClose, onAddTrigger = null, leaving = false, on
             )}
 
             {SECTIONS.map(s => (
-              <button key={s.key} type="button" className="wfb-add-section" onClick={() => setSection(s.key)}>
+              <button key={s.key} type="button" className="wfb-add-section" data-tour={`palette.section.${s.key}`} onClick={() => setSection(s.key)}>
                 <span className="wfb-add-section-icon"><Icon name={s.icon} size={20} /></span>
                 <span className="wfb-add-item-text">
                   <span className="wfb-add-item-label">{t(`addPanel.sections.${s.key}.label`)}</span>
@@ -270,7 +273,7 @@ function NodePalette({ onPick, onClose, onAddTrigger = null, leaving = false, on
             {onAddTrigger && (
               <>
                 <div className="wfb-add-divider" />
-                <button type="button" className="wfb-add-section" onClick={onAddTrigger}>
+                <button type="button" className="wfb-add-section" data-tour="palette.add-trigger" onClick={onAddTrigger}>
                   <span className="wfb-add-section-icon"><Icon name="bolt" size={20} /></span>
                   <span className="wfb-add-item-text">
                     <span className="wfb-add-item-label">{t('addPanel.trigger.label')}</span>
@@ -297,6 +300,7 @@ function NodePalette({ onPick, onClose, onAddTrigger = null, leaving = false, on
                   tabIndex={0}
                   draggable
                   className="wfb-add-app"
+                  data-tour={`palette.app.${type.id}`}
                   onDragStart={event => onDragStart(event, type)}
                   onClick={() => onPick(type)}
                   onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); onPick(type) } }}

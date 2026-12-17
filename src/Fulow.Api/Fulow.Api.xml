@@ -761,7 +761,7 @@
             The assistant. Conversations belong to the signed-in user; API keys cannot use it.
             </summary>
         </member>
-        <member name="M:Fulow.Api.Controllers.AiAssistantController.#ctor(Fulow.Application.Interfaces.Ai.IAssistantService,Fulow.Application.Interfaces.Ai.IAssistantMemory,Fulow.Application.Interfaces.IFulowDbContextAccessor,Microsoft.Extensions.Options.IOptions{Fulow.Application.Utils.Models.Options.AssistantOptions},Microsoft.Extensions.Hosting.IHostApplicationLifetime)">
+        <member name="M:Fulow.Api.Controllers.AiAssistantController.#ctor(Fulow.Application.Interfaces.Ai.IAssistantService,Fulow.Application.Interfaces.Ai.IAssistantMemory,Fulow.Application.Interfaces.IFulowDbContextAccessor,Microsoft.Extensions.Options.IOptions{Fulow.Application.Utils.Models.Options.AssistantOptions},Microsoft.Extensions.Hosting.IHostApplicationLifetime,Fulow.Application.Interfaces.Ai.IAssistantTourService)">
             <summary>
             The assistant. Conversations belong to the signed-in user; API keys cannot use it.
             </summary>
@@ -819,6 +819,22 @@
         <member name="M:Fulow.Api.Controllers.AiAssistantController.DeleteMemoryAsync(System.Guid,System.Boolean,System.Threading.CancellationToken)">
             <summary>
             Deletes a memory. One of the project needs AiAssistantManagement.ManageMemory.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAssistantController.NextTourStepAsync(Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest,System.Threading.CancellationToken)">
+            <summary>
+            The next step of a guided tour, written by the model from the screen the user is on now. It points and explains; it
+            changes nothing.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAssistantController.FinishTour(Fulow.Application.Dtos.AiAssistantDtos.AssistantTourFinishRequest)">
+            <summary>
+            Records how a guided tour ended.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAssistantController.GetTourStats">
+            <summary>
+            What the guided tours measured since the server started, per mode (tagged, untagged).
             </summary>
         </member>
         <member name="T:Fulow.Api.Controllers.AiBudgetsController">

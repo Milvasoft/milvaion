@@ -18,6 +18,7 @@ import { userCan } from '../utils/permissions'
 import { visibleSettingsGroups } from '../pages/Settings/settingsSections'
 import ProjectSwitcher from './ProjectSwitcher'
 import ShortcutsHost from './Shortcuts/ShortcutsHost'
+import TourHost from './Tour/TourHost'
 import { NAV_ITEMS } from './navItems'
 import accountService from '../services/accountService'
 import { changeLanguage, currentLanguage } from '../i18n'
@@ -399,7 +400,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
                     <ul className="nav-submenu">
                       {item.children.map(child => (
                         <li key={child.to} className={isActive(child.to) ? 'active' : ''}>
-                          <Link to={child.to} title={t(child.labelKey)}>
+                          <Link to={child.to} title={t(child.labelKey)} data-tour={`nav${child.to.replace(/\//g, '.')}`}>
                             <Icon name={child.icon} size={18} />
                             <span>{t(child.labelKey)}</span>
                           </Link>
@@ -424,7 +425,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
                   )}
                 </Link>
               ) : (
-                <Link to={item.to} title={t(item.titleKey ?? item.labelKey)}>
+                <Link to={item.to} title={t(item.titleKey ?? item.labelKey)} data-tour={`nav${item.to.replace(/\//g, '.')}`}>
                   <Icon name={item.icon} size={20} />
                   {!isSidebarCollapsed && <span>{t(item.labelKey)}</span>}
                 </Link>
@@ -548,6 +549,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
           />
         </div>
       )}
+      <TourHost />
       <ShortcutsHost paletteOpen={isPaletteOpen} onPaletteOpenChange={setIsPaletteOpen} showSettings={showSettings} />
     </div>
   )

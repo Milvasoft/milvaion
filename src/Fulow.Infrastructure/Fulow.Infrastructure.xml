@@ -2803,6 +2803,27 @@
         <member name="P:Fulow.Infrastructure.Services.Ai.AssistantService.Run.Memories">
             <summary>The memories in the instructions, read once per request so that its calls read the same.</summary>
         </member>
+        <member name="T:Fulow.Infrastructure.Services.Ai.AssistantTourService">
+            <inheritdoc cref="T:Fulow.Application.Interfaces.Ai.IAssistantTourService"/>
+            <remarks>
+            A proof of concept: the measurements live in memory and start over with the server. Every step is also logged.
+            </remarks>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantTourService.#ctor(Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Interfaces.Ai.IAiConnectionClient,Fulow.Application.Features.Ai.ProjectSecretMasking,Microsoft.AspNetCore.Http.IHttpContextAccessor,Microsoft.Extensions.Logging.ILogger{Fulow.Infrastructure.Services.Ai.AssistantTourService})">
+            <inheritdoc cref="T:Fulow.Application.Interfaces.Ai.IAssistantTourService"/>
+            <remarks>
+            A proof of concept: the measurements live in memory and start over with the server. Every step is also logged.
+            </remarks>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantTourService.NextAsync(Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantTourService.Finish(Fulow.Application.Dtos.AiAssistantDtos.AssistantTourFinishRequest)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantTourService.Stats">
+            <inheritdoc/>
+        </member>
         <member name="T:Fulow.Infrastructure.Services.Alerting.AlertChannelBase`1">
             <summary>
             Base class for alert channels providing common functionality.

@@ -52,6 +52,10 @@ export const assistantService = {
   saveAgentSettings: async (settings) => api.put('/aiagent/settings', settings),
   getAgentTasks: async () => api.get('/aiagent/tasks'),
   decideAgentProposal: async (id, apply) => api.post('/aiagent/proposals/decision', { id, apply }),
+  // The guided tour: one step from the screen as it is now, how a tour ended, and what tours measured.
+  tourNext: async (body) => api.post('/aiassistant/tour/next', body),
+  tourFinish: async (body) => api.post('/aiassistant/tour/finish', body),
+  tourStats: async () => api.get('/aiassistant/tour/stats'),
   send: (body, signal) => stream('/aiassistant/messages', body, signal),
   decide: (body, signal) => stream('/aiassistant/decisions', body, signal)
 }

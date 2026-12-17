@@ -23,7 +23,7 @@ namespace Fulow.Api.Controllers;
 [ApiVersion(GlobalConstant.CurrentApiVersion)]
 [ApiExplorerSettings(GroupName = "v1.0")]
 [Auth(PermissionCatalog.AiAssistantManagement.Use)]
-public class AiAssistantController(IAssistantService assistant, IAssistantMemory memory, IFulowDbContextAccessor dbContextAccessor, IOptions<AssistantOptions> options, IHostApplicationLifetime lifetime) : ControllerBase
+public class AiAssistantController(IAssistantService assistant, IAssistantMemory memory, IFulowDbContextAccessor dbContextAccessor, IOptions<AssistantOptions> options, IHostApplicationLifetime lifetime, IAssistantTourService tours) : ControllerBase
 {
     private const string _signInMessage = "Sign in with a user account to use the assistant.";
 
@@ -152,6 +152,46 @@ public class AiAssistantController(IAssistantService assistant, IAssistantMemory
 
         return await memory.ForgetAsync(forProject ? null : UserId, id, cancellation) ? Response<Guid>.Success(id) : Response<Guid>.Error(id, "Memory not found.");
     }
+
+    /// <summary>
+    /// The next step of a guided tour, written by the model from the screen the user is on now. It points and explains; it
+    /// changes nothing.
+    /// </summary>
+    [HttpPost("tour/next")]
+    public async Task<Response<AssistantTourNextDto>> NextTourStepAsync(AssistantTourNextRequest request, CancellationToken cancellation)
+    {
+        if (UserId == null)
+            return Response<AssistantTourNextDto>.Error(default, _signInMessage);
+
+        try
+        {
+            return Response<AssistantTourNextDto>.Success(await tours.NextAsync(request, cancellation));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Response<AssistantTourNextDto>.Error(default, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Records how a guided tour ended.
+    /// </summary>
+    [HttpPost("tour/finish")]
+    public Response<bool> FinishTour(AssistantTourFinishRequest request)
+    {
+        if (UserId == null)
+            return Response<bool>.Error(false, _signInMessage);
+
+        tours.Finish(request);
+
+        return Response<bool>.Success(true);
+    }
+
+    /// <summary>
+    /// What the guided tours measured since the server started, per mode (tagged, untagged).
+    /// </summary>
+    [HttpGet("tour/stats")]
+    public Response<List<AssistantTourModeStatsDto>> GetTourStats() => Response<List<AssistantTourModeStatsDto>>.Success(tours.Stats());
 
     private bool CanManageProjectMemory => User.IsInRole(PermissionCatalog.App.SuperAdmin) || User.IsInRole(PermissionCatalog.AiAssistantManagement.ManageMemory);
 

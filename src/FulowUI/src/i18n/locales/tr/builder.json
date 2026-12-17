@@ -713,7 +713,8 @@
     "noApps": "Henüz uygulama yok.",
     "trigger": {
       "label": "Tetikleyici ekle",
-      "description": "İş akışını ne başlatır: webhook, zamanlama, e-posta, mesaj ya da dosya. Bir iş akışının birden çok tetikleyicisi olabilir."
+      "description": "İş akışını ne başlatır: webhook, zamanlama, e-posta, mesaj ya da dosya. Bir iş akışının birden çok tetikleyicisi olabilir.",
+      "saveFirst": "Önce workflow'u kaydet; trigger'lar kayıtlı bir workflow'a eklenir."
     },
     "sections": {
       "ai": {
