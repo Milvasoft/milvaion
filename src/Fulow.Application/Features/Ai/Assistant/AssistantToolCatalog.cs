@@ -35,6 +35,7 @@ public static class AssistantToolCatalog
         "list_workers",
         "summarize_logs", "search_logs",
         "docs_search", "memory_search", "remember",
+        AssistantUiTools.OpenPage,
     };
 
     // Words a user says for what tools call otherwise; a query with the key also matches the values.

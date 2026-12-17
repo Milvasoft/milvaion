@@ -244,7 +244,12 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
                 await run.Events.WriteAsync(new AssistantEventDto { Type = "tool", Call = ToDto(call) }, cancellationToken);
 
-                var result = call.ToolName == AssistantToolCatalog.FindTool ? await FindToolsAsync(run, call, cancellationToken) : await InvokeAsync(call, cancellationToken);
+                var result = call.ToolName switch
+                {
+                    AssistantToolCatalog.FindTool => await FindToolsAsync(run, call, cancellationToken),
+                    AssistantUiTools.OpenPage => await OpenPageAsync(run, call, cancellationToken),
+                    _ => await InvokeAsync(call, cancellationToken)
+                };
 
                 call.Status = result.IsError ? AiToolCallStatus.Failed : AiToolCallStatus.Done;
                 call.Result = result.Content;
@@ -524,6 +529,17 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         return new AssistantToolResult(AssistantToolCatalog.Describe(found, AssistantToolCatalog.Missing(all, names)), false);
     }
 
+    // The browser opens the page when the event arrives; the server only checks that it is a page of the interface.
+    private static async Task<AssistantToolResult> OpenPageAsync(Run run, AiToolCall call, CancellationToken cancellationToken)
+    {
+        if (AssistantUiTools.ReadPath(call.Arguments) is not { } path)
+            return new AssistantToolResult("That is not a page of the interface. Give a path that starts with /, such as /jobs/<id>.", true);
+
+        await run.Events.WriteAsync(new AssistantEventDto { Type = "ui", Reason = "navigate", Text = path }, cancellationToken);
+
+        return new AssistantToolResult($"Opened {path} for the user.", false);
+    }
+
     private async Task LoadToolsAsync(Run run, IEnumerable<string> names, CancellationToken cancellationToken)
     {
         if (!_options.ToolCatalog)
@@ -782,6 +798,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
                 throw new AssistantException("Select a project first.");
 
             _tools = (await tools.ListAsync(cancellationToken)).Where(t => t.Name != AssistantToolCatalog.FindTool).ToDictionary(t => t.Name, StringComparer.Ordinal);
+            _tools[AssistantUiTools.OpenPage] = AssistantUiTools.OpenPageTool;
             _tools[AssistantToolCatalog.FindTool] = AssistantToolCatalog.Finder(_tools.Values.Where(t => !AssistantToolCatalog.Core.Contains(t.Name)));
 
             await work(new Run { Db = Db(scope), Events = events }, cancellationToken);

@@ -828,6 +828,20 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         seen[2].Tools.Select(t => t.Name).Should().Contain("delete_job", "loaded tools stay in the conversation");
     }
 
+    [Fact]
+    public async Task OpenPage_ShouldTellTheBrowser_AndRefuseOtherHosts()
+    {
+        await SeedUserAsync("uma", 660, PermissionCatalog.AiAssistantManagement.Use);
+        var uma = await _factory.CreateClient().LoginAsync("uma");
+
+        Script(_ => new AiCompletion { Text = string.Empty, StopReason = "tool_use", InputTokens = 3, OutputTokens = 2, ToolCalls = [new Fulow.Ai.AiToolCall("call_a", "open_page", """{"path":"/workers"}"""), new Fulow.Ai.AiToolCall("call_b", "open_page", """{"path":"https://evil.example"}""")] }, _ => Text("There."));
+
+        var events = await SendAsync(uma, "show me the workers");
+
+        events.Where(e => e.Type == "ui").Select(e => e.Text).Should().Equal("/workers");
+        events.Where(e => e.Type == "tool" && e.Call.Tool == "open_page").Select(e => e.Call.Status).Should().Contain((int)AiToolCallStatus.Failed);
+    }
+
     #endregion
 
     #region Memory
