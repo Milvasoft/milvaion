@@ -318,6 +318,67 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
     }
 
     [Fact]
+    public async Task AutoMode_ShouldRunChangesAtOnceButAskBeforeDeleting()
+    {
+        var ada = await _factory.CreateClient().LoginAsync("ada");
+        var seen = Script(_ => ToolCall("set_job_active", new { jobId = _jobId, isActive = false }), _ => ToolCall("delete_job", new { jobId = _jobId }), _ => Text("done"));
+
+        var events = await SendAsync(ada, "pause it, then delete it", approval: "auto");
+
+        (await JobIsActiveAsync()).Should().BeFalse("a change runs at once");
+        events.Should().NotContain(e => e.Type == "confirm" && e.Call.Tool == "set_job_active");
+        seen[1].Messages[^1].ToolResults.Single().IsError.Should().BeFalse();
+
+        events[^1].Reason.Should().Be("confirm");
+        events.Single(e => e.Type == "confirm").Call.Tool.Should().Be("delete_job");
+        (await JobExistsAsync()).Should().BeTrue("deleting still waits for the user");
+
+        var paused = await GetDbContext().AiToolCalls.SingleAsync(c => c.ToolName == "set_job_active");
+        paused.NeedsConfirmation.Should().BeTrue();
+        paused.DecidedAt.Should().NotBeNull();
+        paused.Status.Should().Be(AiToolCallStatus.Done);
+
+        (await DecideAsync(ada, events, approve: true, approval: "auto"))[^1].Reason.Should().Be("end");
+        (await JobExistsAsync()).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AllMode_ShouldRunEveryChangeAtOnce()
+    {
+        var ada = await _factory.CreateClient().LoginAsync("ada");
+        Script(_ => ToolCall("delete_job", new { jobId = _jobId }), _ => Text("deleted"));
+
+        var events = await SendAsync(ada, "delete it", approval: "all");
+
+        events.Should().NotContain(e => e.Type == "confirm");
+        events[^1].Reason.Should().Be("end");
+        (await JobExistsAsync()).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("ask")]
+    [InlineData("ALL ")]
+    [InlineData("never")]
+    public async Task UnknownOrAskMode_ShouldAskForEveryChange(string approval)
+    {
+        var ada = await _factory.CreateClient().LoginAsync("ada");
+        Script(_ => ToolCall("set_job_active", new { jobId = _jobId, isActive = false }), _ => Text("ok"));
+
+        var events = await SendAsync(ada, "pause it", approval: approval);
+
+        if (approval?.Trim().ToLowerInvariant() == "all")
+        {
+            (await JobIsActiveAsync()).Should().BeFalse();
+
+            return;
+        }
+
+        events[^1].Reason.Should().Be("confirm");
+        (await JobIsActiveAsync()).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task LateConfirmation_ShouldBeRefused()
     {
         var ada = await _factory.CreateClient().LoginAsync("ada");
@@ -833,7 +894,7 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         var conversationId = events[0].ConversationId!.Value;
 
         events.Single(e => e.Type == "tool" && e.Call.Status == (int)AiToolCallStatus.Done).Call.Tool.Should().Be("find_tools");
-        seen[1].Messages.Last().ToolResults.Single().Content.Should().Contain("delete_job (runs after the user confirms)").And.Contain("list_exclusion_calendars");
+        seen[1].Messages.Last().ToolResults.Single().Content.Should().Contain("delete_job (changes something)").And.Contain("list_exclusion_calendars");
         seen[1].Tools.Select(t => t.Name).Should().Contain(["delete_job", "list_exclusion_calendars"]);
 
         await SendAsync(fin, "and now?", conversationId);
@@ -1230,14 +1291,14 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
 
     private static AiCompletion ToolCall(string name, object arguments) => new() { Text = string.Empty, StopReason = "tool_use", InputTokens = 3, OutputTokens = 2, ToolCalls = [new Fulow.Ai.AiToolCall($"call_{Guid.NewGuid():N}", name, JsonSerializer.Serialize(arguments))] };
 
-    private Task<List<Event>> SendAsync(HttpClient client, string text, Guid? conversationId = null)
-        => PostAsync(client, "messages", new { ConversationId = conversationId, ConnectionId = _connectionId, Text = text });
+    private Task<List<Event>> SendAsync(HttpClient client, string text, Guid? conversationId = null, string approval = null)
+        => PostAsync(client, "messages", new { ConversationId = conversationId, ConnectionId = _connectionId, Text = text, Approval = approval });
 
-    private Task<List<Event>> DecideAsync(HttpClient client, List<Event> events, bool approve, string hash = null)
+    private Task<List<Event>> DecideAsync(HttpClient client, List<Event> events, bool approve, string hash = null, string approval = null)
     {
         var call = events.Single(e => e.Type == "confirm").Call;
 
-        return PostAsync(client, "decisions", new { ConversationId = events[0].ConversationId!.Value, ConnectionId = _connectionId, CallId = call.Id, Hash = hash ?? call.Hash, Approve = approve });
+        return PostAsync(client, "decisions", new { ConversationId = events[0].ConversationId!.Value, ConnectionId = _connectionId, CallId = call.Id, Hash = hash ?? call.Hash, Approve = approve, Approval = approval });
     }
 
     private static async Task<List<Event>> PostAsync(HttpClient client, string path, object body)

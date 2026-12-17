@@ -75,5 +75,14 @@
     "tooLarge": "{{name}} is too large; it may be at most {{size}}.",
     "readFailed": "The file could not be read.",
     "dropHere": "Drop files to attach them"
+  },
+  "approval": {
+    "label": "Approval",
+    "ask": "Ask every time",
+    "askHint": "Every change waits for your approval.",
+    "auto": "Auto",
+    "autoHint": "Changes run without asking; deleting still asks.",
+    "all": "Don't ask",
+    "allHint": "Everything runs without asking, deleting too."
   }
 }

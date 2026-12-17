@@ -2377,6 +2377,9 @@
         <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantMessageRequest.Attachments">
             <summary>Images, PDFs and text files the user attached, at most <see cref="!:AssistantAttachments.MaxCount"/>.</summary>
         </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantMessageRequest.Approval">
+            <summary>Which changes wait for the user: <c>ask</c> (all, the default), <c>auto</c> (only deleting) or <c>all</c> (none).</summary>
+        </member>
         <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantAttachmentRequest">
             <summary>
             A file attached to a message.
@@ -2447,6 +2450,9 @@
         </member>
         <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantDecisionRequest.EditorKind">
             <summary>The kind of the editor attached to the conversation, if any (see <see cref="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantEditorRequest.Kind"/>).</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantDecisionRequest.Approval">
+            <summary>Which changes wait for the user from here on (see <see cref="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantMessageRequest.Approval"/>).</summary>
         </member>
         <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantEventDto">
             <summary>
@@ -11058,6 +11064,27 @@
             <summary>
             The preview of <paramref name="prompt"/> with the connections of the current project that can be picked.
             </summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantApproval">
+            <summary>
+            Which changes the assistant asks the user about before running them. The user picks it in the panel and it comes with
+            every request; nothing in the conversation has a say in it.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantApproval.Ask">
+            <summary>Every change waits for the user. The default.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantApproval.Auto">
+            <summary>Changes run at once; deleting and other changes that cannot be undone still wait for the user.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantApproval.All">
+            <summary>Every change runs at once.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantApproval.Normalize(System.String)">
+            <summary>The mode, or <see cref="F:Fulow.Application.Features.Ai.Assistant.AssistantApproval.Ask"/> for anything else.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantApproval.Asks(System.String,Fulow.Application.Interfaces.Ai.AssistantTool)">
+            <summary>Whether a call of the tool waits for the user in this mode. Read-only tools never wait.</summary>
         </member>
         <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantAttachments">
             <summary>
@@ -28528,8 +28555,9 @@
             <param name="Description">What it does.</param>
             <param name="InputSchema">JSON Schema of its arguments.</param>
             <param name="IsReadOnly">Whether it runs without a confirmation.</param>
+            <param name="IsDestructive">Whether what it changes cannot be undone (deleting); such calls wait for the user unless every change may run at once.</param>
         </member>
-        <member name="M:Fulow.Application.Interfaces.Ai.AssistantTool.#ctor(System.String,System.String,System.String,System.Boolean)">
+        <member name="M:Fulow.Application.Interfaces.Ai.AssistantTool.#ctor(System.String,System.String,System.String,System.Boolean,System.Boolean)">
             <summary>
             A tool.
             </summary>
@@ -28537,6 +28565,7 @@
             <param name="Description">What it does.</param>
             <param name="InputSchema">JSON Schema of its arguments.</param>
             <param name="IsReadOnly">Whether it runs without a confirmation.</param>
+            <param name="IsDestructive">Whether what it changes cannot be undone (deleting); such calls wait for the user unless every change may run at once.</param>
         </member>
         <member name="P:Fulow.Application.Interfaces.Ai.AssistantTool.Name">
             <summary>Name.</summary>
@@ -28549,6 +28578,9 @@
         </member>
         <member name="P:Fulow.Application.Interfaces.Ai.AssistantTool.IsReadOnly">
             <summary>Whether it runs without a confirmation.</summary>
+        </member>
+        <member name="P:Fulow.Application.Interfaces.Ai.AssistantTool.IsDestructive">
+            <summary>Whether what it changes cannot be undone (deleting); such calls wait for the user unless every change may run at once.</summary>
         </member>
         <member name="T:Fulow.Application.Interfaces.Ai.AssistantToolResult">
             <summary>

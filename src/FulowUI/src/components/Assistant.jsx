@@ -147,6 +147,8 @@ ResultCard.propTypes = { result: PropTypes.object.isRequired }
 const currentPage = () => `${window.location.pathname}${window.location.search} — ${document.title}`.slice(0, 300)
 
 // Widths of the dock the user can drag it to.
+const APPROVAL_KEY = 'fulow.assistant.approval'
+
 export const DOCK_MIN = 360
 export const DOCK_MAX = 640
 
@@ -164,6 +166,9 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
   const [conversations, setConversations] = useState([])
   const [conversationId, setConversationId] = useState(null)
   const [connectionId, setConnectionId] = useState('')
+  // Which changes wait for the user: ask (every one), auto (only deleting) or all (none). Kept for the next visit.
+  const [approval, setApproval] = useState(() => { try { return localStorage.getItem(APPROVAL_KEY) || 'ask' } catch { return 'ask' } })
+  useEffect(() => { try { localStorage.setItem(APPROVAL_KEY, approval) } catch { /* private mode */ } }, [approval])
   const [messages, setMessages] = useState([])
   const [text, setText] = useState('')
   // Files waiting to go with the next message: { key, file, name, mediaType, size, url }.
@@ -493,7 +498,7 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
       ...list.map(m => ({ ...m, toolCalls: m.toolCalls.map(c => (c.status === AWAITING ? { ...c, status: 6 } : c)) })),
       { role: 0, text: value, toolCalls: [], attachments: attached.map(({ name, mediaType, size, url }) => ({ name, mediaType, size, url })) }
     ])
-    run(signal => assistantService.send({ conversationId, connectionId, text: value, page: currentPage(), editor: editorPayload(), attachments }, signal))
+    run(signal => assistantService.send({ conversationId, connectionId, text: value, page: currentPage(), editor: editorPayload(), attachments, approval }, signal))
   }
 
   // The attached editor for a message: its kind always, what it holds when that changed since the conversation saw it.
@@ -509,7 +514,7 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
   }
 
   const decide = (call, approve) => {
-    run(signal => assistantService.decide({ conversationId, connectionId, callId: call.id, hash: call.hash, approve, editorKind: editorRef.current?.kind ?? null }, signal))
+    run(signal => assistantService.decide({ conversationId, connectionId, callId: call.id, hash: call.hash, approve, editorKind: editorRef.current?.kind ?? null, approval }, signal))
   }
 
   const startNew = () => {
@@ -735,6 +740,11 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
                   <Icon name="attach_file" size={18} />
                 </button>
                 <input ref={fileInputRef} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
+                <Select className="as-model as-approval" value={approval} onChange={(e) => setApproval(e.target.value)} aria-label={t('approval.label')} title={t(`approval.${approval}Hint`)} menuWidth={270}>
+                  <option value="ask" data-icon="front_hand" data-description={t('approval.askHint')}>{t('approval.ask')}</option>
+                  <option value="auto" data-icon="bolt" data-description={t('approval.autoHint')}>{t('approval.auto')}</option>
+                  <option value="all" data-icon="warning" data-description={t('approval.allHint')}>{t('approval.all')}</option>
+                </Select>
                 <Select className="as-model" value={connectionId} onChange={(e) => setConnectionId(e.target.value)} aria-label={t('connection')} title={t('connection')} disabled={busy}>
                   {settings.connections.map(c => <option key={c.id} value={c.id}>{c.name === c.defaultModel ? c.name : `${c.name} · ${c.defaultModel}`}</option>)}
                 </Select>

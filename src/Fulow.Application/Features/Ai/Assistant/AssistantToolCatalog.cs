@@ -151,7 +151,7 @@ public static class AssistantToolCatalog
         var text = new StringBuilder($"These tools can be called from your next step on:{Environment.NewLine}");
 
         foreach (var tool in found)
-            text.Append($"{Environment.NewLine}- {tool.Name}{(tool.IsReadOnly ? string.Empty : " (runs after the user confirms)")}: {FirstParagraph(tool.Description)}{Environment.NewLine}  arguments: {Arguments(tool.InputSchema)}");
+            text.Append($"{Environment.NewLine}- {tool.Name}{(tool.IsReadOnly ? string.Empty : " (changes something)")}: {FirstParagraph(tool.Description)}{Environment.NewLine}  arguments: {Arguments(tool.InputSchema)}");
 
         if (unknown.Count > 0)
             text.Append($"{Environment.NewLine}{Environment.NewLine}No tool is called {string.Join(", ", unknown)}.");

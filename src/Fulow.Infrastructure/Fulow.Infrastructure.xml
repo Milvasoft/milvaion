@@ -2730,7 +2730,8 @@
         </member>
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.ContinueAsync(Fulow.Infrastructure.Services.Ai.AssistantService.Run,System.Threading.CancellationToken)">
             <summary>
-            Asks the model and runs read-only tools until it answers, needs a confirmation or reaches a limit.
+            Asks the model and runs read-only tools, and the changes the user let run at once, until it answers, needs a
+            confirmation or reaches a limit.
             </summary>
         </member>
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.BuildMessagesAsync(Fulow.Infrastructure.Services.Ai.AssistantService.Run,System.Threading.CancellationToken)">
@@ -2795,6 +2796,9 @@
         </member>
         <member name="P:Fulow.Infrastructure.Services.Ai.AssistantService.Run.EditorKind">
             <summary>The kind of the editor attached to the conversation, if any: where a draft is shown.</summary>
+        </member>
+        <member name="P:Fulow.Infrastructure.Services.Ai.AssistantService.Run.Approval">
+            <summary>Which changes wait for the user (<see cref="T:Fulow.Application.Features.Ai.Assistant.AssistantApproval"/>).</summary>
         </member>
         <member name="P:Fulow.Infrastructure.Services.Ai.AssistantService.Run.Memories">
             <summary>The memories in the instructions, read once per request so that its calls read the same.</summary>

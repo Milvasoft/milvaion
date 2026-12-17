@@ -75,5 +75,14 @@
     "tooLarge": "{{name}} 太大，最大为 {{size}}。",
     "readFailed": "无法读取该文件。",
     "dropHere": "拖放文件以附加"
+  },
+  "approval": {
+    "label": "确认",
+    "ask": "每次都询问",
+    "askHint": "每项更改都等待你的确认。",
+    "auto": "自动",
+    "autoHint": "更改无需询问即执行；删除仍会询问。",
+    "all": "不询问",
+    "allHint": "包括删除在内，全部无需询问即执行。"
   }
 }

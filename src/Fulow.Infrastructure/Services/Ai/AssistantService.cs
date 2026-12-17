@@ -160,6 +160,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         run.Connection = await GetConnectionAsync(run, request.ConnectionId, cancellationToken);
         run.QuickConnection = await QuickConnectionAsync(run, cancellationToken);
         run.Page = AssistantPrompt.CleanPage(request.Page);
+        run.Approval = AssistantApproval.Normalize(request.Approval);
 
         if (AssistantEditor.Problem(request.Editor) is { } problem)
             throw new AssistantException(problem);
@@ -243,6 +244,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         run.QuickConnection = await QuickConnectionAsync(run, cancellationToken);
         run.Conversation = await Conversations(run.Db, userId).FirstOrDefaultAsync(c => c.Id == request.ConversationId, cancellationToken) ?? throw new AssistantException("Conversation not found.");
         run.EditorKind = AssistantEditor.Kind(request.EditorKind);
+        run.Approval = AssistantApproval.Normalize(request.Approval);
 
         await HoldAsync(run, async cancellationToken =>
         {
@@ -301,7 +303,8 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
     }
 
     /// <summary>
-    /// Asks the model and runs read-only tools until it answers, needs a confirmation or reaches a limit.
+    /// Asks the model and runs read-only tools, and the changes the user let run at once, until it answers, needs a
+    /// confirmation or reaches a limit.
     /// </summary>
     private async Task ContinueAsync(Run run, CancellationToken cancellationToken)
     {
@@ -341,6 +344,10 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
             foreach (var call in calls.Where(c => c.Status == AiToolCallStatus.Queued))
             {
+                // A change the user let run at once still shows what it changes.
+                if (call.NeedsConfirmation)
+                    await AddChangesAsync(run, call, cancellationToken);
+
                 call.Status = AiToolCallStatus.Running;
 
                 await run.Events.WriteAsync(new AssistantEventDto { Type = "tool", Call = ToDto(call) }, cancellationToken);
@@ -580,6 +587,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         {
             var arguments = AssistantToolArguments.Normalize(item.Arguments);
             var known = _tools.TryGetValue(item.Name ?? string.Empty, out var tool);
+            var asks = known && AssistantApproval.Asks(run.Approval, tool);
 
             var refusal = !known ? "There is no such tool."
                 : arguments == null ? "The arguments are not a JSON object without repeated properties. Nothing was run."
@@ -601,9 +609,11 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
                 CallId = AiUsageRecorder.Limit(item.Id, 200),
                 ToolName = AiUsageRecorder.Limit(string.IsNullOrEmpty(item.Name) ? "unknown" : item.Name, 200),
                 Arguments = arguments ?? "{}",
-                // From the tool's code. Nothing in the conversation has a say in it.
+                // From the tool's code and the mode the user picked. Nothing in the conversation has a say in it.
                 NeedsConfirmation = known && !tool.IsReadOnly,
-                Status = refusal != null ? AiToolCallStatus.Failed : tool.IsReadOnly ? AiToolCallStatus.Queued : AiToolCallStatus.AwaitingConfirmation,
+                Status = refusal != null ? AiToolCallStatus.Failed : asks ? AiToolCallStatus.AwaitingConfirmation : AiToolCallStatus.Queued,
+                // A change the user let run at once is decided by that choice, when it is made.
+                DecidedAt = refusal == null && known && !tool.IsReadOnly && !asks ? now : null,
                 Result = refusal,
                 CreatedAt = now
             };
@@ -1128,6 +1138,9 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         /// <summary>The kind of the editor attached to the conversation, if any: where a draft is shown.</summary>
         public string EditorKind { get; set; }
+
+        /// <summary>Which changes wait for the user (<see cref="AssistantApproval"/>).</summary>
+        public string Approval { get; set; } = AssistantApproval.Ask;
 
         /// <summary>The memories in the instructions, read once per request so that its calls read the same.</summary>
         public List<(bool ForProject, string Topic, string Text)> Memories { get; set; }

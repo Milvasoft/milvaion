@@ -2,8 +2,8 @@
 id: ai-assistant
 title: AI Assistant
 sidebar_position: 22.7
-description: Ask about jobs, executions, logs and workflows in the Fulow panel. The assistant uses Fulow's tools with your own permissions and changes nothing without your confirmation.
-keywords: [fulow assistant, ai assistant, mcp tools, confirmation, prompt injection]
+description: Ask about jobs, executions, logs and workflows in the Fulow panel. The assistant uses Fulow's tools with your own permissions and, unless you let it, changes nothing without your confirmation.
+keywords: [fulow assistant, ai assistant, mcp tools, confirmation, approval mode, prompt injection]
 ---
 
 # AI Assistant
@@ -25,9 +25,21 @@ It uses the same tools as the [MCP server](./25-mcp-server.md), run inside the A
 | Tool | What happens |
 |------|--------------|
 | Read-only (list, get, search, summarize) | Runs at once. |
-| Everything else (create, update, pause, trigger, cancel, delete, ...) | Waits for your confirmation. |
+| Everything else (create, update, pause, trigger, cancel, delete, ...) | Waits for your confirmation, unless the approval mode lets it run. |
 
-Whether a tool is read-only is part of its code. Nothing in a conversation can change it.
+Whether a tool is read-only, and whether what it does can be undone, is part of its code. Nothing in a conversation can change it.
+
+## Approval Mode
+
+The chip next to the attach button sets which changes wait for you. It is kept in your browser and goes with every message and confirmation.
+
+| Mode | What waits for you |
+|------|--------------------|
+| **Ask every time** (default) | Every change. |
+| **Auto** | Only tools that delete or cannot be undone (every delete tool, rotating an app address and forgetting project memories). Everything else runs at once. |
+| **Don't ask** | Nothing: every change runs at once, deleting too. |
+
+A change that runs at once is still shown in the conversation with its arguments and result, and is written to the audit log as done by the assistant for you. Read the warning below before you choose **Auto** or **Don't ask**: without the confirmation, text in job data or logs that misleads the model has nothing to stop it but your permissions.
 
 ## Confirming a Call
 
@@ -35,7 +47,7 @@ A call that changes something is shown with the exact tool and arguments. **Run 
 
 A confirmation is checked on the server. It works only for the user it was shown to, in that conversation and project, for those arguments, once, and for 15 minutes. Writing "yes" does not confirm anything, and writing a new message drops calls that still wait.
 
-Read the arguments before you confirm. Job data, results and logs are written by programs and other people, and may contain text that tries to make the assistant do something. The assistant is told not to follow such text, but the protection is the confirmation, not the model.
+Read the arguments before you confirm. Job data, results and logs are written by programs and other people, and may contain text that tries to make the assistant do something. The assistant is told not to follow such text, but the protection is the confirmation, not the model. In the **Auto** and **Don't ask** modes that protection is gone for the changes that run at once.
 
 A call whose arguments contain a `{{secret:…}}` reference is refused without being offered. The reference would be filled in with the secret where the job runs, and the model would have chosen where that is. Write such job data yourself.
 

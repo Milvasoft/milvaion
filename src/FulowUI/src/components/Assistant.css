@@ -643,6 +643,13 @@
   margin-right: auto;
 }
 
+/* The approval mode sits next to the attach button, as small as the model chip; the model takes the room that is left. */
+.as-compose-bar .as-approval.mv-select-control {
+  flex-shrink: 0;
+  max-width: none;
+  margin-right: 0;
+}
+
 .as-attach {
   display: grid;
   flex-shrink: 0;

@@ -61,7 +61,7 @@ public class AssistantToolCatalogTests
     {
         var text = AssistantToolCatalog.Describe([_all[2]], ["nope"]);
 
-        text.Should().Contain("create_job (runs after the user confirms): Creates a job").And.Contain("arguments: id, note?").And.Contain("No tool is called nope.");
+        text.Should().Contain("create_job (changes something): Creates a job").And.Contain("arguments: id, note?").And.Contain("No tool is called nope.");
     }
 
     [Fact]

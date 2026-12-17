@@ -31,7 +31,8 @@ public interface IAssistantTools
 /// <param name="Description">What it does.</param>
 /// <param name="InputSchema">JSON Schema of its arguments.</param>
 /// <param name="IsReadOnly">Whether it runs without a confirmation.</param>
-public record AssistantTool(string Name, string Description, string InputSchema, bool IsReadOnly);
+/// <param name="IsDestructive">Whether what it changes cannot be undone (deleting); such calls wait for the user unless every change may run at once.</param>
+public record AssistantTool(string Name, string Description, string InputSchema, bool IsReadOnly, bool IsDestructive = false);
 
 /// <summary>
 /// What a tool answered.

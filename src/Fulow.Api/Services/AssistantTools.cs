@@ -26,7 +26,7 @@ public class AssistantTools(IEnumerable<McpServerTool> serverTools, IServiceProv
     public IReadOnlyList<AssistantTool> Tools { get; } =
     [
         .. serverTools.Where(t => _methods.ContainsKey(t.ProtocolTool.Name))
-                      .Select(t => new AssistantTool(t.ProtocolTool.Name, t.ProtocolTool.Description, t.ProtocolTool.InputSchema.GetRawText(), _methods[t.ProtocolTool.Name].IsReadOnly))
+                      .Select(t => new AssistantTool(t.ProtocolTool.Name, t.ProtocolTool.Description, t.ProtocolTool.InputSchema.GetRawText(), _methods[t.ProtocolTool.Name].IsReadOnly, t.ProtocolTool.Annotations?.DestructiveHint == true))
                       .OrderBy(t => t.Name, StringComparer.Ordinal)
     ];
 

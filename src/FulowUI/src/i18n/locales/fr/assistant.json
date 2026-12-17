@@ -75,5 +75,14 @@
     "tooLarge": "{{name}} est trop volumineux ; au plus {{size}}.",
     "readFailed": "Le fichier n'a pas pu être lu.",
     "dropHere": "Déposez des fichiers pour les joindre"
+  },
+  "approval": {
+    "label": "Validation",
+    "ask": "Toujours demander",
+    "askHint": "Chaque modification attend votre accord.",
+    "auto": "Auto",
+    "autoHint": "Les modifications se font sans demander ; une suppression demande toujours.",
+    "all": "Ne pas demander",
+    "allHint": "Tout se fait sans demander, suppressions comprises."
   }
 }

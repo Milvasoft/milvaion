@@ -75,5 +75,14 @@
     "tooLarge": "{{name}} çok büyük; en fazla {{size}} olabilir.",
     "readFailed": "Dosya okunamadı.",
     "dropHere": "Eklemek için dosyaları bırak"
+  },
+  "approval": {
+    "label": "Onay",
+    "ask": "Her seferinde sor",
+    "askHint": "Her değişiklik senin onayını bekler.",
+    "auto": "Otomatik",
+    "autoHint": "Değişiklikler sormadan yapılır; silme yine sorulur.",
+    "all": "Hiç sorma",
+    "allHint": "Silme dahil her şey sormadan yapılır."
   }
 }

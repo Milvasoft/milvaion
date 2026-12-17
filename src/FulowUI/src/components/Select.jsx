@@ -40,7 +40,7 @@ function readOptions(children) {
  * and `disabled`, and calls onChange with an event-like object whose `target.value` is a string, as the browser
  * does. The list opens in a layer on top of the page, so it is not clipped by scrolling tables or modals.
  */
-function Select({ id, name, value, onChange, disabled = false, className = '', style, title, placeholder, children, 'aria-label': ariaLabel, onClick }) {
+function Select({ id, name, value, onChange, disabled = false, className = '', style, title, placeholder, children, 'aria-label': ariaLabel, onClick, menuWidth = 180 }) {
   const { t } = useTranslation('components')
   const options = useMemo(() => readOptions(children), [children])
   const [open, setOpen] = useState(false)
@@ -70,12 +70,12 @@ function Select({ id, name, value, onChange, disabled = false, className = '', s
     const openUp = below < listHeight + 12 && rect.top > below
 
     setPosition({
-      left: Math.max(8, Math.min(rect.left, window.innerWidth - Math.max(rect.width, 180) - 8)),
-      width: Math.max(rect.width, 180),
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - Math.max(rect.width, menuWidth) - 8)),
+      width: Math.max(rect.width, menuWidth),
       top: openUp ? undefined : rect.bottom + 4,
       bottom: openUp ? window.innerHeight - rect.top + 4 : undefined
     })
-  }, [options.length, searchable])
+  }, [options.length, searchable, menuWidth])
 
   useLayoutEffect(() => {
     if (open) place()
@@ -246,6 +246,8 @@ Select.propTypes = {
   className: PropTypes.string,
   style: PropTypes.object,
   title: PropTypes.string,
+  /** The least width of the open list, in pixels. */
+  menuWidth: PropTypes.number,
   placeholder: PropTypes.string,
   children: PropTypes.node,
   'aria-label': PropTypes.string,

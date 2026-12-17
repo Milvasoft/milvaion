@@ -129,6 +129,9 @@ public record AssistantMessageRequest
 
     /// <summary>Images, PDFs and text files the user attached, at most <see cref="AssistantAttachments.MaxCount"/>.</summary>
     public List<AssistantAttachmentRequest> Attachments { get; set; } = [];
+
+    /// <summary>Which changes wait for the user: <c>ask</c> (all, the default), <c>auto</c> (only deleting) or <c>all</c> (none).</summary>
+    public string Approval { get; set; }
 }
 
 /// <summary>
@@ -204,6 +207,9 @@ public record AssistantDecisionRequest
 
     /// <summary>The kind of the editor attached to the conversation, if any (see <see cref="AssistantEditorRequest.Kind"/>).</summary>
     public string EditorKind { get; set; }
+
+    /// <summary>Which changes wait for the user from here on (see <see cref="AssistantMessageRequest.Approval"/>).</summary>
+    public string Approval { get; set; }
 }
 
 /// <summary>
