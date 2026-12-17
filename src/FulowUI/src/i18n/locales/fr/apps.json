@@ -14,7 +14,9 @@
     "loading": "Chargement…",
     "refresh": "Actualiser",
     "signIn": "Connectez-vous pour ouvrir cette application.",
-    "signInAction": "Se connecter"
+    "signInAction": "Se connecter",
+    "codeNoWorkflow": "Ce composant n'a pas de workflow à lancer.",
+    "codeRunFailed": "L'exécution n'a pas pu démarrer."
   },
   "status": {
     "Pending": "En attente",
@@ -78,7 +80,8 @@
     "table": "Tableau",
     "chart": "Graphique",
     "kv": "Valeur",
-    "runs": "Liste des exécutions"
+    "runs": "Liste des exécutions",
+    "code": "Code"
   },
   "typeHints": {
     "text": "Un titre, un paragraphe ou une note.",
@@ -87,7 +90,8 @@
     "table": "Des lignes d'un résultat d'exécution, d'un formulaire ou d'une valeur stockée.",
     "chart": "Un graphique en barres, en courbes ou en secteurs.",
     "kv": "Une valeur du magasin clé/valeur.",
-    "runs": "Les dernières exécutions d'un workflow."
+    "runs": "Les dernières exécutions d'un workflow.",
+    "code": "Votre propre HTML, CSS et JavaScript, dans un cadre isolé."
   },
   "settings": {
     "chooseWorkflow": "Choisir un workflow",
@@ -102,7 +106,8 @@
     "workflowHint": {
       "form": "Le formulaire demande l'entrée de ce workflow.",
       "button": "Le bouton démarre ce workflow.",
-      "runs": "La liste montre les dernières exécutions de ce workflow."
+      "runs": "La liste montre les dernières exécutions de ce workflow.",
+      "code": "Facultatif. Le workflow que lance fulow.run({ … }), avec l'objet reçu comme entrée."
     },
     "label": "Texte du bouton",
     "labelHint": "Le texte du bouton. Vide : Exécuter, ou Envoyer pour un formulaire.",
@@ -116,8 +121,8 @@
     "timeoutHint": "De 1 à 60 secondes ; 30 si vide. Une exécution plus longue continue et apparaît dans la liste des exécutions.",
     "source": "Données",
     "sourceHint": "D'où viennent les lignes : la dernière exécution terminée d'un workflow, le résultat d'un formulaire ou d'un bouton de cette page, ou une valeur du magasin clé/valeur.",
-    "sourceComponent": "Formulaire ou bouton",
-    "chooseComponent": "Choisir un formulaire ou un bouton",
+    "sourceComponent": "Formulaire, bouton ou code",
+    "chooseComponent": "Choisissez un formulaire, un bouton ou un code",
     "namespace": "Espace de noms",
     "namespaceHint": "L'espace de noms du magasin clé/valeur. Vide : default.",
     "key": "Clé",
@@ -147,7 +152,23 @@
     "open": "Ouvrir",
     "embedCopy": "Copier le code d'intégration",
     "rotate": "Nouvelle adresse",
-    "rotateConfirm": "Créer une nouvelle adresse ? L'adresse actuelle cesse de fonctionner immédiatement."
+    "rotateConfirm": "Créer une nouvelle adresse ? L'adresse actuelle cesse de fonctionner immédiatement.",
+    "code": "HTML, CSS et JavaScript",
+    "codeHint": "S'exécute dans un cadre isolé, sans accès à cette page, à ses cookies ni à la session du visiteur. Dans le script, fulow.onData(data => …) reçoit les données choisies ci-dessous, await fulow.run({ … }) lance le workflow et renvoie son résultat, fulow.refresh() relit les données.",
+    "codeSourceHint": "Facultatif. Les données reçues par fulow.onData : la dernière exécution terminée d'un workflow, le résultat d'un formulaire, d'un bouton ou d'un code de cette page, ou une valeur du stockage clé/valeur.",
+    "height": "Hauteur (pixels)",
+    "heightHint": "De {{min}} à {{max}} pixels. Vide : selon le contenu.",
+    "heightAuto": "Selon le contenu",
+    "openEditor": "Ouvrir l'éditeur avec un aperçu en direct",
+    "template": "Partir d'un modèle",
+    "templateHint": "Remplace le code par un point de départ qui fonctionne. Ctrl+Z rend l'ancien code.",
+    "chooseTemplate": "Choisir un modèle",
+    "actions": "Actions",
+    "actionsHint": "D'autres workflows que le code lance par leur nom : await fulow.run('nom', entrée). Le workflow ci-dessus se lance avec fulow.run(entrée).",
+    "actionName": "Nom",
+    "actionWait": "Attendre le résultat",
+    "removeAction": "Retirer l'action",
+    "addAction": "Ajouter une action"
   },
   "variants": {
     "heading": "Titre",
@@ -156,8 +177,9 @@
   },
   "sources": {
     "lastRun": "Dernière exécution d'un workflow",
-    "component": "Résultat d'un formulaire ou d'un bouton",
-    "kv": "Magasin clé/valeur"
+    "component": "Résultat d'un formulaire, d'un bouton ou d'un code",
+    "kv": "Magasin clé/valeur",
+    "none": "Aucune"
   },
   "charts": {
     "bar": "Barres",
@@ -188,8 +210,10 @@
     "workflow": "Choisissez un workflow.",
     "text": "Saisissez le texte.",
     "key": "Nommez la clé.",
-    "component": "Choisissez un formulaire ou un bouton.",
-    "chart": "Nommez les libellés et les valeurs."
+    "component": "Choisissez un formulaire, un bouton ou un code avec un workflow.",
+    "chart": "Nommez les libellés et les valeurs.",
+    "code": "Écrivez le code.",
+    "actionName": "Donnez à chaque action un nom différent : une lettre, puis des lettres, chiffres, _ et -."
   },
   "address": {
     "title": "L'adresse de l'application",
@@ -198,5 +222,19 @@
     "embed": "Intégrer dans un autre site",
     "embedHint": "Placez ce cadre dans une page d'un autre site. Limitez les sites autorisés dans les paramètres de l'application.",
     "done": "Terminé"
+  },
+  "templates": {
+    "blank": "Page vide",
+    "table": "Tableau avec filtre",
+    "form": "Formulaire qui lance le workflow",
+    "chart": "Graphique (Chart.js depuis un CDN)"
+  },
+  "codeEditor": {
+    "preview": "Aperçu",
+    "previewNote": "Les exécutions et les données utilisent l'application enregistrée.",
+    "reload": "Recharger",
+    "console": "Console",
+    "clear": "Effacer",
+    "noLogs": "Les console.log et les erreurs du code s'affichent ici."
   }
 }

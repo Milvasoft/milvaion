@@ -12,11 +12,14 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import AppView from './AppView'
+import CodeEditor from '../../components/CodeEditor'
 import {
   ACCESS_KINDS, CHART_TYPES, COMPONENT_TYPES, GRID_COLUMNS, MAX_COMPONENTS, SOURCE_KINDS, TEXT_VARIANTS,
   appUrl, clampWidth, cleanComponents, embedFrame, insertComponent, moveComponent, newComponent, pageProblems,
-  removeComponent, splitList, typeInfo, updateComponent,
+  removeComponent, splitList, startsRuns, typeInfo, updateComponent,
 } from './appModel'
+import { CODE_TEMPLATES, MAX_HEIGHT, MIN_HEIGHT, bridgeCompletions } from './codeFrame'
+import CodePreview from './CodePreview'
 // The address dialog and panels reuse the list pages' styles (scoped under .role-list and .api-key-list).
 import '../UserManagement/RoleList.css'
 import '../UserManagement/ApiKeyList.css'
@@ -91,13 +94,46 @@ function InputEditor({ value, onChange }) {
 InputEditor.propTypes = { value: PropTypes.object, onChange: PropTypes.func.isRequired }
 
 /** The settings of one component, in a panel on the right. */
-function ComponentPanel({ component, components, workflows, onChange, onRemove, onClose }) {
+/** The workflows code starts by name: fulow.run('name', input). */
+function ActionsEditor({ actions, workflows, onChange }) {
+  const { t } = useTranslation('apps')
+  const list = actions ?? []
+  const change = (index, patch) => onChange(list.map((a, i) => (i === index ? { ...a, ...patch } : a)))
+
+  return (
+    <div className="ad-actions">
+      {list.map((a, i) => (
+        <div key={i} className="ad-action">
+          <input className="form-input ad-action-name" aria-label={t('settings.actionName')} placeholder={t('settings.actionName')} maxLength={40}
+            value={a.name ?? ''} onChange={(e) => change(i, { name: e.target.value.replace(/\s/g, '') })} />
+          <WorkflowSelect id={`appAction${i}`} value={a.workflowId} workflows={workflows} onChange={(workflowId) => change(i, { workflowId })} />
+          <label className="ad-check ad-action-wait">
+            <input type="checkbox" aria-label={t('settings.wait')} checked={a.waitForResult !== false} onChange={(e) => change(i, { waitForResult: e.target.checked ? undefined : false })} />
+            {t('settings.actionWait')}
+          </label>
+          <button type="button" className="ad-icon-btn" aria-label={t('settings.removeAction')} title={t('settings.removeAction')} onClick={() => onChange(list.filter((_, j) => j !== i))}>
+            <Icon name="close" size={14} />
+          </button>
+        </div>
+      ))}
+      <button type="button" className="btn-cancel ad-add-action" onClick={() => onChange([...list, { name: `action${list.length + 1}`, workflowId: null }])}>
+        <Icon name="add" size={16} /> {t('settings.addAction')}
+      </button>
+    </div>
+  )
+}
+
+ActionsEditor.propTypes = { actions: PropTypes.array, workflows: PropTypes.array.isRequired, onChange: PropTypes.func.isRequired }
+
+function ComponentPanel({ component, components, workflows, client, onChange, onRemove, onClose }) {
   const { t } = useTranslation('apps')
   const c = component
   const set = (patch) => onChange(c.id, patch)
   const setSource = (patch) => set({ source: { ...c.source, ...patch } })
-  const runners = components.filter(o => o.id !== c.id && (o.type === 'form' || o.type === 'button'))
+  const runners = components.filter(o => o.id !== c.id && startsRuns(o))
   const waits = c.type === 'form' || c.type === 'button'
+  const codeWaits = c.type === 'code' && !!c.workflowId
+  const sourced = c.type === 'table' || c.type === 'chart' || c.type === 'code'
 
   return (
     <div className="modal-overlay ad-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
@@ -129,7 +165,26 @@ function ComponentPanel({ component, components, workflows, onChange, onRemove, 
             </>
           )}
 
-          {(c.type === 'form' || c.type === 'button' || c.type === 'runs') && (
+          {c.type === 'code' && (
+            <Field id="appCode" label={t('settings.code')} hint={t('settings.codeHint')}>
+              <div className="ad-code-editor">
+                <CodeEditor id="appCode" kind="html" value={c.code ?? ''} onChange={(code) => set({ code })} ariaLabel={t('settings.code')}
+                  title={`${t('types.code')} · ${c.title || c.id}`} completions={bridgeCompletions(c.actions)} expandLabel={t('settings.openEditor')}
+                  aside={<CodePreview component={c} client={client} />} />
+              </div>
+            </Field>
+          )}
+
+          {c.type === 'code' && (
+            <Field id="appTemplate" label={t('settings.template')} hint={t('settings.templateHint')}>
+              <Select id="appTemplate" value="" onChange={(e) => { if (e.target.value) set({ code: CODE_TEMPLATES[e.target.value] }) }} placeholder={t('settings.chooseTemplate')}>
+                <option value="">{t('settings.chooseTemplate')}</option>
+                {Object.keys(CODE_TEMPLATES).map(k => <option key={k} value={k}>{t(`templates.${k}`)}</option>)}
+              </Select>
+            </Field>
+          )}
+
+          {(c.type === 'form' || c.type === 'button' || c.type === 'runs' || c.type === 'code') && (
             <Field id="appWorkflow" label={t('settings.workflow')} hint={t(`settings.workflowHint.${c.type}`)}>
               <WorkflowSelect id="appWorkflow" value={c.workflowId} workflows={workflows} onChange={(workflowId) => set({ workflowId })} />
             </Field>
@@ -152,7 +207,7 @@ function ComponentPanel({ component, components, workflows, onChange, onRemove, 
             </Field>
           )}
 
-          {waits && (
+          {(waits || codeWaits) && (
             <>
               <label className="ad-check">
                 <input type="checkbox" aria-label={t('settings.wait')} checked={!!c.waitForResult} onChange={(e) => set({ waitForResult: e.target.checked })} />
@@ -167,10 +222,11 @@ function ComponentPanel({ component, components, workflows, onChange, onRemove, 
             </>
           )}
 
-          {(c.type === 'table' || c.type === 'chart') && (
+          {sourced && (
             <>
-              <Field id="appSource" label={t('settings.source')} hint={t('settings.sourceHint')}>
-                <Select id="appSource" value={c.source?.kind ?? 'lastRun'} onChange={(e) => set({ source: { kind: e.target.value } })}>
+              <Field id="appSource" label={t('settings.source')} hint={t(c.type === 'code' ? 'settings.codeSourceHint' : 'settings.sourceHint')}>
+                <Select id="appSource" value={c.source?.kind ?? (c.type === 'code' ? '' : 'lastRun')} onChange={(e) => set({ source: e.target.value ? { kind: e.target.value } : null })}>
+                  {c.type === 'code' && <option value="">{t('sources.none')}</option>}
                   {SOURCE_KINDS.map(k => <option key={k} value={k}>{t(`sources.${k}`)}</option>)}
                 </Select>
               </Field>
@@ -214,7 +270,7 @@ function ComponentPanel({ component, components, workflows, onChange, onRemove, 
             </>
           )}
 
-          {c.type !== 'text' && c.type !== 'runs' && (
+          {c.type !== 'text' && c.type !== 'runs' && (c.type !== 'code' || c.source?.kind) && (
             <Field id="appPath" label={t('settings.path')} hint={t('settings.pathHint')}>
               <input id="appPath" className="form-input" placeholder="items" value={c.path ?? ''} onChange={(e) => set({ path: e.target.value })} />
             </Field>
@@ -242,6 +298,19 @@ function ComponentPanel({ component, components, workflows, onChange, onRemove, 
             </>
           )}
 
+          {c.type === 'code' && (
+            <Field id="appActions" label={t('settings.actions')} hint={t('settings.actionsHint')}>
+              <ActionsEditor actions={c.actions} workflows={workflows} onChange={(actions) => set({ actions })} />
+            </Field>
+          )}
+
+          {c.type === 'code' && (
+            <Field id="appHeight" label={t('settings.height')} hint={t('settings.heightHint', { min: MIN_HEIGHT, max: MAX_HEIGHT })}>
+              <input id="appHeight" type="number" min={MIN_HEIGHT} max={MAX_HEIGHT} className="form-input" value={c.height ?? ''} placeholder={t('settings.heightAuto')}
+                onChange={(e) => set({ height: e.target.value === '' ? null : Number(e.target.value) })} />
+            </Field>
+          )}
+
           {c.type === 'runs' && (
             <Field id="appLimit" label={t('settings.limit')}>
               <input id="appLimit" type="number" min={1} max={50} className="form-input" value={c.limit ?? 10} onChange={(e) => set({ limit: Number(e.target.value) || 10 })} />
@@ -262,6 +331,7 @@ ComponentPanel.propTypes = {
   component: PropTypes.object.isRequired,
   components: PropTypes.array.isRequired,
   workflows: PropTypes.array.isRequired,
+  client: PropTypes.object.isRequired,
   onChange: PropTypes.func.isRequired,
   onRemove: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
@@ -577,8 +647,8 @@ export default function AppDesigner() {
   }
 
   const previewClient = useMemo(() => ({
-    run: (componentId, input) => wrap(appService.preview.run(id, componentId, input)),
-    result: (runId, componentId) => wrap(appService.preview.result(id, runId, componentId)),
+    run: (componentId, input, action) => wrap(appService.preview.run(id, componentId, input, action)),
+    result: (runId, componentId, action) => wrap(appService.preview.result(id, runId, componentId, action)),
     data: (componentId) => wrap(appService.preview.data(id, componentId)),
   }), [id])
 
@@ -714,7 +784,7 @@ export default function AppDesigner() {
       )}
 
       {selectedComponent && mode === 'design' && (
-        <ComponentPanel key={selectedComponent.id} component={selectedComponent} components={app.components} workflows={workflows}
+        <ComponentPanel key={selectedComponent.id} component={selectedComponent} components={app.components} workflows={workflows} client={previewClient}
           onChange={(cid, patch) => setComponents(updateComponent(app.components, cid, patch))}
           onRemove={(cid) => { setComponents(removeComponent(app.components, cid)); setSelected(null) }}
           onClose={() => setSelected(null)} />

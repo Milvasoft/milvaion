@@ -403,3 +403,108 @@
 .ad-panel .form-group > .ad-note {
   margin-top: 0.5rem;
 }
+
+/* Code: the actions it starts by name. */
+.ad-actions {
+  display: grid;
+  gap: 6px;
+}
+
+.ad-action {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.8fr) minmax(140px, 1.4fr) auto auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.ad-action-wait {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.ad-add-action {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Code: the live preview next to the full-window editor, with the frame's console under it. */
+.ad-code-preview {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.ad-code-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: var(--text-sm, 0.8125rem);
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-card, var(--bg-secondary));
+}
+
+.ad-code-preview-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ad-code-preview-head .ad-muted {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ad-code-preview-page {
+  flex: 1 1 60%;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+}
+
+.ad-code-console {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 34%;
+  min-height: 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.ad-code-logs {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 0;
+  overflow: auto;
+  list-style: none;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: var(--text-xs, 0.75rem);
+}
+
+.ad-code-logs li {
+  display: flex;
+  gap: 8px;
+  padding: 2px 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ad-code-logs time {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
+.ad-code-log--warn {
+  color: var(--warning-color);
+}
+
+.ad-code-log--error {
+  color: var(--error-color);
+  background: rgba(var(--error-color-rgb, 239, 68, 68), 0.08);
+}

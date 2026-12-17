@@ -3,13 +3,13 @@ id: apps
 title: "Apps"
 sidebar_label: "Apps"
 sidebar_position: 139.5
-description: "Build a small internal tool on top of your workflows: forms, buttons, tables, charts, values and run lists on one page, published at its own address, open to anyone, signed-in users or chosen roles."
-keywords: [fulow apps, app builder, internal tools, workflow ui, dashboard, retool alternative, windmill apps]
+description: "Build an internal tool or a whole site on top of your workflows: forms, buttons, tables, charts, values, run lists and your own HTML and JavaScript on one page, published at its own address, open to anyone, signed-in users or chosen roles."
+keywords: [fulow apps, app builder, internal tools, workflow ui, dashboard, retool alternative, windmill apps, custom javascript, html app, full code app]
 ---
 
 # Apps
 
-An **app** is a page made of components that run your workflows and show what they made: a form that starts a refund, a button that re-syncs a customer, a table of the latest results, a chart of a counter, the last ten runs. You build it by dragging components onto a grid; no code. People use it at its own address, without opening Fulow's dashboard.
+An **app** is a page made of components that run your workflows and show what they made: a form that starts a refund, a button that re-syncs a customer, a table of the latest results, a chart of a counter, the last ten runs. You build it by dragging components onto a grid, with no code; where the ready components are not enough, a **Code** component runs your own HTML, CSS and JavaScript, up to a whole site. People use it at its own address, without opening Fulow's dashboard.
 
 Open **Apps** in the sidebar → **New app**, give it a name, and the designer opens.
 
@@ -34,6 +34,7 @@ The designer has three parts:
 | **Chart** | A bar, line or pie chart of rows. | Data source, path, chart type, the label key and 1 to 8 value keys. |
 | **Value** | One value of the [key/value store](./workflows#kv-nodes), large. | Namespace, key, path. |
 | **Run list** | The latest runs of a workflow with their state and duration. | Workflow, how many (1 to 50). |
+| **Code** | Your own HTML, CSS and JavaScript. | Code, workflow, actions, data source, path, height. |
 
 Every component can have a **title** shown above it.
 
@@ -50,6 +51,54 @@ The form of a **Form** component comes from the workflow's input schema, the sam
 The **path** picks a part of the data, as keys joined with dots: `items`, `order.lines`. For the results of a run, which are keyed by step, the path is looked for in each step's result in turn, so `rows` finds the `rows` of whichever step made them. Rows are a list of objects; a list of plain values becomes a `value` column, and an object with a list in it shows that list.
 
 After a form or a button runs, the page reads again the components that show its result, its workflow's run list and its workflow's latest run. Each component with data also has a refresh button.
+
+## Code Components
+
+A **Code** component is a page of your own inside the app: any HTML, `<style>` and `<script>`, up to 100,000 characters. Use it for what the ready components cannot do, or make the whole app one Code component at full width and write a site with it. Libraries load from a CDN with `<script src="…">` (React, Vue, Chart.js, Alpine and so on).
+
+The code runs in a sandboxed frame of its own: it cannot read the Fulow page, its cookies, its storage or the visitor's session, and it cannot move the page somewhere else. It talks to the app only through `fulow`:
+
+| Call | Does |
+|---|---|
+| `fulow.onData(data => …)` | Gets the data of the component's **data source** (the same sources as tables: the latest run of a workflow, the result of a form, button or other code on the page, a key/value value), now and after every refresh. `fulow.data` holds the latest. |
+| `await fulow.run(input)` | Starts the component's **workflow** with `input` as its input and gives its result. Fails with the error when the run fails. |
+| `await fulow.run('name', input)` | Starts the **action** with that name: another workflow of the component. |
+| `fulow.refresh()` | Reads the data source again. |
+
+```html
+<button id="sync">Sync customers</button>
+<ul id="list"></ul>
+
+<script>
+  fulow.onData((customers) => {
+    document.getElementById('list').innerHTML = customers.map((c) => `<li>${c.name}</li>`).join('')
+  })
+
+  document.getElementById('sync').onclick = async () => {
+    await fulow.run('sync', { full: true })
+    fulow.refresh()
+  }
+</script>
+```
+
+The code can only start the workflows chosen in its settings, with the same 120 runs a minute as the rest of the app. **Wait for the result** applies to its own workflow; each action waits by default and can be set not to, in which case `fulow.run` gives the run's id. The frame is as tall as its content unless a height is set, and it gets the page's colours as CSS variables (`--fulow-text`, `--fulow-muted`, `--fulow-background`, `--fulow-surface`, `--fulow-border`, `--fulow-accent`).
+
+### The Code Editor
+
+**Open the editor with a live preview** opens the code over the whole window, with the page as visitors see it on the right and its console under it: `console.log`, warnings, errors and the line they happened on. The preview reloads when you stop typing; runs and data in it use the saved app, so save after adding a workflow or an action. **Start from a template** gives a working start: an empty page, a table with a filter, a form that runs the workflow, or a chart.
+
+The editor is the same in every code field of Fulow (scripts, SQL, JSON, HTML, YAML):
+
+| Key | Does |
+|---|---|
+| `Ctrl+F` | Find and replace, with case, word and regular expression options. |
+| `Shift+Alt+F` | Formats JavaScript, TypeScript, HTML (with its script and style), CSS, JSON, YAML and Markdown. The format button in the corner does the same. |
+| `Ctrl+Space` | Completions; in Code components also `fulow.run`, `fulow.onData` and the component's actions. |
+| `Ctrl+Click`, `Alt+Drag` | More cursors, rectangular selection. |
+| `Ctrl+/` | Comments out the lines. |
+| `Ctrl+D` | Selects the next match of the selection. |
+
+Syntax errors are underlined and marked in the gutter as you type, for JavaScript, TypeScript, JSON, CSS, YAML, Python, XML, Java, Go and C#. The corner button opens any code field over the whole window; `Escape` closes it.
 
 ## Publishing and Access
 
@@ -74,7 +123,8 @@ The address dialog shows this line ready to copy.
 ## Security
 
 - The address is the key of a public app. Treat it like a password and make a new one when it leaks.
-- Visitors only reach what the page shows: the input of a button stays on the server, runs are only started for the page's own forms and buttons, and a result is only read for a run the app started.
+- Visitors only reach what the page shows: the input of a button stays on the server, runs are only started for the page's own forms, buttons and the workflows its code components name, and a result is only read for a run the app started.
+- The code of a Code component runs in a sandboxed frame with an origin of its own; it has no access to the page or the session, so even code on a public app cannot act as the visitor.
 - Each app may start 120 runs a minute, and the public calls are rate limited like webhooks.
 - Every run is a normal run of its workflow: it shows in **Runs** with the reason `App '<name>'`.
 - Building apps uses the workflow permissions: listing and opening apps needs workflow **List** and **Detail**, making, changing and deleting them needs **Create**, **Update** and **Delete**, and running forms and buttons in the preview needs **Trigger**.

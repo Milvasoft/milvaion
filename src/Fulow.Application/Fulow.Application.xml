@@ -12757,6 +12757,12 @@
         <member name="F:Fulow.Application.Features.Apps.AppDefinition.DefaultTimeoutSeconds">
             <summary>Longest a form or a button waits for its run when it sets nothing, in seconds.</summary>
         </member>
+        <member name="F:Fulow.Application.Features.Apps.AppDefinition.MaxCodeLength">
+            <summary>Longest code of a code component, in characters.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Apps.AppDefinition.MaxActions">
+            <summary>Most named workflows one code component may start.</summary>
+        </member>
         <member name="F:Fulow.Application.Features.Apps.AppDefinition.Types">
             <summary>The kinds of component.</summary>
         </member>
@@ -12862,6 +12868,36 @@
         <member name="F:Fulow.Application.Features.Apps.AppComponentTypes.Runs">
             <summary>The latest runs of a workflow.</summary>
         </member>
+        <member name="F:Fulow.Application.Features.Apps.AppComponentTypes.Code">
+            <summary>
+            HTML, CSS and JavaScript of the app's author, run in a sandboxed frame. It may start one workflow and read one
+            data source, through the page; it never sees the visitor's session.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Apps.AppAction">
+            <summary>A workflow code starts by name.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppAction.Name">
+            <summary>The name the code calls it by: a letter, then up to 39 letters, digits, '_' and '-'.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppAction.WorkflowId">
+            <summary>The workflow it starts.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppAction.WaitForResult">
+            <summary>Whether <c>fulow.run</c> waits for the result. Default: yes.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppAction.TimeoutSeconds">
+            <summary>Longest wait in seconds, 1 to 60.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppAction.Timeout">
+            <summary>The wait in seconds.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Apps.AppRunTarget">
+            <summary>What a run of a component starts and how long the page waits for it.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Apps.AppRunTarget.#ctor(System.Guid,System.Boolean,System.Int32,System.String)">
+            <summary>What a run of a component starts and how long the page waits for it.</summary>
+        </member>
         <member name="T:Fulow.Application.Features.Apps.AppSourceKinds">
             <summary>Where a table or a chart reads its rows.</summary>
         </member>
@@ -12883,7 +12919,7 @@
             <summary>Id, unique on the page: a letter, then letters, digits, '_' and '-'.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.Type">
-            <summary>text, form, button, table, chart, kv or runs.</summary>
+            <summary>text, form, button, table, chart, kv, runs or code.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.Title">
             <summary>Heading shown above the component.</summary>
@@ -12941,6 +12977,24 @@
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.Limit">
             <summary>Runs: how many, 1 to 50.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppComponent.Code">
+            <summary>Code: the HTML, with its styles and scripts, of the frame.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppComponent.Height">
+            <summary>Code: height of the frame in pixels, 40 to 2000. Empty: as tall as its content.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppComponent.Actions">
+            <summary>Code: workflows the code starts by name with <c>fulow.run("name", input)</c>, besides its own workflow.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppComponent.StartsRuns">
+            <summary>Whether the component starts runs: a form, a button, or code that names a workflow or has actions.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Apps.AppComponent.RunTarget(System.String)">
+            <summary>
+            What a run of the component starts: its own workflow when <paramref name="action"/> is empty, else the named action
+            of code. Null when there is none.
+            </summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.Timeout">
             <summary>How long a form or a button waits.</summary>

@@ -105,7 +105,8 @@ public static class AiDraftPrompt
         - chart: "source", "path", "chartType": bar | line | pie, "xField" (key of the labels), "yFields" (1 to 8 keys of the values).
         - kv: "key" of a stored value, "namespace" (optional, lowercase).
         - runs: "workflowId", "limit" (1 to 50): the latest runs of the workflow.
-        A source is { "kind": "lastRun", "workflowId": <id> } (the result of the workflow's latest run), { "kind": "component", "componentId": <id of a form or button of the page> } (the result of its run) or { "kind": "kv", "key": <key>, "namespace": <optional> }.
+        - code: "code" (HTML with its own <style> and <script>, run in a sandboxed frame), optional "workflowId" with "waitForResult" and "timeoutSeconds", optional "source", "path", optional "height" (40 to 2000 pixels; empty fits the content). Use it only for what the other types cannot show. In the script: fulow.onData(data => ...) gets the source's data, await fulow.run(input) starts the workflow and gives its result, fulow.refresh() reads the source again. "actions": [{ "name", "workflowId", "waitForResult" (default true), "timeoutSeconds" }] lets the code start more workflows with await fulow.run("name", input). The code may load libraries from a CDN with <script src>. The frame has no access to the page, its cookies or the visitor's session.
+        A source is { "kind": "lastRun", "workflowId": <id> } (the result of the workflow's latest run), { "kind": "component", "componentId": <id of a form, a button or code with a workflow> } (the result of its run) or { "kind": "kv", "key": <key>, "namespace": <optional> }.
         """;
 
     /// <summary>

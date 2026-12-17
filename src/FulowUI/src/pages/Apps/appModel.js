@@ -1,6 +1,7 @@
 /** Helpers of the app builder: the components of a page, their data and the address of an app. */
 
 import { basePath } from '../../services/runtimeConfig'
+import { STARTER_CODE } from './codeFrame'
 
 export const GRID_COLUMNS = 12
 export const MAX_COMPONENTS = 100
@@ -18,6 +19,7 @@ export const COMPONENT_TYPES = [
   { type: 'chart', icon: 'bar_chart', width: 6 },
   { type: 'kv', icon: 'data_object', width: 3 },
   { type: 'runs', icon: 'history', width: 6 },
+  { type: 'code', icon: 'code', width: 12 },
 ]
 
 export const typeInfo = (type) => COMPONENT_TYPES.find(c => c.type === type) ?? COMPONENT_TYPES[0]
@@ -44,6 +46,7 @@ export function newComponent(type, components = []) {
     case 'chart': return { ...base, source: { kind: 'lastRun', workflowId: null }, chartType: 'bar', xField: '', yFields: [] }
     case 'kv': return { ...base, namespace: '', key: '' }
     case 'runs': return { ...base, workflowId: null, limit: 10 }
+    case 'code': return { ...base, code: STARTER_CODE, workflowId: null, waitForResult: true, source: null, height: null }
     default: return base
   }
 }
@@ -108,6 +111,7 @@ export function workflowsOf(components) {
   for (const c of components ?? []) {
     if (c.workflowId) ids.add(c.workflowId)
     if (c.source?.workflowId) ids.add(c.source.workflowId)
+    for (const a of c.actions ?? []) if (a.workflowId) ids.add(a.workflowId)
   }
 
   return [...ids]
@@ -122,7 +126,19 @@ export function pageProblems(components) {
     if (c.type === 'text' && !c.text?.trim()) problems.push({ id: c.id, key: 'problems.text' })
     if (c.type === 'kv' && !c.key?.trim()) problems.push({ id: c.id, key: 'problems.key' })
 
-    if (c.type === 'table' || c.type === 'chart') {
+    if (c.type === 'code' && !c.code?.trim()) problems.push({ id: c.id, key: 'problems.code' })
+
+    if (c.type === 'code') {
+      const names = new Set()
+
+      for (const a of c.actions ?? []) {
+        if (!ACTION_NAME.test(a.name ?? '') || names.has(a.name)) problems.push({ id: c.id, key: 'problems.actionName' })
+        if (!a.workflowId) problems.push({ id: c.id, key: 'problems.workflow' })
+        names.add(a.name)
+      }
+    }
+
+    if (c.type === 'table' || c.type === 'chart' || (c.type === 'code' && c.source)) {
       if (c.source?.kind === 'lastRun' && !c.source.workflowId) problems.push({ id: c.id, key: 'problems.workflow' })
       if (c.source?.kind === 'kv' && !c.source.key?.trim()) problems.push({ id: c.id, key: 'problems.key' })
       if (c.source?.kind === 'component' && !c.source.componentId) problems.push({ id: c.id, key: 'problems.component' })
@@ -147,7 +163,16 @@ export function dependents(components, ran) {
 }
 
 /** Whether a component reads its data from the API (the others have none, or get it from the page). */
-export const readsData = (c) => c.type === 'runs' || c.type === 'kv' || ((c.type === 'table' || c.type === 'chart') && c.source?.kind !== 'component')
+export const readsData = (c) => c.type === 'runs' || c.type === 'kv'
+  || ((c.type === 'table' || c.type === 'chart') && c.source?.kind !== 'component')
+  || (c.type === 'code' && !!c.source?.kind && c.source.kind !== 'component')
+
+/** Whether a component starts runs of a workflow, so others can show its result. */
+export const startsRuns = (c) => ((c.type === 'form' || c.type === 'button' || c.type === 'code') && !!c.workflowId)
+  || (c.type === 'code' && c.actions?.length > 0)
+
+/** The name of an action of code, as the API takes it. */
+export const ACTION_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,39}$/
 
 export const isRunning = (status) => status === 'Pending' || status === 'Running'
 

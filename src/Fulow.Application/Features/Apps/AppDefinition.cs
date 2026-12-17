@@ -19,8 +19,14 @@ public sealed partial class AppDefinition
     /// <summary>Longest a form or a button waits for its run when it sets nothing, in seconds.</summary>
     public const int DefaultTimeoutSeconds = 30;
 
+    /// <summary>Longest code of a code component, in characters.</summary>
+    public const int MaxCodeLength = 100_000;
+
+    /// <summary>Most named workflows one code component may start.</summary>
+    public const int MaxActions = 20;
+
     /// <summary>The kinds of component.</summary>
-    public static readonly string[] Types = [AppComponentTypes.Text, AppComponentTypes.Form, AppComponentTypes.Button, AppComponentTypes.Table, AppComponentTypes.Chart, AppComponentTypes.Kv, AppComponentTypes.Runs];
+    public static readonly string[] Types = [AppComponentTypes.Text, AppComponentTypes.Form, AppComponentTypes.Button, AppComponentTypes.Table, AppComponentTypes.Chart, AppComponentTypes.Kv, AppComponentTypes.Runs, AppComponentTypes.Code];
 
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -37,6 +43,7 @@ public sealed partial class AppDefinition
     /// <summary>The workflows the app's components start or read.</summary>
     public IEnumerable<Guid> WorkflowIds() => Components.Where(c => c.WorkflowId.HasValue).Select(c => c.WorkflowId.Value)
                                                          .Concat(Components.Where(c => c.Source?.WorkflowId != null).Select(c => c.Source.WorkflowId.Value))
+                                                         .Concat(Components.SelectMany(c => c.Actions ?? []).Where(a => a.WorkflowId.HasValue).Select(a => a.WorkflowId.Value))
                                                          .Distinct();
 
     /// <summary>Reads stored components.</summary>
@@ -81,8 +88,8 @@ public sealed partial class AppDefinition
         {
             var source = definition.Find(component.Source.ComponentId);
 
-            if (source == null || source == component || source.Type is not (AppComponentTypes.Form or AppComponentTypes.Button))
-                errors.Add($"{component.Id}: Its data comes from a form or a button of the page; name its id.");
+            if (source == null || source == component || !source.StartsRuns)
+                errors.Add($"{component.Id}: Its data comes from a form, a button or a code component of the page that starts a workflow; name its id.");
         }
 
         return errors.Count == 0 ? definition : null;
@@ -124,7 +131,55 @@ public static class AppComponentTypes
 
     /// <summary>The latest runs of a workflow.</summary>
     public const string Runs = "runs";
+
+    /// <summary>
+    /// HTML, CSS and JavaScript of the app's author, run in a sandboxed frame. It may start one workflow and read one
+    /// data source, through the page; it never sees the visitor's session.
+    /// </summary>
+    public const string Code = "code";
 }
+
+/// <summary>A workflow code starts by name.</summary>
+public sealed class AppAction
+{
+    /// <summary>The name the code calls it by: a letter, then up to 39 letters, digits, '_' and '-'.</summary>
+    public string Name { get; set; }
+
+    /// <summary>The workflow it starts.</summary>
+    public Guid? WorkflowId { get; set; }
+
+    /// <summary>Whether <c>fulow.run</c> waits for the result. Default: yes.</summary>
+    public bool? WaitForResult { get; set; }
+
+    /// <summary>Longest wait in seconds, 1 to 60.</summary>
+    public int? TimeoutSeconds { get; set; }
+
+    /// <summary>The wait in seconds.</summary>
+    [JsonIgnore]
+    public int Timeout => TimeoutSeconds ?? AppDefinition.DefaultTimeoutSeconds;
+
+    internal void Check(List<string> errors, string component, HashSet<string> names)
+    {
+        Name = string.IsNullOrWhiteSpace(Name) ? null : Name.Trim();
+
+        if (Name == null || !AppDefinition.IdRegex().IsMatch(Name))
+            errors.Add($"{component}: An action name is a letter, then up to 39 letters, digits, '_' and '-'.");
+        else if (!names.Add(Name))
+            errors.Add($"{component}: Two actions are named {Name}.");
+
+        if (WorkflowId is null || WorkflowId == Guid.Empty)
+            errors.Add($"{component}: Choose the workflow of the action {Name}.");
+
+        if (TimeoutSeconds is < 1 or > 60)
+            errors.Add($"{component}: The wait of the action {Name} is 1 to 60 seconds.");
+
+        if (WaitForResult != false)
+            WaitForResult = null;
+    }
+}
+
+/// <summary>What a run of a component starts and how long the page waits for it.</summary>
+public sealed record AppRunTarget(Guid WorkflowId, bool Wait, int TimeoutSeconds, string ResultPath);
 
 /// <summary>Where a table or a chart reads its rows.</summary>
 public static class AppSourceKinds
@@ -147,7 +202,7 @@ public sealed class AppComponent
     /// <summary>Id, unique on the page: a letter, then letters, digits, '_' and '-'.</summary>
     public string Id { get; set; }
 
-    /// <summary>text, form, button, table, chart, kv or runs.</summary>
+    /// <summary>text, form, button, table, chart, kv, runs or code.</summary>
     public string Type { get; set; }
 
     /// <summary>Heading shown above the component.</summary>
@@ -207,6 +262,40 @@ public sealed class AppComponent
     /// <summary>Runs: how many, 1 to 50.</summary>
     public int? Limit { get; set; }
 
+    /// <summary>Code: the HTML, with its styles and scripts, of the frame.</summary>
+    public string Code { get; set; }
+
+    /// <summary>Code: height of the frame in pixels, 40 to 2000. Empty: as tall as its content.</summary>
+    public int? Height { get; set; }
+
+    /// <summary>Code: workflows the code starts by name with <c>fulow.run("name", input)</c>, besides its own workflow.</summary>
+    public List<AppAction> Actions { get; set; }
+
+    /// <summary>Whether the component starts runs: a form, a button, or code that names a workflow or has actions.</summary>
+    [JsonIgnore]
+    public bool StartsRuns => (WorkflowId.HasValue && Type is (AppComponentTypes.Form or AppComponentTypes.Button or AppComponentTypes.Code))
+                              || (Type == AppComponentTypes.Code && Actions?.Count > 0);
+
+    /// <summary>
+    /// What a run of the component starts: its own workflow when <paramref name="action"/> is empty, else the named action
+    /// of code. Null when there is none.
+    /// </summary>
+    public AppRunTarget RunTarget(string action)
+    {
+        if (string.IsNullOrEmpty(action))
+        {
+            if (!WorkflowId.HasValue || Type is not (AppComponentTypes.Form or AppComponentTypes.Button or AppComponentTypes.Code))
+                return null;
+
+            // Code gets the whole result; it picks what it needs.
+            return new AppRunTarget(WorkflowId.Value, WaitForResult == true, Timeout, Type == AppComponentTypes.Code ? null : Path);
+        }
+
+        var found = Type == AppComponentTypes.Code ? Actions?.Find(a => a.Name == action) : null;
+
+        return found?.WorkflowId is { } workflow ? new AppRunTarget(workflow, found.WaitForResult != false, found.Timeout, null) : null;
+    }
+
     /// <summary>How long a form or a button waits.</summary>
     [JsonIgnore]
     public int Timeout => TimeoutSeconds ?? AppDefinition.DefaultTimeoutSeconds;
@@ -220,6 +309,7 @@ public sealed class AppComponent
         Confirm = Clean(Confirm);
         Path = Clean(Path);
         Text = Text?.Trim().Length > 0 ? Text.Trim() : null;
+        Code = string.IsNullOrWhiteSpace(Code) ? null : Code;
         Variant = Clean(Variant)?.ToLowerInvariant();
         ChartType = Clean(ChartType)?.ToLowerInvariant();
         XField = Clean(XField);
@@ -298,6 +388,33 @@ public sealed class AppComponent
 
                 break;
 
+            case AppComponentTypes.Code:
+                if (Code == null)
+                    errors.Add($"{name}: Write the code.");
+                else if (Code.Length > AppDefinition.MaxCodeLength)
+                    errors.Add($"{name}: The code is at most {AppDefinition.MaxCodeLength:N0} characters.");
+
+                if (WorkflowId == Guid.Empty)
+                    WorkflowId = null;
+
+                Source?.Check(errors, name);
+
+                if (Actions?.Count > AppDefinition.MaxActions)
+                    errors.Add($"{name}: At most {AppDefinition.MaxActions} actions.");
+
+                var actionNames = new HashSet<string>(StringComparer.Ordinal);
+
+                foreach (var action in Actions ?? [])
+                    action.Check(errors, name, actionNames);
+
+                if (Actions?.Count == 0)
+                    Actions = null;
+
+                if (Height is < 40 or > 2000)
+                    errors.Add($"{name}: The height is 40 to 2000 pixels.");
+
+                break;
+
             case AppComponentTypes.Kv:
                 if (Key == null || !AppDefinition.KeyRegex().IsMatch(Key))
                     errors.Add($"{name}: Name the key of the value.");
@@ -309,13 +426,13 @@ public sealed class AppComponent
         }
 
         // Settings of other types are not kept.
-        if (Type is not (AppComponentTypes.Form or AppComponentTypes.Button or AppComponentTypes.Runs))
+        if (Type is not (AppComponentTypes.Form or AppComponentTypes.Button or AppComponentTypes.Runs or AppComponentTypes.Code))
             WorkflowId = null;
 
         if (Type is not (AppComponentTypes.Form or AppComponentTypes.Button))
             Label = Confirm = null;
 
-        if (Type is not (AppComponentTypes.Form or AppComponentTypes.Button))
+        if (Type is not (AppComponentTypes.Form or AppComponentTypes.Button or AppComponentTypes.Code) || (Type == AppComponentTypes.Code && WorkflowId == null))
         {
             WaitForResult = null;
             TimeoutSeconds = null;
@@ -324,7 +441,7 @@ public sealed class AppComponent
         if (Type != AppComponentTypes.Button)
             Input = null;
 
-        if (Type is not (AppComponentTypes.Table or AppComponentTypes.Chart))
+        if (Type is not (AppComponentTypes.Table or AppComponentTypes.Chart or AppComponentTypes.Code))
             Source = null;
 
         if (Type != AppComponentTypes.Table)
@@ -347,6 +464,13 @@ public sealed class AppComponent
 
         if (Type != AppComponentTypes.Runs)
             Limit = null;
+
+        if (Type != AppComponentTypes.Code)
+        {
+            Code = null;
+            Height = null;
+            Actions = null;
+        }
 
         if (WaitForResult != true)
             WaitForResult = null;

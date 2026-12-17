@@ -157,7 +157,12 @@
     "noMatch": "Aucun fuseau horaire ne correspond à « {{query}} »"
   },
   "codeEditor": {
-    "loading": "Chargement de l'éditeur…"
+    "loading": "Chargement de l'éditeur…",
+    "syntaxError": "Il y a une erreur de syntaxe ici.",
+    "format": "Formater",
+    "formatHint": "Formater (Maj+Alt+F)",
+    "expand": "Ouvrir en plein écran",
+    "collapse": "Fermer le plein écran"
   },
   "jobSelect": {
     "placeholder": "Sélectionnez une tâche...",

@@ -141,7 +141,12 @@
     "noMatch": "没有与“{{query}}”匹配的时区"
   },
   "codeEditor": {
-    "loading": "正在加载编辑器…"
+    "loading": "正在加载编辑器…",
+    "syntaxError": "此处有语法错误。",
+    "format": "格式化",
+    "formatHint": "格式化 (Shift+Alt+F)",
+    "expand": "全屏打开",
+    "collapse": "关闭全屏"
   },
   "jobSelect": {
     "placeholder": "选择任务...",

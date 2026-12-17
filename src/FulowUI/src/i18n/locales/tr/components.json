@@ -149,7 +149,12 @@
     "noMatch": "“{{query}}” ile eşleşen saat dilimi yok"
   },
   "codeEditor": {
-    "loading": "Düzenleyici yükleniyor…"
+    "loading": "Düzenleyici yükleniyor…",
+    "syntaxError": "Burada sözdizimi hatası var.",
+    "format": "Biçimlendir",
+    "formatHint": "Biçimlendir (Shift+Alt+F)",
+    "expand": "Tam pencerede aç",
+    "collapse": "Tam pencereyi kapat"
   },
   "jobSelect": {
     "placeholder": "Bir iş seçin...",

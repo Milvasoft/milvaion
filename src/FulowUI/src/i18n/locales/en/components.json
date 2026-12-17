@@ -149,7 +149,12 @@
     "noMatch": "No time zone matches “{{query}}”"
   },
   "codeEditor": {
-    "loading": "Loading editor…"
+    "loading": "Loading editor…",
+    "syntaxError": "There is a syntax error here.",
+    "format": "Format",
+    "formatHint": "Format (Shift+Alt+F)",
+    "expand": "Open full window",
+    "collapse": "Close full window"
   },
   "jobSelect": {
     "placeholder": "Select a job...",

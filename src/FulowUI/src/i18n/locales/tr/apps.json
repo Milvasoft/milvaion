@@ -14,7 +14,9 @@
     "loading": "Yükleniyor…",
     "refresh": "Yenile",
     "signIn": "Bu uygulamayı açmak için giriş yapın.",
-    "signInAction": "Giriş yap"
+    "signInAction": "Giriş yap",
+    "codeNoWorkflow": "Bu bileşenin çalıştıracağı bir iş akışı yok.",
+    "codeRunFailed": "Çalıştırma başlatılamadı."
   },
   "status": {
     "Pending": "Bekliyor",
@@ -77,7 +79,8 @@
     "table": "Tablo",
     "chart": "Grafik",
     "kv": "Değer",
-    "runs": "Çalıştırma listesi"
+    "runs": "Çalıştırma listesi",
+    "code": "Kod"
   },
   "typeHints": {
     "text": "Başlık, paragraf veya not.",
@@ -86,7 +89,8 @@
     "table": "Çalıştırma sonucundan, formdan veya saklanan değerden satırlar.",
     "chart": "Satırlardan çubuk, çizgi veya pasta grafik.",
     "kv": "Anahtar/değer deposundan bir değer.",
-    "runs": "Bir iş akışının son çalıştırmaları."
+    "runs": "Bir iş akışının son çalıştırmaları.",
+    "code": "Kendi HTML, CSS ve JavaScript kodunuz, korumalı bir çerçevede."
   },
   "settings": {
     "chooseWorkflow": "İş akışı seçin",
@@ -101,7 +105,8 @@
     "workflowHint": {
       "form": "Form, bu iş akışının girdisini sorar.",
       "button": "Düğme bu iş akışını başlatır.",
-      "runs": "Liste bu iş akışının son çalıştırmalarını gösterir."
+      "runs": "Liste bu iş akışının son çalıştırmalarını gösterir.",
+      "code": "İsteğe bağlı. fulow.run({ … }) çağrısının başlattığı iş akışı; verilen nesne girdi olur."
     },
     "label": "Düğme metni",
     "labelHint": "Düğmenin yazısı. Boşsa Çalıştır, formda Gönder.",
@@ -115,8 +120,8 @@
     "timeoutHint": "1 ile 60 saniye; boşsa 30. Daha uzun süren çalıştırma devam eder ve çalıştırma listesinde görünür.",
     "source": "Veri",
     "sourceHint": "Satırların geldiği yer: bir iş akışının son tamamlanan çalıştırması, bu sayfadaki bir formun veya düğmenin sonucu ya da anahtar/değer deposundaki bir değer.",
-    "sourceComponent": "Form veya düğme",
-    "chooseComponent": "Form veya düğme seçin",
+    "sourceComponent": "Form, düğme ya da kod",
+    "chooseComponent": "Form, düğme ya da kod seçin",
     "namespace": "Ad alanı",
     "namespaceHint": "Anahtar/değer deposunun ad alanı. Boşsa varsayılan.",
     "key": "Anahtar",
@@ -146,7 +151,23 @@
     "open": "Aç",
     "embedCopy": "Gömme kodunu kopyala",
     "rotate": "Yeni adres",
-    "rotateConfirm": "Yeni adres oluşturulsun mu? Mevcut adres hemen çalışmaz olur."
+    "rotateConfirm": "Yeni adres oluşturulsun mu? Mevcut adres hemen çalışmaz olur.",
+    "code": "HTML, CSS ve JavaScript",
+    "codeHint": "Bu sayfaya, çerezlerine ve ziyaretçinin oturumuna erişimi olmayan korumalı bir çerçevede çalışır. Betikte fulow.onData(data => …) aşağıda seçilen veriyi alır, await fulow.run({ … }) iş akışını başlatıp sonucunu verir, fulow.refresh() veriyi yeniden okur.",
+    "codeSourceHint": "İsteğe bağlı. fulow.onData'nın aldığı veri: bir iş akışının son tamamlanan çalıştırması, bu sayfadaki bir form, düğme ya da kodun sonucu veya anahtar/değer deposundaki bir değer.",
+    "height": "Yükseklik (piksel)",
+    "heightHint": "{{min}} ile {{max}} piksel arası. Boş: içeriği kadar.",
+    "heightAuto": "İçeriğe göre",
+    "openEditor": "Editörü canlı önizlemeyle aç",
+    "template": "Şablondan başla",
+    "templateHint": "Kodu çalışan bir başlangıçla değiştirir. Ctrl+Z eski kodu geri getirir.",
+    "chooseTemplate": "Şablon seçin",
+    "actions": "Action'lar",
+    "actionsHint": "Kodun adıyla başlattığı başka iş akışları: await fulow.run('ad', girdi). Yukarıdaki iş akışı fulow.run(girdi) ile başlar.",
+    "actionName": "Ad",
+    "actionWait": "Sonucu bekle",
+    "removeAction": "Action'ı kaldır",
+    "addAction": "Action ekle"
   },
   "variants": {
     "heading": "Başlık",
@@ -155,8 +176,9 @@
   },
   "sources": {
     "lastRun": "İş akışının son çalıştırması",
-    "component": "Form veya düğmenin sonucu",
-    "kv": "Anahtar/değer deposu"
+    "component": "Form, düğme ya da kod sonucu",
+    "kv": "Anahtar/değer deposu",
+    "none": "Yok"
   },
   "charts": {
     "bar": "Çubuk",
@@ -186,8 +208,10 @@
     "workflow": "İş akışı seçin.",
     "text": "Metni yazın.",
     "key": "Anahtarı yazın.",
-    "component": "Form veya düğme seçin.",
-    "chart": "Etiketleri ve değerleri yazın."
+    "component": "İş akışı olan bir form, düğme ya da kod seçin.",
+    "chart": "Etiketleri ve değerleri yazın.",
+    "code": "Kodu yazın.",
+    "actionName": "Her action'a farklı bir ad verin: bir harf, ardından harf, rakam, _ ve -."
   },
   "address": {
     "title": "Uygulamanın adresi",
@@ -196,5 +220,19 @@
     "embed": "Başka bir siteye göm",
     "embedHint": "Bu çerçeveyi başka bir sitenin sayfasına koyun. Uygulamayı gömebilecek siteleri ayarlarından sınırlayın.",
     "done": "Tamam"
+  },
+  "templates": {
+    "blank": "Boş sayfa",
+    "table": "Filtreli tablo",
+    "form": "İş akışını çalıştıran form",
+    "chart": "Grafik (CDN'den Chart.js)"
+  },
+  "codeEditor": {
+    "preview": "Önizleme",
+    "previewNote": "Çalıştırmalar ve veri kaydedilmiş uygulamayı kullanır.",
+    "reload": "Yeniden yükle",
+    "console": "Konsol",
+    "clear": "Temizle",
+    "noLogs": "Kodun console.log çıktısı ve hataları burada görünür."
   }
 }

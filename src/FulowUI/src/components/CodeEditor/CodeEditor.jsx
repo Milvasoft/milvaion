@@ -1,14 +1,55 @@
 import { useEffect, useRef } from 'react'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import { Compartment, EditorState } from '@codemirror/state'
 import {
   EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, placeholder as placeholderExt,
+  rectangularSelection, crosshairCursor, dropCursor,
 } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
-import { bracketMatching, indentOnInput, foldGutter, foldKeymap } from '@codemirror/language'
+import { bracketMatching, indentOnInput, foldGutter, foldKeymap, syntaxTree } from '@codemirror/language'
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
+import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search'
+import { linter, lintGutter, lintKeymap } from '@codemirror/lint'
 import { appEditorTheme, appSyntaxHighlighting } from './theme'
 import { loadLanguage } from './languages'
+
+/** Kinds whose parser marks syntax errors well enough to show them. */
+const CHECKED_KINDS = new Set(['json', 'javascript', 'typescript', 'css', 'yaml', 'python', 'xml', 'java', 'go', 'csharp'])
+
+/** Marks the error nodes of the syntax tree: missing brackets, stray characters and the like. */
+const syntaxErrors = (message) => linter((view) => {
+  const found = []
+  const length = view.state.doc.length
+
+  syntaxTree(view.state).cursor().iterate((node) => {
+    if (found.length < 50 && node.type.isError) {
+      const from = Math.min(node.from, length)
+
+      found.push({ from, to: Math.min(Math.max(node.to, from + 1), length), severity: 'error', message })
+    }
+  })
+
+  return found
+}, { delay: 400 })
+
+/**
+ * Completions given by the field (`completions`): words such as `fulow.run` that the language does not know. They are
+ * offered at any place of the text, besides the language's own.
+ */
+const extraCompletions = (ref) => EditorState.languageData.of(() => [{
+  autocomplete: (context) => {
+    const list = ref.current
+
+    if (!list?.length) return null
+
+    const word = context.matchBefore(/[\w$.]+/)
+
+    if (!word || (word.from === word.to && !context.explicit)) return null
+
+    return { from: word.from, options: list, validFor: /^[\w$.]*$/ }
+  },
+}])
 
 /**
  * CodeMirror 6 editor bound to a string value. Loaded lazily through `LazyCodeEditor`, so CodeMirror never enters the main
@@ -17,13 +58,18 @@ import { loadLanguage } from './languages'
  * The value binding is the same as a textarea: `value` in, `onChange(text)` out. Changes made elsewhere (for example in the
  * raw job data JSON) are pushed into the editor without moving the cursor when the text is unchanged.
  */
-function CodeEditor({ value = '', onChange, kind = 'text', dialect = '', readOnly = false, placeholder = '', ariaLabel, id }) {
+function CodeEditor({ value = '', onChange, kind = 'text', dialect = '', readOnly = false, placeholder = '', ariaLabel, id, completions, onFormat }) {
+  const { t } = useTranslation('components')
   const hostRef = useRef(null)
   const viewRef = useRef(null)
   const onChangeRef = useRef(onChange)
+  const completionsRef = useRef(completions)
+  const onFormatRef = useRef(onFormat)
   const compartments = useRef({ language: new Compartment(), readOnly: new Compartment() })
 
   onChangeRef.current = onChange
+  completionsRef.current = completions
+  onFormatRef.current = onFormat
 
   // Create the view once
   useEffect(() => {
@@ -39,13 +85,24 @@ function CodeEditor({ value = '', onChange, kind = 'text', dialect = '', readOnl
           highlightActiveLineGutter(),
           highlightActiveLine(),
           drawSelection(),
+          dropCursor(),
+          EditorState.allowMultipleSelections.of(true),
+          rectangularSelection(),
+          crosshairCursor(),
+          highlightSelectionMatches(),
+          search({ top: true }),
+          lintGutter(),
           history(),
           indentOnInput(),
           bracketMatching(),
           closeBrackets(),
           autocompletion(),
+          extraCompletions(completionsRef),
           EditorView.lineWrapping,
-          keymap.of([...closeBracketsKeymap, ...completionKeymap, ...foldKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
+          keymap.of([
+            { key: 'Shift-Alt-f', run: () => { onFormatRef.current?.(); return !!onFormatRef.current } },
+            ...closeBracketsKeymap, ...completionKeymap, ...searchKeymap, ...lintKeymap, ...foldKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab,
+          ]),
           appEditorTheme,
           appSyntaxHighlighting,
           placeholderExt(placeholder),
@@ -79,11 +136,11 @@ function CodeEditor({ value = '', onChange, kind = 'text', dialect = '', readOnl
 
     loadLanguage(kind, dialect).then(extension => {
       if (!cancelled && viewRef.current)
-        viewRef.current.dispatch({ effects: compartments.current.language.reconfigure(extension) })
+        viewRef.current.dispatch({ effects: compartments.current.language.reconfigure(CHECKED_KINDS.has(kind) ? [extension, syntaxErrors(t('codeEditor.syntaxError'))] : extension) })
     }).catch(err => console.error('Failed to load editor language:', err))
 
     return () => { cancelled = true }
-  }, [kind, dialect])
+  }, [kind, dialect, t])
 
   // Read-only
   useEffect(() => {
@@ -113,6 +170,8 @@ CodeEditor.propTypes = {
   placeholder: PropTypes.string,
   ariaLabel: PropTypes.string,
   id: PropTypes.string,
+  completions: PropTypes.arrayOf(PropTypes.shape({ label: PropTypes.string.isRequired, type: PropTypes.string, detail: PropTypes.string, info: PropTypes.string })),
+  onFormat: PropTypes.func,
 }
 
 export default CodeEditor

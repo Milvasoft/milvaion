@@ -141,7 +141,12 @@
     "noMatch": "「{{query}}」に一致するタイムゾーンはありません"
   },
   "codeEditor": {
-    "loading": "エディターを読み込んでいます…"
+    "loading": "エディターを読み込んでいます…",
+    "syntaxError": "ここに構文エラーがあります。",
+    "format": "整形",
+    "formatHint": "整形 (Shift+Alt+F)",
+    "expand": "全画面で開く",
+    "collapse": "全画面を閉じる"
   },
   "jobSelect": {
     "placeholder": "ジョブを選択...",

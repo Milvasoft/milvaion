@@ -64,3 +64,160 @@
   outline: none;
   resize: none;
 }
+
+/* The editor's own bar: format and full window. Floats in the corner; a header row when the editor fills the window. */
+.code-editor-main {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.code-editor-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.code-editor-bar {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity var(--transition-fast, 120ms ease);
+}
+
+.code-editor:hover .code-editor-bar,
+.code-editor:focus-within .code-editor-bar,
+.code-editor-bar:has(.code-editor-bar-error) {
+  opacity: 1;
+}
+
+.code-editor-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--text-secondary);
+  background: var(--bg-card, var(--bg-secondary));
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm, 6px);
+  cursor: pointer;
+}
+
+.code-editor-bar-btn:hover,
+.code-editor-bar-btn:focus-visible {
+  color: var(--text-primary);
+  border-color: var(--accent-color);
+}
+
+.code-editor-bar-error {
+  max-width: 360px;
+  overflow: hidden;
+  padding: 3px 8px;
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--error-color);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--bg-card, var(--bg-secondary));
+  border: 1px solid var(--error-color);
+  border-radius: var(--radius-sm, 6px);
+}
+
+.code-editor-title {
+  margin-right: auto;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Full window. Above side panels and dialogs (their overlays sit near 10000). */
+.code-editor-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10040;
+  display: flex;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.code-editor.is-expanded {
+  flex: 1 1 auto;
+  max-height: none;
+  resize: none;
+  background: var(--bg-tertiary);
+}
+
+.code-editor.is-expanded .code-editor-bar {
+  position: static;
+  padding: 6px 8px;
+  opacity: 1;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-card, var(--bg-secondary));
+}
+
+.code-editor.is-expanded .code-editor-host .cm-editor {
+  max-height: none;
+}
+
+.code-editor-aside {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 45%;
+  min-width: 0;
+  border-left: 1px solid var(--border-color);
+  background: var(--bg-primary);
+}
+
+.code-editor-placeholder {
+  min-height: 120px;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md, 8px);
+}
+
+/* The search panel of CodeMirror in the theme's colours. */
+.code-editor .cm-panels {
+  color: var(--text-primary);
+  background: var(--bg-card, var(--bg-secondary));
+  border-color: var(--border-color);
+}
+
+.code-editor .cm-panel.cm-search input,
+.code-editor .cm-panel.cm-search button {
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--text-primary);
+  background: var(--input-bg, var(--bg-tertiary));
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+
+.code-editor .cm-searchMatch {
+  background: rgba(var(--warning-color-rgb, 245, 158, 11), 0.3);
+}
+
+.code-editor .cm-selectionMatch {
+  background: rgba(var(--accent-color-rgb, 99, 102, 241), 0.18);
+}
+
+.code-editor-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 4px 10px;
+  font-size: var(--text-sm, 0.8125rem);
+  color: var(--accent-text, var(--accent-color));
+  background: none;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm, 6px);
+  cursor: pointer;
+}
+
+.code-editor-open:hover {
+  border-color: var(--accent-color);
+}

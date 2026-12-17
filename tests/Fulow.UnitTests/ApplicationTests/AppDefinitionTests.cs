@@ -62,13 +62,102 @@ public class AppDefinitionTests
     [InlineData("""{ "id": "a", "type": "kv", "namespace": "Bad Space", "key": "k" }""", "The namespace")]
     [InlineData("""{ "id": "a", "type": "kv", "key": "k", "path": "a..b" }""", "The path")]
     [InlineData("""{ "id": "a", "type": "text", "text": "x" }, { "id": "a", "type": "text", "text": "y" }""", "Two components")]
-    [InlineData("""{ "id": "t", "type": "table", "source": { "kind": "component", "componentId": "t" } }""", "a form or a button of the page")]
+    [InlineData("""{ "id": "t", "type": "table", "source": { "kind": "component", "componentId": "t" } }""", "a form, a button or a code component")]
+    [InlineData("""{ "id": "c", "type": "code" }""", "Write the code")]
+    [InlineData("""{ "id": "c", "type": "code", "code": "<p>x</p>", "height": 10 }""", "The height")]
+    [InlineData("""{ "id": "c", "type": "code", "code": "<p>x</p>" }, { "id": "t", "type": "table", "source": { "kind": "component", "componentId": "c" } }""", "a form, a button or a code component")]
     public void Page_ShouldBeRefused(string components, string error)
     {
         var page = Parse(Page(components), out var errors);
 
         page.Should().BeNull();
         errors.Should().Contain(e => e.Contains(error));
+    }
+
+    [Fact]
+    public void CodeComponent_ShouldKeepItsCodeWorkflowAndSource()
+    {
+        var json = Page($$"""
+            { "id": "board", "type": "code", "code": "<div id='x'></div><script>fulow.onData(d => {})</script>", "workflowId": "{{_workflow}}", "waitForResult": true, "timeoutSeconds": 15, "source": { "kind": "kv", "key": "stats" }, "path": "today", "height": 320, "label": "x", "columns": ["a"] },
+            { "id": "plain", "type": "code", "code": "<p>Hi</p>", "waitForResult": true, "workflowId": "00000000-0000-0000-0000-000000000000" },
+            { "id": "rows", "type": "table", "source": { "kind": "component", "componentId": "board" } },
+            { "id": "note", "type": "text", "text": "x", "code": "<p>no</p>", "height": 100 }
+            """);
+
+        var page = Parse(json, out var errors);
+
+        errors.Should().BeEmpty();
+
+        var board = page.Find("board");
+        board.Code.Should().Contain("fulow.onData");
+        board.WorkflowId.Should().Be(_workflow);
+        board.StartsRuns.Should().BeTrue();
+        board.Timeout.Should().Be(15);
+        board.Source.Key.Should().Be("stats");
+        board.Path.Should().Be("today");
+        board.Height.Should().Be(320);
+        board.Label.Should().BeNull("code has no button of its own");
+        board.Columns.Should().BeNull();
+
+        var plain = page.Find("plain");
+        plain.WorkflowId.Should().BeNull("an empty workflow means none");
+        plain.StartsRuns.Should().BeFalse();
+        plain.WaitForResult.Should().BeNull("there is no run to wait for");
+        plain.Source.Should().BeNull();
+
+        page.Find("note").Code.Should().BeNull("code belongs to code components");
+        page.Find("note").Height.Should().BeNull();
+    }
+
+    [Fact]
+    public void CodeComponent_Actions_ShouldNameTheWorkflowsItStarts()
+    {
+        var other = Guid.Parse("22222222-2222-2222-2222-222222222222");
+        var json = Page($$"""
+            { "id": "site", "type": "code", "code": "<p>x</p>", "workflowId": "{{_workflow}}", "path": "items", "waitForResult": true, "timeoutSeconds": 10,
+              "actions": [ { "name": " save ", "workflowId": "{{other}}" }, { "name": "notify", "workflowId": "{{other}}", "waitForResult": false, "timeoutSeconds": 5 } ] },
+            { "id": "form1", "type": "form", "workflowId": "{{_workflow}}", "path": "rows", "actions": [ { "name": "x", "workflowId": "{{other}}" } ] },
+            { "id": "only", "type": "code", "code": "<p>x</p>", "actions": [ { "name": "go", "workflowId": "{{other}}" } ] }
+            """);
+
+        var page = Parse(json, out var errors);
+
+        errors.Should().BeEmpty();
+        page.WorkflowIds().Should().BeEquivalentTo([_workflow, other]);
+
+        var site = page.Find("site");
+        site.Actions.Select(a => a.Name).Should().Equal("save", "notify");
+        site.RunTarget(null).Should().Be(new AppRunTarget(_workflow, true, 10, null), "code gets the whole result");
+        site.RunTarget("save").Should().Be(new AppRunTarget(other, true, AppDefinition.DefaultTimeoutSeconds, null));
+        site.RunTarget("notify").Should().Be(new AppRunTarget(other, false, 5, null));
+        site.RunTarget("missing").Should().BeNull();
+
+        page.Find("form1").Actions.Should().BeNull("actions belong to code");
+        page.Find("form1").RunTarget(null).ResultPath.Should().Be("rows");
+        page.Find("form1").RunTarget("x").Should().BeNull();
+
+        page.Find("only").StartsRuns.Should().BeTrue();
+        page.Find("only").RunTarget(null).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("""{ "name": "1bad", "workflowId": "11111111-1111-1111-1111-111111111111" }""", "An action name")]
+    [InlineData("""{ "name": "a" }""", "Choose the workflow of the action a")]
+    [InlineData("""{ "name": "a", "workflowId": "11111111-1111-1111-1111-111111111111" }, { "name": "a", "workflowId": "11111111-1111-1111-1111-111111111111" }""", "Two actions are named a")]
+    [InlineData("""{ "name": "a", "workflowId": "11111111-1111-1111-1111-111111111111", "timeoutSeconds": 90 }""", "1 to 60 seconds")]
+    public void CodeComponent_WithBadActions_ShouldBeRefused(string actions, string error)
+    {
+        Parse(Page($$"""{ "id": "c", "type": "code", "code": "<p>x</p>", "actions": [ {{actions}} ] }"""), out var errors).Should().BeNull();
+        errors.Should().Contain(e => e.Contains(error));
+    }
+
+    [Fact]
+    public void CodeComponent_WithTooLongCode_ShouldBeRefused()
+    {
+        var code = new string('x', AppDefinition.MaxCodeLength + 1);
+
+        Parse(Page($$"""{ "id": "c", "type": "code", "code": "{{code}}" }"""), out var errors).Should().BeNull();
+        errors.Should().Contain(e => e.Contains("The code is at most"));
     }
 
     [Fact]

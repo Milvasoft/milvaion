@@ -26,8 +26,8 @@ export const appService = {
   // The saved app as its visitors see it, for the preview of the designer.
   preview: {
     describe: async (appId) => api.post('/apps/app/preview/describe', {}, { params: { appId } }),
-    run: async (appId, componentId, input) => api.post('/apps/app/preview/run', { componentId, input }, { params: { appId } }),
-    result: async (appId, runId, componentId) => api.post(`/apps/app/preview/run/${runId}`, { componentId }, { params: { appId } }),
+    run: async (appId, componentId, input, action) => api.post('/apps/app/preview/run', { componentId, input, ...(action ? { action } : {}) }, { params: { appId } }),
+    result: async (appId, runId, componentId, action) => api.post(`/apps/app/preview/run/${runId}`, { componentId, ...(action ? { action } : {}) }, { params: { appId } }),
     data: async (appId, componentId) => api.post('/apps/app/preview/data', { componentId }, { params: { appId } }),
   },
 }

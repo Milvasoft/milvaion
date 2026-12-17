@@ -14,7 +14,9 @@
     "loading": "Loading…",
     "refresh": "Refresh",
     "signIn": "Sign in to open this app.",
-    "signInAction": "Sign in"
+    "signInAction": "Sign in",
+    "codeNoWorkflow": "This component has no workflow to run.",
+    "codeRunFailed": "The run could not be started."
   },
   "status": {
     "Pending": "Pending",
@@ -77,7 +79,8 @@
     "table": "Table",
     "chart": "Chart",
     "kv": "Value",
-    "runs": "Run list"
+    "runs": "Run list",
+    "code": "Code"
   },
   "typeHints": {
     "text": "A heading, a paragraph or a note.",
@@ -86,7 +89,8 @@
     "table": "Rows from a run result, a form or a stored value.",
     "chart": "A bar, line or pie chart of rows.",
     "kv": "A value from the key/value store.",
-    "runs": "The latest runs of a workflow."
+    "runs": "The latest runs of a workflow.",
+    "code": "Your own HTML, CSS and JavaScript, in a sandboxed frame."
   },
   "settings": {
     "chooseWorkflow": "Choose a workflow",
@@ -101,7 +105,8 @@
     "workflowHint": {
       "form": "The form asks for the input of this workflow.",
       "button": "The button starts this workflow.",
-      "runs": "The list shows the latest runs of this workflow."
+      "runs": "The list shows the latest runs of this workflow.",
+      "code": "Optional. The workflow fulow.run({ … }) starts, with the object it gets as input."
     },
     "label": "Button text",
     "labelHint": "The text of the button. Empty: Run, or Send for a form.",
@@ -115,8 +120,8 @@
     "timeoutHint": "1 to 60 seconds; 30 when empty. A longer run keeps going and appears in the run list.",
     "source": "Data",
     "sourceHint": "Where the rows come from: the latest completed run of a workflow, the result of a form or button on this page, or a value of the key/value store.",
-    "sourceComponent": "Form or button",
-    "chooseComponent": "Choose a form or button",
+    "sourceComponent": "Form, button or code",
+    "chooseComponent": "Choose a form, button or code",
     "namespace": "Namespace",
     "namespaceHint": "The namespace of the key/value store. Empty: default.",
     "key": "Key",
@@ -146,7 +151,23 @@
     "open": "Open",
     "embedCopy": "Copy embed code",
     "rotate": "New address",
-    "rotateConfirm": "Make a new address? The current one stops working at once."
+    "rotateConfirm": "Make a new address? The current one stops working at once.",
+    "code": "HTML, CSS and JavaScript",
+    "codeHint": "Runs in a sandboxed frame with no access to this page, its cookies or the visitor's session. In the script, fulow.onData(data => …) gets the data chosen below, await fulow.run({ … }) starts the workflow and gives its result, and fulow.refresh() reads the data again.",
+    "codeSourceHint": "Optional. The data fulow.onData gets: the latest completed run of a workflow, the result of a form, button or code on this page, or a value of the key/value store.",
+    "height": "Height (pixels)",
+    "heightHint": "{{min}} to {{max}} pixels. Empty: as tall as its content.",
+    "heightAuto": "Fits the content",
+    "openEditor": "Open the editor with a live preview",
+    "template": "Start from a template",
+    "templateHint": "Replaces the code with a working start. Ctrl+Z brings the old code back.",
+    "chooseTemplate": "Choose a template",
+    "actions": "Actions",
+    "actionsHint": "More workflows the code starts by name: await fulow.run('name', input). The component's own workflow above is fulow.run(input).",
+    "actionName": "Name",
+    "actionWait": "Wait for the result",
+    "removeAction": "Remove the action",
+    "addAction": "Add an action"
   },
   "variants": {
     "heading": "Heading",
@@ -155,8 +176,9 @@
   },
   "sources": {
     "lastRun": "Latest run of a workflow",
-    "component": "Result of a form or button",
-    "kv": "Key/value store"
+    "component": "Result of a form, button or code",
+    "kv": "Key/value store",
+    "none": "None"
   },
   "charts": {
     "bar": "Bar",
@@ -186,8 +208,10 @@
     "workflow": "Choose a workflow.",
     "text": "Write the text.",
     "key": "Name the key.",
-    "component": "Choose a form or button.",
-    "chart": "Name the labels and values."
+    "component": "Choose a form, button or code with a workflow.",
+    "chart": "Name the labels and values.",
+    "code": "Write the code.",
+    "actionName": "Give every action a different name: a letter, then letters, digits, _ and -."
   },
   "address": {
     "title": "The address of the app",
@@ -196,5 +220,19 @@
     "embed": "Embed in another site",
     "embedHint": "Put this frame in a page of another site. Limit the sites that may embed the app in its settings.",
     "done": "Done"
+  },
+  "templates": {
+    "blank": "Empty page",
+    "table": "Table with a filter",
+    "form": "Form that runs the workflow",
+    "chart": "Chart (Chart.js from a CDN)"
+  },
+  "codeEditor": {
+    "preview": "Preview",
+    "previewNote": "Runs and data use the saved app.",
+    "reload": "Reload",
+    "console": "Console",
+    "clear": "Clear",
+    "noLogs": "console.log and errors of the code show here."
   }
 }

@@ -39,8 +39,8 @@ async function post(token, path, body, signal) {
 /** The client of an app page for a token: the same calls as the designer's preview. */
 export const publicAppClient = (token) => ({
   describe: (signal) => post(token, '/describe', {}, signal),
-  run: (componentId, input) => post(token, '/run', { componentId, input }),
-  result: (runId, componentId) => post(token, `/run/${runId}`, { componentId }),
+  run: (componentId, input, action) => post(token, '/run', { componentId, input, ...(action ? { action } : {}) }),
+  result: (runId, componentId, action) => post(token, `/run/${runId}`, { componentId, ...(action ? { action } : {}) }),
   data: (componentId) => post(token, '/data', { componentId }),
 })
 

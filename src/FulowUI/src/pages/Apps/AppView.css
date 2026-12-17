@@ -232,3 +232,12 @@
   max-width: none;
   padding: 1rem;
 }
+
+/* A code component: the author's page in a sandboxed frame, as wide as its cell. */
+.av-code-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color-scheme: normal;
+}

@@ -126,12 +126,13 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
         return Results.Json(new { name = app.Name, description = app.Description, definition = page, schemas });
     }
 
-    /// <summary>Starts the run of a form (<c>input</c> is the answers) or a button (its own input).</summary>
+    /// <summary>Starts the run of a form or code (<c>input</c> is what they send) or a button (its own input).</summary>
     public async Task<IResult> RunAsync(FulowApp app, JsonObject body, CancellationToken cancellationToken)
     {
         var component = AppDefinition.Read(app.Definition).Find(Text(body, "componentId"));
+        var target = component?.RunTarget(Text(body, "action"));
 
-        if (component?.Type is not (AppComponentTypes.Form or AppComponentTypes.Button) || component.WorkflowId == null)
+        if (target == null)
             return Error(StatusCodes.Status404NotFound, "The component was not found.");
 
         if (!runLimiter.TryAcquire(app.Id))
@@ -148,7 +149,7 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
 
         var response = await mediator.Send(new TriggerWorkflowCommand
         {
-            WorkflowId = component.WorkflowId.Value,
+            WorkflowId = target.WorkflowId,
             Reason = Reason(app),
             Input = input,
             ShouldLogActivity = false
@@ -157,18 +158,18 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
         if (!response.IsSuccess)
             return Error(StatusCodes.Status422UnprocessableEntity, response.Messages?.FirstOrDefault()?.Message ?? "The workflow could not be started.");
 
-        if (component.WaitForResult != true)
+        if (!target.Wait)
             return Results.Json(new { runId = response.Data.Id, status = WorkflowStatus.Pending.ToString() });
 
-        return await WaitAsync(component, response.Data.Id, component.Timeout, cancellationToken);
+        return await WaitAsync(target, response.Data.Id, target.TimeoutSeconds, cancellationToken);
     }
 
     /// <summary>The result of a run started by a form or a button of the app.</summary>
     public async Task<IResult> RunResultAsync(FulowApp app, Guid runId, JsonObject body, CancellationToken cancellationToken)
     {
-        var component = AppDefinition.Read(app.Definition).Find(Text(body, "componentId"));
+        var target = AppDefinition.Read(app.Definition).Find(Text(body, "componentId"))?.RunTarget(Text(body, "action"));
 
-        if (component?.Type is not (AppComponentTypes.Form or AppComponentTypes.Button) || component.WorkflowId == null)
+        if (target == null)
             return Error(StatusCodes.Status404NotFound, "The component was not found.");
 
         using var scope = projectContext.EnterProjectScope(app.ProjectId);
@@ -176,13 +177,13 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
         var reason = Reason(app);
 
         // Only runs this app started of the component's workflow.
-        if (!await dbContext.WorkflowRuns.AsNoTracking().AnyAsync(r => r.Id == runId && r.WorkflowId == component.WorkflowId && r.TriggerReason == reason, cancellationToken))
+        if (!await dbContext.WorkflowRuns.AsNoTracking().AnyAsync(r => r.Id == runId && r.WorkflowId == target.WorkflowId && r.TriggerReason == reason, cancellationToken))
             return Error(StatusCodes.Status404NotFound, "Not found.");
 
-        return await WaitAsync(component, runId, 20, cancellationToken);
+        return await WaitAsync(target, runId, 20, cancellationToken);
     }
 
-    /// <summary>The data of a table, a chart, a key/value value or a run list.</summary>
+    /// <summary>The data of a table, a chart, a key/value value, a run list or code that reads a source.</summary>
     public async Task<IResult> DataAsync(FulowApp app, JsonObject body, CancellationToken cancellationToken)
     {
         var component = AppDefinition.Read(app.Definition).Find(Text(body, "componentId"));
@@ -208,7 +209,7 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
             case AppComponentTypes.Kv:
                 return Results.Json(new { data = Walk(await ReadKvAsync(component.Namespace, component.Key, cancellationToken), component.Path) });
 
-            case AppComponentTypes.Table or AppComponentTypes.Chart:
+            case AppComponentTypes.Table or AppComponentTypes.Chart or AppComponentTypes.Code when component.Source != null:
                 JsonNode data = component.Source?.Kind switch
                 {
                     AppSourceKinds.LastRun => await LastRunResultsAsync(component.Source.WorkflowId.Value, cancellationToken),
@@ -309,7 +310,7 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
 
     #endregion
 
-    private async Task<IResult> WaitAsync(AppComponent component, Guid runId, int timeoutSeconds, CancellationToken cancellationToken)
+    private async Task<IResult> WaitAsync(AppRunTarget target, Guid runId, int timeoutSeconds, CancellationToken cancellationToken)
     {
         if (!await limiter.Waiting.WaitAsync(TimeSpan.Zero, cancellationToken))
             return Results.Json(new { runId, status = WorkflowStatus.Pending.ToString() }, statusCode: StatusCodes.Status202Accepted);
@@ -329,7 +330,7 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
 
                     var results = await webhooks.GetResultsAsync(runId, cancellationToken);
 
-                    return Results.Json(new { runId, status = run.Status.ToString(), result = new WorkflowTriggerPage { ResultPath = component.Path }.ReadResult(results) });
+                    return Results.Json(new { runId, status = run.Status.ToString(), result = new WorkflowTriggerPage { ResultPath = target.ResultPath }.ReadResult(results) });
                 }
 
                 if (timeProvider.GetUtcNow() >= until)
