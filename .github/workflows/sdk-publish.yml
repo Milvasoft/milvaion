@@ -123,6 +123,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          # The checkout token would override the split token in the push URL.
+          persist-credentials: false
       - name: Test
         working-directory: sdks/php/fulow-worker
         run: |
@@ -143,6 +145,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git subtree split --prefix=sdks/php/fulow-worker -b php-split
           remote="https://x-access-token:${SPLIT_TOKEN}@github.com/${SPLIT_REPOSITORY}.git"
-          git push "$remote" php-split:main
-          git tag "v${VERSION}" php-split
-          git push "$remote" "v${VERSION}"
+          # The split history changes when the SDK folder moves (as in the Fulow rename), so the
+          # release is committed on top of the split repository's main instead of replacing it.
+          git fetch "$remote" main
+          release=$(git commit-tree "php-split^{tree}" -p FETCH_HEAD -m "Release ${VERSION}")
+          git push "$remote" "${release}:refs/heads/main"
+          git push "$remote" "${release}:refs/tags/v${VERSION}"
