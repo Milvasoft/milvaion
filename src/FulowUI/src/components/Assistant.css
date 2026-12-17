@@ -531,6 +531,8 @@
 }
 
 .as-compose textarea {
+  /* Its height follows the text (set from the script), not the column it sits in. */
+  flex: none;
   min-height: 1.5rem;
   max-height: 200px;
   padding: 0.15rem 0;
@@ -797,4 +799,14 @@
 .as-file-remove {
   padding: 0;
   line-height: 1;
+}
+
+/* The outer box shows the focus; the field itself has no border, ring or shadow of its own. */
+.as-compose textarea,
+.as-compose textarea:focus,
+.as-compose textarea:focus-visible {
+  border: none;
+  outline: none;
+  box-shadow: none;
+  overflow-wrap: anywhere;
 }

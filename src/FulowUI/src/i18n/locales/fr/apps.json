@@ -176,7 +176,11 @@
     "tool": "Outil",
     "toolHint": "Un outil Fulow en lecture seule, exécuté au nom de la personne qui ouvre l'app, avec ses droits. Une app publique ne peut pas l'afficher. Les résultats sont gardés une minute.",
     "toolArguments": "Arguments",
-    "toolArgumentsHint": "Un objet JSON, par exemple {\"period\":\"7d\"}. Fixe : tout le monde voit la même requête."
+    "toolArgumentsHint": "Un objet JSON, par exemple {\"period\":\"7d\"}. Fixe : tout le monde voit la même requête.",
+    "addRole": "Ajouter un rôle",
+    "rolesLoading": "Chargement des rôles…",
+    "removeRole": "Retirer {{role}}",
+    "noRoles": "Aucun rôle pour l'instant. Créez-en sous Gestion des utilisateurs > Rôles."
   },
   "variants": {
     "heading": "Titre",

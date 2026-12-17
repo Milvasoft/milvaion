@@ -277,13 +277,6 @@
 .ad-roles {
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
-  max-height: 220px;
-  overflow: auto;
-}
-
-.ad-roles .ad-check {
-  margin-bottom: 0.25rem;
 }
 
 .ad-code {
@@ -694,4 +687,41 @@
   margin-top: 0.5rem;
   color: var(--warning-color, #f59e0b);
   font-size: 0.8rem;
+}
+
+/* Chosen roles as chips, more from a list. */
+.ad-role-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.ad-role-chip {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.2rem 0.25rem 0.2rem 0.6rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-tertiary);
+  font-size: 0.85rem;
+}
+
+.ad-role-chip button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.ad-role-chip button:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }

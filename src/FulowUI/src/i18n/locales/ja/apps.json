@@ -174,7 +174,11 @@
     "tool": "ツール",
     "toolHint": "読み取り専用の Fulow ツール。アプリを開いた人の権限で実行されます。公開アプリでは表示できません。結果は 1 分間保持されます。",
     "toolArguments": "引数",
-    "toolArgumentsHint": "JSON オブジェクト (例: {\"period\":\"7d\"})。固定で、全員が同じクエリを見ます。"
+    "toolArgumentsHint": "JSON オブジェクト (例: {\"period\":\"7d\"})。固定で、全員が同じクエリを見ます。",
+    "addRole": "ロールを追加",
+    "rolesLoading": "ロールを読み込み中…",
+    "removeRole": "{{role}} を削除",
+    "noRoles": "ロールがまだありません。ユーザー管理 > ロールで作成してください。"
   },
   "variants": {
     "heading": "見出し",

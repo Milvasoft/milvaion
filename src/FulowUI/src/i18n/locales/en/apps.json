@@ -175,7 +175,11 @@
     "tool": "Tool",
     "toolHint": "A read-only Fulow tool, run as the person who opens the app with their permissions. A public app cannot show it. Results are kept for a minute.",
     "toolArguments": "Arguments",
-    "toolArgumentsHint": "A JSON object, such as {\"period\":\"7d\"}. Fixed: everyone sees the same query."
+    "toolArgumentsHint": "A JSON object, such as {\"period\":\"7d\"}. Fixed: everyone sees the same query.",
+    "addRole": "Add a role",
+    "rolesLoading": "Loading roles…",
+    "removeRole": "Remove {{role}}",
+    "noRoles": "No roles exist yet. Create them under User Management > Roles."
   },
   "variants": {
     "heading": "Heading",

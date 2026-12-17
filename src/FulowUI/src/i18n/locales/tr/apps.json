@@ -175,7 +175,11 @@
     "tool": "Araç",
     "toolHint": "Salt okunur bir Fulow aracı; app'i açan kişi adına ve onun yetkileriyle çalışır. Herkese açık app'te gösterilmez. Sonuçlar bir dakika saklanır.",
     "toolArguments": "Argümanlar",
-    "toolArgumentsHint": "Bir JSON nesnesi, örneğin {\"period\":\"7d\"}. Sabittir: herkes aynı sorguyu görür."
+    "toolArgumentsHint": "Bir JSON nesnesi, örneğin {\"period\":\"7d\"}. Sabittir: herkes aynı sorguyu görür.",
+    "addRole": "Rol ekle",
+    "rolesLoading": "Roller yükleniyor…",
+    "removeRole": "{{role}} rolünü kaldır",
+    "noRoles": "Henüz rol yok. Kullanıcı Yönetimi > Roller altından oluştur."
   },
   "variants": {
     "heading": "Başlık",

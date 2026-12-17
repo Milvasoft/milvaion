@@ -212,7 +212,8 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
 
     input.style.height = 'auto'
     input.style.height = `${Math.min(input.scrollHeight, 200)}px`
-  }, [text])
+    // The field appears only once the connections are known, so it is sized again then.
+  }, [text, settings])
 
   const loadConversations = useCallback(() => {
     assistantService.getConversations().then(response => setConversations(response?.data || [])).catch(() => setConversations([]))

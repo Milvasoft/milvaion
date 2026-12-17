@@ -174,7 +174,11 @@
     "tool": "工具",
     "toolHint": "只读的 Fulow 工具,以打开应用者的身份和权限运行。公开应用无法显示。结果保留一分钟。",
     "toolArguments": "参数",
-    "toolArgumentsHint": "一个 JSON 对象,例如 {\"period\":\"7d\"}。固定不变:所有人看到相同的查询。"
+    "toolArgumentsHint": "一个 JSON 对象,例如 {\"period\":\"7d\"}。固定不变:所有人看到相同的查询。",
+    "addRole": "添加角色",
+    "rolesLoading": "正在加载角色…",
+    "removeRole": "移除 {{role}}",
+    "noRoles": "还没有角色。请在 用户管理 > 角色 中创建。"
   },
   "variants": {
     "heading": "标题",

@@ -507,17 +507,22 @@ function SettingsPanel({ app, path, published, onChange, onRotate, onClose }) {
 
           {app.access === 'Roles' && (
             <Field id="appRoles" label={t('settings.roles')} hint={t('settings.rolesHint')}>
-              {roles && roles.length > 0 ? (
-                <div className="ad-roles">
-                  {roles.map(name => (
-                    <label key={name} className="ad-check">
-                      <input type="checkbox" checked={app.roles.includes(name)} onChange={() => toggleRole(name)} /> {name}
-                    </label>
-                  ))}
-                </div>
-              ) : (
-                <textarea id="appRoles" className="form-input" rows={3} value={app.roles.join('\n')} onChange={(e) => onChange({ roles: splitList(e.target.value) })} />
-              )}
+              <div className="ad-roles">
+                {app.roles.length > 0 && (
+                  <div className="ad-role-chips">
+                    {app.roles.map(name => (
+                      <span key={name} className="ad-role-chip">
+                        {name}
+                        <button type="button" onClick={() => toggleRole(name)} aria-label={t('settings.removeRole', { role: name })} title={t('settings.removeRole', { role: name })}><Icon name="close" size={14} /></button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <Select id="appRoles" value="" onChange={(e) => { if (e.target.value) toggleRole(e.target.value) }} placeholder={roles === null ? t('settings.rolesLoading') : t('settings.addRole')} disabled={!roles?.some(name => !app.roles.includes(name))} aria-label={t('settings.addRole')}>
+                  {(roles ?? []).filter(name => !app.roles.includes(name)).map(name => <option key={name} value={name}>{name}</option>)}
+                </Select>
+                {roles && roles.length === 0 && <p className="ad-note"><Icon name="info" size={16} /> {t('settings.noRoles')}</p>}
+              </div>
             </Field>
           )}
 
