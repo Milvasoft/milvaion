@@ -9,7 +9,7 @@ keywords: [fulow apps, app builder, internal tools, workflow ui, dashboard, reto
 
 # Apps
 
-An **app** is a page made of components that run your workflows and show what they made: a form that starts a refund, a button that re-syncs a customer, a table of the latest results, a chart of a counter, the last ten runs. You build it by dragging components onto a grid, with no code; where the ready components are not enough, a **Code** component runs your own HTML, CSS and JavaScript, up to a whole site. People use it at its own address, without opening Fulow's dashboard.
+An **app** is a page made of components that run your workflows and jobs and show what they made: a form that starts a refund, a button that re-syncs a customer, a table of the latest results, a chart of a counter, the last ten runs. You build it by dragging components onto a grid, with no code; where the ready components are not enough, a **Code** component runs your own HTML, CSS and JavaScript, up to a whole site. People use it at its own address, without opening Fulow's dashboard.
 
 Open **Apps** in the sidebar → **New app**, give it a name, and the designer opens.
 
@@ -28,29 +28,37 @@ The designer has three parts:
 | Component | Shows | Settings |
 |---|---|---|
 | **Text** | A heading, a paragraph or a note. | Text, style. |
-| **Form** | The input form of a workflow; sending it starts a run. | Workflow, button text, confirmation question, wait for the result, result path. |
-| **Button** | A button that starts a workflow with a fixed input. | Workflow, button text, input (a JSON object), confirmation question, wait for the result, result path. |
+| **Form** | The input form of a workflow or a job; sending it starts a run. | Workflow or job, button text, confirmation question, wait for the result, result path. |
+| **Button** | A button that starts a workflow or a job with a fixed input. | Workflow or job, button text, input (a JSON object), confirmation question, wait for the result, result path. |
 | **Table** | Rows of data. | Data source, path, columns. |
 | **Chart** | A bar, line or pie chart of rows. | Data source, path, chart type, the label key and 1 to 8 value keys. |
 | **Value** | One value of the [key/value store](./workflows#kv-nodes), large. | Namespace, key, path. |
-| **Run list** | The latest runs of a workflow with their state and duration. | Workflow, how many (1 to 50). |
-| **Code** | Your own HTML, CSS and JavaScript. | Code, workflow, actions, data source, path. |
+| **Run list** | The latest runs of a workflow or a job with their state and duration. | Workflow or job, how many (1 to 50). |
+| **Code** | Your own HTML, CSS and JavaScript. | Code, workflow or job, actions, data source, path. |
 
 Every component can have a **title** shown above it and a **height** of 1 to 30 rows.
 
 The form of a **Form** component comes from the workflow's input schema, the same way as a [form trigger](./forms-and-chat#forms). With **Wait for the result** on, the page waits for the run (up to 60 seconds, 30 by default) and shows its result; without it the visitor is told the run started. A run that takes longer keeps going and shows up in the run list.
 
+### Jobs instead of workflows
+
+Forms, buttons, run lists, code, code actions and the **Latest run** data source can also name a standalone **job** instead of a workflow: the picker lists both, each marked. A job run from an app is a normal run of the job, with the reason `App '<name>'`, and its result is what the job returned.
+
+- A **button** sends its input over the job's saved data key by key: `{"parameters": {"message": "hi"}}` changes only `parameters` and keeps the other keys. The saved data of the job does not change.
+- A **form** for a job asks for the top-level text, number and yes/no keys of the job's saved data. Numbers and yes/no start at the saved value; text fields start empty, because job data can hold values the page must not show, and an empty answer keeps the saved value. Lists and objects always keep the saved value.
+- Jobs of workflow steps and jobs of other schedulers are not listed: they cannot be started from a page.
+
 ### Where Tables and Charts Get Their Data
 
 | Source | Rows |
 |---|---|
-| **Latest run of a workflow** | The results of the workflow's latest completed run. |
+| **Latest run of a workflow or a job** | The results of its latest completed run. |
 | **Result of a form or button** | What a form or button of the same page got back, once it ran. |
 | **Key/value store** | A value of the key/value store (a list of rows, typically written by a workflow). |
 
 The **path** picks a part of the data, as keys joined with dots: `items`, `order.lines`. For the results of a run, which are keyed by step, the path is looked for in each step's result in turn, so `rows` finds the `rows` of whichever step made them. Rows are a list of objects; a list of plain values becomes a `value` column, and an object with a list in it shows that list.
 
-After a form or a button runs, the page reads again the components that show its result, its workflow's run list and its workflow's latest run. Each component with data also has a refresh button.
+After a form or a button runs, the page reads again the components that show its result, the run list and latest run of its workflow or job. Each component with data also has a refresh button.
 
 ## Code Components
 
@@ -123,7 +131,7 @@ The address dialog shows this line ready to copy.
 ## Security
 
 - The address is the key of a public app. Treat it like a password and make a new one when it leaks.
-- Visitors only reach what the page shows: the input of a button stays on the server, runs are only started for the page's own forms, buttons and the workflows its code components name, and a result is only read for a run the app started.
+- Visitors only reach what the page shows: the input of a button stays on the server, runs are only started for the page's own forms, buttons and the workflows and jobs its code components name, and a result is only read for a run the app started.
 - The code of a Code component runs in a sandboxed frame with an origin of its own; it has no access to the page or the session, so even code on a public app cannot act as the visitor.
 - Each app may start 120 runs a minute, and the public calls are rate limited like webhooks.
 - Every run is a normal run of its workflow: it shows in **Runs** with the reason `App '<name>'`.
@@ -150,7 +158,7 @@ With Git sync turned on for a project, every app is a file in the `apps` folder,
 }
 ```
 
-A pull checks the page as the designer does and refuses an app whose workflows are neither in the repository nor on the server. Apps are applied after their workflows. The address is never in the file: an app made by a pull gets an address nobody has seen, so open the app's settings and make a new one to share it.
+A pull checks the page as the designer does and refuses an app whose workflows or jobs are neither in the repository nor on the server. Apps are applied after their workflows. The address is never in the file: an app made by a pull gets an address nobody has seen, so open the app's settings and make a new one to share it.
 
 ## MCP Tools
 

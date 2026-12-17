@@ -15,8 +15,9 @@
     "refresh": "Refresh",
     "signIn": "Sign in to open this app.",
     "signInAction": "Sign in",
-    "codeNoWorkflow": "This component has no workflow to run.",
-    "codeRunFailed": "The run could not be started."
+    "codeNoWorkflow": "This component has no workflow or job to run.",
+    "codeRunFailed": "The run could not be started.",
+    "jobFieldHint": "Empty keeps the job's saved value."
   },
   "status": {
     "Pending": "Pending",
@@ -84,16 +85,15 @@
   },
   "typeHints": {
     "text": "A heading, a paragraph or a note.",
-    "form": "The input form of a workflow; sending it starts a run.",
-    "button": "Starts a workflow with a fixed input.",
+    "form": "The input form of a workflow or a job; sending it starts a run.",
+    "button": "Starts a workflow or a job with a fixed input.",
     "table": "Rows from a run result, a form or a stored value.",
     "chart": "A bar, line or pie chart of rows.",
     "kv": "A value from the key/value store.",
-    "runs": "The latest runs of a workflow.",
+    "runs": "The latest runs of a workflow or a job.",
     "code": "Your own HTML, CSS and JavaScript, in a sandboxed frame."
   },
   "settings": {
-    "chooseWorkflow": "Choose a workflow",
     "inputInvalid": "Write a JSON object.",
     "title": "Title",
     "titleHint": "Shown above the component. Leave empty for none.",
@@ -103,10 +103,10 @@
     "text": "Text",
     "workflow": "Workflow",
     "workflowHint": {
-      "form": "The form asks for the input of this workflow.",
-      "button": "The button starts this workflow.",
-      "runs": "The list shows the latest runs of this workflow.",
-      "code": "Optional. The workflow fulow.run({ … }) starts, with the object it gets as input."
+      "form": "The form asks for the input of this workflow. For a job, it asks for the text, number and yes/no keys of the job's data; an empty answer keeps the saved value.",
+      "button": "The button starts this workflow or job. For a job, the input goes over the job's saved data key by key.",
+      "runs": "The list shows the latest runs of this workflow or job.",
+      "code": "Optional. The workflow or job fulow.run({ … }) starts, with the object it gets as input."
     },
     "label": "Button text",
     "labelHint": "The text of the button. Empty: Run, or Send for a form.",
@@ -119,7 +119,7 @@
     "timeout": "Wait at most (seconds)",
     "timeoutHint": "1 to 60 seconds; 30 when empty. A longer run keeps going and appears in the run list.",
     "source": "Data",
-    "sourceHint": "Where the rows come from: the latest completed run of a workflow, the result of a form or button on this page, or a value of the key/value store.",
+    "sourceHint": "Where the rows come from: the latest completed run of a workflow or a job, the result of a form or button on this page, or a value of the key/value store.",
     "sourceComponent": "Form, button or code",
     "chooseComponent": "Choose a form, button or code",
     "namespace": "Namespace",
@@ -154,7 +154,7 @@
     "rotateConfirm": "Make a new address? The current one stops working at once.",
     "code": "HTML, CSS and JavaScript",
     "codeHint": "Runs in a sandboxed frame with no access to this page, its cookies or the visitor's session. In the script, fulow.onData(data => …) gets the data chosen below, await fulow.run({ … }) starts the workflow and gives its result, and fulow.refresh() reads the data again.",
-    "codeSourceHint": "Optional. The data fulow.onData gets: the latest completed run of a workflow, the result of a form, button or code on this page, or a value of the key/value store.",
+    "codeSourceHint": "Optional. The data fulow.onData gets: the latest completed run of a workflow or a job, the result of a form, button or code on this page, or a value of the key/value store.",
     "height": "Height (rows)",
     "heightHint": "1 to {{max}} rows of {{row}} pixels; what does not fit scrolls. Empty: as tall as its content.",
     "heightAuto": "Fits the content",
@@ -167,7 +167,11 @@
     "actionName": "Name",
     "actionWait": "Wait for the result",
     "removeAction": "Remove the action",
-    "addAction": "Add an action"
+    "addAction": "Add an action",
+    "chooseTarget": "Choose a workflow or a job",
+    "target": "Workflow or job",
+    "kindWorkflow": "Workflow",
+    "kindJob": "Job"
   },
   "variants": {
     "heading": "Heading",
@@ -175,7 +179,7 @@
     "note": "Note"
   },
   "sources": {
-    "lastRun": "Latest run of a workflow",
+    "lastRun": "Latest run of a workflow or a job",
     "component": "Result of a form, button or code",
     "kv": "Key/value store",
     "none": "None"
@@ -208,10 +212,10 @@
     "resizeBoth": "Drag to change the width and the height"
   },
   "problems": {
-    "workflow": "Choose a workflow.",
+    "workflow": "Choose a workflow or a job.",
     "text": "Write the text.",
     "key": "Name the key.",
-    "component": "Choose a form, button or code with a workflow.",
+    "component": "Choose a form, button or code that starts a run.",
     "chart": "Name the labels and values.",
     "code": "Write the code.",
     "actionName": "Give every action a different name: a letter, then letters, digits, _ and -."

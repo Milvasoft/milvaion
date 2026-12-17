@@ -5436,14 +5436,14 @@
         <member name="T:Fulow.Api.Services.Apps.AppRuntimeService">
             <summary>
             Runs published apps (<c>/a/{token}</c>) and the preview of the app designer. A form or a button of the app starts
-            its workflow; a table, a chart, a key/value value or a run list reads only what the app's components name, so the
+            its workflow or its job; a table, a chart, a key/value value or a run list reads only what the app's components name, so the
             address never opens more of the project than the page shows.
             </summary>
         </member>
         <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.#ctor(Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Application.Interfaces.IProjectContext,MediatR.IMediator,Fulow.Api.Services.Webhooks.WebhookService,Fulow.Api.Services.Webhooks.WebhookLimiter,Fulow.Api.Services.Apps.AppRunLimiter,System.TimeProvider)">
             <summary>
             Runs published apps (<c>/a/{token}</c>) and the preview of the app designer. A form or a button of the app starts
-            its workflow; a table, a chart, a key/value value or a run list reads only what the app's components name, so the
+            its workflow or its job; a table, a chart, a key/value value or a run list reads only what the app's components name, so the
             address never opens more of the project than the page shows.
             </summary>
         </member>
@@ -5488,6 +5488,24 @@
         </member>
         <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.AllowOrigin(Microsoft.AspNetCore.Http.HttpRequest,Fulow.Domain.FulowApp)">
             <summary>Lets a site that embeds the app read the answers. An app with allowed origins refuses other sites.</summary>
+        </member>
+        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.RunJobAsync(Fulow.Domain.FulowApp,Fulow.Application.Features.Apps.AppRunTarget,System.Guid,System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)">
+            <summary>
+            Starts the job of a component. The input goes over the job's saved data key by key; an empty answer keeps the saved
+            value, so a form need not show what the job keeps.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.RunStatus(Milvasoft.Fulow.Sdk.Domain.Enums.JobOccurrenceStatus)">
+            <summary>The status of a job run in the words of a workflow run, which the page reads: queued is pending.</summary>
+        </member>
+        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.ParseResult(System.String)">
+            <summary>The result of a job: JSON when it is JSON, else the text.</summary>
+        </member>
+        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.JobFormSchema(System.String)">
+            <summary>
+            A form of the keys of a job's saved data that a visitor can type: text, numbers and yes/no. Text shows no saved
+            value, since job data can hold what the page must not show; numbers and yes/no start at it.
+            </summary>
         </member>
         <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.Walk(System.Text.Json.Nodes.JsonNode,System.String)">
             <summary>

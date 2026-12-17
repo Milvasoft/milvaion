@@ -181,9 +181,10 @@ public abstract record AppFields
     public bool IsPublished { get; set; }
 
     /// <summary>
-    /// Checks the page and the settings and writes them to the app. The workflows the page names must be in the project.
+    /// Checks the page and the settings and writes them to the app. The workflows and jobs the page names must be in the
+    /// project.
     /// </summary>
-    public async Task<string> ApplyToAsync(FulowApp app, IFulowRepositoryBase<Workflow> workflows, DateTime now, CancellationToken cancellationToken)
+    public async Task<string> ApplyToAsync(FulowApp app, IFulowRepositoryBase<Workflow> workflows, IFulowRepositoryBase<ScheduledJob> jobs, DateTime now, CancellationToken cancellationToken)
     {
         var definition = AppDefinition.Parse(Definition, out var errors);
         var settings = new AppSettings { Roles = Roles, AllowedOrigins = AllowedOrigins }.Check(errors);
@@ -203,6 +204,17 @@ public abstract record AppFields
 
             if (missing.Count > 0)
                 return $"The workflow {missing[0]} is not in this project.";
+        }
+
+        var jobIds = definition.JobIds().ToList();
+
+        if (jobIds.Count > 0)
+        {
+            var found = await jobs.GetAllAsync(condition: j => jobIds.Contains(j.Id), projection: j => new ScheduledJob { Id = j.Id }, cancellationToken: cancellationToken);
+            var missing = jobIds.Except(found.Select(j => j.Id)).ToList();
+
+            if (missing.Count > 0)
+                return $"The job {missing[0]} is not in this project.";
         }
 
         if (Access != AppAccess.Roles)
@@ -308,7 +320,7 @@ public sealed class CreateAppCommandValidator : AppFieldsValidator<CreateAppComm
 
 /// <summary>Handles creation.</summary>
 [Log]
-public record CreateAppCommandHandler(IFulowRepositoryBase<FulowApp> Repository, IFulowRepositoryBase<Workflow> Workflows, IProjectContext ProjectContext, ISecretCipher Cipher) : IInterceptable, ICommandHandler<CreateAppCommand, AppTokenDto>
+public record CreateAppCommandHandler(IFulowRepositoryBase<FulowApp> Repository, IFulowRepositoryBase<Workflow> Workflows, IFulowRepositoryBase<ScheduledJob> Jobs, IProjectContext ProjectContext, ISecretCipher Cipher) : IInterceptable, ICommandHandler<CreateAppCommand, AppTokenDto>
 {
     /// <inheritdoc/>
     public async Task<Response<AppTokenDto>> Handle(CreateAppCommand request, CancellationToken cancellationToken)
@@ -326,7 +338,7 @@ public record CreateAppCommandHandler(IFulowRepositoryBase<FulowApp> Repository,
 
         AppAddress.Set(app, token, Cipher);
 
-        var error = await request.ApplyToAsync(app, Workflows, DateTime.UtcNow, cancellationToken);
+        var error = await request.ApplyToAsync(app, Workflows, Jobs, DateTime.UtcNow, cancellationToken);
 
         if (error != null)
             return Response<AppTokenDto>.Error(null, error);
@@ -349,7 +361,7 @@ public sealed class UpdateAppCommandValidator : AppFieldsValidator<UpdateAppComm
 
 /// <summary>Handles updates.</summary>
 [Log]
-public record UpdateAppCommandHandler(IFulowRepositoryBase<FulowApp> Repository, IFulowRepositoryBase<Workflow> Workflows) : IInterceptable, ICommandHandler<UpdateAppCommand, Guid>
+public record UpdateAppCommandHandler(IFulowRepositoryBase<FulowApp> Repository, IFulowRepositoryBase<Workflow> Workflows, IFulowRepositoryBase<ScheduledJob> Jobs) : IInterceptable, ICommandHandler<UpdateAppCommand, Guid>
 {
     /// <inheritdoc/>
     public async Task<Response<Guid>> Handle(UpdateAppCommand request, CancellationToken cancellationToken)
@@ -364,7 +376,7 @@ public record UpdateAppCommandHandler(IFulowRepositoryBase<FulowApp> Repository,
         if (await Repository.AnyAsync(a => a.Id != request.Id && a.Name.ToLower() == name, cancellationToken: cancellationToken))
             return Response<Guid>.Error(request.Id, $"There is already an app named '{request.Name.Trim()}'.");
 
-        var error = await request.ApplyToAsync(app, Workflows, DateTime.UtcNow, cancellationToken);
+        var error = await request.ApplyToAsync(app, Workflows, Jobs, DateTime.UtcNow, cancellationToken);
 
         if (error != null)
             return Response<Guid>.Error(request.Id, error);

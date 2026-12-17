@@ -99,14 +99,15 @@ public static class AiDraftPrompt
 
         Every component has "id" (a letter, then up to 39 letters, digits, '_' and '-'; unique), "type", an optional "title", "width" (1 to 12 columns) and an optional "height" (1 to 30 rows of 40 pixels; leave it out to fit the content). By type:
         - text: "text" (required), "variant": heading | body | note.
-        - form: "workflowId" (from the workflow list), "label" (button text), "waitForResult": true to wait for the run and show its result, "timeoutSeconds" (1 to 60). Shows the workflow's input form.
-        - button: "workflowId", "label", "input" (a JSON object the run gets), "confirm" (optional question), "waitForResult", "timeoutSeconds".
+        Form, button, runs and code start or show either a workflow ("workflowId", from the workflow list) or a job ("jobId", from the job list), never both.
+        - form: "workflowId" or "jobId", "label" (button text), "waitForResult": true to wait for the run and show its result, "timeoutSeconds" (1 to 60). Shows the workflow's input form, or for a job the text, number and yes/no keys of its saved data (an empty answer keeps the saved value).
+        - button: "workflowId" or "jobId", "label", "input" (a JSON object the run gets), "confirm" (optional question), "waitForResult", "timeoutSeconds".
         - table: "source", "path" (keys joined with dots that lead to the rows in the source), "columns" (up to 30 keys).
         - chart: "source", "path", "chartType": bar | line | pie, "xField" (key of the labels), "yFields" (1 to 8 keys of the values).
         - kv: "key" of a stored value, "namespace" (optional, lowercase).
-        - runs: "workflowId", "limit" (1 to 50): the latest runs of the workflow.
-        - code: "code" (HTML with its own <style> and <script>, run in a sandboxed frame), optional "workflowId" with "waitForResult" and "timeoutSeconds", optional "source", "path". Use it only for what the other types cannot show. In the script: fulow.onData(data => ...) gets the source's data, await fulow.run(input) starts the workflow and gives its result, fulow.refresh() reads the source again. "actions": [{ "name", "workflowId", "waitForResult" (default true), "timeoutSeconds" }] lets the code start more workflows with await fulow.run("name", input). The code may load libraries from a CDN with <script src>. The frame has no access to the page, its cookies or the visitor's session.
-        A source is { "kind": "lastRun", "workflowId": <id> } (the result of the workflow's latest run), { "kind": "component", "componentId": <id of a form, a button or code with a workflow> } (the result of its run) or { "kind": "kv", "key": <key>, "namespace": <optional> }.
+        - runs: "workflowId" or "jobId", "limit" (1 to 50): the latest runs of the workflow or the job.
+        - code: "code" (HTML with its own <style> and <script>, run in a sandboxed frame), optional "workflowId" or "jobId" with "waitForResult" and "timeoutSeconds", optional "source", "path". Use it only for what the other types cannot show. In the script: fulow.onData(data => ...) gets the source's data, await fulow.run(input) starts the workflow or job and gives its result, fulow.refresh() reads the source again. "actions": [{ "name", "workflowId" or "jobId", "waitForResult" (default true), "timeoutSeconds" }] lets the code start more workflows and jobs with await fulow.run("name", input). The code may load libraries from a CDN with <script src>. The frame has no access to the page, its cookies or the visitor's session.
+        A source is { "kind": "lastRun", "workflowId": <id> } or { "kind": "lastRun", "jobId": <id> } (the result of the latest run), { "kind": "component", "componentId": <id of a form, a button or code that starts a run> } (the result of its run) or { "kind": "kv", "key": <key>, "namespace": <optional> }.
         """;
 
     /// <summary>
@@ -125,7 +126,7 @@ public static class AiDraftPrompt
             {FormFormat}
             """,
         AiDraftKind.App => $"""
-            You draft app pages for Fulow, a self-hosted workflow platform. An app page is a grid of components over the project's workflows: forms and buttons start runs, tables, charts and values show results. Draft the page the request describes, using only workflows from the workflow list by their id. When a current page is given, keep its components where the request does not change them, and keep their ids.
+            You draft app pages for Fulow, a self-hosted workflow platform. An app page is a grid of components over the project's workflows and jobs: forms and buttons start runs, tables, charts and values show results. Draft the page the request describes, using only workflows from the workflow list and jobs from the job list, by their id. When a current page is given, keep its components where the request does not change them, and keep their ids.
 
             {AppFormat}
             """,

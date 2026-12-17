@@ -10,7 +10,7 @@ import { GRID_COLUMNS, cleanComponents, typeInfo } from './appModel'
  * An app page drafted with AI, in a panel from the right: the user describes the page, the draft comes back checked as
  * a save checks it, and is shown as its changes and its grid. Accepting puts it in the designer, unsaved, like any edit.
  */
-function AppAiPanel({ components, workflows, onAccept, onClose }) {
+function AppAiPanel({ components, workflows, jobs = [], onAccept, onClose }) {
   const { t } = useTranslation('aiDraft')
   const { t: ta } = useTranslation('apps')
   const [draft, setDraft] = useState(null)
@@ -41,6 +41,7 @@ function AppAiPanel({ components, workflows, onAccept, onClose }) {
                 <Icon name={typeInfo(c.type).icon} size={14} />
                 <span>{c.title || (c.type === 'text' ? (c.text || '').slice(0, 40) : c.id)}</span>
                 {c.workflowId && <small>{workflows.find(w => w.id === c.workflowId)?.name ?? c.workflowId}</small>}
+                {c.jobId && <small>{jobs.find(j => j.id === c.jobId)?.displayName ?? c.jobId}</small>}
               </div>
             ))}
           </div>
@@ -74,6 +75,7 @@ function AppAiPanel({ components, workflows, onAccept, onClose }) {
 AppAiPanel.propTypes = {
   components: PropTypes.array.isRequired,
   workflows: PropTypes.array.isRequired,
+  jobs: PropTypes.array,
   onAccept: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
 }

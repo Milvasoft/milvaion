@@ -141,9 +141,65 @@ public class AppDefinitionTests
         page.Find("only").RunTarget(null).Should().BeNull();
     }
 
+    [Fact]
+    public void Components_ShouldStartAJobInsteadOfAWorkflow()
+    {
+        var job = Guid.Parse("33333333-3333-3333-3333-333333333333");
+        var json = Page($$"""
+            { "id": "send", "type": "form", "jobId": "{{job}}", "workflowId": "00000000-0000-0000-0000-000000000000", "waitForResult": true, "path": "count" },
+            { "id": "go", "type": "button", "jobId": "{{job}}", "input": { "dryRun": true } },
+            { "id": "recent", "type": "runs", "jobId": "{{job}}", "limit": 3 },
+            { "id": "last", "type": "table", "source": { "kind": "lastRun", "jobId": "{{job}}" } },
+            { "id": "site", "type": "code", "code": "<p>x</p>", "jobId": "{{job}}", "actions": [ { "name": "flow", "workflowId": "{{_workflow}}" }, { "name": "clean", "jobId": "{{job}}", "waitForResult": false } ] },
+            { "id": "note", "type": "text", "text": "x", "jobId": "{{job}}" }
+            """);
+
+        var page = Parse(json, out var errors);
+
+        errors.Should().BeEmpty();
+        page.JobIds().Should().Equal(job);
+        page.WorkflowIds().Should().Equal(_workflow);
+        page.Find("send").WorkflowId.Should().BeNull("an empty workflow means none");
+        page.Find("send").RunTarget(null).Should().Be(new AppRunTarget(null, true, AppDefinition.DefaultTimeoutSeconds, "count", job));
+        page.Find("go").StartsRuns.Should().BeTrue();
+        page.Find("site").RunTarget(null).JobId.Should().Be(job);
+        page.Find("site").RunTarget("flow").Should().Be(new AppRunTarget(_workflow, true, AppDefinition.DefaultTimeoutSeconds, null));
+        page.Find("site").RunTarget("clean").Should().Be(new AppRunTarget(null, false, AppDefinition.DefaultTimeoutSeconds, null, job));
+        page.Find("note").JobId.Should().BeNull("a text runs nothing");
+    }
+
+    [Theory]
+    [InlineData("""{ "id": "a", "type": "button", "workflowId": "11111111-1111-1111-1111-111111111111", "jobId": "33333333-3333-3333-3333-333333333333" }""", "one of them")]
+    [InlineData("""{ "id": "a", "type": "code", "code": "x", "workflowId": "11111111-1111-1111-1111-111111111111", "jobId": "33333333-3333-3333-3333-333333333333" }""", "not both")]
+    [InlineData("""{ "id": "a", "type": "chart", "xField": "x", "yFields": ["y"], "source": { "kind": "lastRun" } }""", "the workflow or the job whose latest run")]
+    public void Components_WithBothOrNeitherTarget_ShouldBeRefused(string component, string error)
+    {
+        Parse(Page(component), out var errors).Should().BeNull();
+        errors.Should().Contain(e => e.Contains(error));
+    }
+
+    [Fact]
+    public void JobFormSchema_ShouldShowTypableKeysWithoutTheSavedText()
+    {
+        var schema = AppRuntimeService.JobFormSchema("""{ "customer": "secret-key", "count": 3, "rate": 1.5, "dryRun": true, "tags": ["a"], "options": { "x": 1 } }""");
+        var properties = schema["properties"].AsObject();
+
+        properties.Select(p => p.Key).Should().Equal("customer", "count", "rate", "dryRun");
+        properties["customer"]["type"].GetValue<string>().Should().Be("string");
+        properties["customer"]["default"].Should().BeNull("saved text may be a secret");
+        properties["count"]["type"].GetValue<string>().Should().Be("integer");
+        properties["count"]["default"].GetValue<int>().Should().Be(3);
+        properties["rate"]["type"].GetValue<string>().Should().Be("number");
+        properties["dryRun"]["default"].GetValue<bool>().Should().BeTrue();
+
+        AppRuntimeService.JobFormSchema("not json")["properties"].AsObject().Should().BeEmpty();
+        AppRuntimeService.JobFormSchema(null)["properties"].AsObject().Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData("""{ "name": "1bad", "workflowId": "11111111-1111-1111-1111-111111111111" }""", "An action name")]
-    [InlineData("""{ "name": "a" }""", "Choose the workflow of the action a")]
+    [InlineData("""{ "name": "a" }""", "Choose the workflow or the job of the action a")]
+    [InlineData("""{ "name": "a", "workflowId": "11111111-1111-1111-1111-111111111111", "jobId": "33333333-3333-3333-3333-333333333333" }""", "one of them")]
     [InlineData("""{ "name": "a", "workflowId": "11111111-1111-1111-1111-111111111111" }, { "name": "a", "workflowId": "11111111-1111-1111-1111-111111111111" }""", "Two actions are named a")]
     [InlineData("""{ "name": "a", "workflowId": "11111111-1111-1111-1111-111111111111", "timeoutSeconds": 90 }""", "1 to 60 seconds")]
     public void CodeComponent_WithBadActions_ShouldBeRefused(string actions, string error)

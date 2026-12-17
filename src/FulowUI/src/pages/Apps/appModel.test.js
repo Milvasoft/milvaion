@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   appUrl, clampRows, cellText, chartOf, cleanComponents, clampWidth, dependents, embedFrame, insertComponent, moveComponent,
-  newComponent, nextId, pageProblems, readsData, rowsOf, splitList, tableOf, walkPath, workflowsOf,
+  newComponent, nextId, pageProblems, readsData, rowsOf, splitList, tableOf, walkPath, workflowsOf, hasTarget, targetPatch, targetValue, startsRuns,
 } from './appModel'
 
 describe('app components', () => {
@@ -132,5 +132,32 @@ describe('clampRows', () => {
     ])
     expect(text.height).toBe(3)
     expect('height' in table).toBe(false)
+  })
+})
+
+describe('job targets', () => {
+  it('turns a choice into a workflow or a job and back', () => {
+    expect(targetPatch('w:abc')).toEqual({ workflowId: 'abc', jobId: null })
+    expect(targetPatch('j:xyz')).toEqual({ workflowId: null, jobId: 'xyz' })
+    expect(targetPatch('')).toEqual({ workflowId: null, jobId: null })
+    expect(targetValue({ jobId: 'xyz' })).toBe('j:xyz')
+    expect(targetValue({ workflowId: 'abc' })).toBe('w:abc')
+    expect(targetValue(null)).toBe('')
+    expect(hasTarget({ jobId: 'x' })).toBe(true)
+  })
+
+  it('accepts a job wherever a workflow is asked for', () => {
+    const components = [
+      { id: 'form1', type: 'form', jobId: 'j1' },
+      { id: 'runs1', type: 'runs', jobId: 'j1' },
+      { id: 'table1', type: 'table', source: { kind: 'lastRun', jobId: 'j1' } },
+      { id: 'other', type: 'runs', jobId: 'j2' },
+      { id: 'code1', type: 'code', code: 'x', actions: [{ name: 'go', jobId: 'j2' }] },
+    ]
+
+    expect(pageProblems(components)).toEqual([])
+    expect(startsRuns(components[0])).toBe(true)
+    expect(dependents(components, components[0]).map(c => c.id)).toEqual(['runs1', 'table1'])
+    expect(pageProblems([{ id: 'b', type: 'button' }]).map(p => p.key)).toEqual(['problems.workflow'])
   })
 })

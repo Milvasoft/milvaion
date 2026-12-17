@@ -15,8 +15,9 @@
     "refresh": "刷新",
     "signIn": "请登录后打开此应用。",
     "signInAction": "登录",
-    "codeNoWorkflow": "此组件没有可运行的工作流。",
-    "codeRunFailed": "无法启动运行。"
+    "codeNoWorkflow": "此组件没有可运行的工作流或作业。",
+    "codeRunFailed": "无法启动运行。",
+    "jobFieldHint": "留空则使用作业已保存的值。"
   },
   "status": {
     "Pending": "等待中",
@@ -83,16 +84,15 @@
   },
   "typeHints": {
     "text": "标题、段落或备注。",
-    "form": "工作流的输入表单；提交后开始运行。",
-    "button": "以固定输入启动工作流。",
+    "form": "工作流或作业的输入表单；提交即开始运行。",
+    "button": "以固定输入启动工作流或作业。",
     "table": "来自运行结果、表单或存储值的行。",
     "chart": "柱状图、折线图或饼图。",
     "kv": "键/值存储中的一个值。",
-    "runs": "工作流的最近运行。",
+    "runs": "工作流或作业的最近运行。",
     "code": "你自己的 HTML、CSS 和 JavaScript，在隔离的框架中运行。"
   },
   "settings": {
-    "chooseWorkflow": "选择工作流",
     "inputInvalid": "请输入一个 JSON 对象。",
     "title": "标题",
     "titleHint": "显示在组件上方。留空则不显示。",
@@ -102,10 +102,10 @@
     "text": "文本",
     "workflow": "工作流",
     "workflowHint": {
-      "form": "表单会询问此工作流的输入。",
-      "button": "按钮会启动此工作流。",
-      "runs": "列表显示此工作流的最近运行。",
-      "code": "可选。fulow.run({ … }) 启动的工作流，传入的对象作为输入。"
+      "form": "表单询问此工作流的输入。对于作业，它询问作业数据中的文本、数字和是/否键；留空则保留已保存的值。",
+      "button": "按钮启动此工作流或作业。对于作业，输入会逐键覆盖作业已保存的数据。",
+      "runs": "列表显示此工作流或作业的最近运行。",
+      "code": "可选。fulow.run({ … }) 启动的工作流或作业，收到的对象作为输入。"
     },
     "label": "按钮文字",
     "labelHint": "按钮上的文字。留空：运行；表单为提交。",
@@ -118,7 +118,7 @@
     "timeout": "最长等待（秒）",
     "timeoutHint": "1 到 60 秒；留空为 30。更长的运行会继续，并出现在运行列表中。",
     "source": "数据",
-    "sourceHint": "行的来源：工作流最近一次完成的运行、本页某个表单或按钮的结果，或键/值存储中的值。",
+    "sourceHint": "行的来源：工作流或作业最近一次完成的运行、本页面表单或按钮的结果，或键/值存储中的值。",
     "sourceComponent": "表单、按钮或代码",
     "chooseComponent": "选择表单、按钮或代码",
     "namespace": "命名空间",
@@ -153,7 +153,7 @@
     "rotateConfirm": "生成新地址？当前地址将立即失效。",
     "code": "HTML、CSS 和 JavaScript",
     "codeHint": "在隔离的框架中运行，无法访问此页面、其 Cookie 或访客的会话。在脚本中，fulow.onData(data => …) 获取下方选择的数据，await fulow.run({ … }) 启动工作流并返回结果，fulow.refresh() 重新读取数据。",
-    "codeSourceHint": "可选。fulow.onData 获取的数据：工作流最近一次完成的运行、此页面上表单、按钮或代码的结果，或键/值存储中的值。",
+    "codeSourceHint": "可选。fulow.onData 收到的数据：工作流或作业最近一次完成的运行、本页面表单、按钮或代码的结果，或键/值存储中的值。",
     "height": "高度（行）",
     "heightHint": "1 到 {{max}} 行，每行 {{row}} 像素；放不下的内容可滚动。留空：随内容高度。",
     "heightAuto": "随内容",
@@ -166,7 +166,11 @@
     "actionName": "名称",
     "actionWait": "等待结果",
     "removeAction": "移除动作",
-    "addAction": "添加动作"
+    "addAction": "添加动作",
+    "chooseTarget": "选择工作流或作业",
+    "target": "工作流或作业",
+    "kindWorkflow": "工作流",
+    "kindJob": "作业"
   },
   "variants": {
     "heading": "标题",
@@ -174,7 +178,7 @@
     "note": "备注"
   },
   "sources": {
-    "lastRun": "工作流的最近运行",
+    "lastRun": "工作流或作业的最近运行",
     "component": "表单、按钮或代码的结果",
     "kv": "键/值存储",
     "none": "无"
@@ -206,10 +210,10 @@
     "resizeBoth": "拖动以同时调整宽度和高度"
   },
   "problems": {
-    "workflow": "请选择工作流。",
+    "workflow": "请选择工作流或作业。",
     "text": "请填写文本。",
     "key": "请填写键。",
-    "component": "请选择带有工作流的表单、按钮或代码。",
+    "component": "请选择会启动运行的表单、按钮或代码。",
     "chart": "请填写标签和数值。",
     "code": "请编写代码。",
     "actionName": "每个动作使用不同的名称：以字母开头，后接字母、数字、_ 和 -。"

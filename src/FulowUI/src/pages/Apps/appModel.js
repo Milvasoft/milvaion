@@ -118,6 +118,20 @@ export function cleanComponents(components) {
   })
 }
 
+/** Whether a component, an action or a source names what it runs: a workflow or a job. */
+export const hasTarget = (item) => !!(item?.workflowId || item?.jobId)
+
+/**
+ * The value of a workflow-or-job choice ('w:<id>' or 'j:<id>', '' for none) and back, as a patch that sets one and clears
+ * the other.
+ */
+export const targetValue = (item) => (item?.jobId ? `j:${item.jobId}` : item?.workflowId ? `w:${item.workflowId}` : '')
+export const targetPatch = (value) => {
+  const [kind, id] = value ? [value.slice(0, 1), value.slice(2)] : ['', '']
+
+  return { workflowId: kind === 'w' ? id : null, jobId: kind === 'j' ? id : null }
+}
+
 /** Which workflows the components of a page start, read or list. */
 export function workflowsOf(components) {
   const ids = new Set()
@@ -136,7 +150,7 @@ export function pageProblems(components) {
   const problems = []
 
   for (const c of components ?? []) {
-    if ((c.type === 'form' || c.type === 'button' || c.type === 'runs') && !c.workflowId) problems.push({ id: c.id, key: 'problems.workflow' })
+    if ((c.type === 'form' || c.type === 'button' || c.type === 'runs') && !hasTarget(c)) problems.push({ id: c.id, key: 'problems.workflow' })
     if (c.type === 'text' && !c.text?.trim()) problems.push({ id: c.id, key: 'problems.text' })
     if (c.type === 'kv' && !c.key?.trim()) problems.push({ id: c.id, key: 'problems.key' })
 
@@ -147,13 +161,13 @@ export function pageProblems(components) {
 
       for (const a of c.actions ?? []) {
         if (!ACTION_NAME.test(a.name ?? '') || names.has(a.name)) problems.push({ id: c.id, key: 'problems.actionName' })
-        if (!a.workflowId) problems.push({ id: c.id, key: 'problems.workflow' })
+        if (!hasTarget(a)) problems.push({ id: c.id, key: 'problems.workflow' })
         names.add(a.name)
       }
     }
 
     if (c.type === 'table' || c.type === 'chart' || (c.type === 'code' && c.source)) {
-      if (c.source?.kind === 'lastRun' && !c.source.workflowId) problems.push({ id: c.id, key: 'problems.workflow' })
+      if (c.source?.kind === 'lastRun' && !hasTarget(c.source)) problems.push({ id: c.id, key: 'problems.workflow' })
       if (c.source?.kind === 'kv' && !c.source.key?.trim()) problems.push({ id: c.id, key: 'problems.key' })
       if (c.source?.kind === 'component' && !c.source.componentId) problems.push({ id: c.id, key: 'problems.component' })
     }
@@ -166,13 +180,15 @@ export function pageProblems(components) {
 
 /**
  * The components to read again after a form or a button ran: the ones showing its result, and the run lists and
- * latest results of its workflow.
+ * latest results of its workflow or job.
  */
 export function dependents(components, ran) {
+  const same = (item) => (ran.workflowId && item?.workflowId === ran.workflowId) || (ran.jobId && item?.jobId === ran.jobId)
+
   return (components ?? []).filter(c => c.id !== ran.id && (
     (c.source?.kind === 'component' && c.source.componentId === ran.id)
-    || (ran.workflowId && c.type === 'runs' && c.workflowId === ran.workflowId)
-    || (ran.workflowId && c.source?.kind === 'lastRun' && c.source.workflowId === ran.workflowId)
+    || (c.type === 'runs' && same(c))
+    || (c.source?.kind === 'lastRun' && same(c.source))
   ))
 }
 
@@ -181,8 +197,8 @@ export const readsData = (c) => c.type === 'runs' || c.type === 'kv'
   || ((c.type === 'table' || c.type === 'chart') && c.source?.kind !== 'component')
   || (c.type === 'code' && !!c.source?.kind && c.source.kind !== 'component')
 
-/** Whether a component starts runs of a workflow, so others can show its result. */
-export const startsRuns = (c) => ((c.type === 'form' || c.type === 'button' || c.type === 'code') && !!c.workflowId)
+/** Whether a component starts runs of a workflow or a job, so others can show its result. */
+export const startsRuns = (c) => ((c.type === 'form' || c.type === 'button' || c.type === 'code') && hasTarget(c))
   || (c.type === 'code' && c.actions?.length > 0)
 
 /** The name of an action of code, as the API takes it. */

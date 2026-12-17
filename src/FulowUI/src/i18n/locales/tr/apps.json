@@ -15,8 +15,9 @@
     "refresh": "Yenile",
     "signIn": "Bu uygulamayı açmak için giriş yapın.",
     "signInAction": "Giriş yap",
-    "codeNoWorkflow": "Bu bileşenin çalıştıracağı bir iş akışı yok.",
-    "codeRunFailed": "Çalıştırma başlatılamadı."
+    "codeNoWorkflow": "Bu bileşenin çalıştıracağı bir workflow veya job yok.",
+    "codeRunFailed": "Çalıştırma başlatılamadı.",
+    "jobFieldHint": "Boş bırakılırsa job'un kayıtlı değeri kullanılır."
   },
   "status": {
     "Pending": "Bekliyor",
@@ -84,16 +85,15 @@
   },
   "typeHints": {
     "text": "Başlık, paragraf veya not.",
-    "form": "Bir iş akışının girdi formu; gönderilince çalıştırma başlar.",
-    "button": "Bir iş akışını sabit bir girdiyle başlatır.",
+    "form": "Bir workflow'un veya job'un girdi formu; gönderilince çalışma başlar.",
+    "button": "Bir workflow'u veya job'u sabit bir girdiyle başlatır.",
     "table": "Çalıştırma sonucundan, formdan veya saklanan değerden satırlar.",
     "chart": "Satırlardan çubuk, çizgi veya pasta grafik.",
     "kv": "Anahtar/değer deposundan bir değer.",
-    "runs": "Bir iş akışının son çalıştırmaları.",
+    "runs": "Bir workflow'un veya job'un son çalışmaları.",
     "code": "Kendi HTML, CSS ve JavaScript kodunuz, korumalı bir çerçevede."
   },
   "settings": {
-    "chooseWorkflow": "İş akışı seçin",
     "inputInvalid": "Bir JSON nesnesi yazın.",
     "title": "Başlık",
     "titleHint": "Bileşenin üstünde görünür. Boşsa başlık olmaz.",
@@ -103,10 +103,10 @@
     "text": "Metin",
     "workflow": "İş akışı",
     "workflowHint": {
-      "form": "Form, bu iş akışının girdisini sorar.",
-      "button": "Düğme bu iş akışını başlatır.",
-      "runs": "Liste bu iş akışının son çalıştırmalarını gösterir.",
-      "code": "İsteğe bağlı. fulow.run({ … }) çağrısının başlattığı iş akışı; verilen nesne girdi olur."
+      "form": "Form bu workflow'un girdisini sorar. Job için job verisindeki metin, sayı ve evet/hayır alanlarını sorar; boş bırakılan alan kayıtlı değeri korur.",
+      "button": "Buton bu workflow'u veya job'u başlatır. Job için girdi, job'un kayıtlı verisinin üzerine alan alan yazılır.",
+      "runs": "Liste bu workflow'un veya job'un son çalışmalarını gösterir.",
+      "code": "İsteğe bağlı. fulow.run({ … }) çağrısının başlattığı workflow veya job; aldığı nesne girdisi olur."
     },
     "label": "Düğme metni",
     "labelHint": "Düğmenin yazısı. Boşsa Çalıştır, formda Gönder.",
@@ -119,7 +119,7 @@
     "timeout": "En çok bekle (saniye)",
     "timeoutHint": "1 ile 60 saniye; boşsa 30. Daha uzun süren çalıştırma devam eder ve çalıştırma listesinde görünür.",
     "source": "Veri",
-    "sourceHint": "Satırların geldiği yer: bir iş akışının son tamamlanan çalıştırması, bu sayfadaki bir formun veya düğmenin sonucu ya da anahtar/değer deposundaki bir değer.",
+    "sourceHint": "Satırların geldiği yer: bir workflow'un veya job'un son tamamlanan çalışması, bu sayfadaki bir form ya da butonun sonucu veya anahtar/değer deposundaki bir değer.",
     "sourceComponent": "Form, düğme ya da kod",
     "chooseComponent": "Form, düğme ya da kod seçin",
     "namespace": "Ad alanı",
@@ -154,7 +154,7 @@
     "rotateConfirm": "Yeni adres oluşturulsun mu? Mevcut adres hemen çalışmaz olur.",
     "code": "HTML, CSS ve JavaScript",
     "codeHint": "Bu sayfaya, çerezlerine ve ziyaretçinin oturumuna erişimi olmayan korumalı bir çerçevede çalışır. Betikte fulow.onData(data => …) aşağıda seçilen veriyi alır, await fulow.run({ … }) iş akışını başlatıp sonucunu verir, fulow.refresh() veriyi yeniden okur.",
-    "codeSourceHint": "İsteğe bağlı. fulow.onData'nın aldığı veri: bir iş akışının son tamamlanan çalıştırması, bu sayfadaki bir form, düğme ya da kodun sonucu veya anahtar/değer deposundaki bir değer.",
+    "codeSourceHint": "İsteğe bağlı. fulow.onData'nın aldığı veri: bir workflow'un veya job'un son tamamlanan çalışması, bu sayfadaki bir form, buton veya kodun sonucu ya da anahtar/değer deposundaki bir değer.",
     "height": "Yükseklik (satır)",
     "heightHint": "1 ile {{max}} satır, satır başına {{row}} piksel; sığmayan kaydırılır. Boş: içeriği kadar.",
     "heightAuto": "İçeriğe göre",
@@ -167,7 +167,11 @@
     "actionName": "Ad",
     "actionWait": "Sonucu bekle",
     "removeAction": "Action'ı kaldır",
-    "addAction": "Action ekle"
+    "addAction": "Action ekle",
+    "chooseTarget": "Workflow veya job seçin",
+    "target": "Workflow veya job",
+    "kindWorkflow": "Workflow",
+    "kindJob": "Job"
   },
   "variants": {
     "heading": "Başlık",
@@ -175,7 +179,7 @@
     "note": "Not"
   },
   "sources": {
-    "lastRun": "İş akışının son çalıştırması",
+    "lastRun": "Workflow veya job'un son çalışması",
     "component": "Form, düğme ya da kod sonucu",
     "kv": "Anahtar/değer deposu",
     "none": "Yok"
@@ -208,10 +212,10 @@
     "resizeBoth": "Genişlik ve yüksekliği birlikte değiştirmek için sürükleyin"
   },
   "problems": {
-    "workflow": "İş akışı seçin.",
+    "workflow": "Workflow veya job seçin.",
     "text": "Metni yazın.",
     "key": "Anahtarı yazın.",
-    "component": "İş akışı olan bir form, düğme ya da kod seçin.",
+    "component": "Çalışma başlatan bir form, buton veya kod seçin.",
     "chart": "Etiketleri ve değerleri yazın.",
     "code": "Kodu yazın.",
     "actionName": "Her action'a farklı bir ad verin: bir harf, ardından harf, rakam, _ ve -."

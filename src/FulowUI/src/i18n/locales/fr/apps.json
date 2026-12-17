@@ -15,8 +15,9 @@
     "refresh": "Actualiser",
     "signIn": "Connectez-vous pour ouvrir cette application.",
     "signInAction": "Se connecter",
-    "codeNoWorkflow": "Ce composant n'a pas de workflow à lancer.",
-    "codeRunFailed": "L'exécution n'a pas pu démarrer."
+    "codeNoWorkflow": "Ce composant n'a ni workflow ni job à lancer.",
+    "codeRunFailed": "L'exécution n'a pas pu démarrer.",
+    "jobFieldHint": "Vide : la valeur enregistrée du job est gardée."
   },
   "status": {
     "Pending": "En attente",
@@ -85,16 +86,15 @@
   },
   "typeHints": {
     "text": "Un titre, un paragraphe ou une note.",
-    "form": "Le formulaire d'entrée d'un workflow ; l'envoyer démarre une exécution.",
-    "button": "Démarre un workflow avec une entrée fixe.",
+    "form": "Le formulaire d'entrée d'un workflow ou d'un job ; l'envoyer lance une exécution.",
+    "button": "Lance un workflow ou un job avec une entrée fixe.",
     "table": "Des lignes d'un résultat d'exécution, d'un formulaire ou d'une valeur stockée.",
     "chart": "Un graphique en barres, en courbes ou en secteurs.",
     "kv": "Une valeur du magasin clé/valeur.",
-    "runs": "Les dernières exécutions d'un workflow.",
+    "runs": "Les dernières exécutions d'un workflow ou d'un job.",
     "code": "Votre propre HTML, CSS et JavaScript, dans un cadre isolé."
   },
   "settings": {
-    "chooseWorkflow": "Choisir un workflow",
     "inputInvalid": "Saisissez un objet JSON.",
     "title": "Titre",
     "titleHint": "Affiché au-dessus du composant. Vide : aucun.",
@@ -104,10 +104,10 @@
     "text": "Texte",
     "workflow": "Workflow",
     "workflowHint": {
-      "form": "Le formulaire demande l'entrée de ce workflow.",
-      "button": "Le bouton démarre ce workflow.",
-      "runs": "La liste montre les dernières exécutions de ce workflow.",
-      "code": "Facultatif. Le workflow que lance fulow.run({ … }), avec l'objet reçu comme entrée."
+      "form": "Le formulaire demande l'entrée de ce workflow. Pour un job, il demande les clés texte, nombre et oui/non de ses données ; une réponse vide garde la valeur enregistrée.",
+      "button": "Le bouton lance ce workflow ou ce job. Pour un job, l'entrée remplace les données enregistrées clé par clé.",
+      "runs": "La liste montre les dernières exécutions de ce workflow ou de ce job.",
+      "code": "Facultatif. Le workflow ou le job que lance fulow.run({ … }), avec l'objet reçu comme entrée."
     },
     "label": "Texte du bouton",
     "labelHint": "Le texte du bouton. Vide : Exécuter, ou Envoyer pour un formulaire.",
@@ -120,7 +120,7 @@
     "timeout": "Attendre au plus (secondes)",
     "timeoutHint": "De 1 à 60 secondes ; 30 si vide. Une exécution plus longue continue et apparaît dans la liste des exécutions.",
     "source": "Données",
-    "sourceHint": "D'où viennent les lignes : la dernière exécution terminée d'un workflow, le résultat d'un formulaire ou d'un bouton de cette page, ou une valeur du magasin clé/valeur.",
+    "sourceHint": "D'où viennent les lignes : la dernière exécution terminée d'un workflow ou d'un job, le résultat d'un formulaire ou d'un bouton de cette page, ou une valeur du stockage clé/valeur.",
     "sourceComponent": "Formulaire, bouton ou code",
     "chooseComponent": "Choisissez un formulaire, un bouton ou un code",
     "namespace": "Espace de noms",
@@ -155,7 +155,7 @@
     "rotateConfirm": "Créer une nouvelle adresse ? L'adresse actuelle cesse de fonctionner immédiatement.",
     "code": "HTML, CSS et JavaScript",
     "codeHint": "S'exécute dans un cadre isolé, sans accès à cette page, à ses cookies ni à la session du visiteur. Dans le script, fulow.onData(data => …) reçoit les données choisies ci-dessous, await fulow.run({ … }) lance le workflow et renvoie son résultat, fulow.refresh() relit les données.",
-    "codeSourceHint": "Facultatif. Les données reçues par fulow.onData : la dernière exécution terminée d'un workflow, le résultat d'un formulaire, d'un bouton ou d'un code de cette page, ou une valeur du stockage clé/valeur.",
+    "codeSourceHint": "Facultatif. Les données que reçoit fulow.onData : la dernière exécution terminée d'un workflow ou d'un job, le résultat d'un formulaire, d'un bouton ou d'un code de cette page, ou une valeur du stockage clé/valeur.",
     "height": "Hauteur (lignes)",
     "heightHint": "1 à {{max}} lignes de {{row}} pixels ; le reste défile. Vide : à la hauteur du contenu.",
     "heightAuto": "Selon le contenu",
@@ -168,7 +168,11 @@
     "actionName": "Nom",
     "actionWait": "Attendre le résultat",
     "removeAction": "Retirer l'action",
-    "addAction": "Ajouter une action"
+    "addAction": "Ajouter une action",
+    "chooseTarget": "Choisissez un workflow ou un job",
+    "target": "Workflow ou job",
+    "kindWorkflow": "Workflow",
+    "kindJob": "Job"
   },
   "variants": {
     "heading": "Titre",
@@ -176,7 +180,7 @@
     "note": "Note"
   },
   "sources": {
-    "lastRun": "Dernière exécution d'un workflow",
+    "lastRun": "Dernière exécution d'un workflow ou d'un job",
     "component": "Résultat d'un formulaire, d'un bouton ou d'un code",
     "kv": "Magasin clé/valeur",
     "none": "Aucune"
@@ -210,10 +214,10 @@
     "resizeBoth": "Faites glisser pour changer la largeur et la hauteur"
   },
   "problems": {
-    "workflow": "Choisissez un workflow.",
+    "workflow": "Choisissez un workflow ou un job.",
     "text": "Saisissez le texte.",
     "key": "Nommez la clé.",
-    "component": "Choisissez un formulaire, un bouton ou un code avec un workflow.",
+    "component": "Choisissez un formulaire, un bouton ou un code qui lance une exécution.",
     "chart": "Nommez les libellés et les valeurs.",
     "code": "Écrivez le code.",
     "actionName": "Donnez à chaque action un nom différent : une lettre, puis des lettres, chiffres, _ et -."

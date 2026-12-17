@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Fulow.Api.Services.Webhooks;
 using Fulow.Application.Features.Apps;
+using Fulow.Application.Features.ScheduledJobs.TriggerScheduledJob;
 using Fulow.Application.Features.Workflows.TriggerWorkflow;
 using Fulow.Application.Features.Workflows.WorkflowTriggers;
 using Fulow.Application.Interfaces;
@@ -18,7 +19,7 @@ namespace Fulow.Api.Services.Apps;
 
 /// <summary>
 /// Runs published apps (<c>/a/{token}</c>) and the preview of the app designer. A form or a button of the app starts
-/// its workflow; a table, a chart, a key/value value or a run list reads only what the app's components name, so the
+/// its workflow or its job; a table, a chart, a key/value value or a run list reads only what the app's components name, so the
 /// address never opens more of the project than the page shows.
 /// </summary>
 public sealed class AppRuntimeService(FulowDbContext dbContext,
@@ -110,12 +111,19 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
         using var scope = projectContext.EnterProjectScope(app.ProjectId);
 
         var definition = AppDefinition.Read(app.Definition);
-        var formWorkflows = definition.Components.Where(c => c.Type == AppComponentTypes.Form && c.WorkflowId.HasValue).Select(c => c.WorkflowId.Value).Distinct().ToList();
-        var workflows = await dbContext.Workflows.AsNoTracking().Where(w => formWorkflows.Contains(w.Id)).Select(w => new { w.Id, w.Definition }).ToListAsync(cancellationToken);
+        var forms = definition.Components.Where(c => c.Type == AppComponentTypes.Form).ToList();
+        var formWorkflows = forms.Where(c => c.WorkflowId.HasValue).Select(c => c.WorkflowId.Value).Distinct().ToList();
+        var formJobs = forms.Where(c => c.JobId.HasValue).Select(c => c.JobId.Value).Distinct().ToList();
+        var workflows = formWorkflows.Count == 0 ? [] : await dbContext.Workflows.AsNoTracking().Where(w => formWorkflows.Contains(w.Id)).Select(w => new { w.Id, w.Definition }).ToListAsync(cancellationToken);
+        var jobs = formJobs.Count == 0 ? [] : await dbContext.ScheduledJobs.AsNoTracking().Where(j => formJobs.Contains(j.Id)).Select(j => new { j.Id, j.JobData }).ToListAsync(cancellationToken);
         var schemas = new JsonObject();
 
-        foreach (var component in definition.Components.Where(c => c.Type == AppComponentTypes.Form))
-            schemas[component.Id] = workflows.Find(w => w.Id == component.WorkflowId)?.Definition?.InputSchema?.DeepClone();
+        foreach (var component in forms)
+        {
+            schemas[component.Id] = component.JobId.HasValue
+                ? JobFormSchema(jobs.Find(j => j.Id == component.JobId)?.JobData)
+                : workflows.Find(w => w.Id == component.WorkflowId)?.Definition?.InputSchema?.DeepClone();
+        }
 
         // The fixed input of a button is the app's own; visitors see only the page.
         var page = definition.ToNode();
@@ -147,9 +155,12 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
 
         using var scope = projectContext.EnterProjectScope(app.ProjectId);
 
+        if (target.JobId is { } jobId)
+            return await RunJobAsync(app, target, jobId, input, cancellationToken);
+
         var response = await mediator.Send(new TriggerWorkflowCommand
         {
-            WorkflowId = target.WorkflowId,
+            WorkflowId = target.WorkflowId.Value,
             Reason = Reason(app),
             Input = input,
             ShouldLogActivity = false
@@ -176,6 +187,18 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
 
         var reason = Reason(app);
 
+        if (target.JobId is { } jobId)
+        {
+            // Only runs this app started of the component's job: the trigger writes the reason in the first log.
+            var started = $"triggered: {reason}";
+
+            if (!await dbContext.JobOccurrences.AsNoTracking().AnyAsync(o => o.Id == runId && o.JobId == jobId && o.WorkflowRunId == null, cancellationToken)
+                || !await dbContext.JobOccurrenceLogs.AsNoTracking().AnyAsync(l => l.OccurrenceId == runId && l.Category == "ManualTrigger" && l.Message.Contains(started), cancellationToken))
+                return Error(StatusCodes.Status404NotFound, "Not found.");
+
+            return await WaitJobAsync(target, runId, 20, cancellationToken);
+        }
+
         // Only runs this app started of the component's workflow.
         if (!await dbContext.WorkflowRuns.AsNoTracking().AnyAsync(r => r.Id == runId && r.WorkflowId == target.WorkflowId && r.TriggerReason == reason, cancellationToken))
             return Error(StatusCodes.Status404NotFound, "Not found.");
@@ -195,6 +218,16 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
 
         switch (component.Type)
         {
+            case AppComponentTypes.Runs when component.JobId.HasValue:
+                var occurrences = await dbContext.JobOccurrences.AsNoTracking()
+                                                 .Where(o => o.JobId == component.JobId && o.WorkflowRunId == null)
+                                                 .OrderByDescending(o => o.CreatedAt)
+                                                 .Take(component.Limit ?? 10)
+                                                 .Select(o => new { o.Id, o.Status, o.CreatedAt, o.StartTime, o.EndTime, o.DurationMs })
+                                                 .ToListAsync(cancellationToken);
+
+                return Results.Json(new { data = occurrences.Select(o => new { id = o.Id, status = RunStatus(o.Status), createdAt = o.CreatedAt, startTime = o.StartTime, endTime = o.EndTime, durationMs = o.DurationMs }) });
+
             case AppComponentTypes.Runs:
                 var limit = component.Limit ?? 10;
                 var runs = await dbContext.WorkflowRuns.AsNoTracking()
@@ -212,6 +245,7 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
             case AppComponentTypes.Table or AppComponentTypes.Chart or AppComponentTypes.Code when component.Source != null:
                 JsonNode data = component.Source?.Kind switch
                 {
+                    AppSourceKinds.LastRun when component.Source.JobId is { } sourceJob => await LastJobResultAsync(sourceJob, cancellationToken),
                     AppSourceKinds.LastRun => await LastRunResultsAsync(component.Source.WorkflowId.Value, cancellationToken),
                     AppSourceKinds.Kv => await ReadKvAsync(component.Source.Namespace, component.Source.Key, cancellationToken),
                     // The page has the result of its own form or button.
@@ -343,6 +377,147 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
         {
             limiter.Waiting.Release();
         }
+    }
+
+    /// <summary>
+    /// Starts the job of a component. The input goes over the job's saved data key by key; an empty answer keeps the saved
+    /// value, so a form need not show what the job keeps.
+    /// </summary>
+    private async Task<IResult> RunJobAsync(FulowApp app, AppRunTarget target, Guid jobId, JsonObject input, CancellationToken cancellationToken)
+    {
+        var saved = await dbContext.ScheduledJobs.AsNoTracking().Where(j => j.Id == jobId).Select(j => j.JobData).FirstOrDefaultAsync(cancellationToken);
+        var data = ParseObject(saved) ?? [];
+
+        foreach (var (key, value) in input.ToList())
+        {
+            if (value is null || (value is JsonValue v && v.TryGetValue<string>(out var text) && text.Length == 0))
+                continue;
+
+            input.Remove(key);
+            data[key] = value;
+        }
+
+        var response = await mediator.Send(new TriggerScheduledJobCommand
+        {
+            JobId = jobId,
+            Reason = Reason(app),
+            JobData = data.Count == 0 && string.IsNullOrWhiteSpace(saved) ? null : data.ToJsonString(),
+        }, cancellationToken);
+
+        if (!response.IsSuccess)
+            return Error(StatusCodes.Status422UnprocessableEntity, response.Messages?.FirstOrDefault()?.Message ?? "The job could not be started.");
+
+        if (!target.Wait)
+            return Results.Json(new { runId = response.Data, status = WorkflowStatus.Pending.ToString() });
+
+        return await WaitJobAsync(target, response.Data, target.TimeoutSeconds, cancellationToken);
+    }
+
+    private async Task<IResult> WaitJobAsync(AppRunTarget target, Guid occurrenceId, int timeoutSeconds, CancellationToken cancellationToken)
+    {
+        if (!await limiter.Waiting.WaitAsync(TimeSpan.Zero, cancellationToken))
+            return Results.Json(new { runId = occurrenceId, status = WorkflowStatus.Pending.ToString() }, statusCode: StatusCodes.Status202Accepted);
+
+        try
+        {
+            var until = timeProvider.GetUtcNow().AddSeconds(timeoutSeconds);
+
+            while (true)
+            {
+                var occurrence = await dbContext.JobOccurrences.AsNoTracking().Where(o => o.Id == occurrenceId).Select(o => new { o.Status, o.Result }).FirstAsync(cancellationToken);
+                var status = RunStatus(occurrence.Status);
+
+                if (occurrence.Status is not (JobOccurrenceStatus.Queued or JobOccurrenceStatus.Running))
+                {
+                    if (occurrence.Status != JobOccurrenceStatus.Completed)
+                        return Results.Json(new { runId = occurrenceId, status, error = $"The job ended {status.ToLowerInvariant()}." });
+
+                    return Results.Json(new { runId = occurrenceId, status, result = Walk(ParseResult(occurrence.Result), target.ResultPath) });
+                }
+
+                if (timeProvider.GetUtcNow() >= until)
+                    return Results.Json(new { runId = occurrenceId, status }, statusCode: StatusCodes.Status202Accepted);
+
+                await Task.Delay(_pollInterval, timeProvider, cancellationToken);
+            }
+        }
+        finally
+        {
+            limiter.Waiting.Release();
+        }
+    }
+
+    private async Task<JsonNode> LastJobResultAsync(Guid jobId, CancellationToken cancellationToken)
+    {
+        var result = await dbContext.JobOccurrences.AsNoTracking()
+                                    .Where(o => o.JobId == jobId && o.Status == JobOccurrenceStatus.Completed && o.WorkflowRunId == null)
+                                    .OrderByDescending(o => o.CreatedAt)
+                                    .Select(o => o.Result)
+                                    .FirstOrDefaultAsync(cancellationToken);
+
+        return ParseResult(result);
+    }
+
+    /// <summary>The status of a job run in the words of a workflow run, which the page reads: queued is pending.</summary>
+    private static string RunStatus(JobOccurrenceStatus status) => status == JobOccurrenceStatus.Queued ? WorkflowStatus.Pending.ToString() : status.ToString();
+
+    /// <summary>The result of a job: JSON when it is JSON, else the text.</summary>
+    private static JsonNode ParseResult(string result)
+    {
+        if (string.IsNullOrWhiteSpace(result))
+            return null;
+
+        try
+        {
+            return JsonNode.Parse(result);
+        }
+        catch (JsonException)
+        {
+            return JsonValue.Create(result);
+        }
+    }
+
+    private static JsonObject ParseObject(string json)
+    {
+        try
+        {
+            return string.IsNullOrWhiteSpace(json) ? null : JsonNode.Parse(json) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// A form of the keys of a job's saved data that a visitor can type: text, numbers and yes/no. Text shows no saved
+    /// value, since job data can hold what the page must not show; numbers and yes/no start at it.
+    /// </summary>
+    public static JsonObject JobFormSchema(string jobData)
+    {
+        var properties = new JsonObject();
+
+        foreach (var (key, value) in ParseObject(jobData) ?? [])
+        {
+            if (value is not JsonValue v)
+                continue;
+
+            var field = v.GetValueKind() switch
+            {
+                JsonValueKind.String => new JsonObject { ["type"] = "string" },
+                JsonValueKind.Number => new JsonObject { ["type"] = v.TryGetValue<long>(out _) ? "integer" : "number", ["default"] = v.DeepClone() },
+                JsonValueKind.True or JsonValueKind.False => new JsonObject { ["type"] = "boolean", ["default"] = v.DeepClone() },
+                _ => null,
+            };
+
+            if (field == null)
+                continue;
+
+            field["title"] = key;
+            properties[key] = field;
+        }
+
+        return new JsonObject { ["type"] = "object", ["properties"] = properties };
     }
 
     private async Task<JsonNode> LastRunResultsAsync(Guid workflowId, CancellationToken cancellationToken)

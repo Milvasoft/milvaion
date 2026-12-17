@@ -11500,6 +11500,11 @@
             The jobs a step can run, one per line. Jobs that a workflow owns for an inline step are left out.
             </summary>
         </member>
+        <member name="M:Fulow.Application.Features.Ai.Drafting.AiDraftSource.AppJobsAsync(System.Threading.CancellationToken)">
+            <summary>
+            The jobs an app may start, by id, one per line: standalone jobs that run in a worker of Fulow.
+            </summary>
+        </member>
         <member name="M:Fulow.Application.Features.Ai.Drafting.AiDraftSource.WorkflowsAsync(System.Threading.CancellationToken)">
             <summary>
             The workflows of the project, one per line.
@@ -11563,7 +11568,7 @@
         </member>
         <member name="M:Fulow.Application.Features.Ai.Drafting.DraftWithAiCommandHandler.MissingWorkflowsAsync(System.String,System.Threading.CancellationToken)">
             <summary>
-            The workflows an app page names that are not in the project, as the app's own save checks them.
+            The workflows and jobs an app page names that are not in the project, as the app's own save checks them.
             </summary>
         </member>
         <member name="T:Fulow.Application.Features.Ai.Drafting.PreviewAiDraftQuery">
@@ -12778,6 +12783,9 @@
         <member name="M:Fulow.Application.Features.Apps.AppDefinition.WorkflowIds">
             <summary>The workflows the app's components start or read.</summary>
         </member>
+        <member name="M:Fulow.Application.Features.Apps.AppDefinition.JobIds">
+            <summary>The jobs the app's components start or read.</summary>
+        </member>
         <member name="M:Fulow.Application.Features.Apps.AppDefinition.Read(System.String)">
             <summary>Reads stored components.</summary>
         </member>
@@ -12789,7 +12797,8 @@
         </member>
         <member name="M:Fulow.Application.Features.Apps.AppDefinition.Parse(System.Text.Json.Nodes.JsonNode,System.Collections.Generic.List{System.String}@)">
             <summary>
-            Reads and checks components sent by a user. The workflows they name are checked by the caller, against the project.
+            Reads and checks components sent by a user. The workflows and jobs they name are checked by the caller, against the
+            project.
             </summary>
         </member>
         <member name="M:Fulow.Application.Features.Apps.AppDefinition.IdRegex">
@@ -12854,7 +12863,7 @@
             <summary>A heading or a paragraph.</summary>
         </member>
         <member name="F:Fulow.Application.Features.Apps.AppComponentTypes.Form">
-            <summary>The input schema of a workflow as a form; sending it starts a run.</summary>
+            <summary>The input schema of a workflow, or the data of a job, as a form; sending it starts a run.</summary>
         </member>
         <member name="F:Fulow.Application.Features.Apps.AppComponentTypes.Button">
             <summary>A button that starts a run with a fixed input.</summary>
@@ -12869,22 +12878,25 @@
             <summary>One value of the key/value store.</summary>
         </member>
         <member name="F:Fulow.Application.Features.Apps.AppComponentTypes.Runs">
-            <summary>The latest runs of a workflow.</summary>
+            <summary>The latest runs of a workflow or a job.</summary>
         </member>
         <member name="F:Fulow.Application.Features.Apps.AppComponentTypes.Code">
             <summary>
-            HTML, CSS and JavaScript of the app's author, run in a sandboxed frame. It may start one workflow and read one
+            HTML, CSS and JavaScript of the app's author, run in a sandboxed frame. It may start workflows and jobs and read one
             data source, through the page; it never sees the visitor's session.
             </summary>
         </member>
         <member name="T:Fulow.Application.Features.Apps.AppAction">
-            <summary>A workflow code starts by name.</summary>
+            <summary>A workflow or a job code starts by name.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppAction.Name">
             <summary>The name the code calls it by: a letter, then up to 39 letters, digits, '_' and '-'.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppAction.WorkflowId">
-            <summary>The workflow it starts.</summary>
+            <summary>The workflow it starts; or <see cref="P:Fulow.Application.Features.Apps.AppAction.JobId"/>.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppAction.JobId">
+            <summary>The job it starts; or <see cref="P:Fulow.Application.Features.Apps.AppAction.WorkflowId"/>.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppAction.WaitForResult">
             <summary>Whether <c>fulow.run</c> waits for the result. Default: yes.</summary>
@@ -12896,16 +12908,16 @@
             <summary>The wait in seconds.</summary>
         </member>
         <member name="T:Fulow.Application.Features.Apps.AppRunTarget">
-            <summary>What a run of a component starts and how long the page waits for it.</summary>
+            <summary>What a run of a component starts (a workflow, or a job when <c>JobId</c> is set) and how long the page waits for it.</summary>
         </member>
-        <member name="M:Fulow.Application.Features.Apps.AppRunTarget.#ctor(System.Guid,System.Boolean,System.Int32,System.String)">
-            <summary>What a run of a component starts and how long the page waits for it.</summary>
+        <member name="M:Fulow.Application.Features.Apps.AppRunTarget.#ctor(System.Nullable{System.Guid},System.Boolean,System.Int32,System.String,System.Nullable{System.Guid})">
+            <summary>What a run of a component starts (a workflow, or a job when <c>JobId</c> is set) and how long the page waits for it.</summary>
         </member>
         <member name="T:Fulow.Application.Features.Apps.AppSourceKinds">
             <summary>Where a table or a chart reads its rows.</summary>
         </member>
         <member name="F:Fulow.Application.Features.Apps.AppSourceKinds.LastRun">
-            <summary>The results of the latest completed run of a workflow.</summary>
+            <summary>The results of the latest completed run of a workflow or a job.</summary>
         </member>
         <member name="F:Fulow.Application.Features.Apps.AppSourceKinds.Component">
             <summary>The result of a form or a button of the page, once it has run.</summary>
@@ -12940,7 +12952,10 @@
             <summary>Text: heading, body or note.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.WorkflowId">
-            <summary>Form, button, runs: the workflow.</summary>
+            <summary>Form, button, runs, code: the workflow; or <see cref="P:Fulow.Application.Features.Apps.AppComponent.JobId"/>.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppComponent.JobId">
+            <summary>Form, button, runs, code: the job; or <see cref="P:Fulow.Application.Features.Apps.AppComponent.WorkflowId"/>.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.Label">
             <summary>Form and button: text of the button.</summary>
@@ -12988,15 +13003,15 @@
             <summary>Code: the HTML, with its styles and scripts, of the frame.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.Actions">
-            <summary>Code: workflows the code starts by name with <c>fulow.run("name", input)</c>, besides its own workflow.</summary>
+            <summary>Code: workflows and jobs the code starts by name with <c>fulow.run("name", input)</c>, besides its own.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.StartsRuns">
-            <summary>Whether the component starts runs: a form, a button, or code that names a workflow or has actions.</summary>
+            <summary>Whether the component starts runs: a form, a button, or code that names a workflow or a job or has actions.</summary>
         </member>
         <member name="M:Fulow.Application.Features.Apps.AppComponent.RunTarget(System.String)">
             <summary>
-            What a run of the component starts: its own workflow when <paramref name="action"/> is empty, else the named action
-            of code. Null when there is none.
+            What a run of the component starts: its own workflow or job when <paramref name="action"/> is empty, else the named
+            action of code. Null when there is none.
             </summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.Timeout">
@@ -13009,7 +13024,10 @@
             <summary>lastRun, component or kv.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppDataSource.WorkflowId">
-            <summary>lastRun: the workflow.</summary>
+            <summary>lastRun: the workflow; or <see cref="P:Fulow.Application.Features.Apps.AppDataSource.JobId"/>.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppDataSource.JobId">
+            <summary>lastRun: the job; or <see cref="P:Fulow.Application.Features.Apps.AppDataSource.WorkflowId"/>.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppDataSource.ComponentId">
             <summary>component: the form or button of the page.</summary>
@@ -13167,9 +13185,10 @@
         <member name="P:Fulow.Application.Features.Apps.AppFields.IsPublished">
             <summary>Whether its address answers.</summary>
         </member>
-        <member name="M:Fulow.Application.Features.Apps.AppFields.ApplyToAsync(Fulow.Domain.FulowApp,Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.Workflow},System.DateTime,System.Threading.CancellationToken)">
+        <member name="M:Fulow.Application.Features.Apps.AppFields.ApplyToAsync(Fulow.Domain.FulowApp,Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.Workflow},Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.ScheduledJob},System.DateTime,System.Threading.CancellationToken)">
             <summary>
-            Checks the page and the settings and writes them to the app. The workflows the page names must be in the project.
+            Checks the page and the settings and writes them to the app. The workflows and jobs the page names must be in the
+            project.
             </summary>
         </member>
         <member name="T:Fulow.Application.Features.Apps.AppFieldsValidator`1">
@@ -13217,7 +13236,7 @@
         <member name="T:Fulow.Application.Features.Apps.CreateAppCommandHandler">
             <summary>Handles creation.</summary>
         </member>
-        <member name="M:Fulow.Application.Features.Apps.CreateAppCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.FulowApp},Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.Workflow},Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Interfaces.Secrets.ISecretCipher)">
+        <member name="M:Fulow.Application.Features.Apps.CreateAppCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.FulowApp},Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.Workflow},Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.ScheduledJob},Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Interfaces.Secrets.ISecretCipher)">
             <summary>Handles creation.</summary>
         </member>
         <member name="M:Fulow.Application.Features.Apps.CreateAppCommandHandler.Handle(Fulow.Application.Features.Apps.CreateAppCommand,System.Threading.CancellationToken)">
@@ -13235,7 +13254,7 @@
         <member name="T:Fulow.Application.Features.Apps.UpdateAppCommandHandler">
             <summary>Handles updates.</summary>
         </member>
-        <member name="M:Fulow.Application.Features.Apps.UpdateAppCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.FulowApp},Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.Workflow})">
+        <member name="M:Fulow.Application.Features.Apps.UpdateAppCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.FulowApp},Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.Workflow},Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.ScheduledJob})">
             <summary>Handles updates.</summary>
         </member>
         <member name="M:Fulow.Application.Features.Apps.UpdateAppCommandHandler.Handle(Fulow.Application.Features.Apps.UpdateAppCommand,System.Threading.CancellationToken)">

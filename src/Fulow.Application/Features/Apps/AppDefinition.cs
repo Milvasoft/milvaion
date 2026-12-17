@@ -49,6 +49,12 @@ public sealed partial class AppDefinition
                                                          .Concat(Components.SelectMany(c => c.Actions ?? []).Where(a => a.WorkflowId.HasValue).Select(a => a.WorkflowId.Value))
                                                          .Distinct();
 
+    /// <summary>The jobs the app's components start or read.</summary>
+    public IEnumerable<Guid> JobIds() => Components.Where(c => c.JobId.HasValue).Select(c => c.JobId.Value)
+                                                    .Concat(Components.Where(c => c.Source?.JobId != null).Select(c => c.Source.JobId.Value))
+                                                    .Concat(Components.SelectMany(c => c.Actions ?? []).Where(a => a.JobId.HasValue).Select(a => a.JobId.Value))
+                                                    .Distinct();
+
     /// <summary>Reads stored components.</summary>
     public static AppDefinition Read(string json) => string.IsNullOrWhiteSpace(json) ? new AppDefinition() : JsonSerializer.Deserialize<AppDefinition>(json, _jsonOptions) ?? new AppDefinition();
 
@@ -59,7 +65,8 @@ public sealed partial class AppDefinition
     public JsonNode ToNode() => JsonSerializer.SerializeToNode(this, _jsonOptions);
 
     /// <summary>
-    /// Reads and checks components sent by a user. The workflows they name are checked by the caller, against the project.
+    /// Reads and checks components sent by a user. The workflows and jobs they name are checked by the caller, against the
+    /// project.
     /// </summary>
     public static AppDefinition Parse(JsonNode json, out List<string> errors)
     {
@@ -92,7 +99,7 @@ public sealed partial class AppDefinition
             var source = definition.Find(component.Source.ComponentId);
 
             if (source == null || source == component || !source.StartsRuns)
-                errors.Add($"{component.Id}: Its data comes from a form, a button or a code component of the page that starts a workflow; name its id.");
+                errors.Add($"{component.Id}: Its data comes from a form, a button or a code component of the page that starts a workflow or a job; name its id.");
         }
 
         return errors.Count == 0 ? definition : null;
@@ -117,7 +124,7 @@ public static class AppComponentTypes
     /// <summary>A heading or a paragraph.</summary>
     public const string Text = "text";
 
-    /// <summary>The input schema of a workflow as a form; sending it starts a run.</summary>
+    /// <summary>The input schema of a workflow, or the data of a job, as a form; sending it starts a run.</summary>
     public const string Form = "form";
 
     /// <summary>A button that starts a run with a fixed input.</summary>
@@ -132,24 +139,27 @@ public static class AppComponentTypes
     /// <summary>One value of the key/value store.</summary>
     public const string Kv = "kv";
 
-    /// <summary>The latest runs of a workflow.</summary>
+    /// <summary>The latest runs of a workflow or a job.</summary>
     public const string Runs = "runs";
 
     /// <summary>
-    /// HTML, CSS and JavaScript of the app's author, run in a sandboxed frame. It may start one workflow and read one
+    /// HTML, CSS and JavaScript of the app's author, run in a sandboxed frame. It may start workflows and jobs and read one
     /// data source, through the page; it never sees the visitor's session.
     /// </summary>
     public const string Code = "code";
 }
 
-/// <summary>A workflow code starts by name.</summary>
+/// <summary>A workflow or a job code starts by name.</summary>
 public sealed class AppAction
 {
     /// <summary>The name the code calls it by: a letter, then up to 39 letters, digits, '_' and '-'.</summary>
     public string Name { get; set; }
 
-    /// <summary>The workflow it starts.</summary>
+    /// <summary>The workflow it starts; or <see cref="JobId"/>.</summary>
     public Guid? WorkflowId { get; set; }
+
+    /// <summary>The job it starts; or <see cref="WorkflowId"/>.</summary>
+    public Guid? JobId { get; set; }
 
     /// <summary>Whether <c>fulow.run</c> waits for the result. Default: yes.</summary>
     public bool? WaitForResult { get; set; }
@@ -170,8 +180,14 @@ public sealed class AppAction
         else if (!names.Add(Name))
             errors.Add($"{component}: Two actions are named {Name}.");
 
-        if (WorkflowId is null || WorkflowId == Guid.Empty)
-            errors.Add($"{component}: Choose the workflow of the action {Name}.");
+        if (WorkflowId == Guid.Empty)
+            WorkflowId = null;
+
+        if (JobId == Guid.Empty)
+            JobId = null;
+
+        if ((WorkflowId == null) == (JobId == null))
+            errors.Add($"{component}: Choose the workflow or the job of the action {Name}, one of them.");
 
         if (TimeoutSeconds is < 1 or > 60)
             errors.Add($"{component}: The wait of the action {Name} is 1 to 60 seconds.");
@@ -181,13 +197,13 @@ public sealed class AppAction
     }
 }
 
-/// <summary>What a run of a component starts and how long the page waits for it.</summary>
-public sealed record AppRunTarget(Guid WorkflowId, bool Wait, int TimeoutSeconds, string ResultPath);
+/// <summary>What a run of a component starts (a workflow, or a job when <c>JobId</c> is set) and how long the page waits for it.</summary>
+public sealed record AppRunTarget(Guid? WorkflowId, bool Wait, int TimeoutSeconds, string ResultPath, Guid? JobId = null);
 
 /// <summary>Where a table or a chart reads its rows.</summary>
 public static class AppSourceKinds
 {
-    /// <summary>The results of the latest completed run of a workflow.</summary>
+    /// <summary>The results of the latest completed run of a workflow or a job.</summary>
     public const string LastRun = "lastRun";
 
     /// <summary>The result of a form or a button of the page, once it has run.</summary>
@@ -223,8 +239,11 @@ public sealed class AppComponent
     /// <summary>Text: heading, body or note.</summary>
     public string Variant { get; set; }
 
-    /// <summary>Form, button, runs: the workflow.</summary>
+    /// <summary>Form, button, runs, code: the workflow; or <see cref="JobId"/>.</summary>
     public Guid? WorkflowId { get; set; }
+
+    /// <summary>Form, button, runs, code: the job; or <see cref="WorkflowId"/>.</summary>
+    public Guid? JobId { get; set; }
 
     /// <summary>Form and button: text of the button.</summary>
     public string Label { get; set; }
@@ -271,32 +290,34 @@ public sealed class AppComponent
     /// <summary>Code: the HTML, with its styles and scripts, of the frame.</summary>
     public string Code { get; set; }
 
-    /// <summary>Code: workflows the code starts by name with <c>fulow.run("name", input)</c>, besides its own workflow.</summary>
+    /// <summary>Code: workflows and jobs the code starts by name with <c>fulow.run("name", input)</c>, besides its own.</summary>
     public List<AppAction> Actions { get; set; }
 
-    /// <summary>Whether the component starts runs: a form, a button, or code that names a workflow or has actions.</summary>
+    /// <summary>Whether the component starts runs: a form, a button, or code that names a workflow or a job or has actions.</summary>
     [JsonIgnore]
-    public bool StartsRuns => (WorkflowId.HasValue && Type is (AppComponentTypes.Form or AppComponentTypes.Button or AppComponentTypes.Code))
+    public bool StartsRuns => ((WorkflowId.HasValue || JobId.HasValue) && Type is (AppComponentTypes.Form or AppComponentTypes.Button or AppComponentTypes.Code))
                               || (Type == AppComponentTypes.Code && Actions?.Count > 0);
 
     /// <summary>
-    /// What a run of the component starts: its own workflow when <paramref name="action"/> is empty, else the named action
-    /// of code. Null when there is none.
+    /// What a run of the component starts: its own workflow or job when <paramref name="action"/> is empty, else the named
+    /// action of code. Null when there is none.
     /// </summary>
     public AppRunTarget RunTarget(string action)
     {
         if (string.IsNullOrEmpty(action))
         {
-            if (!WorkflowId.HasValue || Type is not (AppComponentTypes.Form or AppComponentTypes.Button or AppComponentTypes.Code))
+            if ((!WorkflowId.HasValue && !JobId.HasValue) || Type is not (AppComponentTypes.Form or AppComponentTypes.Button or AppComponentTypes.Code))
                 return null;
 
             // Code gets the whole result; it picks what it needs.
-            return new AppRunTarget(WorkflowId.Value, WaitForResult == true, Timeout, Type == AppComponentTypes.Code ? null : Path);
+            return new AppRunTarget(WorkflowId, WaitForResult == true, Timeout, Type == AppComponentTypes.Code ? null : Path, JobId);
         }
 
         var found = Type == AppComponentTypes.Code ? Actions?.Find(a => a.Name == action) : null;
 
-        return found?.WorkflowId is { } workflow ? new AppRunTarget(workflow, found.WaitForResult != false, found.Timeout, null) : null;
+        return found != null && (found.WorkflowId.HasValue || found.JobId.HasValue)
+            ? new AppRunTarget(found.WorkflowId, found.WaitForResult != false, found.Timeout, null, found.JobId)
+            : null;
     }
 
     /// <summary>How long a form or a button waits.</summary>
@@ -365,8 +386,14 @@ public sealed class AppComponent
             case AppComponentTypes.Form:
             case AppComponentTypes.Button:
             case AppComponentTypes.Runs:
-                if (WorkflowId is null || WorkflowId == Guid.Empty)
-                    errors.Add($"{name}: Choose the workflow.");
+                if (WorkflowId == Guid.Empty)
+                    WorkflowId = null;
+
+                if (JobId == Guid.Empty)
+                    JobId = null;
+
+                if ((WorkflowId == null) == (JobId == null))
+                    errors.Add($"{name}: Choose the workflow or the job, one of them.");
 
                 if (Type == AppComponentTypes.Runs && Limit is < 1 or > 50)
                     errors.Add($"{name}: Show 1 to 50 runs.");
@@ -403,6 +430,12 @@ public sealed class AppComponent
                 if (WorkflowId == Guid.Empty)
                     WorkflowId = null;
 
+                if (JobId == Guid.Empty)
+                    JobId = null;
+
+                if (WorkflowId != null && JobId != null)
+                    errors.Add($"{name}: Code starts a workflow or a job of its own, not both; name the other as an action.");
+
                 Source?.Check(errors, name);
 
                 if (Actions?.Count > AppDefinition.MaxActions)
@@ -430,12 +463,12 @@ public sealed class AppComponent
 
         // Settings of other types are not kept.
         if (Type is not (AppComponentTypes.Form or AppComponentTypes.Button or AppComponentTypes.Runs or AppComponentTypes.Code))
-            WorkflowId = null;
+            WorkflowId = JobId = null;
 
         if (Type is not (AppComponentTypes.Form or AppComponentTypes.Button))
             Label = Confirm = null;
 
-        if (Type is not (AppComponentTypes.Form or AppComponentTypes.Button or AppComponentTypes.Code) || (Type == AppComponentTypes.Code && WorkflowId == null))
+        if (Type is not (AppComponentTypes.Form or AppComponentTypes.Button or AppComponentTypes.Code) || (Type == AppComponentTypes.Code && WorkflowId == null && JobId == null))
         {
             WaitForResult = null;
             TimeoutSeconds = null;
@@ -493,8 +526,11 @@ public sealed class AppDataSource
     /// <summary>lastRun, component or kv.</summary>
     public string Kind { get; set; }
 
-    /// <summary>lastRun: the workflow.</summary>
+    /// <summary>lastRun: the workflow; or <see cref="JobId"/>.</summary>
     public Guid? WorkflowId { get; set; }
+
+    /// <summary>lastRun: the job; or <see cref="WorkflowId"/>.</summary>
+    public Guid? JobId { get; set; }
 
     /// <summary>component: the form or button of the page.</summary>
     public string ComponentId { get; set; }
@@ -515,14 +551,20 @@ public sealed class AppDataSource
         switch (Kind)
         {
             case AppSourceKinds.LastRun:
-                if (WorkflowId is null || WorkflowId == Guid.Empty)
-                    errors.Add($"{name}: Choose the workflow whose latest run it shows.");
+                if (WorkflowId == Guid.Empty)
+                    WorkflowId = null;
+
+                if (JobId == Guid.Empty)
+                    JobId = null;
+
+                if ((WorkflowId == null) == (JobId == null))
+                    errors.Add($"{name}: Choose the workflow or the job whose latest run it shows, one of them.");
 
                 ComponentId = Namespace = Key = null;
                 break;
 
             case AppSourceKinds.Component:
-                WorkflowId = null;
+                WorkflowId = JobId = null;
                 Namespace = Key = null;
                 break;
 
@@ -533,7 +575,7 @@ public sealed class AppDataSource
                 if (Namespace != null && !AppDefinition.NamespaceRegex().IsMatch(Namespace))
                     errors.Add($"{name}: The namespace is lower-case letters, digits, '.', '-' and '_'.");
 
-                WorkflowId = null;
+                WorkflowId = JobId = null;
                 ComponentId = null;
                 break;
 

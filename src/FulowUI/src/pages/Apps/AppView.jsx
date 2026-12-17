@@ -6,7 +6,7 @@ import Icon from '../../components/Icon'
 import { LaidOutForm, ResultView } from '../PublicPages/FormRenderer'
 import { pageErrorMessage } from '../PublicPages/publicPage'
 import { CHART, SERIES_COLORS } from '../Reports/reportTheme'
-import { cellText, chartOf, clampRows, dependents, isRunning, readsData, tableOf, walkPath } from './appModel'
+import { cellText, chartOf, clampRows, dependents, hasTarget, isRunning, readsData, tableOf, walkPath } from './appModel'
 import { AUTO_HEIGHT, FRAME_SANDBOX, bridgeMessage, clampHeight, frameDocument, pageColors, postToFrame } from './codeFrame'
 import '../PublicPages/PublicPages.css'
 import './AppView.css'
@@ -56,6 +56,17 @@ function FormBlock({ component, schema, run }) {
     setOutcome(result)
   }
 
+  // The fields of a job are keys of its saved data; an empty answer keeps the saved value, which the page does not show.
+  const formSchema = useMemo(() => {
+    const base = schema ?? { type: 'object', properties: {} }
+
+    if (!component.jobId) return base
+
+    const properties = Object.fromEntries(Object.entries(base.properties ?? {}).map(([key, field]) => [key, field?.type === 'string' ? { ...field, description: t('view.jobFieldHint') } : field]))
+
+    return { ...base, properties }
+  }, [schema, component.jobId, t])
+
   if (outcome) {
     return (
       <div className="av-form-done">
@@ -65,7 +76,7 @@ function FormBlock({ component, schema, run }) {
     )
   }
 
-  return <LaidOutForm key={round} schema={schema ?? { type: 'object', properties: {} }} layout={null} submitLabel={component.label} onSubmit={submit} compact />
+  return <LaidOutForm key={round} schema={formSchema} layout={null} submitLabel={component.label} onSubmit={submit} compact />
 }
 
 FormBlock.propTypes = { component: PropTypes.object.isRequired, schema: PropTypes.object, run: PropTypes.func.isRequired }
@@ -258,7 +269,7 @@ function CodeBlock({ component, data, hasSource, run, onRefresh, onLog }) {
         case 'run': {
           const action = typeof message.action === 'string' && message.action ? message.action : null
 
-          if (action ? !now.component.actions?.some(a => a.name === action) : !now.component.workflowId) {
+          if (action ? !now.component.actions?.some(a => a.name === action) : !hasTarget(now.component)) {
             postToFrame(target, { type: 'result', id: message.id, error: t('view.codeNoWorkflow') })
             break
           }
@@ -347,7 +358,7 @@ export default function AppView({ page, client, onLog, design }) {
   // Read again only when what a component reads changes, so that resizing or retitling in the designer does not.
   const latestComponents = useRef(components)
   latestComponents.current = components
-  const dataKey = useMemo(() => JSON.stringify(components.filter(readsData).map(c => [c.id, c.type, c.source, c.path, c.workflowId, c.namespace, c.key, c.limit])), [components])
+  const dataKey = useMemo(() => JSON.stringify(components.filter(readsData).map(c => [c.id, c.type, c.source, c.path, c.workflowId, c.jobId, c.namespace, c.key, c.limit])), [components])
 
   useEffect(() => {
     load(latestComponents.current)

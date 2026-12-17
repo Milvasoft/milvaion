@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import appService from '../../services/appService'
 import workflowService from '../../services/workflowService'
+import { jobService } from '../../services/jobService'
 import roleService from '../../services/roleService'
 import Icon from '../../components/Icon'
 import InfoTip from '../../components/InfoTip'
@@ -16,7 +17,7 @@ import CodeEditor from '../../components/CodeEditor'
 import {
   ACCESS_KINDS, CHART_TYPES, COMPONENT_TYPES, GRID_COLUMNS, MAX_COMPONENTS, MAX_ROWS, ROW_HEIGHT, clampRows, SOURCE_KINDS, TEXT_VARIANTS,
   appUrl, clampWidth, cleanComponents, embedFrame, insertComponent, moveComponent, newComponent, pageProblems,
-  removeComponent, splitList, startsRuns, typeInfo, updateComponent,
+  removeComponent, splitList, startsRuns, targetPatch, targetValue, typeInfo, updateComponent, hasTarget,
 } from './appModel'
 import { CODE_TEMPLATES, bridgeCompletions } from './codeFrame'
 import CodePreview from './CodePreview'
@@ -49,18 +50,22 @@ function Field({ id, label, hint, children }) {
 
 Field.propTypes = { id: PropTypes.string, label: PropTypes.string.isRequired, hint: PropTypes.string, children: PropTypes.node }
 
-function WorkflowSelect({ id, value, workflows, onChange }) {
+/** A workflow or a job of the project; `onChange` gets a patch that sets one and clears the other. */
+function TargetSelect({ id, item, targets, onChange }) {
   const { t } = useTranslation('apps')
 
   return (
-    <Select id={id} value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} placeholder={t('settings.chooseWorkflow')}>
-      <option value="">{t('settings.chooseWorkflow')}</option>
-      {workflows.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+    <Select id={id} value={targetValue(item)} onChange={(e) => onChange(targetPatch(e.target.value))} placeholder={t('settings.chooseTarget')}>
+      <option value="">{t('settings.chooseTarget')}</option>
+      {targets.workflows.map(w => <option key={w.id} value={`w:${w.id}`} data-icon="account_tree" data-description={t('settings.kindWorkflow')}>{w.name}</option>)}
+      {targets.jobs.map(j => <option key={j.id} value={`j:${j.id}`} data-icon="work" data-description={t('settings.kindJob')}>{j.displayName}</option>)}
     </Select>
   )
 }
 
-WorkflowSelect.propTypes = { id: PropTypes.string, value: PropTypes.string, workflows: PropTypes.array.isRequired, onChange: PropTypes.func.isRequired }
+const targetsShape = PropTypes.shape({ workflows: PropTypes.array.isRequired, jobs: PropTypes.array.isRequired })
+
+TargetSelect.propTypes = { id: PropTypes.string, item: PropTypes.object, targets: targetsShape.isRequired, onChange: PropTypes.func.isRequired }
 
 /** The JSON input of a button, kept as text while it is being typed. */
 function InputEditor({ value, onChange }) {
@@ -94,8 +99,8 @@ function InputEditor({ value, onChange }) {
 InputEditor.propTypes = { value: PropTypes.object, onChange: PropTypes.func.isRequired }
 
 /** The settings of one component, in a panel on the right. */
-/** The workflows code starts by name: fulow.run('name', input). */
-function ActionsEditor({ actions, workflows, onChange }) {
+/** The workflows and jobs code starts by name: fulow.run('name', input). */
+function ActionsEditor({ actions, targets, onChange }) {
   const { t } = useTranslation('apps')
   const list = actions ?? []
   const change = (index, patch) => onChange(list.map((a, i) => (i === index ? { ...a, ...patch } : a)))
@@ -106,7 +111,7 @@ function ActionsEditor({ actions, workflows, onChange }) {
         <div key={i} className="ad-action">
           <input className="form-input ad-action-name" aria-label={t('settings.actionName')} placeholder={t('settings.actionName')} maxLength={40}
             value={a.name ?? ''} onChange={(e) => change(i, { name: e.target.value.replace(/\s/g, '') })} />
-          <WorkflowSelect id={`appAction${i}`} value={a.workflowId} workflows={workflows} onChange={(workflowId) => change(i, { workflowId })} />
+          <TargetSelect id={`appAction${i}`} item={a} targets={targets} onChange={(patch) => change(i, patch)} />
           <label className="ad-check ad-action-wait">
             <input type="checkbox" aria-label={t('settings.wait')} checked={a.waitForResult !== false} onChange={(e) => change(i, { waitForResult: e.target.checked ? undefined : false })} />
             {t('settings.actionWait')}
@@ -116,23 +121,23 @@ function ActionsEditor({ actions, workflows, onChange }) {
           </button>
         </div>
       ))}
-      <button type="button" className="btn-cancel ad-add-action" onClick={() => onChange([...list, { name: `action${list.length + 1}`, workflowId: null }])}>
+      <button type="button" className="btn-cancel ad-add-action" onClick={() => onChange([...list, { name: `action${list.length + 1}`, workflowId: null, jobId: null }])}>
         <Icon name="add" size={16} /> {t('settings.addAction')}
       </button>
     </div>
   )
 }
 
-ActionsEditor.propTypes = { actions: PropTypes.array, workflows: PropTypes.array.isRequired, onChange: PropTypes.func.isRequired }
+ActionsEditor.propTypes = { actions: PropTypes.array, targets: targetsShape.isRequired, onChange: PropTypes.func.isRequired }
 
-function ComponentPanel({ component, components, workflows, client, onChange, onRemove, onClose }) {
+function ComponentPanel({ component, components, targets, client, onChange, onRemove, onClose }) {
   const { t } = useTranslation('apps')
   const c = component
   const set = (patch) => onChange(c.id, patch)
   const setSource = (patch) => set({ source: { ...c.source, ...patch } })
   const runners = components.filter(o => o.id !== c.id && startsRuns(o))
   const waits = c.type === 'form' || c.type === 'button'
-  const codeWaits = c.type === 'code' && !!c.workflowId
+  const codeWaits = c.type === 'code' && hasTarget(c)
   const sourced = c.type === 'table' || c.type === 'chart' || c.type === 'code'
 
   return (
@@ -185,8 +190,8 @@ function ComponentPanel({ component, components, workflows, client, onChange, on
           )}
 
           {(c.type === 'form' || c.type === 'button' || c.type === 'runs' || c.type === 'code') && (
-            <Field id="appWorkflow" label={t('settings.workflow')} hint={t(`settings.workflowHint.${c.type}`)}>
-              <WorkflowSelect id="appWorkflow" value={c.workflowId} workflows={workflows} onChange={(workflowId) => set({ workflowId })} />
+            <Field id="appWorkflow" label={t('settings.target')} hint={t(`settings.workflowHint.${c.type}`)}>
+              <TargetSelect id="appWorkflow" item={c} targets={targets} onChange={set} />
             </Field>
           )}
 
@@ -232,8 +237,8 @@ function ComponentPanel({ component, components, workflows, client, onChange, on
               </Field>
 
               {c.source?.kind === 'lastRun' && (
-                <Field id="appSourceWorkflow" label={t('settings.workflow')}>
-                  <WorkflowSelect id="appSourceWorkflow" value={c.source.workflowId} workflows={workflows} onChange={(workflowId) => setSource({ workflowId })} />
+                <Field id="appSourceWorkflow" label={t('settings.target')}>
+                  <TargetSelect id="appSourceWorkflow" item={c.source} targets={targets} onChange={setSource} />
                 </Field>
               )}
 
@@ -300,7 +305,7 @@ function ComponentPanel({ component, components, workflows, client, onChange, on
 
           {c.type === 'code' && (
             <Field id="appActions" label={t('settings.actions')} hint={t('settings.actionsHint')}>
-              <ActionsEditor actions={c.actions} workflows={workflows} onChange={(actions) => set({ actions })} />
+              <ActionsEditor actions={c.actions} targets={targets} onChange={(actions) => set({ actions })} />
             </Field>
           )}
 
@@ -328,7 +333,7 @@ function ComponentPanel({ component, components, workflows, client, onChange, on
 ComponentPanel.propTypes = {
   component: PropTypes.object.isRequired,
   components: PropTypes.array.isRequired,
-  workflows: PropTypes.array.isRequired,
+  targets: targetsShape.isRequired,
   client: PropTypes.object.isRequired,
   onChange: PropTypes.func.isRequired,
   onRemove: PropTypes.func.isRequired,
@@ -527,6 +532,8 @@ export default function AppDesigner() {
   // The address and whether the saved app is published; the address answers only for the saved state.
   const [saved, setSaved] = useState({ path: location.state?.address ?? null, published: false })
   const [workflows, setWorkflows] = useState([])
+  const [jobs, setJobs] = useState([])
+  const targets = useMemo(() => ({ workflows, jobs }), [workflows, jobs])
   const [preview, setPreview] = useState({ page: null, error: '', round: 0 })
   const [dropAt, setDropAt] = useState(null)
   const { modalProps, showConfirm, showError } = useModal()
@@ -561,6 +568,11 @@ export default function AppDesigner() {
     workflowService.getAll({ rowCount: 1000 })
       .then(r => { if (active) setWorkflows((r?.data?.data ?? r?.data ?? []).slice().sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))) })
       .catch(() => { if (active) setWorkflows([]) })
+
+    // Standalone jobs Fulow runs: jobs of workflow steps and jobs of other schedulers cannot be started from a page.
+    jobService.getAll({ rowCount: 1000 })
+      .then(r => { if (active) setJobs((r?.data?.data ?? r?.data ?? []).filter(j => !j.isExternal && !j.ownerWorkflowId).sort((a, b) => (a.displayName ?? '').localeCompare(b.displayName ?? ''))) })
+      .catch(() => { if (active) setJobs([]) })
 
     return () => { active = false }
   }, [id, t])
@@ -876,14 +888,14 @@ export default function AppDesigner() {
       )}
 
       {selectedComponent && mode === 'design' && (
-        <ComponentPanel key={selectedComponent.id} component={selectedComponent} components={app.components} workflows={workflows} client={previewClient}
+        <ComponentPanel key={selectedComponent.id} component={selectedComponent} components={app.components} targets={targets} client={previewClient}
           onChange={(cid, patch) => setComponents(updateComponent(app.components, cid, patch))}
           onRemove={(cid) => { setComponents(removeComponent(app.components, cid)); setSelected(null) }}
           onClose={() => setSelected(null)} />
       )}
 
       {showAi && (
-        <AppAiPanel components={app.components} workflows={workflows}
+        <AppAiPanel components={app.components} workflows={workflows} jobs={jobs}
           onAccept={(next) => { setComponents(next); setSelected(null); setMode('design'); setShowAi(false) }}
           onClose={() => setShowAi(false)} />
       )}

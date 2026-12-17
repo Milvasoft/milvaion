@@ -634,6 +634,13 @@ public sealed partial class GitSyncService(FulowDbContext dbContext,
         if (missing != Guid.Empty)
             throw new InvalidOperationException($"The workflow {missing} is not in this project.");
 
+        var jobIds = spec.Definition?.JobIds().ToList() ?? [];
+        var foundJobs = await dbContext.ScheduledJobs.AsNoTracking().Where(j => j.ProjectId == projectId && jobIds.Contains(j.Id)).Select(j => j.Id).ToListAsync(cancellationToken);
+        var missingJob = jobIds.Except(foundJobs).FirstOrDefault();
+
+        if (missingJob != Guid.Empty)
+            throw new InvalidOperationException($"The job {missingJob} is not in this project.");
+
         var app = await dbContext.Apps.AsTracking().FirstOrDefaultAsync(a => a.Id == spec.Id, cancellationToken);
         var created = app == null;
 

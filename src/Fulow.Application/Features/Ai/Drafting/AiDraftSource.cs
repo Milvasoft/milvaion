@@ -128,6 +128,9 @@ public class AiDraftSource(IFulowDbContextAccessor dbContextAccessor, FailureAna
         if (request.Kind is AiDraftKind.Workflow or AiDraftKind.App)
             sections.Add(("workflow list", await WorkflowsAsync(cancellationToken), 30_000, false));
 
+        if (request.Kind == AiDraftKind.App)
+            sections.Add(("job list", await AppJobsAsync(cancellationToken), 30_000, false));
+
         if (!string.IsNullOrWhiteSpace(request.PreviousDraft) || request.Problems?.Count > 0)
         {
             sections.Add(("previous draft", masking.Mask(request.PreviousDraft), AiDraftPrompt.MaxCurrentLength, false));
@@ -161,6 +164,25 @@ public class AiDraftSource(IFulowDbContextAccessor dbContextAccessor, FailureAna
         return jobs.Count == 0
             ? "(no jobs)"
             : string.Join('\n', jobs.Select(j => $"name: {j.DisplayName} | worker: {j.WorkerId} | job type: {j.JobNameInWorker}{(string.IsNullOrWhiteSpace(j.Description) ? string.Empty : $" | {Short(j.Description)}")}"));
+    }
+
+    /// <summary>
+    /// The jobs an app may start, by id, one per line: standalone jobs that run in a worker of Fulow.
+    /// </summary>
+    private async Task<string> AppJobsAsync(CancellationToken cancellationToken)
+    {
+        var jobs = await dbContextAccessor.GetDbContext()
+                                          .Set<ScheduledJob>()
+                                          .AsNoTracking()
+                                          .Where(j => j.OwnerWorkflowId == null && !j.IsExternal)
+                                          .OrderBy(j => j.DisplayName).ThenBy(j => j.Id)
+                                          .Take(_maxJobs)
+                                          .Select(j => new { j.Id, j.DisplayName, j.Description })
+                                          .ToListAsync(cancellationToken);
+
+        return jobs.Count == 0
+            ? "(no jobs)"
+            : string.Join('\n', jobs.Select(j => $"id: {j.Id} | name: {j.DisplayName}{(string.IsNullOrWhiteSpace(j.Description) ? string.Empty : $" | {Short(j.Description)}")}"));
     }
 
     /// <summary>

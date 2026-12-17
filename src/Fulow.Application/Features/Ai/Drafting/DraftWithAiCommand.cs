@@ -131,17 +131,17 @@ public record DraftWithAiCommandHandler(AiDraftSource Source,
     }
 
     /// <summary>
-    /// The workflows an app page names that are not in the project, as the app's own save checks them.
+    /// The workflows and jobs an app page names that are not in the project, as the app's own save checks them.
     /// </summary>
     private async Task<List<string>> MissingWorkflowsAsync(string content, CancellationToken cancellationToken)
     {
-        var ids = AppDefinition.Parse(JsonNode.Parse(content), out _)?.WorkflowIds().ToList() ?? [];
+        var page = AppDefinition.Parse(JsonNode.Parse(content), out _);
+        var ids = page?.WorkflowIds().ToList() ?? [];
+        var jobIds = page?.JobIds().ToList() ?? [];
+        var db = DbContextAccessor.GetDbContext();
+        var found = ids.Count == 0 ? [] : await db.Set<Workflow>().AsNoTracking().Where(w => ids.Contains(w.Id)).Select(w => w.Id).ToListAsync(cancellationToken);
+        var foundJobs = jobIds.Count == 0 ? [] : await db.Set<ScheduledJob>().AsNoTracking().Where(j => jobIds.Contains(j.Id)).Select(j => j.Id).ToListAsync(cancellationToken);
 
-        if (ids.Count == 0)
-            return [];
-
-        var found = await DbContextAccessor.GetDbContext().Set<Workflow>().AsNoTracking().Where(w => ids.Contains(w.Id)).Select(w => w.Id).ToListAsync(cancellationToken);
-
-        return [.. ids.Except(found).Select(id => $"The workflow {id} is not in this project.")];
+        return [.. ids.Except(found).Select(id => $"The workflow {id} is not in this project."), .. jobIds.Except(foundJobs).Select(id => $"The job {id} is not in this project.")];
     }
 }
