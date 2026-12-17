@@ -45,7 +45,7 @@ Describe what you need ("Create a job that calls this URL every Monday at nine, 
 
 ## Working in an Editor
 
-The **AI** button of the workflow editor, the form designer and the app designer, and **Fix with AI** on a failed run, open the assistant with that editor attached. The assistant then reads what the editor holds and proposes its changes to the editor with `propose_draft`: the editor shows the draft as a diff, and you accept or discard it from the card in the conversation. Nothing is saved until you save in the editor. See [Drafting with AI](59-ai-drafting.md).
+**Fix with AI** on a failed run opens the assistant with the workflow editor attached. The assistant then reads what the editor holds and proposes its changes to the editor with `propose_draft`: the editor shows the draft as a diff, and you accept or discard it from the card in the conversation. Nothing is saved until you save in the editor. See [Drafting with AI](59-ai-drafting.md).
 
 ## What Is Sent
 

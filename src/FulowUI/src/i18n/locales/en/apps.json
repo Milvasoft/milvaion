@@ -207,7 +207,10 @@
     "fixProblems_other": "Fix {{count}} components before saving.",
     "open": "Open app",
     "openHint": "Opens the published page in a new tab.",
-    "sizeHint": "Columns and rows. Drag the edges and corners to resize; with the component focused, the arrows move it and Shift with the arrows resizes it. + : grows with its content."
+    "sizeHint": "Columns and rows. Drag the edges and corners to resize; with the component focused, the arrows move it and Shift with the arrows resizes it. + : grows with its content.",
+    "deploy": "Deploy",
+    "deploying": "Deploying…",
+    "deployHint": "Saves the app and puts the changes live on its address."
   },
   "problems": {
     "workflow": "Choose a workflow or a job.",

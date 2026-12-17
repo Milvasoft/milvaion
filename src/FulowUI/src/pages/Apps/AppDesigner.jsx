@@ -712,7 +712,7 @@ export default function AppDesigner() {
   const setComponents = useCallback((next) => change({ components: typeof next === 'function' ? next(app.components) : next }), [app, change])
 
   // The designer attached to the assistant: it reads the page's components and proposes a page to it.
-  const assistantEditor = useAssistantEditor({
+  useAssistantEditor({
     kind: 'app',
     label: app?.name?.trim() || t('designer.untitled'),
     getCurrent: () => (app?.components?.length > 0 ? JSON.stringify({ components: cleanComponents(app.components) }) : ''),
@@ -921,19 +921,20 @@ export default function AppDesigner() {
           {!dirty && justSaved && <span className="ad-saved" role="status"><Icon name="check" size={14} /> {t('toast.saved')}</span>}
         </div>
         <div className="ad-actions">
-          {assistantEditor.available && (
-            <button type="button" className={`dtl-btn${assistantEditor.attached ? ' is-active' : ''}`} aria-pressed={assistantEditor.attached}
-              onClick={() => (assistantEditor.attached ? assistantEditor.detach() : (setSelected(null), assistantEditor.attach()))} title={t('aiDraft:appTitle')}>
-              <Icon name="auto_awesome" size={16} /> {t('aiDraft:toolbar')}
-            </button>
-          )}
           {saved.published && saved.path && (
             <a className="dtl-btn" href={appUrl(saved.path)} target="_blank" rel="noopener noreferrer" title={t('designer.openHint')}><Icon name="open_in_new" size={16} /> {t('designer.open')}</a>
           )}
           <button type="button" className="dtl-btn" onClick={() => setShowSettings(true)}><Icon name="tune" size={16} /> {t('designer.settings')}</button>
-          <button type="button" className="dtl-btn dtl-btn--primary" onClick={save} disabled={saving}>
-            <Icon name="save" size={16} /> {saving ? t('common:state.saving') : t('common:actions.save')}
-          </button>
+          {/* A published app goes live with the save, so the button says so. */}
+          {app?.isPublished ? (
+            <button type="button" className="dtl-btn dtl-btn--primary" onClick={save} disabled={saving} title={t('designer.deployHint')}>
+              <Icon name="rocket_launch" size={16} /> {saving ? t('designer.deploying') : t('designer.deploy')}
+            </button>
+          ) : (
+            <button type="button" className="dtl-btn dtl-btn--primary" onClick={save} disabled={saving}>
+              <Icon name="save" size={16} /> {saving ? t('common:state.saving') : t('common:actions.save')}
+            </button>
+          )}
         </div>
       </header>
 

@@ -222,12 +222,6 @@ function FormLayoutDesigner({ schema, value, onSave, onClose, onSchemaChange = n
                 <button key={key} type="button" role="tab" aria-selected={tab === key} className={'fld-tab' + (tab === key ? ' is-active' : '')} onClick={() => setTab(key)}>{t(`tabs.${key}`)}</button>
               ))}
             </div>
-            {onSchemaChange && assistantEditor.available && (
-              <button type="button" className={'fld-ai-btn' + (assistantEditor.attached ? ' is-active' : '')} aria-pressed={assistantEditor.attached}
-                onClick={() => (assistantEditor.attached ? assistantEditor.detach() : assistantEditor.attach())} title={t('aiDraft:formTitle')}>
-                <Icon name="auto_awesome" size={16} /> {t('aiDraft:toolbar')}
-              </button>
-            )}
             <button className="modal-close-btn" onClick={onClose} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
           </div>
 

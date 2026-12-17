@@ -205,7 +205,10 @@
     "fixProblems_other": "保存前请修正 {{count}} 个组件。",
     "open": "打开应用",
     "openHint": "在新标签页中打开已发布的页面。",
-    "sizeHint": "列和行。拖动边和角调整大小；选中组件时方向键移动它，Shift + 方向键调整大小。+：随内容增高。"
+    "sizeHint": "列和行。拖动边和角调整大小；选中组件时方向键移动它，Shift + 方向键调整大小。+：随内容增高。",
+    "deploy": "部署",
+    "deploying": "正在部署…",
+    "deployHint": "保存应用并将更改发布到其地址。"
   },
   "problems": {
     "workflow": "请选择工作流或作业。",

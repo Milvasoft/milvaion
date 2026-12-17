@@ -209,7 +209,10 @@
     "fixProblems_other": "Corrigez {{count}} composants avant d'enregistrer.",
     "open": "Ouvrir l'application",
     "openHint": "Ouvre la page publiée dans un nouvel onglet.",
-    "sizeHint": "Colonnes et lignes. Faites glisser les bords et les coins pour redimensionner ; composant sélectionné, les flèches le déplacent et Maj + flèches le redimensionnent. + : grandit avec son contenu."
+    "sizeHint": "Colonnes et lignes. Faites glisser les bords et les coins pour redimensionner ; composant sélectionné, les flèches le déplacent et Maj + flèches le redimensionnent. + : grandit avec son contenu.",
+    "deploy": "Déployer",
+    "deploying": "Déploiement…",
+    "deployHint": "Enregistre l'application et met les changements en ligne à son adresse."
   },
   "problems": {
     "workflow": "Choisissez un workflow ou un job.",

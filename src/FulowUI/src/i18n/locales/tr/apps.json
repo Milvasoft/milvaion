@@ -207,7 +207,10 @@
     "fixProblems_other": "Kaydetmeden önce {{count}} bileşeni düzeltin.",
     "open": "Uygulamayı aç",
     "openHint": "Yayındaki sayfayı yeni sekmede açar.",
-    "sizeHint": "Sütun ve satır. Boyut için kenarları ve köşeleri sürükle; bileşen seçiliyken oklar taşır, Shift ile oklar boyutlandırır. + : içerikle büyür."
+    "sizeHint": "Sütun ve satır. Boyut için kenarları ve köşeleri sürükle; bileşen seçiliyken oklar taşır, Shift ile oklar boyutlandırır. + : içerikle büyür.",
+    "deploy": "Yayına al",
+    "deploying": "Yayına alınıyor…",
+    "deployHint": "Uygulamayı kaydeder ve değişiklikleri adresinde hemen yayına alır."
   },
   "problems": {
     "workflow": "Workflow veya job seçin.",

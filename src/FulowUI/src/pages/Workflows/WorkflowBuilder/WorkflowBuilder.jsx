@@ -1644,26 +1644,6 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       >
         <Icon name="auto_fix_high" size={17} /> {t('toolbar.autoLayout')}
       </button>
-      {assistantEditor.available && (
-        <button
-          className={`wfb-toolbar-btn${assistantEditor.attached ? ' wfb-toolbar-btn--pressed' : ''}`}
-          onClick={() => {
-            if (assistantEditor.attached) {
-              assistantEditor.detach()
-              return
-            }
-
-            clearSelection()
-            setShowSettings(false)
-            setView('canvas')
-            assistantEditor.attach()
-          }}
-          title={t('aiDraft:toolbarTitle')}
-          aria-pressed={assistantEditor.attached}
-        >
-          <Icon name="auto_awesome" size={17} /> {t('aiDraft:toolbar')}
-        </button>
-      )}
       <button
         className={`wfb-toolbar-btn${showSettings ? ' wfb-toolbar-btn--pressed' : ''}`}
         onClick={() => {

@@ -3,32 +3,29 @@ id: ai-drafting
 title: "Drafting with AI"
 sidebar_label: "Drafting with AI"
 sidebar_position: 22.75
-description: "Work on a workflow, a form or an app page with the AI assistant. It reads what the editor holds and proposes a draft, which the editor shows as a diff, checks by the rules of a save and applies only when you accept it. Fix a failed step the same way."
+description: "Fix a failed workflow step with the AI assistant. It reads what the editor holds and proposes a draft, which the editor shows as a diff, checks by the rules of a save and applies only when you accept it. Fix a failed step the same way."
 keywords: [fulow ai drafting, ai workflow builder, fix with ai, ai form generator, ai app builder, workflow yaml, propose_draft, validate_workflow]
 ---
 
 # Drafting with AI
 
-The workflow editor, the form designer and the app designer each have an **AI** button. It opens the [AI assistant](36-ai-assistant.md) beside the editor with the editor attached: a chip above the message box names it. While it is attached, the assistant reads what the editor holds with every message you send, and when you ask for a change it proposes a draft to the editor instead of changing anything itself. You keep talking to the same assistant, with the same tools, memory and connection: it can look up jobs, runs and logs before it drafts.
+**Fix with AI** on a failed run opens the workflow editor with the [AI assistant](36-ai-assistant.md) beside it and the editor attached: a chip above the message box names it. While it is attached, the assistant reads what the editor holds with every message you send, and when you ask for a change it proposes a draft to the editor instead of changing anything itself. You keep talking to the same assistant, with the same tools, memory and connection: it can look up jobs, runs and logs before it drafts.
 
 A draft is never a change. The editor checks it, shows it as a diff against what it holds, and takes it only when you press **Accept** in the conversation. Saving it is still your own save.
 
 | Where | What is drafted | Format |
 |-------|-----------------|--------|
-| Workflow editor, **AI** button | A whole workflow, new or changed | `fulow/v1` YAML, as in the [YAML view](20-workflows.md) |
 | Run detail, **Fix with AI** on a failed step | A change to the workflow so the step does not fail again | `fulow/v1` YAML |
-| Form designer, **AI** button | The input schema and the form layout | JSON |
-| App designer, **AI** button | The components of the page | JSON, as in an [app definition](57-apps.md) |
 
 ## How It Works
 
-1. Press **AI** in the editor. The assistant opens with a new conversation and the editor attached.
-2. Write what you need: "Every night at two, export the orders, then mail the file to finance; if the export fails, post to Slack".
+1. Press **Fix with AI** on the failed step. The assistant opens with a new conversation, the workflow editor attached and a suggested request.
+2. Send the suggested request, or change it ("the file is sometimes empty, skip the mail then").
 3. The assistant may read jobs, workflows or a run first, then calls `propose_draft` with the whole definition and a short explanation.
 4. The editor reads the draft and checks it (see [Validation](#validation)). A card in the conversation shows the explanation, the changes and any problems. With problems, **Accept** stays off and **Ask to correct** sends them back to the assistant.
 5. **Accept** puts the draft into the editor, where it is one step of undo. **Discard** leaves the editor as it was. A newer draft replaces the one still open.
 
-Press **AI** again, or the cross on the chip, to detach the editor. Closing the assistant or the editor detaches it too and drops a draft that was not accepted.
+Press the cross on the chip to detach the editor. Closing the assistant or the editor detaches it too and drops a draft that was not accepted.
 
 What the assistant receives with your message:
 
@@ -43,10 +40,6 @@ Known secret values are replaced by their names before anything is sent. The ass
 ## The Diff
 
 **Workflows.** The canvas shows the draft in place of the stored flow. Added steps and connections are green, changed ones amber, removed ones are drawn faded and dashed in red. While a draft is shown the canvas is read-only. The card lists the same changes and the settings that change (schedule, failure strategy, timeouts ...).
-
-**Forms.** The card lists the added, changed and removed fields and layout steps and sections; the designer's **AI draft** tab shows the form as it would look. While the assistant is attached, the designer opens beside it so both stay in view. If the draft changes the input schema, the schema is saved to the workflow when you accept; the layout is saved with the form as usual.
-
-**App pages.** The card lists the added, changed and removed components and shows them on a small copy of the page grid.
 
 ## Fix with AI
 
