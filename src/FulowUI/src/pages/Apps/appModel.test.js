@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  appUrl, clampRows, cellText, chartOf, cleanComponents, clampWidth, dependents, embedFrame, applyLayout, placeComponents, sortByPlace, bottomOf,
+  appUrl, clampRows, cellText, chartOf, cleanComponents, clampWidth, dependents, embedFrame, applyLayout, placeComponents, settle, sortByPlace, bottomOf,
   newComponent, nextId, pageProblems, readsData, rowsOf, splitList, tableOf, walkPath, workflowsOf, hasTarget, targetPatch, targetValue, startsRuns,
 } from './appModel'
 
@@ -193,5 +193,28 @@ describe('placement', () => {
     expect(moved.map(c => c.id)).toEqual(['b', 'a'])
     expect(moved[1]).toMatchObject({ x: 0, y: 4, width: 12, height: 3 })
     expect(sortByPlace([{ id: 'r', x: 6, y: 1 }, { id: 'l', x: 0, y: 1 }, { id: 't', x: 9, y: 0 }]).map(c => c.id)).toEqual(['t', 'l', 'r'])
+  })
+})
+
+describe('settle', () => {
+  const page = [{ i: 'a', x: 0, y: 0, w: 6, h: 2 }, { i: 'b', x: 0, y: 2, w: 6, h: 3 }, { i: 'c', x: 6, y: 0, w: 6, h: 4 }]
+  const saved = new Map(page.map(p => [p.i, p.y]))
+
+  it('moves only what is in the way, just below the dragged one', () => {
+    const dragged = page.map(p => (p.i === 'b' ? { ...p, y: 1 } : p))
+
+    expect(settle(dragged, saved, 'b').map(p => [p.i, p.y])).toEqual([['a', 4], ['b', 1], ['c', 0]])
+  })
+
+  it('brings pushed components back when the drag moves on, so pushes never pile up', () => {
+    const pushed = [{ i: 'a', x: 0, y: 30, w: 6, h: 2 }, { i: 'b', x: 6, y: 9, w: 6, h: 3 }, { i: 'c', x: 6, y: 40, w: 6, h: 4 }]
+
+    expect(settle(pushed, saved, 'b').map(p => [p.i, p.y])).toEqual([['a', 0], ['b', 9], ['c', 0]])
+  })
+
+  it('takes overlapping components apart', () => {
+    const overlapping = [{ i: 'a', x: 0, y: 0, w: 12, h: 3 }, { i: 'b', x: 4, y: 1, w: 4, h: 2 }]
+
+    expect(settle(overlapping, new Map(), null).map(p => p.y)).toEqual([0, 3])
   })
 })

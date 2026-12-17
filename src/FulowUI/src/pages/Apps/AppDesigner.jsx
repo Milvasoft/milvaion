@@ -20,7 +20,7 @@ import CodeEditor from '../../components/CodeEditor'
 import {
   ACCESS_KINDS, CHART_TYPES, COMPONENT_TYPES, GRID_COLUMNS, MAX_COMPONENTS, MAX_ROWS, ROW_HEIGHT, clampRows, SOURCE_KINDS, TEXT_VARIANTS,
   appUrl, applyLayout, clampWidth, cleanComponents, embedFrame, newComponent, pageProblems, placeComponents,
-  removeComponent, sortByPlace, splitList, startsRuns, targetPatch, targetValue, typeInfo, updateComponent, hasTarget,
+  removeComponent, settle, sortByPlace, splitList, startsRuns, targetPatch, targetValue, typeInfo, updateComponent, hasTarget,
 } from './appModel'
 import { CODE_TEMPLATES, bridgeCompletions } from './codeFrame'
 import CodePreview from './CodePreview'
@@ -43,6 +43,34 @@ const DROP_ID = '__new__'
 function DesignGrid({ cells, dragging, onChange, onDropNew, onMoving, empty }) {
   const { width, containerRef, mounted } = useContainerWidth()
   const layout = useMemo(() => cells.map(({ component: c }) => ({ i: c.id, x: c.x, y: c.y, w: c.width, h: c.height, minH: 1, maxH: MAX_ROWS })), [cells])
+
+  // Where each component was saved, and the one being dragged or resized: the grid settles the others around it.
+  const anchors = useRef(new Map())
+  anchors.current = new Map(layout.map(item => [item.i, item.y]))
+  const active = useRef(null)
+  const compactor = useMemo(() => ({ ...noCompactor, compact: (items) => settle(items, anchors.current, active.current ?? DROP_ID) }), [])
+  // While dragging near the top or the bottom of the window, the page scrolls, faster the closer the pointer is.
+  const pointer = useRef(null)
+  const scroller = useRef(null)
+  const stopScroll = () => { clearInterval(scroller.current); scroller.current = null; pointer.current = null }
+  const startScroll = () => {
+    const area = scrollParent(containerRef.current)
+
+    stopScroll()
+    scroller.current = setInterval(() => {
+      const y = pointer.current
+      if (y === null) return
+
+      const edge = 80
+      const step = y < edge ? -Math.ceil((edge - y) / 4) : y > window.innerHeight - edge ? Math.ceil((y - window.innerHeight + edge) / 4) : 0
+      if (step) area.scrollBy(0, step)
+    }, 16)
+  }
+  useEffect(() => stopScroll, [])
+
+  const begin = (item, drag) => { active.current = item?.i ?? null; onMoving(true); if (drag) startScroll() }
+  const end = (next) => { stopScroll(); active.current = null; onChange(next); onMoving(false) }
+  const track = (...args) => { const e = args[4]; if (e && 'clientY' in e) pointer.current = e.clientY }
   const size = dragging ? typeInfo(dragging) : null
   const rows = cells.reduce((max, { component: c }) => Math.max(max, c.y + c.height), 0)
 
@@ -53,23 +81,34 @@ function DesignGrid({ cells, dragging, onChange, onDropNew, onMoving, empty }) {
         <ReactGridLayout
           width={width}
           layout={layout}
-          compactor={noCompactor}
+          compactor={compactor}
           gridConfig={{ cols: GRID_COLUMNS, rowHeight: ROW_HEIGHT, margin: [GAP, GAP], containerPadding: [0, 0] }}
           dragConfig={{ enabled: true, cancel: '.ad-nodrag', threshold: 4, enableUserSelectHack: false }}
           resizeConfig={{ enabled: true, handles: ['s', 'e', 'w', 'se', 'sw'] }}
           dropConfig={{ enabled: true, defaultItem: { w: size?.width ?? 4, h: size?.rows ?? 4 }, onDragOver: () => (size ? { w: size.width, h: size.rows } : false) }}
           droppingItem={{ i: DROP_ID, x: 0, y: 0, w: size?.width ?? 4, h: size?.rows ?? 4 }}
-          onDragStart={() => onMoving(true)}
-          onResizeStart={() => onMoving(true)}
-          onDragStop={(next) => { onChange(next); onMoving(false) }}
-          onResizeStop={(next) => { onChange(next); onMoving(false) }}
-          onDrop={(next, item) => { if (item) onDropNew(next.filter(i => i.i !== DROP_ID), item) }}
+          onDragStart={(_, item) => begin(item, true)}
+          onDrag={track}
+          onResizeStart={(_, item) => begin(item, false)}
+          onDragStop={end}
+          onResizeStop={end}
+          onDrop={(next, item) => { active.current = null; if (item) onDropNew(next.filter(i => i.i !== DROP_ID), item) }}
         >
           {cells.map(({ component, render }) => <div key={component.id} className="ad-item">{render()}</div>)}
         </ReactGridLayout>
       )}
     </div>
   )
+}
+
+/** The nearest element around `node` that scrolls, or the page. */
+function scrollParent(node) {
+  for (let el = node?.parentElement; el; el = el.parentElement) {
+    const { overflowY } = getComputedStyle(el)
+    if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return el
+  }
+
+  return window
 }
 
 DesignGrid.propTypes = {
@@ -651,6 +690,14 @@ export default function AppDesigner() {
 
   const problems = useMemo(() => pageProblems(app?.components), [app])
 
+  /** The components with none on top of another; `activeId` keeps its place and the others make room. */
+  const settleComponents = (list, activeId) => {
+    const items = settle(list.map(c => ({ i: c.id, x: c.x, y: c.y, w: c.width, h: c.height })), new Map(list.map(c => [c.id, c.y])), activeId)
+    const rows = new Map(items.map(item => [item.i, item.y]))
+
+    return sortByPlace(list.map(c => (rows.get(c.id) === c.y ? c : { ...c, y: rows.get(c.id) })))
+  }
+
   /** Adds a component: where it was dropped (with the others moved out of the way), or under the others. */
   const add = (type, at = null, layout = null) => {
     if (app.components.length >= MAX_COMPONENTS) return
@@ -658,7 +705,7 @@ export default function AppDesigner() {
     const component = newComponent(type, app.components, at && { x: at.x, y: at.y }, at && { width: at.w, height: at.h })
     const others = layout ? applyLayout(app.components, layout) : app.components
 
-    setComponents(sortByPlace([...others, component]))
+    setComponents(settleComponents([...others, component], component.id))
     setSelected(component.id)
   }
 
@@ -682,7 +729,7 @@ export default function AppDesigner() {
       ? { width: clampWidth(Math.min(GRID_COLUMNS - c.x, c.width + step[0])), height: clampRows(c.height + step[1]) ?? 1 }
       : { x: Math.max(0, Math.min(GRID_COLUMNS - c.width, c.x + step[0])), y: Math.max(0, c.y + step[1]) }
 
-    setComponents(updateComponent(app.components, c.id, patch))
+    setComponents(settleComponents(updateComponent(app.components, c.id, patch), c.id))
   }
 
   const save = async () => {

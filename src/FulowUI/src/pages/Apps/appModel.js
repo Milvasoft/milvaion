@@ -101,6 +101,35 @@ export function placeComponents(components) {
 }
 
 /**
+ * Grid items (`{ i, x, y, w, h }`) with nothing on top of each other. Every item goes back to where it was saved
+ * (`anchors`: id → row), except `activeId`, the one being dragged or resized, which stays where it is; an item that would
+ * overlap one already placed moves down just below it. So a drag pushes components only as far as it must, and they
+ * return when it moves on; pushes never pile up.
+ */
+export function settle(items, anchors = new Map(), activeId = null) {
+  const wanted = (item) => (item.i === activeId ? item.y : (anchors.get(item.i) ?? item.y))
+  const order = [...items].sort((a, b) => (b.i === activeId) - (a.i === activeId) || wanted(a) - wanted(b) || a.x - b.x)
+  const placed = []
+  const rows = new Map()
+
+  for (const item of order) {
+    let y = Math.max(0, wanted(item))
+
+    for (;;) {
+      const hits = placed.filter(p => item.x < p.x + p.w && p.x < item.x + item.w && y < p.y + p.h && p.y < y + item.h)
+      if (hits.length === 0) break
+
+      y = Math.max(...hits.map(p => p.y + p.h))
+    }
+
+    placed.push({ ...item, y })
+    rows.set(item.i, y)
+  }
+
+  return items.map(item => (rows.get(item.i) === item.y ? item : { ...item, y: rows.get(item.i) }))
+}
+
+/**
  * The components after the grid moved or resized them (`layout`: items of `{ i, x, y, w, h }`), in reading order; the
  * same list when nothing changed.
  */
