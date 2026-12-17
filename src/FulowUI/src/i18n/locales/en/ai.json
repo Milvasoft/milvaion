@@ -400,7 +400,7 @@
       "budgetReached": "An AI budget is reached",
       "digest": "Daily summary"
     },
-    "permissions": "What the agent may read ({{count}} permissions)",
+    "permissions": "Areas the agent may read ({{count}})",
     "tasks": {
       "title": "Investigations",
       "empty": "Nothing investigated yet.",
@@ -434,6 +434,11 @@
       "load": "The background agent could not be loaded.",
       "save": "The settings could not be saved.",
       "decide": "The proposal could not be decided."
+    },
+    "permissionsNote": "Read-only: the agent can look these up but cannot change anything.",
+    "permissionActions": {
+      "List": "List",
+      "Detail": "Detail"
     }
   }
 }

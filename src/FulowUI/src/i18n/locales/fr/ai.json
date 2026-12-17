@@ -402,7 +402,7 @@
       "budgetReached": "Un budget IA est atteint",
       "digest": "Résumé quotidien"
     },
-    "permissions": "Ce que l'agent peut lire ({{count}} permissions)",
+    "permissions": "Domaines que l'agent peut lire ({{count}})",
     "tasks": {
       "title": "Examens",
       "empty": "Rien d'examiné pour l'instant.",
@@ -436,6 +436,11 @@
       "load": "L'agent en arrière-plan n'a pas pu être chargé.",
       "save": "Les paramètres n'ont pas pu être enregistrés.",
       "decide": "La proposition n'a pas pu être traitée."
+    },
+    "permissionsNote": "Lecture seule : l'agent peut consulter ces éléments mais ne peut rien modifier.",
+    "permissionActions": {
+      "List": "Liste",
+      "Detail": "Détail"
     }
   }
 }

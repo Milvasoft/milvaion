@@ -398,7 +398,7 @@
       "budgetReached": "达到 AI 预算",
       "digest": "每日摘要"
     },
-    "permissions": "代理可读取的内容（{{count}} 项权限）",
+    "permissions": "智能体可读取的范围（{{count}}）",
     "tasks": {
       "title": "调查",
       "empty": "暂无调查。",
@@ -432,6 +432,11 @@
       "load": "无法加载后台代理。",
       "save": "无法保存设置。",
       "decide": "无法处理该建议。"
+    },
+    "permissionsNote": "只读：智能体可以查看这些内容，但不能更改任何内容。",
+    "permissionActions": {
+      "List": "列表",
+      "Detail": "详情"
     }
   }
 }

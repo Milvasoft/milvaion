@@ -400,7 +400,7 @@
       "budgetReached": "Bir AI bütçesi dolunca",
       "digest": "Günlük özet"
     },
-    "permissions": "Ajanın okuyabildikleri ({{count}} izin)",
+    "permissions": "Ajanın okuyabildiği alanlar ({{count}})",
     "tasks": {
       "title": "İncelemeler",
       "empty": "Henüz incelenen bir şey yok.",
@@ -434,6 +434,11 @@
       "load": "Arka plan ajanı yüklenemedi.",
       "save": "Ayarlar kaydedilemedi.",
       "decide": "Öneri hakkında karar verilemedi."
+    },
+    "permissionsNote": "Yalnızca okuma: ajan bunlara bakabilir ama hiçbir şeyi değiştiremez.",
+    "permissionActions": {
+      "List": "Liste",
+      "Detail": "Detay"
     }
   }
 }

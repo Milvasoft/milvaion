@@ -398,7 +398,7 @@
       "budgetReached": "AI 予算に達したとき",
       "digest": "日次サマリー"
     },
-    "permissions": "エージェントが読めるもの ({{count}} 件の権限)",
+    "permissions": "エージェントが読み取れる領域（{{count}}）",
     "tasks": {
       "title": "調査",
       "empty": "まだ調査はありません。",
@@ -432,6 +432,11 @@
       "load": "バックグラウンドエージェントを読み込めませんでした。",
       "save": "設定を保存できませんでした。",
       "decide": "提案を処理できませんでした。"
+    },
+    "permissionsNote": "読み取り専用：エージェントはこれらを参照できますが、何も変更できません。",
+    "permissionActions": {
+      "List": "一覧",
+      "Detail": "詳細"
     }
   }
 }

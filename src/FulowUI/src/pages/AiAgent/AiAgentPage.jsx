@@ -25,6 +25,20 @@ const hourOrNull = (value) => (value === '' || value == null ? null : Number(val
  * The background agent: whether it runs, the AI connection it uses and its daily limit, which events it investigates,
  * and below, what it found and the changes it proposed, which a person applies or rejects.
  */
+
+// "ScheduledJobManagement.List" → { label: "Scheduled Job", actions: ["List", ...] }, grouped and sorted.
+const permissionGroups = (permissions = []) => {
+  const groups = new Map()
+
+  for (const permission of permissions) {
+    const [name, action] = permission.split('.')
+    if (!groups.has(name)) groups.set(name, { name, label: name.replace(/(Management|Administration)$/, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^Ai /, 'AI ').replace(/ Ai /, ' AI ') || name, actions: [] })
+    if (action) groups.get(name).actions.push(action)
+  }
+
+  return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label))
+}
+
 function AiAgentPage() {
   const { t } = useTranslation('ai')
   const [settings, setSettings] = useState(null)
@@ -198,8 +212,18 @@ function AiAgentPage() {
           </div>
 
           <details className="ai-agent-permissions">
-            <summary>{t('agent.permissions', { count: settings.permissions?.length || 0 })}</summary>
-            <p>{(settings.permissions || []).join(', ')}</p>
+            <summary>{t('agent.permissions', { count: permissionGroups(settings.permissions).length })}</summary>
+            <p className="ai-agent-permissions-note">{t('agent.permissionsNote')}</p>
+            <ul className="ai-agent-permission-list">
+              {permissionGroups(settings.permissions).map(group => (
+                <li key={group.name}>
+                  <span title={group.name}>{group.label}</span>
+                  <span className="ai-agent-permission-actions">
+                    {group.actions.map(action => <span key={action} className="ai-agent-permission-action">{t(`agent.permissionActions.${action}`, { defaultValue: action })}</span>)}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </details>
 
           {canManage && (
