@@ -181,6 +181,7 @@
 }
 
 .ad-cell {
+  position: relative;
   grid-column: span var(--av-span, 12);
   display: flex;
   flex-direction: column;
@@ -223,6 +224,7 @@
 
 .ad-cell-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem;
   color: var(--text-secondary);
@@ -241,23 +243,72 @@
   letter-spacing: 0.03em;
 }
 
-.ad-cell-width {
+.ad-cell-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  white-space: nowrap;
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ad-cell-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  margin-left: auto;
+}
+
+.ad-cell-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+/* A component with a set height takes as many rows (40 px each, with the gaps) as it will on the page. */
+.ad-cell[style*='--ad-rows'] {
+  height: calc(var(--ad-rows) * 40px + (var(--ad-rows) - 1) * 0.75rem);
+  overflow: hidden;
 }
 
 .ad-icon-btn {
   display: inline-flex;
-  padding: 0.15rem;
-  border: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-sm, 6px);
-  background: transparent;
-  color: var(--text-muted);
+  background: var(--bg-secondary, var(--bg-card));
+  color: var(--text-secondary);
   cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 
-.ad-icon-btn:hover {
+.ad-icon-btn:hover:not(:disabled) {
   background: var(--bg-hover);
+  border-color: var(--accent-color);
   color: var(--text-primary);
+}
+
+.ad-icon-btn:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 1px;
+}
+
+.ad-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ad-icon-btn--danger:hover:not(:disabled) {
+  border-color: var(--error-color, #ef4444);
+  color: var(--error-color, #ef4444);
+  background: color-mix(in srgb, var(--error-color, #ef4444) 12%, transparent);
 }
 
 .ad-cell-body {
@@ -405,7 +456,7 @@
 }
 
 /* Code: the actions it starts by name. */
-.ad-actions {
+.ad-action-list {
   display: grid;
   gap: 6px;
 }
@@ -507,4 +558,202 @@
 .ad-code-log--error {
   color: var(--error-color);
   background: rgba(var(--error-color-rgb, 239, 68, 68), 0.08);
+}
+
+/* Resizing: drag the right edge for columns, the bottom edge for rows, the corner for both. */
+.ad-resize {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+}
+
+.ad-resize--x {
+  top: 10px;
+  bottom: 18px;
+  right: 0;
+  width: 10px;
+  cursor: ew-resize;
+}
+
+.ad-resize--y {
+  left: 10px;
+  right: 18px;
+  bottom: 0;
+  height: 10px;
+  cursor: ns-resize;
+}
+
+.ad-resize--xy {
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+}
+
+/* A short bar in the middle of each edge and a corner mark, shown on hover so they read as handles. */
+.ad-resize--x::after,
+.ad-resize--y::after {
+  content: '';
+  position: absolute;
+  border-radius: 2px;
+  background: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.ad-resize--x::after {
+  top: 50%;
+  right: 3px;
+  width: 4px;
+  height: 28px;
+  transform: translateY(-50%);
+}
+
+.ad-resize--y::after {
+  left: 50%;
+  bottom: 3px;
+  width: 28px;
+  height: 4px;
+  transform: translateX(-50%);
+}
+
+.ad-resize--xy::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  border-bottom-right-radius: 2px;
+  opacity: 0;
+  transition: opacity 0.15s, border-color 0.15s;
+}
+
+.ad-cell:hover .ad-resize::after,
+.ad-cell.is-selected .ad-resize::after,
+.ad-cell.is-resizing .ad-resize::after,
+.ad-resize:focus-visible::after {
+  opacity: 1;
+}
+
+.ad-resize:hover::after,
+.ad-resize:focus-visible::after {
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+}
+
+.ad-resize:focus-visible {
+  outline: none;
+}
+
+.ad-cell.is-resizing {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 1px var(--accent-color);
+  user-select: none;
+}
+
+/* The canvas shows the page as visitors see it; these are the designer's marks on top of each component. */
+.ad-design .av-cell {
+  position: relative;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.ad-design .av-cell--text {
+  outline: 1px dashed var(--border-color);
+  outline-offset: 2px;
+  border-radius: var(--radius-md, 8px);
+}
+
+.ad-design .av-cell:hover {
+  border-color: var(--text-muted);
+}
+
+.ad-design .av-cell.is-selected {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 1px var(--accent-color);
+}
+
+.ad-design .av-cell.has-problem {
+  border-color: var(--warning-color, #f59e0b);
+}
+
+.ad-design .av-cell.is-drop-target {
+  box-shadow: -4px 0 0 0 var(--accent-color);
+}
+
+.ad-design .av-cell.is-resizing {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 1px var(--accent-color);
+  user-select: none;
+}
+
+/* The tools float over the top right corner, so the component keeps the size it has on the page. */
+.ad-toolbar {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-secondary, var(--bg-card));
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+  cursor: default;
+}
+
+.ad-design .av-cell:hover > .ad-toolbar,
+.ad-design .av-cell:focus-within > .ad-toolbar,
+.ad-design .av-cell.is-selected > .ad-toolbar,
+.ad-design .av-cell.has-problem > .ad-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ad-toolbar .ad-grip {
+  cursor: grab;
+}
+
+.ad-toolbar-type {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.ad-toolbar .ad-icon-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+}
+
+.ad-toolbar .ad-problem {
+  color: var(--warning-color, #f59e0b);
+  display: inline-flex;
+}
+
+.ad-problem-line {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+  color: var(--warning-color, #f59e0b);
+  font-size: 0.8rem;
+}
+
+.ad-design .ad-end {
+  grid-column: 1 / -1;
+  min-height: 40px;
+  border-radius: var(--radius-md, 8px);
 }

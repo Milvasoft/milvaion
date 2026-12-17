@@ -6,7 +6,7 @@ import Icon from '../../components/Icon'
 import { LaidOutForm, ResultView } from '../PublicPages/FormRenderer'
 import { pageErrorMessage } from '../PublicPages/publicPage'
 import { CHART, SERIES_COLORS } from '../Reports/reportTheme'
-import { cellText, chartOf, dependents, isRunning, readsData, tableOf, walkPath } from './appModel'
+import { cellText, chartOf, clampRows, dependents, isRunning, readsData, tableOf, walkPath } from './appModel'
 import { AUTO_HEIGHT, FRAME_SANDBOX, bridgeMessage, clampHeight, frameDocument, pageColors, postToFrame } from './codeFrame'
 import '../PublicPages/PublicPages.css'
 import './AppView.css'
@@ -145,7 +145,7 @@ function ChartBlock({ component, data }) {
 
   return (
     <div className="av-chart">
-      <ResponsiveContainer width="100%" height={260}>
+      <ResponsiveContainer width="100%" height={component.height ? '100%' : 260}>
         {component.chartType === 'pie' ? (
           <PieChart>
             <Pie data={points} dataKey={ys[0]} nameKey={x} outerRadius={95} label>
@@ -222,7 +222,7 @@ function CodeBlock({ component, data, hasSource, run, onRefresh, onLog }) {
   const { t } = useTranslation('apps')
   const frame = useRef(null)
   const ready = useRef(false)
-  const [height, setHeight] = useState(component.height ? clampHeight(component.height) : AUTO_HEIGHT)
+  const [height, setHeight] = useState(AUTO_HEIGHT)
   const doc = useMemo(() => frameDocument(component.code, pageColors()), [component.code])
   const latest = useRef({ data, hasSource, run, onRefresh, onLog, component })
 
@@ -231,10 +231,6 @@ function CodeBlock({ component, data, hasSource, run, onRefresh, onLog }) {
   useEffect(() => {
     ready.current = false
   }, [doc])
-
-  useEffect(() => {
-    if (component.height) setHeight(clampHeight(component.height))
-  }, [component.height])
 
   useEffect(() => {
     const onMessage = async (event) => {
@@ -302,7 +298,7 @@ function CodeBlock({ component, data, hasSource, run, onRefresh, onLog }) {
       title={component.title || t('types.code')}
       sandbox={FRAME_SANDBOX}
       srcDoc={doc}
-      style={{ height }}
+      style={component.height ? undefined : { height }}
       referrerPolicy="no-referrer"
     />
   )
@@ -315,13 +311,15 @@ CodeBlock.propTypes = {
   run: PropTypes.func.isRequired,
   onRefresh: PropTypes.func,
   onLog: PropTypes.func,
+  /** The designer: `cellProps(c, index)` adds props to each component, `cellTools(c, index)` its tools, `after` ends the grid. */
+  design: PropTypes.shape({ cellProps: PropTypes.func, cellTools: PropTypes.func, after: PropTypes.node }),
 }
 
 /**
  * The page of an app, as its visitors see it. `client` makes the calls (`run`, `result`, `data`; each answers
  * `{ status, ok, data }`): the published address, or the designer's preview of the saved app.
  */
-export default function AppView({ page, client, onLog }) {
+export default function AppView({ page, client, onLog, design }) {
   const { t } = useTranslation('apps')
   const components = useMemo(() => page?.definition?.components ?? [], [page])
   const [results, setResults] = useState({})
@@ -346,9 +344,14 @@ export default function AppView({ page, client, onLog }) {
     }))
   }, [client])
 
+  // Read again only when what a component reads changes, so that resizing or retitling in the designer does not.
+  const latestComponents = useRef(components)
+  latestComponents.current = components
+  const dataKey = useMemo(() => JSON.stringify(components.filter(readsData).map(c => [c.id, c.type, c.source, c.path, c.workflowId, c.namespace, c.key, c.limit])), [components])
+
   useEffect(() => {
-    load(components)
-  }, [components, load])
+    load(latestComponents.current)
+  }, [dataKey, load])
 
   /**
    * Starts the run of a form, a button or code (`action`: a named workflow of code) and waits for its result when the
@@ -385,7 +388,7 @@ export default function AppView({ page, client, onLog }) {
     return outcome
   }, [client, components, load])
 
-  if (components.length === 0) return <p className="av-muted av-empty">{t('view.empty')}</p>
+  if (components.length === 0 && !design) return <p className="av-muted av-empty">{t('view.empty')}</p>
 
   const body = (c) => {
     const entry = data[c.id]
@@ -417,12 +420,20 @@ export default function AppView({ page, client, onLog }) {
     }
   }
 
+  // In the designer the components show as on the page but take no input; the designer adds its own tools on top.
+  const still = design ? { inert: '' } : {}
+
   return (
     <div className="av-grid">
-      {components.map(c => (
-        <section key={c.id} className={`av-cell av-cell--${c.type}`} style={{ '--av-span': c.width || 12 }} aria-label={c.title || undefined}>
+      {components.map((c, index) => {
+        const extra = design?.cellProps?.(c, index) ?? {}
+
+        return (
+        <section key={c.id} {...extra} className={`av-cell av-cell--${c.type}` + (c.height ? ' av-cell--fixed' : '') + (extra.className ? ` ${extra.className}` : '')}
+          aria-label={extra['aria-label'] ?? (c.title || undefined)}
+          style={{ '--av-span': c.width || 12, ...(c.height ? { '--av-rows': clampRows(c.height) } : {}), ...extra.style }}>
           {c.title && (
-            <header className="av-cell-header">
+            <header className="av-cell-header" {...still}>
               <h3>{c.title}</h3>
               {readsData(c) && (
                 <button type="button" className="av-refresh" onClick={() => load([c])} title={t('view.refresh')} aria-label={t('view.refresh')}>
@@ -431,9 +442,12 @@ export default function AppView({ page, client, onLog }) {
               )}
             </header>
           )}
-          {body(c)}
+          <div className="av-cell-content" {...still}>{body(c)}</div>
+          {design?.cellTools?.(c, index)}
         </section>
-      ))}
+        )
+      })}
+      {design?.after}
     </div>
   )
 }

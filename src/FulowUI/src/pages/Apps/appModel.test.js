@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  appUrl, cellText, chartOf, cleanComponents, clampWidth, dependents, embedFrame, insertComponent, moveComponent,
+  appUrl, clampRows, cellText, chartOf, cleanComponents, clampWidth, dependents, embedFrame, insertComponent, moveComponent,
   newComponent, nextId, pageProblems, readsData, rowsOf, splitList, tableOf, walkPath, workflowsOf,
 } from './appModel'
 
@@ -112,5 +112,25 @@ describe('results of a run with rows', () => {
     expect(walkPath(result, 'total')).toBe(30)
     expect(walkPath(result, 'missing')).toBeNull()
     expect(walkPath(result, '')).toBe(result)
+  })
+})
+
+describe('clampRows', () => {
+  it('keeps a height of 1 to 30 rows and leaves an empty one to the content', () => {
+    expect(clampRows(4)).toBe(4)
+    expect(clampRows('7')).toBe(7)
+    expect(clampRows(0)).toBe(1)
+    expect(clampRows(99)).toBe(30)
+    expect(clampRows('')).toBeNull()
+    expect(clampRows(null)).toBeNull()
+  })
+
+  it('saves the height of any component and drops an empty one', () => {
+    const [text, table] = cleanComponents([
+      { id: 'a', type: 'text', text: 'x', width: 6, height: 3 },
+      { id: 'b', type: 'table', width: 6, height: null },
+    ])
+    expect(text.height).toBe(3)
+    expect('height' in table).toBe(false)
   })
 })

@@ -16,6 +16,9 @@ public sealed partial class AppDefinition
     /// <summary>Columns of the grid.</summary>
     public const int GridColumns = 12;
 
+    /// <summary>Most rows a component may be tall; a row is 40 pixels.</summary>
+    public const int MaxRows = 30;
+
     /// <summary>Longest a form or a button waits for its run when it sets nothing, in seconds.</summary>
     public const int DefaultTimeoutSeconds = 30;
 
@@ -211,6 +214,9 @@ public sealed class AppComponent
     /// <summary>Columns of the 12-column grid it takes.</summary>
     public int Width { get; set; } = AppDefinition.GridColumns;
 
+    /// <summary>Rows it is tall, 1 to 30, a row being 40 pixels. Empty: as tall as its content.</summary>
+    public int? Height { get; set; }
+
     /// <summary>Text: the text. Kv: a label.</summary>
     public string Text { get; set; }
 
@@ -264,9 +270,6 @@ public sealed class AppComponent
 
     /// <summary>Code: the HTML, with its styles and scripts, of the frame.</summary>
     public string Code { get; set; }
-
-    /// <summary>Code: height of the frame in pixels, 40 to 2000. Empty: as tall as its content.</summary>
-    public int? Height { get; set; }
 
     /// <summary>Code: workflows the code starts by name with <c>fulow.run("name", input)</c>, besides its own workflow.</summary>
     public List<AppAction> Actions { get; set; }
@@ -330,6 +333,9 @@ public sealed class AppComponent
 
         if (Width is < 1 or > AppDefinition.GridColumns)
             errors.Add($"{name}: The width is 1 to {AppDefinition.GridColumns} columns.");
+
+        if (Height is < 1 or > AppDefinition.MaxRows)
+            errors.Add($"{name}: The height is 1 to {AppDefinition.MaxRows} rows.");
 
         Length(errors, name, Title, "title", 200);
         Length(errors, name, Label, "label", 50);
@@ -410,9 +416,6 @@ public sealed class AppComponent
                 if (Actions?.Count == 0)
                     Actions = null;
 
-                if (Height is < 40 or > 2000)
-                    errors.Add($"{name}: The height is 40 to 2000 pixels.");
-
                 break;
 
             case AppComponentTypes.Kv:
@@ -468,7 +471,6 @@ public sealed class AppComponent
         if (Type != AppComponentTypes.Code)
         {
             Code = null;
-            Height = null;
             Actions = null;
         }
 

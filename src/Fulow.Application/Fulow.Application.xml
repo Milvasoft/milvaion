@@ -12754,6 +12754,9 @@
         <member name="F:Fulow.Application.Features.Apps.AppDefinition.GridColumns">
             <summary>Columns of the grid.</summary>
         </member>
+        <member name="F:Fulow.Application.Features.Apps.AppDefinition.MaxRows">
+            <summary>Most rows a component may be tall; a row is 40 pixels.</summary>
+        </member>
         <member name="F:Fulow.Application.Features.Apps.AppDefinition.DefaultTimeoutSeconds">
             <summary>Longest a form or a button waits for its run when it sets nothing, in seconds.</summary>
         </member>
@@ -12927,6 +12930,9 @@
         <member name="P:Fulow.Application.Features.Apps.AppComponent.Width">
             <summary>Columns of the 12-column grid it takes.</summary>
         </member>
+        <member name="P:Fulow.Application.Features.Apps.AppComponent.Height">
+            <summary>Rows it is tall, 1 to 30, a row being 40 pixels. Empty: as tall as its content.</summary>
+        </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.Text">
             <summary>Text: the text. Kv: a label.</summary>
         </member>
@@ -12980,9 +12986,6 @@
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.Code">
             <summary>Code: the HTML, with its styles and scripts, of the frame.</summary>
-        </member>
-        <member name="P:Fulow.Application.Features.Apps.AppComponent.Height">
-            <summary>Code: height of the frame in pixels, 40 to 2000. Empty: as tall as its content.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.Actions">
             <summary>Code: workflows the code starts by name with <c>fulow.run("name", input)</c>, besides its own workflow.</summary>

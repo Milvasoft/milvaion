@@ -241,3 +241,33 @@
   background: transparent;
   color-scheme: normal;
 }
+
+/* A component with a set height: rows of 40 pixels with the grid's gaps between them; its content scrolls inside. */
+.av-cell-content {
+  min-width: 0;
+}
+
+.av-cell--fixed {
+  display: flex;
+  flex-direction: column;
+  height: calc(var(--av-rows) * 40px + (var(--av-rows) - 1) * 1rem);
+  overflow: hidden;
+}
+
+.av-cell--fixed > .av-cell-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.av-cell--fixed > .av-cell-content > .av-chart {
+  height: 100%;
+}
+
+.av-cell--fixed > .av-cell-content > .av-code-frame {
+  height: 100%;
+}
+
+.av-cell--fixed.av-cell--code > .av-cell-content {
+  overflow: hidden;
+}

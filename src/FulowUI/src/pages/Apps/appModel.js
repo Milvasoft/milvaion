@@ -5,6 +5,9 @@ import { STARTER_CODE } from './codeFrame'
 
 export const GRID_COLUMNS = 12
 export const MAX_COMPONENTS = 100
+/** Most rows a component may be tall, and the height of a row in pixels. */
+export const MAX_ROWS = 30
+export const ROW_HEIGHT = 40
 export const ACCESS_KINDS = ['Public', 'SignedIn', 'Roles']
 export const CHART_TYPES = ['bar', 'line', 'pie']
 export const TEXT_VARIANTS = ['heading', 'body', 'note']
@@ -46,7 +49,7 @@ export function newComponent(type, components = []) {
     case 'chart': return { ...base, source: { kind: 'lastRun', workflowId: null }, chartType: 'bar', xField: '', yFields: [] }
     case 'kv': return { ...base, namespace: '', key: '' }
     case 'runs': return { ...base, workflowId: null, limit: 10 }
-    case 'code': return { ...base, code: STARTER_CODE, workflowId: null, waitForResult: true, source: null, height: null }
+    case 'code': return { ...base, code: STARTER_CODE, workflowId: null, waitForResult: true, source: null }
     default: return base
   }
 }
@@ -80,6 +83,13 @@ export const clampWidth = (width) => {
   return Number.isFinite(n) && width !== '' && width !== null ? Math.max(1, Math.min(GRID_COLUMNS, Math.round(n))) : GRID_COLUMNS
 }
 
+/** A row count of 1 to 30, or null for a component as tall as its content. */
+export const clampRows = (rows) => {
+  const n = Number(rows)
+
+  return rows === null || rows === undefined || rows === '' || !Number.isFinite(n) ? null : Math.max(1, Math.min(MAX_ROWS, Math.round(n)))
+}
+
 /** The components the API keeps: empty texts and lists left out, so the page saves as it was meant. */
 export function cleanComponents(components) {
   return (components ?? []).map(component => {
@@ -99,6 +109,10 @@ export function cleanComponents(components) {
     }
 
     clean.width = clampWidth(component.width)
+
+    const rows = clampRows(component.height)
+    if (rows) clean.height = rows
+    else delete clean.height
 
     return clean
   })

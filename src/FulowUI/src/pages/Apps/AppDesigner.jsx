@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -14,11 +14,11 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
 import AppView from './AppView'
 import CodeEditor from '../../components/CodeEditor'
 import {
-  ACCESS_KINDS, CHART_TYPES, COMPONENT_TYPES, GRID_COLUMNS, MAX_COMPONENTS, SOURCE_KINDS, TEXT_VARIANTS,
+  ACCESS_KINDS, CHART_TYPES, COMPONENT_TYPES, GRID_COLUMNS, MAX_COMPONENTS, MAX_ROWS, ROW_HEIGHT, clampRows, SOURCE_KINDS, TEXT_VARIANTS,
   appUrl, clampWidth, cleanComponents, embedFrame, insertComponent, moveComponent, newComponent, pageProblems,
   removeComponent, splitList, startsRuns, typeInfo, updateComponent,
 } from './appModel'
-import { CODE_TEMPLATES, MAX_HEIGHT, MIN_HEIGHT, bridgeCompletions } from './codeFrame'
+import { CODE_TEMPLATES, bridgeCompletions } from './codeFrame'
 import CodePreview from './CodePreview'
 // The address dialog and panels reuse the list pages' styles (scoped under .role-list and .api-key-list).
 import '../UserManagement/RoleList.css'
@@ -101,7 +101,7 @@ function ActionsEditor({ actions, workflows, onChange }) {
   const change = (index, patch) => onChange(list.map((a, i) => (i === index ? { ...a, ...patch } : a)))
 
   return (
-    <div className="ad-actions">
+    <div className="ad-action-list">
       {list.map((a, i) => (
         <div key={i} className="ad-action">
           <input className="form-input ad-action-name" aria-label={t('settings.actionName')} placeholder={t('settings.actionName')} maxLength={40}
@@ -304,12 +304,10 @@ function ComponentPanel({ component, components, workflows, client, onChange, on
             </Field>
           )}
 
-          {c.type === 'code' && (
-            <Field id="appHeight" label={t('settings.height')} hint={t('settings.heightHint', { min: MIN_HEIGHT, max: MAX_HEIGHT })}>
-              <input id="appHeight" type="number" min={MIN_HEIGHT} max={MAX_HEIGHT} className="form-input" value={c.height ?? ''} placeholder={t('settings.heightAuto')}
-                onChange={(e) => set({ height: e.target.value === '' ? null : Number(e.target.value) })} />
-            </Field>
-          )}
+          <Field id="appHeight" label={t('settings.height')} hint={t('settings.heightHint', { max: MAX_ROWS, row: ROW_HEIGHT })}>
+            <input id="appHeight" type="number" min={1} max={MAX_ROWS} className="form-input" value={c.height ?? ''} placeholder={t('settings.heightAuto')}
+              onChange={(e) => set({ height: clampRows(e.target.value) })} />
+          </Field>
 
           {c.type === 'runs' && (
             <Field id="appLimit" label={t('settings.limit')}>
@@ -574,6 +572,68 @@ export default function AppDesigner() {
 
   const setComponents = useCallback((next) => change({ components: typeof next === 'function' ? next(app.components) : next }), [app, change])
 
+  const grid = useRef(null)
+  const [resizing, setResizing] = useState(null)
+  // The click that ends a drag lands on the card; it must not open the card's settings.
+  const justResized = useRef(false)
+
+  const resize = useCallback((cid, patch) => {
+    setApp(prev => ({ ...prev, components: updateComponent(prev.components, cid, patch) }))
+    setDirty(true)
+  }, [])
+
+  /** Drags an edge or the corner of a card: the right edge sets the columns, the bottom edge the rows of 40 px. */
+  const startResize = (event, component, axes) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
+
+    const gridElement = grid.current?.querySelector('.av-grid')
+    const box = gridElement?.getBoundingClientRect()
+    if (!box) return
+
+    const gap = parseFloat(getComputedStyle(gridElement).columnGap) || 16
+    const column = (box.width - gap * (GRID_COLUMNS - 1)) / GRID_COLUMNS + gap
+    const row = ROW_HEIGHT + gap
+    const cell = event.currentTarget.closest('.av-cell')
+    const startRows = component.height ?? clampRows(Math.round(((cell?.offsetHeight ?? row) + gap) / row))
+    const start = { x: event.clientX, y: event.clientY, width: component.width }
+
+    setResizing(component.id)
+
+    const move = (e) => {
+      const patch = {}
+      if (axes.includes('x')) patch.width = clampWidth(start.width + Math.round((e.clientX - start.x) / column))
+      if (axes.includes('y')) patch.height = clampRows(startRows + Math.round((e.clientY - start.y) / row))
+      resize(component.id, patch)
+    }
+
+    const stop = () => {
+      justResized.current = true
+      setTimeout(() => { justResized.current = false }, 0)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', stop)
+      window.removeEventListener('pointercancel', stop)
+      setResizing(null)
+    }
+
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', stop)
+    window.addEventListener('pointercancel', stop)
+  }
+
+  /** The arrow keys on a focused edge change the size one column or row at a time. */
+  const keyResize = (event, component, axis) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 }[event.key]
+    if (!step || (axis === 'x') !== (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) return
+
+    event.preventDefault()
+    event.stopPropagation()
+
+    if (axis === 'x') resize(component.id, { width: clampWidth(component.width + step) })
+    else resize(component.id, { height: component.height ? (component.height + step < 1 ? null : clampRows(component.height + step)) : (step > 0 ? 4 : null) })
+  }
+
   const problems = useMemo(() => pageProblems(app?.components), [app])
 
   const add = (type, index) => {
@@ -646,6 +706,18 @@ export default function AppDesigner() {
     }
   }
 
+  const [designSchemas, setDesignSchemas] = useState({})
+  const designPage = useMemo(() => ({ definition: { components: app?.components ?? [] }, schemas: designSchemas }), [app?.components, designSchemas])
+
+  // Forms read their fields from the saved app; a form added since shows them once the app is saved.
+  useEffect(() => {
+    let active = true
+
+    wrap(appService.preview.describe(id)).then(({ ok, data }) => { if (active && ok) setDesignSchemas(data?.schemas ?? {}) })
+
+    return () => { active = false }
+  }, [id, preview.round])
+
   const previewClient = useMemo(() => ({
     run: (componentId, input, action) => wrap(appService.preview.run(id, componentId, input, action)),
     result: (runId, componentId, action) => wrap(appService.preview.result(id, runId, componentId, action)),
@@ -676,6 +748,61 @@ export default function AppDesigner() {
 
   const selectedComponent = app.components.find(c => c.id === selected)
   const problemOf = (cid) => problems.find(p => p.id === cid)
+
+  // The canvas is the page itself, as visitors see it; each component gets the designer's tools on top.
+  const design = {
+    cellProps: (c, index) => {
+      const problem = problemOf(c.id)
+
+      return {
+        className: 'ad-cell-live' + (selected === c.id ? ' is-selected' : '') + (resizing === c.id ? ' is-resizing' : '') + (problem ? ' has-problem' : '') + (dropAt === index ? ' is-drop-target' : ''),
+        draggable: !resizing,
+        onDragStart: (e) => { e.dataTransfer.setData(MOVE_INDEX, String(index)); e.dataTransfer.effectAllowed = 'move' },
+        onDragOver: (e) => { e.preventDefault(); e.stopPropagation(); setDropAt(index) },
+        onDrop: (e) => { e.stopPropagation(); onDrop(e, index) },
+        onClick: () => { if (!justResized.current) setSelected(c.id) },
+        onKeyDown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) setSelected(c.id) },
+        role: 'button',
+        tabIndex: 0,
+        'aria-label': `${t(`types.${c.type}`)} ${c.title || c.id}`,
+      }
+    },
+    cellTools: (c) => {
+      const problem = problemOf(c.id)
+
+      return (
+        <>
+          <div className="ad-toolbar" onClick={(e) => e.stopPropagation()} role="presentation">
+            <Icon name="drag_indicator" size={15} className="ad-grip" />
+            <Icon name={typeInfo(c.type).icon} size={14} />
+            <span className="ad-toolbar-type">{c.title ? c.id : t(`types.${c.type}`)}</span>
+            {problem && <span className="ad-problem" title={t(problem.key)}><Icon name="warning" size={14} /></span>}
+            <span className="ad-cell-size" title={t('designer.sizeHint')}>
+              <Icon name="width" size={13} />{c.width}/{GRID_COLUMNS}
+              <Icon name="height" size={13} />{c.height ?? t('designer.auto')}
+            </span>
+            <button type="button" className="ad-icon-btn ad-icon-btn--danger" aria-label={t('designer.remove')} title={t('designer.remove')}
+              onClick={() => { setComponents(removeComponent(app.components, c.id)); if (selected === c.id) setSelected(null) }}>
+              <Icon name="delete" size={14} />
+            </button>
+          </div>
+          {problem && <span className="ad-problem-line"><Icon name="warning" size={14} /> {t(problem.key)}</span>}
+          <span className="ad-resize ad-resize--x" role="separator" aria-orientation="vertical" tabIndex={0} draggable={false}
+            aria-label={t('designer.resizeWidth')} title={t('designer.resizeWidth')} aria-valuenow={c.width} aria-valuemin={1} aria-valuemax={GRID_COLUMNS}
+            onPointerDown={(e) => startResize(e, c, 'x')} onKeyDown={(e) => keyResize(e, c, 'x')}
+            onClick={(e) => e.stopPropagation()} onDragStart={(e) => e.preventDefault()} />
+          <span className="ad-resize ad-resize--y" role="separator" aria-orientation="horizontal" tabIndex={0} draggable={false}
+            aria-label={t('designer.resizeHeight')} title={t('designer.resizeHeight')} aria-valuenow={c.height ?? 0} aria-valuemin={0} aria-valuemax={MAX_ROWS}
+            onPointerDown={(e) => startResize(e, c, 'y')} onKeyDown={(e) => keyResize(e, c, 'y')}
+            onDoubleClick={(e) => { e.stopPropagation(); resize(c.id, { height: null }) }}
+            onClick={(e) => e.stopPropagation()} onDragStart={(e) => e.preventDefault()} />
+          <span className="ad-resize ad-resize--xy" aria-hidden="true" draggable={false} title={t('designer.resizeBoth')}
+            onPointerDown={(e) => startResize(e, c, 'xy')} onClick={(e) => e.stopPropagation()} onDragStart={(e) => e.preventDefault()} />
+        </>
+      )
+    },
+    after: <div className={'ad-end' + (dropAt === app.components.length ? ' is-drop-target' : '')} />,
+  }
 
   return (
     <div className="page role-list api-key-list app-designer">
@@ -740,43 +867,8 @@ export default function AppDesigner() {
                 <p>{t('designer.empty')}</p>
               </div>
             ) : (
-              <div className="ad-grid">
-                {app.components.map((c, index) => {
-                  const problem = problemOf(c.id)
-
-                  return (
-                    <div key={c.id}
-                      className={'ad-cell' + (selected === c.id ? ' is-selected' : '') + (problem ? ' has-problem' : '') + (dropAt === index ? ' is-drop-target' : '')}
-                      style={{ '--av-span': c.width }} draggable
-                      onDragStart={(e) => { e.dataTransfer.setData(MOVE_INDEX, String(index)); e.dataTransfer.effectAllowed = 'move' }}
-                      onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setDropAt(index) }}
-                      onDrop={(e) => { e.stopPropagation(); onDrop(e, index) }}
-                      onClick={() => setSelected(c.id)}
-                      onKeyDown={(e) => { if (e.key === 'Enter') setSelected(c.id) }}
-                      role="button" tabIndex={0} aria-label={`${t(`types.${c.type}`)} ${c.title || c.id}`}>
-                      <div className="ad-cell-head">
-                        <Icon name="drag_indicator" size={16} className="ad-grip" />
-                        <Icon name={typeInfo(c.type).icon} size={16} />
-                        <span className="ad-cell-type">{t(`types.${c.type}`)}</span>
-                        <span className="ad-cell-width">{c.width}/{GRID_COLUMNS}</span>
-                        <button type="button" className="ad-icon-btn" aria-label={t('designer.narrower')} title={t('designer.narrower')}
-                          onClick={(e) => { e.stopPropagation(); setComponents(updateComponent(app.components, c.id, { width: clampWidth(c.width - 1) })) }}>
-                          <Icon name="remove" size={14} />
-                        </button>
-                        <button type="button" className="ad-icon-btn" aria-label={t('designer.wider')} title={t('designer.wider')}
-                          onClick={(e) => { e.stopPropagation(); setComponents(updateComponent(app.components, c.id, { width: clampWidth(c.width + 1) })) }}>
-                          <Icon name="add" size={14} />
-                        </button>
-                      </div>
-                      <div className="ad-cell-body">
-                        <strong>{c.title || (c.type === 'text' ? (c.text || '').slice(0, 80) : c.id)}</strong>
-                        {c.workflowId && <span className="ad-muted">{workflows.find(w => w.id === c.workflowId)?.name ?? c.workflowId}</span>}
-                        {problem && <span className="ad-problem"><Icon name="warning" size={14} /> {t(problem.key)}</span>}
-                      </div>
-                    </div>
-                  )
-                })}
-                <div className={'ad-end' + (dropAt === app.components.length ? ' is-drop-target' : '')} />
+              <div className="ad-design" ref={grid}>
+                <AppView page={designPage} client={previewClient} design={design} />
               </div>
             )}
           </div>

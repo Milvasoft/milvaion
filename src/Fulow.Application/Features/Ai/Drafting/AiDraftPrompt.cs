@@ -97,7 +97,7 @@ public static class AiDraftPrompt
 
         { "components": [ <component>, ... ] }   (at most 100, laid out in rows of a 12-column grid)
 
-        Every component has "id" (a letter, then up to 39 letters, digits, '_' and '-'; unique), "type", an optional "title" and "width" (1 to 12). By type:
+        Every component has "id" (a letter, then up to 39 letters, digits, '_' and '-'; unique), "type", an optional "title", "width" (1 to 12 columns) and an optional "height" (1 to 30 rows of 40 pixels; leave it out to fit the content). By type:
         - text: "text" (required), "variant": heading | body | note.
         - form: "workflowId" (from the workflow list), "label" (button text), "waitForResult": true to wait for the run and show its result, "timeoutSeconds" (1 to 60). Shows the workflow's input form.
         - button: "workflowId", "label", "input" (a JSON object the run gets), "confirm" (optional question), "waitForResult", "timeoutSeconds".
@@ -105,7 +105,7 @@ public static class AiDraftPrompt
         - chart: "source", "path", "chartType": bar | line | pie, "xField" (key of the labels), "yFields" (1 to 8 keys of the values).
         - kv: "key" of a stored value, "namespace" (optional, lowercase).
         - runs: "workflowId", "limit" (1 to 50): the latest runs of the workflow.
-        - code: "code" (HTML with its own <style> and <script>, run in a sandboxed frame), optional "workflowId" with "waitForResult" and "timeoutSeconds", optional "source", "path", optional "height" (40 to 2000 pixels; empty fits the content). Use it only for what the other types cannot show. In the script: fulow.onData(data => ...) gets the source's data, await fulow.run(input) starts the workflow and gives its result, fulow.refresh() reads the source again. "actions": [{ "name", "workflowId", "waitForResult" (default true), "timeoutSeconds" }] lets the code start more workflows with await fulow.run("name", input). The code may load libraries from a CDN with <script src>. The frame has no access to the page, its cookies or the visitor's session.
+        - code: "code" (HTML with its own <style> and <script>, run in a sandboxed frame), optional "workflowId" with "waitForResult" and "timeoutSeconds", optional "source", "path". Use it only for what the other types cannot show. In the script: fulow.onData(data => ...) gets the source's data, await fulow.run(input) starts the workflow and gives its result, fulow.refresh() reads the source again. "actions": [{ "name", "workflowId", "waitForResult" (default true), "timeoutSeconds" }] lets the code start more workflows with await fulow.run("name", input). The code may load libraries from a CDN with <script src>. The frame has no access to the page, its cookies or the visitor's session.
         A source is { "kind": "lastRun", "workflowId": <id> } (the result of the workflow's latest run), { "kind": "component", "componentId": <id of a form, a button or code with a workflow> } (the result of its run) or { "kind": "kv", "key": <key>, "namespace": <optional> }.
         """;
 

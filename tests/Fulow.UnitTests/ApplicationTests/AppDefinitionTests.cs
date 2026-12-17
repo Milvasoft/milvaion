@@ -64,7 +64,8 @@ public class AppDefinitionTests
     [InlineData("""{ "id": "a", "type": "text", "text": "x" }, { "id": "a", "type": "text", "text": "y" }""", "Two components")]
     [InlineData("""{ "id": "t", "type": "table", "source": { "kind": "component", "componentId": "t" } }""", "a form, a button or a code component")]
     [InlineData("""{ "id": "c", "type": "code" }""", "Write the code")]
-    [InlineData("""{ "id": "c", "type": "code", "code": "<p>x</p>", "height": 10 }""", "The height")]
+    [InlineData("""{ "id": "c", "type": "code", "code": "<p>x</p>", "height": 31 }""", "The height")]
+    [InlineData("""{ "id": "c", "type": "text", "text": "x", "height": 0 }""", "The height")]
     [InlineData("""{ "id": "c", "type": "code", "code": "<p>x</p>" }, { "id": "t", "type": "table", "source": { "kind": "component", "componentId": "c" } }""", "a form, a button or a code component")]
     public void Page_ShouldBeRefused(string components, string error)
     {
@@ -78,10 +79,10 @@ public class AppDefinitionTests
     public void CodeComponent_ShouldKeepItsCodeWorkflowAndSource()
     {
         var json = Page($$"""
-            { "id": "board", "type": "code", "code": "<div id='x'></div><script>fulow.onData(d => {})</script>", "workflowId": "{{_workflow}}", "waitForResult": true, "timeoutSeconds": 15, "source": { "kind": "kv", "key": "stats" }, "path": "today", "height": 320, "label": "x", "columns": ["a"] },
+            { "id": "board", "type": "code", "code": "<div id='x'></div><script>fulow.onData(d => {})</script>", "workflowId": "{{_workflow}}", "waitForResult": true, "timeoutSeconds": 15, "source": { "kind": "kv", "key": "stats" }, "path": "today", "height": 8, "label": "x", "columns": ["a"] },
             { "id": "plain", "type": "code", "code": "<p>Hi</p>", "waitForResult": true, "workflowId": "00000000-0000-0000-0000-000000000000" },
             { "id": "rows", "type": "table", "source": { "kind": "component", "componentId": "board" } },
-            { "id": "note", "type": "text", "text": "x", "code": "<p>no</p>", "height": 100 }
+            { "id": "note", "type": "text", "text": "x", "code": "<p>no</p>", "height": 4 }
             """);
 
         var page = Parse(json, out var errors);
@@ -95,7 +96,7 @@ public class AppDefinitionTests
         board.Timeout.Should().Be(15);
         board.Source.Key.Should().Be("stats");
         board.Path.Should().Be("today");
-        board.Height.Should().Be(320);
+        board.Height.Should().Be(8);
         board.Label.Should().BeNull("code has no button of its own");
         board.Columns.Should().BeNull();
 
@@ -106,7 +107,7 @@ public class AppDefinitionTests
         plain.Source.Should().BeNull();
 
         page.Find("note").Code.Should().BeNull("code belongs to code components");
-        page.Find("note").Height.Should().BeNull();
+        page.Find("note").Height.Should().Be(4, "every component may set its height");
     }
 
     [Fact]
