@@ -22,9 +22,13 @@ type WorkflowCurrent struct {
 	Managed  bool
 	// Applied is the fingerprint the last apply recorded, or "".
 	Applied string
-	// StepIDs maps step keys to server step ids; TriggerIDs maps trigger names to ids.
-	StepIDs    map[string]string
-	TriggerIDs map[string]string
+	// StepIDs maps the keys of top-level steps to server step ids; BodyStepIDs does the same for the steps inside
+	// bodies; TriggerIDs maps trigger names to ids.
+	StepIDs     map[string]string
+	BodyStepIDs map[string]string
+	TriggerIDs  map[string]string
+	// JobIDs maps the key of every step that runs a job, in a body or not, to the job's id.
+	JobIDs map[string]string
 }
 
 // ReadWorkflow reads a workflow and its triggers from the server.
@@ -40,18 +44,51 @@ func ReadWorkflow(ctx context.Context, c *client.Client, id, managedTag string) 
 	if triggers == nil {
 		triggers = []client.WorkflowTrigger{}
 	}
-	s, err := FromAPIWorkflow(w, triggers, managedTag)
+	// The API names the jobs of top-level steps only; the jobs of steps inside bodies are looked up.
+	bodySteps := apiBodySteps(w.Steps)
+	var jobNames map[string]string
+	known := map[string]bool{}
+	for _, st := range w.Steps {
+		if st.JobID != nil && st.JobDisplayName != "" {
+			known[strings.ToLower(*st.JobID)] = true
+		}
+	}
+	for _, st := range bodySteps {
+		if st.JobID != nil && !known[strings.ToLower(*st.JobID)] {
+			rows, err := c.ListJobs(ctx, "")
+			if err != nil {
+				return nil, fmt.Errorf("listing jobs for the steps inside the bodies of workflow %q: %w", w.Name, err)
+			}
+			jobNames = map[string]string{}
+			for _, r := range rows {
+				jobNames[r.ID] = r.DisplayName
+			}
+			break
+		}
+	}
+	s, err := FromAPIWorkflowJobs(w, triggers, managedTag, jobNames)
 	if err != nil {
 		return nil, err
 	}
 	cur := &WorkflowCurrent{
 		ID: w.ID, Spec: s, Tags: w.Tags, HasDraft: w.HasDraft(),
 		Managed: ManagedTagOf(w.Tags, managedTag), Applied: Applied(w.Tags),
-		StepIDs: map[string]string{}, TriggerIDs: map[string]string{},
+		StepIDs: map[string]string{}, BodyStepIDs: map[string]string{}, TriggerIDs: map[string]string{}, JobIDs: map[string]string{},
 	}
 	for _, st := range w.Steps {
 		if st.Key != "" {
 			cur.StepIDs[st.Key] = st.ID
+			if st.JobID != nil {
+				cur.JobIDs[st.Key] = *st.JobID
+			}
+		}
+	}
+	for _, st := range bodySteps {
+		if st.Key != "" {
+			cur.BodyStepIDs[st.Key] = st.ID
+			if st.JobID != nil {
+				cur.JobIDs[st.Key] = *st.JobID
+			}
 		}
 	}
 	// Steps without a key got one derived from their name; map those too, in the same order.
@@ -60,6 +97,9 @@ func ReadWorkflow(ctx context.Context, c *client.Client, id, managedTag string) 
 	for i, st := range byOrder {
 		if st.Key == "" && i < len(s.Spec.Steps) {
 			cur.StepIDs[s.Spec.Steps[i].Key] = st.ID
+			if st.JobID != nil {
+				cur.JobIDs[s.Spec.Steps[i].Key] = *st.JobID
+			}
 		}
 	}
 	for _, t := range triggers {
@@ -184,11 +224,16 @@ func DescribeNew(s WorkflowSpec) []string {
 	if c.Schedule.Cron != "" {
 		out = append(out, fmt.Sprintf("schedule: %s (%s)", c.Schedule.Cron, c.Schedule.TimeZone))
 	}
-	for _, st := range c.Steps {
-		out = append(out, "+ step "+describeStep(st))
+	for _, st := range flattenSteps(c.Steps, "") {
+		out = append(out, "+ step "+describeFlat(st))
 	}
 	for _, e := range c.Edges {
 		out = append(out, "+ edge "+describeEdge(e))
+	}
+	for _, st := range flattenSteps(c.Steps, "") {
+		for _, e := range bodyEdges(c.Steps, st.Key) {
+			out = append(out, fmt.Sprintf("+ edge %s (in %s)", describeEdge(e), st.Key))
+		}
 	}
 	if c.Triggers != nil {
 		for _, t := range *c.Triggers {
@@ -204,6 +249,30 @@ func describeStep(st WorkflowStepSpec) string {
 		s += ", job " + st.Job
 	}
 	return s + ")"
+}
+
+func describeFlat(st flatStep) string {
+	s := describeStep(st.WorkflowStepSpec)
+	if st.Parent != "" {
+		s += " in " + st.Parent
+	}
+	return s
+}
+
+// bodyEdges returns the edges of the body of the step with the key, at any depth.
+func bodyEdges(steps []WorkflowStepSpec, key string) []WorkflowEdgeSpec {
+	for _, st := range steps {
+		if st.Body == nil {
+			continue
+		}
+		if st.Key == key {
+			return st.Body.Edges
+		}
+		if e := bodyEdges(st.Body.Steps, key); e != nil {
+			return e
+		}
+	}
+	return nil
 }
 
 func describeEdge(e WorkflowEdgeSpec) string {
@@ -236,25 +305,29 @@ func DiffWorkflow(old, new WorkflowSpec) []string {
 	field("maxStepRetries", *old.MaxStepRetries, *new.MaxStepRetries)
 	field("maxRetryAfter", *old.MaxRetryAfter, *new.MaxRetryAfter)
 	field("timeoutSeconds", old.TimeoutSeconds, new.TimeoutSeconds)
+	field("exposeAsTool", *old.ExposeAsTool, *new.ExposeAsTool)
 	field("schedule.cron", old.Schedule.Cron, new.Schedule.Cron)
 	field("schedule.timeZone", old.Schedule.TimeZone, new.Schedule.TimeZone)
 	field("schedule.overlapPolicy", old.Schedule.OverlapPolicy, new.Schedule.OverlapPolicy)
 	field("schedule.maxConcurrentRuns", old.Schedule.MaxConcurrentRuns, new.Schedule.MaxConcurrentRuns)
+	field("schedule.concurrencyKey", old.Schedule.ConcurrencyKey, new.Schedule.ConcurrencyKey)
+	field("schedule.concurrencyGroup", old.Schedule.ConcurrencyGroup, new.Schedule.ConcurrencyGroup)
 	field("schedule.deadlineSeconds", old.Schedule.DeadlineSeconds, new.Schedule.DeadlineSeconds)
 	field("schedule.input", old.Schedule.Input, new.Schedule.Input)
 	field("inputSchema", old.InputSchema, new.InputSchema)
 	field("notes", old.Notes, new.Notes)
 
-	oldSteps := map[string]WorkflowStepSpec{}
-	for _, st := range old.Steps {
+	oldFlat, newFlat := flattenSteps(old.Steps, ""), flattenSteps(new.Steps, "")
+	oldSteps := map[string]flatStep{}
+	for _, st := range oldFlat {
 		oldSteps[st.Key] = st
 	}
 	newKeys := map[string]bool{}
-	for _, st := range new.Steps {
+	for _, st := range newFlat {
 		newKeys[st.Key] = true
 		prev, ok := oldSteps[st.Key]
 		if !ok {
-			out = append(out, "+ step "+describeStep(st))
+			out = append(out, "+ step "+describeFlat(st))
 			continue
 		}
 		var parts []string
@@ -270,14 +343,17 @@ func DiffWorkflow(old, new WorkflowSpec) []string {
 		cmp("input", prev.Input, st.Input)
 		cmp("policy", prev.Policy, st.Policy)
 		cmp("delaySeconds", prev.DelaySeconds, st.DelaySeconds)
+		cmp("disabled", prev.Disabled, st.Disabled)
+		cmp("in", prev.Parent, st.Parent)
+		cmp("body edges", bodyEdges(old.Steps, st.Key), bodyEdges(new.Steps, st.Key))
 		cmp("position", prev.Position, st.Position)
 		if len(parts) > 0 {
 			out = append(out, fmt.Sprintf("~ step %s: %s", st.Key, strings.Join(parts, "; ")))
 		}
 	}
-	for _, st := range old.Steps {
+	for _, st := range oldFlat {
 		if !newKeys[st.Key] {
-			out = append(out, "- step "+describeStep(st))
+			out = append(out, "- step "+describeFlat(st))
 		}
 	}
 	if !sameOrder(old.Steps, new.Steps) {

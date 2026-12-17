@@ -29,6 +29,8 @@ const (
 	KTime
 	// KAutoDisable is the autoDisable object.
 	KAutoDisable
+	// KRateLimits is a list of {name, key, units}: the rate limits a run spends from, sent as a JSON array.
+	KRateLimits
 )
 
 // Field describes one key under `spec:` and how it maps onto the API.
@@ -85,7 +87,15 @@ var Fields = []Field{
 		Doc: "Whether the scheduler dispatches the job. Default true."},
 	{Name: "concurrencyPolicy", Kind: KEnum, Enum: client.ConcurrencyPolicies,
 		Create: "concurrentExecutionPolicy", Update: "concurrentExecutionPolicy", Detail: "concurrentExecutionPolicy", Default: "Skip",
-		Doc: "What happens when a run is due while the previous one is still running: Skip or Queue. Default Skip."},
+		Doc: "What happens when a run is due while runs are still running: Skip, Queue, GroupRoundRobin, CancelInProgress or CancelNewest. Default Skip."},
+	{Name: "concurrencyKey", Kind: KString, Create: "concurrencyKey", Update: "concurrencyKey", Detail: "concurrencyKey", OmitMeansUnmanaged: true,
+		Doc: "Expression such as \"{{ input.customerId }}\": runs with the same key share maxConcurrentRuns and concurrencyPolicy. Omit to leave the server's value alone."},
+	{Name: "maxConcurrentRuns", Kind: KInt, Create: "maxConcurrentRuns", Update: "maxConcurrentRuns", Detail: "maxConcurrentRuns", OmitMeansUnmanaged: true,
+		Doc: "Most runs at once (per concurrencyKey when set), 1 to 10000. Empty means one. Omit to leave the server's value alone."},
+	{Name: "concurrencyGroup", Kind: KString, Create: "concurrencyGroup", Update: "concurrencyGroup", Detail: "concurrencyGroup", OmitMeansUnmanaged: true,
+		Doc: "Name of a concurrency limit shared with other jobs and workflows. Omit to leave the server's value alone."},
+	{Name: "rateLimits", Kind: KRateLimits, Create: "rateLimits", Update: "rateLimits", Detail: "rateLimits", OmitMeansUnmanaged: true,
+		Doc: "List of {name, key, units}: named rate limits (Settings > Rate limits) every run spends units from (default 1); key is an optional expression for per-key limits. Omit to leave the server's list alone."},
 	{Name: "timeZone", Kind: KString, Create: "timeZoneId", Update: "timeZoneId", Detail: "timeZoneId", Default: "UTC", OmitMeansUnmanaged: true,
 		Doc: "IANA time zone the cron expression runs in, e.g. Europe/Istanbul. Default UTC. Omit to leave the server's zone alone."},
 	{Name: "missedRunPolicy", Kind: KEnum, Enum: client.MissedRunPolicies,

@@ -23,7 +23,7 @@ User guide: [Jobs as Code](../../docs/portaldocs/29-jobs-as-code.md).
 | `get jobs\|workers\|occurrences` | List things. `-o table\|json\|yaml`. |
 | `trigger JOB` | Run a job now. `--follow` streams its logs. |
 | `logs OCCURRENCE` | Show an occurrence's logs. `--job NAME` for the newest run, `-f` to follow. |
-| `schema` | List the fields of the YAML schema. |
+| `schema` | List the fields of the job schema, the workflow node types, overlap policies and trigger kinds. |
 | `import SOURCE FILE\|DIR...` | Import jobs and workflows from `n8n`, `kestra`, `crontab`, `kubernetes`, `hangfire`, `quartz` or `temporal` exports. `--dry-run` prints the plan. `--key` imports only some items. `--http-worker`, `--command-worker`, `--sql-worker`, `--target-worker`, `--time-zone`, `--crontab-format` shape the plan. `--files-out FILE.zip` saves the generated job stubs and worker configuration. Re-importing the same files updates or skips, never duplicates. |
 
 ## The YAML Schema
@@ -40,7 +40,7 @@ spec:
   jobData: {format: pdf}
 ```
 
-Workflows are `kind: Workflow` documents; a `kind: List` can mix both (`items` name their `kind`). Steps reference jobs by display name and each other by `key`, so a file holds no server id and can be applied to any environment. See [Workflows as Code](../../docs/portaldocs/29-jobs-as-code.md#workflows-as-code).
+Workflows are `kind: Workflow` documents; a `kind: List` can mix both (`items` name their `kind`). Steps reference jobs by display name and each other by `key`, so a file holds no server id and can be applied to any environment. Every node type of the API is supported (Task, Condition, Merge, Switch, Delay, WaitForEvent, Approval, ForEach, SubWorkflow, Agent, Transform, KvStore, FileData, Knowledge, TryCatch); a step may be `disabled: true`, and the steps inside a TryCatch or an inline ForEach go under the step's `body: {steps, edges}`. See [Workflows as Code](../../docs/portaldocs/29-jobs-as-code.md#workflows-as-code).
 
 The job schema lives in [`pkg/spec/fields.go`](pkg/spec/fields.go) as a table with one entry per field. Each entry names the YAML key and the matching properties of the create command, the update command and the job detail response. When the API gains a job field, add one entry:
 

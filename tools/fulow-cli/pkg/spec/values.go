@@ -149,8 +149,81 @@ func Normalize(f *Field, v any) (any, error) {
 			}
 		}
 		return out, nil
+	case KRateLimits:
+		return normalizeRateLimits(v)
 	}
 	return nil, fmt.Errorf("unsupported field kind")
+}
+
+// maxRateLimitsPerJob and maxRateLimitUnits are the API's bounds.
+const (
+	maxRateLimitsPerJob = 10
+	maxRateLimitUnits   = 1_000_000
+)
+
+// normalizeRateLimits returns the uses sorted by name, each {name, key, units}, or nil for none.
+func normalizeRateLimits(v any) (any, error) {
+	list, ok := v.([]any)
+	if !ok {
+		return nil, fmt.Errorf("must be a list of {name, key, units}")
+	}
+	if len(list) > maxRateLimitsPerJob {
+		return nil, fmt.Errorf("may list at most %d rate limits", maxRateLimitsPerJob)
+	}
+	out := make([]any, 0, len(list))
+	seen := map[string]bool{}
+	for i, item := range list {
+		m, ok := item.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("[%d] must be a mapping with name, key and units", i)
+		}
+		use := map[string]any{"name": nil, "key": nil, "units": int64(1)}
+		for k, val := range m {
+			switch k {
+			case "name", "key":
+				if val == nil {
+					continue
+				}
+				s, ok := val.(string)
+				if !ok {
+					return nil, fmt.Errorf("[%d].%s must be a string", i, k)
+				}
+				if s = strings.TrimSpace(s); s != "" {
+					use[k] = s
+				}
+			case "units":
+				if val == nil {
+					continue
+				}
+				n, err := toInt(val)
+				if err != nil {
+					return nil, fmt.Errorf("[%d].units %w", i, err)
+				}
+				if n < 1 || n > maxRateLimitUnits {
+					return nil, fmt.Errorf("[%d].units must be between 1 and %d", i, maxRateLimitUnits)
+				}
+				use["units"] = n
+			default:
+				return nil, fmt.Errorf("[%d]: unknown key %q (expected name, key, units)", i, k)
+			}
+		}
+		name, _ := use["name"].(string)
+		if !limitNamePattern.MatchString(name) {
+			return nil, fmt.Errorf("[%d].name %q: %s", i, name, limitNameRule)
+		}
+		if seen[name] {
+			return nil, fmt.Errorf("rate limit %q is listed twice", name)
+		}
+		seen[name] = true
+		out = append(out, use)
+	}
+	if len(out) == 0 {
+		return nil, nil
+	}
+	sort.Slice(out, func(a, b int) bool {
+		return out[a].(map[string]any)["name"].(string) < out[b].(map[string]any)["name"].(string)
+	})
+	return out, nil
 }
 
 // FromAPI reads the current value of a field from a job returned by the API.
@@ -219,6 +292,13 @@ func ToAPI(f *Field, v any) any {
 		return strings.Join(v.([]string), ",")
 	case KJSON:
 		return v.(string)
+	case KRateLimits:
+		var out []map[string]any
+		for _, item := range v.([]any) {
+			m := item.(map[string]any)
+			out = append(out, map[string]any{"name": m["name"], "key": m["key"], "units": m["units"]})
+		}
+		return out
 	case KEnum:
 		for i, e := range f.Enum {
 			if e == v.(string) {
@@ -241,6 +321,20 @@ func ToYAMLValue(f *Field, v any) any {
 		}
 		return fromJSONNumbers(decoded)
 	}
+	if f.Kind == KRateLimits {
+		// A rate limit without a key and spending one unit is written with its name only.
+		var out []any
+		for _, item := range v.([]any) {
+			m := map[string]any{}
+			for k, val := range item.(map[string]any) {
+				if val != nil && !(k == "units" && val == int64(1)) {
+					m[k] = val
+				}
+			}
+			out = append(out, m)
+		}
+		return out
+	}
 	return v
 }
 
@@ -256,7 +350,7 @@ func Format(f *Field, v any) string {
 		return strconv.Quote(t)
 	case []string:
 		return "[" + strings.Join(t, ", ") + "]"
-	case map[string]any:
+	case map[string]any, []any:
 		b, _ := json.Marshal(t)
 		return string(b)
 	}

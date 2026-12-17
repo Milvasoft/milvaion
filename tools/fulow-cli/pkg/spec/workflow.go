@@ -36,15 +36,17 @@ type Workflow struct {
 // WorkflowSpec is the spec of a Workflow document. Steps reference jobs by display name and each other by key;
 // nothing in it is a server id.
 type WorkflowSpec struct {
-	Description     string            `yaml:"description,omitempty" json:"description,omitempty"`
-	Tags            []string          `yaml:"tags,omitempty" json:"tags,omitempty"`
-	Active          *bool             `yaml:"active,omitempty" json:"active,omitempty"`
-	FailureStrategy string            `yaml:"failureStrategy,omitempty" json:"failureStrategy,omitempty"`
-	MaxStepRetries  *int              `yaml:"maxStepRetries,omitempty" json:"maxStepRetries,omitempty"`
-	MaxRetryAfter   *int              `yaml:"maxRetryAfter,omitempty" json:"maxRetryAfter,omitempty"`
-	TimeoutSeconds  *int              `yaml:"timeoutSeconds,omitempty" json:"timeoutSeconds,omitempty"`
-	Schedule        *WorkflowSchedule `yaml:"schedule,omitempty" json:"schedule,omitempty"`
-	InputSchema     any               `yaml:"inputSchema,omitempty" json:"inputSchema,omitempty"`
+	Description     string   `yaml:"description,omitempty" json:"description,omitempty"`
+	Tags            []string `yaml:"tags,omitempty" json:"tags,omitempty"`
+	Active          *bool    `yaml:"active,omitempty" json:"active,omitempty"`
+	FailureStrategy string   `yaml:"failureStrategy,omitempty" json:"failureStrategy,omitempty"`
+	MaxStepRetries  *int     `yaml:"maxStepRetries,omitempty" json:"maxStepRetries,omitempty"`
+	MaxRetryAfter   *int     `yaml:"maxRetryAfter,omitempty" json:"maxRetryAfter,omitempty"`
+	TimeoutSeconds  *int     `yaml:"timeoutSeconds,omitempty" json:"timeoutSeconds,omitempty"`
+	// ExposeAsTool offers the workflow as a tool to AI agents and MCP clients. Default false.
+	ExposeAsTool *bool             `yaml:"exposeAsTool,omitempty" json:"exposeAsTool,omitempty"`
+	Schedule     *WorkflowSchedule `yaml:"schedule,omitempty" json:"schedule,omitempty"`
+	InputSchema  any               `yaml:"inputSchema,omitempty" json:"inputSchema,omitempty"`
 	// Notes are the notes on the designer's canvas. Leaving them out keeps the server's.
 	Notes    any                    `yaml:"notes,omitempty" json:"notes,omitempty"`
 	Steps    []WorkflowStepSpec     `yaml:"steps" json:"steps"`
@@ -52,14 +54,20 @@ type WorkflowSpec struct {
 	Triggers *[]WorkflowTriggerSpec `yaml:"triggers,omitempty" json:"triggers,omitempty"`
 }
 
-// WorkflowSchedule starts runs on a cron schedule.
+// WorkflowSchedule starts runs on a cron schedule. Its concurrency settings (overlapPolicy, maxConcurrentRuns,
+// concurrencyKey, concurrencyGroup) apply to every run of the workflow, however it starts.
 type WorkflowSchedule struct {
 	Cron              string `yaml:"cron,omitempty" json:"cron,omitempty"`
 	TimeZone          string `yaml:"timeZone,omitempty" json:"timeZone,omitempty"`
 	OverlapPolicy     string `yaml:"overlapPolicy,omitempty" json:"overlapPolicy,omitempty"`
 	MaxConcurrentRuns *int   `yaml:"maxConcurrentRuns,omitempty" json:"maxConcurrentRuns,omitempty"`
-	DeadlineSeconds   *int   `yaml:"deadlineSeconds,omitempty" json:"deadlineSeconds,omitempty"`
-	Input             any    `yaml:"input,omitempty" json:"input,omitempty"`
+	// ConcurrencyKey is an expression ({{ input.customerId }}); runs with the same key share maxConcurrentRuns and
+	// overlapPolicy.
+	ConcurrencyKey string `yaml:"concurrencyKey,omitempty" json:"concurrencyKey,omitempty"`
+	// ConcurrencyGroup is the name of a limit shared with other workflows and jobs.
+	ConcurrencyGroup string `yaml:"concurrencyGroup,omitempty" json:"concurrencyGroup,omitempty"`
+	DeadlineSeconds  *int   `yaml:"deadlineSeconds,omitempty" json:"deadlineSeconds,omitempty"`
+	Input            any    `yaml:"input,omitempty" json:"input,omitempty"`
 }
 
 // WorkflowStepSpec is one node of the graph.
@@ -69,12 +77,23 @@ type WorkflowStepSpec struct {
 	Name string `yaml:"name,omitempty" json:"name,omitempty"`
 	Type string `yaml:"type,omitempty" json:"type,omitempty"`
 	// Job is the display name of the job a Task step runs.
-	Job          string    `yaml:"job,omitempty" json:"job,omitempty"`
-	Config       any       `yaml:"config,omitempty" json:"config,omitempty"`
-	Input        any       `yaml:"input,omitempty" json:"input,omitempty"`
-	Policy       any       `yaml:"policy,omitempty" json:"policy,omitempty"`
-	DelaySeconds int       `yaml:"delaySeconds,omitempty" json:"delaySeconds,omitempty"`
-	Position     *Position `yaml:"position,omitempty" json:"position,omitempty"`
+	Job          string `yaml:"job,omitempty" json:"job,omitempty"`
+	Config       any    `yaml:"config,omitempty" json:"config,omitempty"`
+	Input        any    `yaml:"input,omitempty" json:"input,omitempty"`
+	Policy       any    `yaml:"policy,omitempty" json:"policy,omitempty"`
+	DelaySeconds int    `yaml:"delaySeconds,omitempty" json:"delaySeconds,omitempty"`
+	// Disabled turns the step off: a run skips it and takes its success path. Not for Condition, Switch or Merge.
+	Disabled bool `yaml:"disabled,omitempty" json:"disabled,omitempty"`
+	// Body holds the steps a TryCatch tries, or that a ForEach runs for every item instead of another workflow.
+	Body     *WorkflowBodySpec `yaml:"body,omitempty" json:"body,omitempty"`
+	Position *Position         `yaml:"position,omitempty" json:"position,omitempty"`
+}
+
+// WorkflowBodySpec is the steps inside a ForEach or TryCatch step, and the edges between them. Their keys share
+// the workflow's key space; their edges connect steps of the same body only.
+type WorkflowBodySpec struct {
+	Steps []WorkflowStepSpec `yaml:"steps" json:"steps"`
+	Edges []WorkflowEdgeSpec `yaml:"edges,omitempty" json:"edges,omitempty"`
 }
 
 // Position is where the designer draws a step. Leaving it out keeps the server's.
@@ -118,11 +137,64 @@ const (
 	defaultOverlapPolicy   = "Allow"
 	defaultNodeType        = "Task"
 	defaultRateLimit       = 60
+	// maxBodySteps is the most steps a body holds.
+	maxBodySteps = 100
 )
+
+// bodyConfigKey is the config property a ForEach or TryCatch step keeps its body in, in the API.
+const bodyConfigKey = "body"
+
+// inlineConfigKey is the config property of a Task step that runs a job type on a worker without a job.
+const inlineConfigKey = "inline"
+
+// NodeTypeDocs describes each node type, for `fulow schema`.
+var NodeTypeDocs = map[string]string{
+	"Task":         "Runs a job (job: its name), or an inline job type (config.inline: {workerId, jobType}). Ports success, error.",
+	"Condition":    "config.expression; ports true, false.",
+	"Merge":        "Joins branches; config.mode all | any | count. Port out.",
+	"Switch":       "config.cases [{port, expression}]; ports: the case ports and default.",
+	"Delay":        "config.seconds or config.until. Port out.",
+	"WaitForEvent": "Waits for an event: config.eventName, timeoutSeconds. Ports received, timeout.",
+	"Approval":     "Waits for people: config.title, approverRoles, timeoutSeconds. Ports approved, rejected, timeout.",
+	"ForEach":      "config.items with config.workflowId, or body: the steps run per item. Ports done, error.",
+	"SubWorkflow":  "Runs another workflow: config.workflowId. Ports success, error.",
+	"Agent":        "An AI agent that uses jobs, workflows and MCP tools until it answers.",
+	"Transform":    "JSONata, filter, map or aggregate over earlier results, in the engine.",
+	"KvStore":      "Reads, sets, increments or deletes a key/value entry, in the engine.",
+	"FileData":     "Reads a CSV, Excel or JSON file into rows, or writes rows to one.",
+	"Knowledge":    "Adds to, searches or removes from a knowledge base.",
+	"TryCatch":     "body: the steps it tries; takes its error port when one fails. Ports success, error.",
+}
+
+// canBeDisabled says whether a step of the node type can be turned off.
+func canBeDisabled(typ string) bool { return typ != "Condition" && typ != "Switch" && typ != "Merge" }
+
+// canHoldBody says whether a step of the node type can hold steps.
+func canHoldBody(typ string) bool { return typ == "ForEach" || typ == "TryCatch" }
+
+// nodeTypeName turns a node type written by name or by its API value into its canonical name.
+func nodeTypeName(field, value string) (string, error) {
+	for _, n := range client.WorkflowNodeTypes {
+		if strings.EqualFold(n, value) {
+			return n, nil
+		}
+	}
+	if i, err := strconv.Atoi(value); err == nil {
+		if n := client.WorkflowNodeTypeName(i); n != "" {
+			return n, nil
+		}
+	}
+	return "", fmt.Errorf("%s %q is not one of %s", field, value, strings.Join(client.WorkflowNodeTypes, ", "))
+}
 
 var defaultPolicy = map[string]any{"maxAttempts": float64(1), "backoff": "fixed", "backoffSeconds": float64(0), "retryOn": "any"}
 
 var stepKeyPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,49}$`)
+
+// limitNamePattern is the form of the names of concurrency groups and rate limits.
+var limitNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,99}$`)
+
+const limitNameRule = "use lower case letters, digits, '-', '_' and '.', starting with a letter or digit (at most 100 characters)"
 
 func parseWorkflow(node *yaml.Node, doc rawDocument, where string) (Workflow, error) {
 	name := strings.TrimSpace(doc.Metadata.Name)
@@ -194,38 +266,8 @@ func normalizeWorkflow(s *WorkflowSpec) error {
 	if s.Notes, err = jsonValue(s.Notes); err != nil {
 		return fmt.Errorf("notes: %w", err)
 	}
-	for i := range s.Steps {
-		st := &s.Steps[i]
-		where := fmt.Sprintf("steps[%d]", i)
-		if st.Key != "" {
-			where = fmt.Sprintf("step %q", st.Key)
-		}
-		if st.Type != "" {
-			if st.Type, err = enumName(where+" type", st.Type, client.WorkflowNodeTypes); err != nil {
-				return err
-			}
-		}
-		if st.Config, err = jsonValue(st.Config); err != nil {
-			return fmt.Errorf("%s config: %w", where, err)
-		}
-		if st.Input, err = jsonValue(st.Input); err != nil {
-			return fmt.Errorf("%s input: %w", where, err)
-		}
-		if st.Policy, err = jsonValue(st.Policy); err != nil {
-			return fmt.Errorf("%s policy: %w", where, err)
-		}
-		if p, ok := st.Policy.(map[string]any); ok {
-			for _, k := range []string{"backoff", "retryOn"} {
-				if v, ok := p[k].(string); ok {
-					p[k] = strings.ToLower(v)
-				}
-			}
-		}
-	}
-	for i := range s.Edges {
-		if s.Edges[i].Config, err = jsonValue(s.Edges[i].Config); err != nil {
-			return fmt.Errorf("edge %s -> %s config: %w", s.Edges[i].From, s.Edges[i].To, err)
-		}
+	if err := normalizeGraph(s.Steps, s.Edges); err != nil {
+		return err
 	}
 	if s.Triggers != nil {
 		for i := range *s.Triggers {
@@ -245,6 +287,49 @@ func normalizeWorkflow(s *WorkflowSpec) error {
 		}
 	}
 	s.Tags = normalizeTags(s.Tags)
+	return nil
+}
+
+func normalizeGraph(steps []WorkflowStepSpec, edges []WorkflowEdgeSpec) error {
+	var err error
+	for i := range steps {
+		st := &steps[i]
+		where := fmt.Sprintf("steps[%d]", i)
+		if st.Key != "" {
+			where = fmt.Sprintf("step %q", st.Key)
+		}
+		if st.Type != "" {
+			if st.Type, err = nodeTypeName(where+" type", st.Type); err != nil {
+				return err
+			}
+		}
+		if st.Config, err = jsonValue(st.Config); err != nil {
+			return fmt.Errorf("%s config: %w", where, err)
+		}
+		if st.Input, err = jsonValue(st.Input); err != nil {
+			return fmt.Errorf("%s input: %w", where, err)
+		}
+		if st.Policy, err = jsonValue(st.Policy); err != nil {
+			return fmt.Errorf("%s policy: %w", where, err)
+		}
+		if p, ok := st.Policy.(map[string]any); ok {
+			for _, k := range []string{"backoff", "retryOn"} {
+				if v, ok := p[k].(string); ok {
+					p[k] = strings.ToLower(v)
+				}
+			}
+		}
+		if st.Body != nil {
+			if err := normalizeGraph(st.Body.Steps, st.Body.Edges); err != nil {
+				return err
+			}
+		}
+	}
+	for i := range edges {
+		if edges[i].Config, err = jsonValue(edges[i].Config); err != nil {
+			return fmt.Errorf("edge %s -> %s config: %w", edges[i].From, edges[i].To, err)
+		}
+	}
 	return nil
 }
 
@@ -318,46 +403,8 @@ func validateWorkflow(s *WorkflowSpec) error {
 	if len(s.Steps) == 0 {
 		return fmt.Errorf("spec.steps needs at least one step")
 	}
-	keys := map[string]bool{}
-	for i, st := range s.Steps {
-		if st.Key == "" {
-			return fmt.Errorf("spec.steps[%d].key is required; edges and apply refer to steps by key", i)
-		}
-		if !stepKeyPattern.MatchString(st.Key) {
-			return fmt.Errorf("step key %q must start with a lowercase letter and hold only lowercase letters, digits and _ (at most 50)", st.Key)
-		}
-		if keys[st.Key] {
-			return fmt.Errorf("step key %q is used twice", st.Key)
-		}
-		keys[st.Key] = true
-		typ := st.Type
-		if typ == "" {
-			typ = defaultNodeType
-		}
-		if typ == "Task" && st.Job == "" {
-			return fmt.Errorf("step %q is a Task and needs job: the display name of the job it runs", st.Key)
-		}
-		if typ != "Task" && st.Job != "" {
-			return fmt.Errorf("step %q is a %s step; only Task steps run a job", st.Key, typ)
-		}
-		if st.Config != nil {
-			if _, ok := st.Config.(map[string]any); !ok {
-				return fmt.Errorf("step %q: config must be a mapping", st.Key)
-			}
-		}
-		if st.Policy != nil {
-			if _, ok := st.Policy.(map[string]any); !ok {
-				return fmt.Errorf("step %q: policy must be a mapping", st.Key)
-			}
-		}
-	}
-	for _, e := range s.Edges {
-		if !keys[e.From] {
-			return fmt.Errorf("edge from %q: no step has that key", e.From)
-		}
-		if !keys[e.To] {
-			return fmt.Errorf("edge to %q: no step has that key", e.To)
-		}
+	if err := validateGraph(s.Steps, s.Edges, map[string]bool{}, ""); err != nil {
+		return err
 	}
 	if s.InputSchema != nil {
 		if _, ok := s.InputSchema.(map[string]any); !ok {
@@ -372,6 +419,14 @@ func validateWorkflow(s *WorkflowSpec) error {
 	if s.Schedule != nil && s.Schedule.Cron != "" {
 		if n := len(strings.Fields(s.Schedule.Cron)); n != 6 {
 			return fmt.Errorf("spec.schedule.cron %q has %d fields; Fulow cron expressions have six, seconds first", s.Schedule.Cron, n)
+		}
+	}
+	if s.Schedule != nil {
+		if len(s.Schedule.ConcurrencyKey) > 500 {
+			return fmt.Errorf("spec.schedule.concurrencyKey is longer than 500 characters")
+		}
+		if g := s.Schedule.ConcurrencyGroup; g != "" && !limitNamePattern.MatchString(g) {
+			return fmt.Errorf("spec.schedule.concurrencyGroup %q: %s", g, limitNameRule)
 		}
 	}
 	if s.Triggers != nil {
@@ -392,9 +447,101 @@ func validateWorkflow(s *WorkflowSpec) error {
 	return nil
 }
 
+// validateGraph checks the steps and edges of the workflow or of a body. keys collects every key, since keys are
+// unique across the bodies too. parent is the key of the step holding the body, or "".
+func validateGraph(steps []WorkflowStepSpec, edges []WorkflowEdgeSpec, keys map[string]bool, parent string) error {
+	local := map[string]bool{}
+	for i, st := range steps {
+		if st.Key == "" {
+			if parent != "" {
+				return fmt.Errorf("step %q: body.steps[%d].key is required", parent, i)
+			}
+			return fmt.Errorf("spec.steps[%d].key is required; edges and apply refer to steps by key", i)
+		}
+		if !stepKeyPattern.MatchString(st.Key) {
+			return fmt.Errorf("step key %q must start with a lowercase letter and hold only lowercase letters, digits and _ (at most 50)", st.Key)
+		}
+		if keys[st.Key] {
+			return fmt.Errorf("step key %q is used twice", st.Key)
+		}
+		keys[st.Key] = true
+		local[st.Key] = true
+		typ := st.Type
+		if typ == "" {
+			typ = defaultNodeType
+		}
+		var config map[string]any
+		if st.Config != nil {
+			m, ok := st.Config.(map[string]any)
+			if !ok {
+				return fmt.Errorf("step %q: config must be a mapping", st.Key)
+			}
+			config = m
+		}
+		_, inline := config[inlineConfigKey].(map[string]any)
+		switch {
+		case typ == "Task" && st.Job == "" && !inline:
+			return fmt.Errorf("step %q is a Task and needs job: the display name of the job it runs (or config.inline with a workerId and jobType)", st.Key)
+		case typ == "Task" && st.Job != "" && inline:
+			return fmt.Errorf("step %q: a Task runs either a job or config.inline, not both", st.Key)
+		case typ == "Task" && inline && parent != "":
+			return fmt.Errorf("step %q: a step inside a body runs a job; give it job instead of config.inline", st.Key)
+		case typ != "Task" && st.Job != "":
+			return fmt.Errorf("step %q is a %s step; only Task steps run a job", st.Key, typ)
+		}
+		if st.Policy != nil {
+			if _, ok := st.Policy.(map[string]any); !ok {
+				return fmt.Errorf("step %q: policy must be a mapping", st.Key)
+			}
+		}
+		if st.Disabled && !canBeDisabled(typ) {
+			return fmt.Errorf("step %q: a %s chooses or joins paths and cannot be disabled", st.Key, typ)
+		}
+		if _, ok := config[bodyConfigKey]; ok {
+			return fmt.Errorf("step %q: write the steps inside it under body:, not config.body", st.Key)
+		}
+		if st.Body != nil && !canHoldBody(typ) {
+			return fmt.Errorf("step %q: only a ForEach or a TryCatch holds steps (body)", st.Key)
+		}
+		if typ == "TryCatch" && st.Body == nil {
+			return fmt.Errorf("step %q: a TryCatch needs a body with the steps it tries", st.Key)
+		}
+		if st.Body != nil {
+			if len(st.Body.Steps) == 0 {
+				return fmt.Errorf("step %q: its body needs at least one step", st.Key)
+			}
+			if len(st.Body.Steps) > maxBodySteps {
+				return fmt.Errorf("step %q: a body holds at most %d steps", st.Key, maxBodySteps)
+			}
+			if err := validateGraph(st.Body.Steps, st.Body.Edges, keys, st.Key); err != nil {
+				return err
+			}
+		}
+	}
+	in := ""
+	if parent != "" {
+		in = fmt.Sprintf(" in the body of %q", parent)
+	}
+	for _, e := range edges {
+		if !local[e.From] {
+			return fmt.Errorf("edge from %q: no step%s has that key", e.From, in)
+		}
+		if !local[e.To] {
+			return fmt.Errorf("edge to %q: no step%s has that key", e.To, in)
+		}
+	}
+	return nil
+}
+
 // FromAPIWorkflow builds the spec of a workflow read from the server, with its triggers. Bookkeeping tags (the
 // managed tag and the applied fingerprint) are left out; Applied returns the fingerprint.
 func FromAPIWorkflow(w *client.Workflow, triggers []client.WorkflowTrigger, managedTag string) (Workflow, error) {
+	return FromAPIWorkflowJobs(w, triggers, managedTag, nil)
+}
+
+// FromAPIWorkflowJobs is FromAPIWorkflow with the display names of jobs by id, for the steps inside bodies: the API
+// names the jobs of top-level steps only.
+func FromAPIWorkflowJobs(w *client.Workflow, triggers []client.WorkflowTrigger, managedTag string, jobNames map[string]string) (Workflow, error) {
 	out := Workflow{Name: w.Name, Source: "server workflow " + w.ID}
 	s := &out.Spec
 	s.Description = w.Description
@@ -413,7 +560,9 @@ func FromAPIWorkflow(w *client.Workflow, triggers []client.WorkflowTrigger, mana
 	s.MaxStepRetries = intPtr(w.MaxStepRetries)
 	s.MaxRetryAfter = intPtr(w.MaxRetryAfter)
 	s.TimeoutSeconds = w.TimeoutSeconds
-	sch := &WorkflowSchedule{Cron: w.CronExpression, TimeZone: w.TimeZoneID, MaxConcurrentRuns: w.MaxConcurrentRuns, DeadlineSeconds: w.DeadlineSeconds}
+	s.ExposeAsTool = boolPtr(w.ExposeAsTool)
+	sch := &WorkflowSchedule{Cron: w.CronExpression, TimeZone: w.TimeZoneID, MaxConcurrentRuns: w.MaxConcurrentRuns, DeadlineSeconds: w.DeadlineSeconds,
+		ConcurrencyKey: w.ConcurrencyKey, ConcurrencyGroup: w.ConcurrencyGroup}
 	if sch.OverlapPolicy, err = apiEnum(w.OverlapPolicy, client.WorkflowOverlapPolicies, defaultOverlapPolicy); err != nil {
 		return out, fmt.Errorf("workflow %q: overlapPolicy: %w", w.Name, err)
 	}
@@ -427,61 +576,18 @@ func FromAPIWorkflow(w *client.Workflow, triggers []client.WorkflowTrigger, mana
 	if s.Notes, err = rawJSON(w.Notes); err != nil {
 		return out, err
 	}
-	steps := append([]client.WorkflowStep(nil), w.Steps...)
-	sort.SliceStable(steps, func(i, j int) bool { return steps[i].Order < steps[j].Order })
-	keyOf := map[string]string{}
+	names := map[string]string{}
+	for id, n := range jobNames {
+		names[strings.ToLower(id)] = n
+	}
+	for _, st := range w.Steps {
+		if st.JobID != nil && st.JobDisplayName != "" {
+			names[strings.ToLower(*st.JobID)] = st.JobDisplayName
+		}
+	}
 	used := map[string]bool{}
-	for _, st := range steps {
-		if st.Key != "" {
-			used[st.Key] = true
-		}
-	}
-	for _, st := range steps {
-		key := st.Key
-		if key == "" {
-			// Steps made before keys existed get one derived from their name; apply writes it back.
-			key = uniqueKey(slug(st.StepName), used)
-		}
-		keyOf[strings.ToLower(st.ID)] = key
-		typ, err := apiEnum(st.NodeType, client.WorkflowNodeTypes, defaultNodeType)
-		if err != nil {
-			return out, fmt.Errorf("workflow %q step %q: %w", w.Name, key, err)
-		}
-		ss := WorkflowStepSpec{Key: key, Name: st.StepName, Type: typ, DelaySeconds: st.DelaySeconds}
-		if typ == "Task" {
-			ss.Job = st.JobDisplayName
-			if ss.Job == "" && st.JobID != nil {
-				ss.Job = "(missing job " + *st.JobID + ")"
-			}
-		}
-		if ss.Config, err = rawJSON(st.Config); err != nil {
-			return out, err
-		}
-		if ss.Input, err = rawJSON(st.Input); err != nil {
-			return out, err
-		}
-		if ss.Policy, err = rawJSON(st.Policy); err != nil {
-			return out, err
-		}
-		if st.PositionX != nil || st.PositionY != nil {
-			ss.Position = &Position{X: deref(st.PositionX), Y: deref(st.PositionY)}
-		}
-		s.Steps = append(s.Steps, ss)
-	}
-	for _, e := range w.Edges {
-		es := WorkflowEdgeSpec{
-			From: keyOf[strings.ToLower(e.SourceStepID)], To: keyOf[strings.ToLower(e.TargetStepID)],
-			FromPort: e.SourcePort, ToPort: e.TargetPort, Label: e.Label, Order: e.Order,
-		}
-		if strings.TrimSpace(e.EdgeConfigJSON) != "" {
-			var v any
-			if json.Unmarshal([]byte(e.EdgeConfigJSON), &v) == nil {
-				es.Config = v
-			} else {
-				es.Config = e.EdgeConfigJSON
-			}
-		}
-		s.Edges = append(s.Edges, es)
+	if s.Steps, s.Edges, err = graphFromAPI(w.Steps, w.Edges, names, used, true); err != nil {
+		return out, fmt.Errorf("workflow %q: %w", w.Name, err)
 	}
 	if triggers != nil {
 		list := make([]WorkflowTriggerSpec, 0, len(triggers))
@@ -506,6 +612,166 @@ func FromAPIWorkflow(w *client.Workflow, triggers []client.WorkflowTrigger, mana
 		return out, fmt.Errorf("workflow %q: %w", w.Name, err)
 	}
 	return out, nil
+}
+
+// graphFromAPI builds the steps and edges of the workflow or of a body. top says whether the steps are the
+// workflow's own, whose jobs the API names.
+func graphFromAPI(apiSteps []client.WorkflowStep, apiEdges []client.WorkflowEdge, jobNames map[string]string, used map[string]bool, top bool) ([]WorkflowStepSpec, []WorkflowEdgeSpec, error) {
+	steps := append([]client.WorkflowStep(nil), apiSteps...)
+	sort.SliceStable(steps, func(i, j int) bool { return steps[i].Order < steps[j].Order })
+	keyOf := map[string]string{}
+	for _, st := range steps {
+		if st.Key != "" {
+			used[st.Key] = true
+		}
+	}
+	var out []WorkflowStepSpec
+	for _, st := range steps {
+		key := st.Key
+		if key == "" {
+			// Steps made before keys existed get one derived from their name; apply writes it back.
+			key = uniqueKey(slug(st.StepName), used)
+		}
+		keyOf[strings.ToLower(st.ID)] = key
+		typ, err := apiNodeType(st.NodeType)
+		if err != nil {
+			return nil, nil, fmt.Errorf("step %q: %w", key, err)
+		}
+		ss := WorkflowStepSpec{Key: key, Name: st.StepName, Type: typ, DelaySeconds: st.DelaySeconds, Disabled: st.Disabled}
+		if typ == "Task" && st.JobID != nil {
+			ss.Job = st.JobDisplayName
+			if !top || ss.Job == "" {
+				ss.Job = jobNames[strings.ToLower(*st.JobID)]
+			}
+			if ss.Job == "" {
+				ss.Job = "(missing job " + *st.JobID + ")"
+			}
+		}
+		if ss.Config, err = rawJSON(st.Config); err != nil {
+			return nil, nil, err
+		}
+		if canHoldBody(typ) {
+			if cfg, ok := ss.Config.(map[string]any); ok && cfg[bodyConfigKey] != nil {
+				body, err := apiBody(cfg[bodyConfigKey])
+				if err != nil {
+					return nil, nil, fmt.Errorf("step %q: %w", key, err)
+				}
+				bs, be, err := graphFromAPI(body.Steps, body.Edges, jobNames, used, false)
+				if err != nil {
+					return nil, nil, err
+				}
+				ss.Body = &WorkflowBodySpec{Steps: bs, Edges: be}
+				rest := map[string]any{}
+				for k, v := range cfg {
+					if k != bodyConfigKey {
+						rest[k] = v
+					}
+				}
+				ss.Config = emptyToNil(rest)
+			}
+		}
+		if ss.Input, err = rawJSON(st.Input); err != nil {
+			return nil, nil, err
+		}
+		if ss.Policy, err = rawJSON(st.Policy); err != nil {
+			return nil, nil, err
+		}
+		if st.PositionX != nil || st.PositionY != nil {
+			ss.Position = &Position{X: deref(st.PositionX), Y: deref(st.PositionY)}
+		}
+		out = append(out, ss)
+	}
+	var edges []WorkflowEdgeSpec
+	for _, e := range apiEdges {
+		es := WorkflowEdgeSpec{
+			From: keyOf[strings.ToLower(e.SourceStepID)], To: keyOf[strings.ToLower(e.TargetStepID)],
+			FromPort: e.SourcePort, ToPort: e.TargetPort, Label: e.Label, Order: e.Order,
+		}
+		if strings.TrimSpace(e.EdgeConfigJSON) != "" {
+			var v any
+			if json.Unmarshal([]byte(e.EdgeConfigJSON), &v) == nil {
+				es.Config = v
+			} else {
+				es.Config = e.EdgeConfigJSON
+			}
+		}
+		edges = append(edges, es)
+	}
+	return out, edges, nil
+}
+
+// apiBodyDef is the body of a ForEach or TryCatch step as the API stores it in config.body.
+type apiBodyDef struct {
+	Steps []client.WorkflowStep `json:"steps"`
+	Edges []client.WorkflowEdge `json:"edges"`
+}
+
+func apiBody(v any) (*apiBodyDef, error) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	var body apiBodyDef
+	if err := json.Unmarshal(b, &body); err != nil {
+		return nil, fmt.Errorf("config.body: %w", err)
+	}
+	return &body, nil
+}
+
+// apiBodySteps returns the steps inside the bodies of the steps, at any depth.
+func apiBodySteps(steps []client.WorkflowStep) []client.WorkflowStep {
+	var out []client.WorkflowStep
+	for _, st := range steps {
+		var cfg map[string]any
+		if json.Unmarshal(st.Config, &cfg) != nil || cfg[bodyConfigKey] == nil {
+			continue
+		}
+		body, err := apiBody(cfg[bodyConfigKey])
+		if err != nil {
+			continue
+		}
+		out = append(out, body.Steps...)
+		out = append(out, apiBodySteps(body.Steps)...)
+	}
+	return out
+}
+
+func apiNodeType(raw json.RawMessage) (string, error) {
+	s := strings.TrimSpace(string(raw))
+	if s == "" || s == "null" {
+		return defaultNodeType, nil
+	}
+	if i, err := strconv.Atoi(s); err == nil {
+		if n := client.WorkflowNodeTypeName(i); n != "" {
+			return n, nil
+		}
+		return "", fmt.Errorf("unknown node type %d", i)
+	}
+	var str string
+	if err := json.Unmarshal(raw, &str); err != nil {
+		return "", err
+	}
+	return nodeTypeName("node type", str)
+}
+
+// flatStep is a step with the key of the step whose body holds it ("" at the top).
+type flatStep struct {
+	WorkflowStepSpec
+	Parent string
+}
+
+// flattenSteps lists the steps and the steps inside their bodies, at any depth, each without its body.
+func flattenSteps(steps []WorkflowStepSpec, parent string) []flatStep {
+	var out []flatStep
+	for _, st := range steps {
+		body := st.Body
+		st.Body = nil
+		out = append(out, flatStep{WorkflowStepSpec: st, Parent: parent})
+		if body != nil {
+			out = append(out, flattenSteps(body.Steps, st.Key)...)
+		}
+	}
+	return out
 }
 
 // Applied returns the fingerprint apply recorded on the workflow, or "".
@@ -605,11 +871,16 @@ func (s WorkflowSpec) Canonical() WorkflowSpec {
 	if c.MaxRetryAfter == nil {
 		c.MaxRetryAfter = intPtr(defaultMaxRetryAfter)
 	}
+	if c.ExposeAsTool == nil {
+		c.ExposeAsTool = boolPtr(false)
+	}
 	sch := WorkflowSchedule{}
 	if s.Schedule != nil {
 		sch = *s.Schedule
 	}
 	sch.Cron = strings.TrimSpace(sch.Cron)
+	sch.ConcurrencyKey = strings.TrimSpace(sch.ConcurrencyKey)
+	sch.ConcurrencyGroup = strings.TrimSpace(sch.ConcurrencyGroup)
 	if sch.TimeZone == "" {
 		sch.TimeZone = defaultTimeZone
 	}
@@ -620,27 +891,7 @@ func (s WorkflowSpec) Canonical() WorkflowSpec {
 	c.Schedule = &sch
 	c.InputSchema = emptyToNil(s.InputSchema)
 	c.Notes = emptyToNil(s.Notes)
-	c.Steps = make([]WorkflowStepSpec, len(s.Steps))
-	for i, st := range s.Steps {
-		if st.Type == "" {
-			st.Type = defaultNodeType
-		}
-		if st.Name == "" {
-			st.Name = st.Key
-		}
-		st.Config = emptyToNil(st.Config)
-		st.Input = emptyToNil(st.Input)
-		st.Policy = canonicalPolicy(st.Policy)
-		c.Steps[i] = st
-	}
-	c.Edges = append([]WorkflowEdgeSpec(nil), s.Edges...)
-	for i := range c.Edges {
-		c.Edges[i].Config = emptyToNil(c.Edges[i].Config)
-	}
-	sort.SliceStable(c.Edges, func(i, j int) bool { return edgeID(c.Edges[i]) < edgeID(c.Edges[j]) })
-	if len(c.Edges) == 0 {
-		c.Edges = nil
-	}
+	c.Steps, c.Edges = canonicalGraph(s.Steps, s.Edges)
 	if s.Triggers != nil {
 		list := make([]WorkflowTriggerSpec, len(*s.Triggers))
 		copy(list, *s.Triggers)
@@ -683,6 +934,9 @@ func (s WorkflowSpec) Minimal() WorkflowSpec {
 	if *c.MaxRetryAfter == defaultMaxRetryAfter {
 		c.MaxRetryAfter = nil
 	}
+	if !*c.ExposeAsTool {
+		c.ExposeAsTool = nil
+	}
 	sch := *c.Schedule
 	if sch.TimeZone == defaultTimeZone {
 		sch.TimeZone = ""
@@ -695,8 +949,57 @@ func (s WorkflowSpec) Minimal() WorkflowSpec {
 	} else {
 		c.Schedule = &sch
 	}
-	for i := range c.Steps {
-		st := &c.Steps[i]
+	minimalSteps(c.Steps, s.Steps)
+	if c.Triggers != nil {
+		for i := range *c.Triggers {
+			t := &(*c.Triggers)[i]
+			if *t.Enabled {
+				t.Enabled = nil
+			}
+			if *t.RateLimitPerMinute == defaultRateLimit {
+				t.RateLimitPerMinute = nil
+			}
+			if t.Kind == defaultTriggerKind {
+				t.Kind = ""
+			}
+		}
+	}
+	return c
+}
+
+func canonicalGraph(steps []WorkflowStepSpec, edges []WorkflowEdgeSpec) ([]WorkflowStepSpec, []WorkflowEdgeSpec) {
+	outSteps := make([]WorkflowStepSpec, len(steps))
+	for i, st := range steps {
+		if st.Type == "" {
+			st.Type = defaultNodeType
+		}
+		if st.Name == "" {
+			st.Name = st.Key
+		}
+		st.Config = emptyToNil(st.Config)
+		st.Input = emptyToNil(st.Input)
+		st.Policy = canonicalPolicy(st.Policy)
+		if st.Body != nil {
+			bs, be := canonicalGraph(st.Body.Steps, st.Body.Edges)
+			st.Body = &WorkflowBodySpec{Steps: bs, Edges: be}
+		}
+		outSteps[i] = st
+	}
+	outEdges := append([]WorkflowEdgeSpec(nil), edges...)
+	for i := range outEdges {
+		outEdges[i].Config = emptyToNil(outEdges[i].Config)
+	}
+	sort.SliceStable(outEdges, func(i, j int) bool { return edgeID(outEdges[i]) < edgeID(outEdges[j]) })
+	if len(outEdges) == 0 {
+		outEdges = nil
+	}
+	return outSteps, outEdges
+}
+
+// minimalSteps drops the default values of steps, in place; edges keep the order of the original spec.
+func minimalSteps(steps []WorkflowStepSpec, original []WorkflowStepSpec) {
+	for i := range steps {
+		st := &steps[i]
 		if st.Type == defaultNodeType {
 			st.Type = ""
 		}
@@ -716,22 +1019,40 @@ func (s WorkflowSpec) Minimal() WorkflowSpec {
 				st.Policy = trimmed
 			}
 		}
-	}
-	if c.Triggers != nil {
-		for i := range *c.Triggers {
-			t := &(*c.Triggers)[i]
-			if *t.Enabled {
-				t.Enabled = nil
+		if st.Body != nil {
+			var orig *WorkflowBodySpec
+			if i < len(original) {
+				orig = original[i].Body
 			}
-			if *t.RateLimitPerMinute == defaultRateLimit {
-				t.RateLimitPerMinute = nil
-			}
-			if t.Kind == defaultTriggerKind {
-				t.Kind = ""
+			if orig != nil {
+				st.Body.Edges = nil
+				for _, e := range orig.Edges {
+					e.Config = emptyToNil(e.Config)
+					st.Body.Edges = append(st.Body.Edges, e)
+				}
+				minimalSteps(st.Body.Steps, orig.Steps)
+			} else {
+				minimalSteps(st.Body.Steps, nil)
 			}
 		}
 	}
-	return c
+}
+
+// mapSteps calls f on every step and every step inside a body, at any depth, and returns the changed copy.
+func mapSteps(steps []WorkflowStepSpec, f func(*WorkflowStepSpec)) []WorkflowStepSpec {
+	if steps == nil {
+		return nil
+	}
+	out := append([]WorkflowStepSpec(nil), steps...)
+	for i := range out {
+		f(&out[i])
+		if out[i].Body != nil {
+			b := *out[i].Body
+			b.Steps = mapSteps(b.Steps, f)
+			out[i].Body = &b
+		}
+	}
+	return out
 }
 
 func canonicalPolicy(p any) any {
@@ -787,15 +1108,14 @@ func (s WorkflowSpec) KeepUnmanaged(current *WorkflowSpec) WorkflowSpec {
 		out.Triggers = current.Triggers
 	}
 	pos := map[string]*Position{}
-	for _, st := range current.Steps {
+	for _, st := range flattenSteps(current.Steps, "") {
 		pos[st.Key] = st.Position
 	}
-	out.Steps = append([]WorkflowStepSpec(nil), s.Steps...)
-	for i := range out.Steps {
-		if out.Steps[i].Position == nil {
-			out.Steps[i].Position = pos[out.Steps[i].Key]
+	out.Steps = mapSteps(s.Steps, func(st *WorkflowStepSpec) {
+		if st.Position == nil {
+			st.Position = pos[st.Key]
 		}
-	}
+	})
 	return out
 }
 
@@ -806,9 +1126,11 @@ func (s WorkflowSpec) Fingerprint() string {
 	c := s.Canonical()
 	notes, triggers := c.Notes, c.Triggers
 	c.Notes, c.Triggers = nil, nil
-	for i := range c.Steps {
-		c.Steps[i].Position = nil
+	if !*c.ExposeAsTool {
+		// Left out when off, so fingerprints recorded before the field existed still match.
+		c.ExposeAsTool = nil
 	}
+	c.Steps = mapSteps(c.Steps, func(st *WorkflowStepSpec) { st.Position = nil })
 	return hash(c) + "." + hash(notes) + "." + hash(triggers)
 }
 

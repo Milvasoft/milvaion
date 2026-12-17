@@ -2,10 +2,12 @@ package spec
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"reflect"
 	"slices"
+	"sort"
 	"strings"
 
 	"github.com/Milvasoft/fulow/tools/fulow-cli/pkg/client"
@@ -187,8 +189,11 @@ func settingsBody(c WorkflowSpec) map[string]any {
 		"timeZoneId":        c.Schedule.TimeZone,
 		"overlapPolicy":     enumIndex(client.WorkflowOverlapPolicies, c.Schedule.OverlapPolicy),
 		"maxConcurrentRuns": c.Schedule.MaxConcurrentRuns,
+		"concurrencyKey":    c.Schedule.ConcurrencyKey,
+		"concurrencyGroup":  c.Schedule.ConcurrencyGroup,
 		"deadlineSeconds":   c.Schedule.DeadlineSeconds,
 		"scheduleInput":     c.Schedule.Input,
+		"exposeAsTool":      *c.ExposeAsTool,
 	}
 }
 
@@ -196,7 +201,7 @@ func createWorkflowBody(ctx context.Context, name string, target *WorkflowSpec, 
 	c := target.Canonical()
 	body := settingsBody(c)
 	body["name"] = name
-	steps, edges, err := graphBody(ctx, target, nil, jobs)
+	steps, edges, err := graphBody(ctx, target, nil, nil, jobs)
 	if err != nil {
 		return nil, err
 	}
@@ -224,7 +229,7 @@ func updateWorkflowBody(ctx context.Context, cur *WorkflowCurrent, target *Workf
 		changes["notes"] = want.Notes
 	}
 	if !reflect.DeepEqual(want.Steps, have.Steps) || !reflect.DeepEqual(want.Edges, have.Edges) {
-		steps, edges, err := graphBody(ctx, target, cur.StepIDs, jobs)
+		steps, edges, err := graphBody(ctx, target, cur.StepIDs, cur.BodyStepIDs, jobs)
 		if err != nil {
 			return nil, err
 		}
@@ -236,7 +241,8 @@ func updateWorkflowBody(ctx context.Context, cur *WorkflowCurrent, target *Workf
 
 // graphBody builds the steps and edges of a create or update command. stepIDs maps the keys of existing steps
 // to their ids: the API keeps a step whose temp id is its id, with its run history, and makes the others new.
-func graphBody(ctx context.Context, target *WorkflowSpec, stepIDs map[string]string, jobs JobResolver) ([]map[string]any, []map[string]any, error) {
+// bodyIDs does the same for the steps inside bodies, which are stored in the config of the step holding them.
+func graphBody(ctx context.Context, target *WorkflowSpec, stepIDs, bodyIDs map[string]string, jobs JobResolver) ([]map[string]any, []map[string]any, error) {
 	tempID := func(key string) string {
 		if id, ok := stepIDs[key]; ok {
 			return id
@@ -245,36 +251,11 @@ func graphBody(ctx context.Context, target *WorkflowSpec, stepIDs map[string]str
 	}
 	steps := make([]map[string]any, 0, len(target.Steps))
 	for i, st := range target.Steps {
-		typ := st.Type
-		if typ == "" {
-			typ = defaultNodeType
+		m, err := stepBody(ctx, st, i, bodyIDs, jobs)
+		if err != nil {
+			return nil, nil, err
 		}
-		name := st.Name
-		if name == "" {
-			name = st.Key
-		}
-		m := map[string]any{
-			"tempId":       tempID(st.Key),
-			"nodeType":     enumIndex(client.WorkflowNodeTypes, typ),
-			"stepName":     name,
-			"order":        i,
-			"key":          st.Key,
-			"config":       st.Config,
-			"input":        st.Input,
-			"policy":       st.Policy,
-			"delaySeconds": st.DelaySeconds,
-		}
-		if st.Job != "" {
-			id, err := jobs(ctx, st.Job)
-			if err != nil {
-				return nil, nil, fmt.Errorf("step %q: %w", st.Key, err)
-			}
-			m["jobId"] = id
-		}
-		if st.Position != nil {
-			m["positionX"] = st.Position.X
-			m["positionY"] = st.Position.Y
-		}
+		m["tempId"] = tempID(st.Key)
 		steps = append(steps, m)
 	}
 	edges := make([]map[string]any, 0, len(target.Edges))
@@ -288,20 +269,127 @@ func graphBody(ctx context.Context, target *WorkflowSpec, stepIDs map[string]str
 			"label":        e.Label,
 			"order":        e.Order,
 		}
-		switch v := e.Config.(type) {
-		case nil:
-		case string:
-			m["edgeConfigJson"] = v
-		default:
-			b, err := json.Marshal(v)
-			if err != nil {
-				return nil, nil, err
-			}
-			m["edgeConfigJson"] = string(b)
+		cfg, err := edgeConfigJSON(e.Config)
+		if err != nil {
+			return nil, nil, err
+		}
+		if cfg != "" {
+			m["edgeConfigJson"] = cfg
 		}
 		edges = append(edges, m)
 	}
 	return steps, edges, nil
+}
+
+// stepBody is a step as the API takes it, without its id; the steps of its body are folded into config.body.
+func stepBody(ctx context.Context, st WorkflowStepSpec, order int, bodyIDs map[string]string, jobs JobResolver) (map[string]any, error) {
+	typ := st.Type
+	if typ == "" {
+		typ = defaultNodeType
+	}
+	name := st.Name
+	if name == "" {
+		name = st.Key
+	}
+	m := map[string]any{
+		"nodeType":     client.WorkflowNodeTypeValues[typ],
+		"stepName":     name,
+		"order":        order,
+		"key":          st.Key,
+		"config":       st.Config,
+		"input":        st.Input,
+		"policy":       st.Policy,
+		"delaySeconds": st.DelaySeconds,
+		"disabled":     st.Disabled,
+	}
+	if st.Job != "" {
+		id, err := jobs(ctx, st.Job)
+		if err != nil {
+			return nil, fmt.Errorf("step %q: %w", st.Key, err)
+		}
+		m["jobId"] = id
+	}
+	if st.Position != nil {
+		m["positionX"] = st.Position.X
+		m["positionY"] = st.Position.Y
+	}
+	if st.Body != nil {
+		body, err := bodyPayload(ctx, st.Body, bodyIDs, jobs)
+		if err != nil {
+			return nil, err
+		}
+		config := map[string]any{}
+		if c, ok := st.Config.(map[string]any); ok {
+			for k, v := range c {
+				config[k] = v
+			}
+		}
+		config[bodyConfigKey] = body
+		m["config"] = config
+	}
+	return m, nil
+}
+
+// bodyPayload is a body as the API stores it: its steps with their ids, and the edges between them by id. A step
+// keeps the id it had inside a body, so its run history stays; a new one gets a new id.
+func bodyPayload(ctx context.Context, body *WorkflowBodySpec, bodyIDs map[string]string, jobs JobResolver) (map[string]any, error) {
+	ids := map[string]string{}
+	steps := make([]any, 0, len(body.Steps))
+	for i, st := range body.Steps {
+		id, ok := bodyIDs[st.Key]
+		if !ok {
+			var err error
+			if id, err = newUUID(); err != nil {
+				return nil, err
+			}
+		}
+		ids[st.Key] = id
+		m, err := stepBody(ctx, st, i+1, bodyIDs, jobs)
+		if err != nil {
+			return nil, err
+		}
+		m["id"] = id
+		steps = append(steps, m)
+	}
+	edges := make([]any, 0, len(body.Edges))
+	for _, e := range body.Edges {
+		m := map[string]any{"sourceStepId": ids[e.From], "targetStepId": ids[e.To], "sourcePort": e.FromPort, "targetPort": e.ToPort, "label": e.Label, "order": e.Order}
+		cfg, err := edgeConfigJSON(e.Config)
+		if err != nil {
+			return nil, err
+		}
+		if cfg != "" {
+			m["edgeConfigJson"] = cfg
+		}
+		edges = append(edges, m)
+	}
+	return map[string]any{"steps": steps, "edges": edges}, nil
+}
+
+func edgeConfigJSON(config any) (string, error) {
+	switch v := config.(type) {
+	case nil:
+		return "", nil
+	case string:
+		return v, nil
+	default:
+		b, err := json.Marshal(v)
+		if err != nil {
+			return "", err
+		}
+		return string(b), nil
+	}
+}
+
+// newUUID returns a random (version 4) UUID.
+func newUUID() (string, error) {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", err
+	}
+	b[6] = b[6]&0x0f | 0x40
+	b[8] = b[8]&0x3f | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16]), nil
 }
 
 // applyTriggers makes the triggers match want. A nil want leaves them alone.
@@ -409,48 +497,51 @@ func RepointJobs(ctx context.Context, c *client.Client, replaced map[string]stri
 	}
 	var out []Repointed
 	for _, row := range rows {
-		w, err := c.GetWorkflow(ctx, row.ID)
-		if err != nil {
-			return out, fmt.Errorf("reading workflow %q: %w", row.Name, err)
-		}
-		// The job of each step by the name the spec uses, after the replacement.
-		nameToID := map[string]string{}
-		var moved []string
-		for _, st := range w.Steps {
-			if st.JobID == nil {
-				continue
-			}
-			id := *st.JobID
-			if n, ok := newID(id); ok {
-				id = n
-				moved = append(moved, st.Key)
-			}
-			if prev, dup := nameToID[st.JobDisplayName]; dup && !strings.EqualFold(prev, id) {
-				return out, fmt.Errorf("workflow %q runs two jobs named %q; rename one of them", w.Name, st.JobDisplayName)
-			}
-			nameToID[st.JobDisplayName] = id
-		}
-		if len(moved) == 0 {
-			continue
-		}
 		cur, err := ReadWorkflow(ctx, c, row.ID, managedTag)
 		if err != nil {
 			return out, fmt.Errorf("reading workflow %q: %w", row.Name, err)
+		}
+		// The job of each step by the name the spec uses, after the replacement; steps inside bodies included.
+		jobOf := map[string]string{}
+		for _, st := range flattenSteps(cur.Spec.Spec.Steps, "") {
+			jobOf[st.Key] = st.Job
+		}
+		nameToID := map[string]string{}
+		var moved []string
+		keys := make([]string, 0, len(cur.JobIDs))
+		for key := range cur.JobIDs {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+		for _, key := range keys {
+			id := cur.JobIDs[key]
+			if n, ok := newID(id); ok {
+				id = n
+				moved = append(moved, key)
+			}
+			name := jobOf[key]
+			if prev, dup := nameToID[name]; dup && !strings.EqualFold(prev, id) {
+				return out, fmt.Errorf("workflow %q runs two jobs named %q; rename one of them", row.Name, name)
+			}
+			nameToID[name] = id
+		}
+		if len(moved) == 0 {
+			continue
 		}
 		resolve := func(_ context.Context, name string) (string, error) {
 			if id, ok := nameToID[name]; ok {
 				return id, nil
 			}
-			return "", fmt.Errorf("no job named %q in workflow %q", name, w.Name)
+			return "", fmt.Errorf("no job named %q in workflow %q", name, row.Name)
 		}
-		steps, edges, err := graphBody(ctx, &cur.Spec.Spec, cur.StepIDs, resolve)
+		steps, edges, err := graphBody(ctx, &cur.Spec.Spec, cur.StepIDs, cur.BodyStepIDs, resolve)
 		if err != nil {
-			return out, fmt.Errorf("workflow %q: %w", w.Name, err)
+			return out, fmt.Errorf("workflow %q: %w", row.Name, err)
 		}
 		if err := c.UpdateWorkflow(ctx, row.ID, map[string]any{"steps": steps, "edges": edges}); err != nil {
-			return out, fmt.Errorf("pointing workflow %q at the new job: %w", w.Name, err)
+			return out, fmt.Errorf("pointing workflow %q at the new job: %w", row.Name, err)
 		}
-		out = append(out, Repointed{Name: w.Name, Steps: moved, HasDraft: w.HasDraft()})
+		out = append(out, Repointed{Name: row.Name, Steps: moved, HasDraft: cur.HasDraft})
 	}
 	return out, nil
 }

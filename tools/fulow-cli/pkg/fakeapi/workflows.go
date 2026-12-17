@@ -34,8 +34,8 @@ func (s *Server) handleWorkflow(w http.ResponseWriter, r *http.Request, route st
 		id := s.newID()
 		wf := map[string]any{"id": id, "version": 1, "draft": nil}
 		for _, k := range []string{"name", "description", "tags", "isActive", "failureStrategy", "maxStepRetries", "maxRetryAfter",
-			"timeoutSeconds", "cronExpression", "timeZoneId", "overlapPolicy", "maxConcurrentRuns", "deadlineSeconds", "scheduleInput",
-			"inputSchema", "notes"} {
+			"timeoutSeconds", "cronExpression", "timeZoneId", "overlapPolicy", "maxConcurrentRuns", "concurrencyKey", "concurrencyGroup",
+			"deadlineSeconds", "scheduleInput", "exposeAsTool", "inputSchema", "notes"} {
 			wf[k] = body[k]
 		}
 		if msg := s.setGraph(wf, body["steps"], body["edges"]); msg != "" {
@@ -179,7 +179,7 @@ func (s *Server) setGraph(wf map[string]any, rawSteps, rawEdges any) string {
 		}
 		idOf[temp] = id
 		out := map[string]any{"id": id}
-		for _, k := range []string{"nodeType", "jobId", "stepName", "order", "key", "config", "input", "policy", "delaySeconds", "positionX", "positionY"} {
+		for _, k := range []string{"nodeType", "jobId", "stepName", "order", "key", "config", "input", "policy", "delaySeconds", "disabled", "positionX", "positionY"} {
 			out[k] = st[k]
 		}
 		if jid, ok := st["jobId"].(string); ok {

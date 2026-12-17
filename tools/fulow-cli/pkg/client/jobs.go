@@ -12,7 +12,7 @@ import (
 )
 
 // ConcurrencyPolicies maps the API's ConcurrentExecutionPolicy enum values to their names.
-var ConcurrencyPolicies = []string{"Skip", "Queue"}
+var ConcurrencyPolicies = []string{"Skip", "Queue", "GroupRoundRobin", "CancelInProgress", "CancelNewest"}
 
 // MissedRunPolicies maps the API's MissedRunPolicy enum values to their names.
 var MissedRunPolicies = []string{"Skip", "RunOnce", "RunAll"}

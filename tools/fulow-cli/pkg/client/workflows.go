@@ -11,11 +11,30 @@ import (
 // Enum names of the workflow API, in its numeric order.
 var (
 	WorkflowFailureStrategies = []string{"StopOnFirstFailure", "ContinueOnFailure"}
-	WorkflowOverlapPolicies   = []string{"Allow", "Skip", "Queue"}
-	WorkflowNodeTypes         = []string{"Task", "Condition", "Merge", "Switch", "Delay", "WaitForEvent", "Approval"}
-	WorkflowBackoffs          = []string{"Fixed", "Exponential"}
-	WorkflowRetryOn           = []string{"Any", "Transient"}
+	WorkflowOverlapPolicies   = []string{"Allow", "Skip", "Queue", "GroupRoundRobin", "CancelInProgress", "CancelNewest"}
+	// WorkflowNodeTypes are the node type names in the order they are listed. Their API values are not their
+	// indexes: the later types have fixed values (see WorkflowNodeTypeValues).
+	WorkflowNodeTypes = []string{"Task", "Condition", "Merge", "Switch", "Delay", "WaitForEvent", "Approval", "ForEach", "SubWorkflow", "Agent", "Transform", "KvStore", "FileData", "Knowledge", "TryCatch"}
+	WorkflowBackoffs  = []string{"Fixed", "Exponential"}
+	WorkflowRetryOn   = []string{"Any", "Transient"}
 )
+
+// WorkflowNodeTypeValues maps each node type name to its value in the API's WorkflowNodeType enum.
+var WorkflowNodeTypeValues = map[string]int{
+	"Task": 0, "Condition": 1, "Merge": 2, "Switch": 3, "Delay": 4, "WaitForEvent": 5, "Approval": 6,
+	"ForEach": 7, "SubWorkflow": 8, "Agent": 9, "Transform": 20, "KvStore": 30, "FileData": 40, "Knowledge": 50,
+	"TryCatch": 60,
+}
+
+// WorkflowNodeTypeName returns the node type with the API value v, or "".
+func WorkflowNodeTypeName(v int) string {
+	for name, value := range WorkflowNodeTypeValues {
+		if value == v {
+			return name
+		}
+	}
+	return ""
+}
 
 // WorkflowSummary is one row of the workflow list.
 type WorkflowSummary struct {
@@ -40,6 +59,7 @@ type WorkflowStep struct {
 	Input          json.RawMessage `json:"input"`
 	Policy         json.RawMessage `json:"policy"`
 	DelaySeconds   int             `json:"delaySeconds"`
+	Disabled       bool            `json:"disabled"`
 	PositionX      *float64        `json:"positionX"`
 	PositionY      *float64        `json:"positionY"`
 }
@@ -71,7 +91,10 @@ type Workflow struct {
 	TimeZoneID        string          `json:"timeZoneId"`
 	OverlapPolicy     json.RawMessage `json:"overlapPolicy"`
 	MaxConcurrentRuns *int            `json:"maxConcurrentRuns"`
+	ConcurrencyKey    string          `json:"concurrencyKey"`
+	ConcurrencyGroup  string          `json:"concurrencyGroup"`
 	DeadlineSeconds   *int            `json:"deadlineSeconds"`
+	ExposeAsTool      bool            `json:"exposeAsTool"`
 	ScheduleInput     json.RawMessage `json:"scheduleInput"`
 	Draft             json.RawMessage `json:"draft"`
 	InputSchema       json.RawMessage `json:"inputSchema"`
