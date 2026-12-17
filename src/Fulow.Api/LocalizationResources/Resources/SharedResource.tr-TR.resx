@@ -1580,4 +1580,19 @@ Maksimum dosya boyutu:
   <data name="TestWorkflowTrigger" xml:space="preserve">
     <value>Workflow tetikleyicisi testi</value>
   </data>
+  <data name="SaveAiMemory" xml:space="preserve">
+    <value>Asistan hafızasına kayıt eklendi</value>
+  </data>
+  <data name="Global.AiMemory" xml:space="preserve">
+    <value>Asistan Hafızası</value>
+  </data>
+  <data name="Global.AgentSettings" xml:space="preserve">
+    <value>Arka Plan Ajanı Ayarları</value>
+  </data>
+  <data name="ApplyAgentProposal" xml:space="preserve">
+    <value>Arka plan ajanının önerisi uygulandı</value>
+  </data>
+  <data name="RejectAgentProposal" xml:space="preserve">
+    <value>Arka plan ajanının önerisi reddedildi</value>
+  </data>
 </root>

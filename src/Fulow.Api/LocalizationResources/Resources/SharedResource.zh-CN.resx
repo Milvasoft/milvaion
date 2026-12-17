@@ -1580,4 +1580,19 @@
   <data name="TestWorkflowTrigger" xml:space="preserve">
     <value>测试工作流触发器</value>
   </data>
+  <data name="SaveAiMemory" xml:space="preserve">
+    <value>保存了助手记忆</value>
+  </data>
+  <data name="Global.AiMemory" xml:space="preserve">
+    <value>助手记忆</value>
+  </data>
+  <data name="Global.AgentSettings" xml:space="preserve">
+    <value>后台智能体设置</value>
+  </data>
+  <data name="ApplyAgentProposal" xml:space="preserve">
+    <value>应用了后台智能体的提议</value>
+  </data>
+  <data name="RejectAgentProposal" xml:space="preserve">
+    <value>拒绝了后台智能体的提议</value>
+  </data>
 </root>

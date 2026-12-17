@@ -1580,4 +1580,19 @@ Maximum file size:
   <data name="TestWorkflowTrigger" xml:space="preserve">
     <value>Test workflow trigger</value>
   </data>
+  <data name="SaveAiMemory" xml:space="preserve">
+    <value>Saved an assistant memory</value>
+  </data>
+  <data name="Global.AiMemory" xml:space="preserve">
+    <value>Assistant Memory</value>
+  </data>
+  <data name="Global.AgentSettings" xml:space="preserve">
+    <value>Background Agent Settings</value>
+  </data>
+  <data name="ApplyAgentProposal" xml:space="preserve">
+    <value>Applied a background agent proposal</value>
+  </data>
+  <data name="RejectAgentProposal" xml:space="preserve">
+    <value>Rejected a background agent proposal</value>
+  </data>
 </root>

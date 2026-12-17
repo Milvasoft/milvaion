@@ -1580,4 +1580,19 @@
   <data name="TestWorkflowTrigger" xml:space="preserve">
     <value>ワークフロートリガーのテスト</value>
   </data>
+  <data name="SaveAiMemory" xml:space="preserve">
+    <value>アシスタントの記憶を保存</value>
+  </data>
+  <data name="Global.AiMemory" xml:space="preserve">
+    <value>アシスタントの記憶</value>
+  </data>
+  <data name="Global.AgentSettings" xml:space="preserve">
+    <value>バックグラウンドエージェントの設定</value>
+  </data>
+  <data name="ApplyAgentProposal" xml:space="preserve">
+    <value>バックグラウンドエージェントの提案を適用</value>
+  </data>
+  <data name="RejectAgentProposal" xml:space="preserve">
+    <value>バックグラウンドエージェントの提案を却下</value>
+  </data>
 </root>
