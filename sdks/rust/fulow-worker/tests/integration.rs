@@ -4,10 +4,10 @@
 //! set. Otherwise the test starts them with Docker, and is skipped when Docker is not available,
 //! unless `FULOW_TEST_REQUIRE_BROKERS=1` makes that a failure (CI sets it).
 
+use fulow_worker::{JobContext, JobError, JobOptions, Worker, WorkerOptions, SDK_VERSION};
 use lapin::options::{BasicGetOptions, BasicPublishOptions, QueueDeclareOptions, QueuePurgeOptions};
 use lapin::types::{AMQPValue, FieldTable, LongString, ShortString};
 use lapin::{BasicProperties, Channel, Connection, ConnectionProperties};
-use fulow_worker::{JobContext, JobError, JobOptions, Worker, WorkerOptions, SDK_VERSION};
 use serde_json::{json, Value};
 use std::process::Command;
 use std::time::{Duration, Instant};

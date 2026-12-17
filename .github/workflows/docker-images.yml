@@ -26,6 +26,8 @@ on:
       - 'src/Workers/FileTransferWorker/**'
       - 'src/Workers/SampleHangfireWorker/**'
       - 'src/Workers/HttpWorker/**'
+      - 'src/Fulow.Operator/**'
+      - 'tools/fulow-cli/**'
       - 'src/Workers/FulowMaintenanceWorker/**'
       - 'src/Workers/MessagingWorker/**'
       - 'src/Workers/NoSqlWorker/**'
@@ -81,6 +83,7 @@ jobs:
           file-transfer-worker src/Workers/FileTransferWorker/** src/Sdk/** **/Directory.Build.props
           sample-hangfire-worker src/Workers/SampleHangfireWorker/** src/Sdk/** **/Directory.Build.props
           http-worker src/Workers/HttpWorker/** src/Sdk/** **/Directory.Build.props
+          operator src/Fulow.Operator/** tools/fulow-cli/** src/Fulow.Version.props
           maintenance-worker src/Workers/FulowMaintenanceWorker/** src/Sdk/** **/Directory.Build.props
           messaging-worker src/Workers/MessagingWorker/** src/Sdk/** **/Directory.Build.props
           nosql-worker src/Workers/NoSqlWorker/** src/Sdk/** **/Directory.Build.props
@@ -264,6 +267,15 @@ jobs:
     needs: [ changes, ci-gate ]
     if: contains(needs.changes.outputs.images, ' http-worker ')
     uses: ./.github/workflows/httpworker-docker-build.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  operator:
+    needs: [ changes, ci-gate ]
+    if: contains(needs.changes.outputs.images, ' operator ')
+    uses: ./.github/workflows/operator-docker-build.yml
     secrets: inherit
     permissions:
       contents: read

@@ -515,8 +515,7 @@ pub(crate) fn resolve_options(o: WorkerOptions) -> Result<ResolvedOptions, Worke
     let redis_url =
         o.redis_url.map(|u| u.trim().to_string()).filter(|u| !u.is_empty() && o.transport != Transport::Http);
 
-    let key_prefix =
-        if o.redis_key_prefix.is_empty() { "Fulow:JobScheduler:".to_string() } else { o.redis_key_prefix };
+    let key_prefix = if o.redis_key_prefix.is_empty() { "Fulow:JobScheduler:".to_string() } else { o.redis_key_prefix };
 
     let instance_id = o
         .instance_id

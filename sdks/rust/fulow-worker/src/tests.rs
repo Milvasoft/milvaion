@@ -1040,9 +1040,7 @@ fn options_from_env() {
     assert_eq!(defaults.redis_url.as_deref(), Some("redis://localhost:6379"));
 
     assert!(WorkerOptions::from_lookup(|k| (k == "FULOW_MAX_PARALLEL_JOBS").then(|| "many".to_string())).is_err());
-    assert!(
-        WorkerOptions::from_lookup(|k| (k == "FULOW_RABBITMQ_QUEUE_TYPE").then(|| "stream".to_string())).is_err()
-    );
+    assert!(WorkerOptions::from_lookup(|k| (k == "FULOW_RABBITMQ_QUEUE_TYPE").then(|| "stream".to_string())).is_err());
 }
 
 #[test]
