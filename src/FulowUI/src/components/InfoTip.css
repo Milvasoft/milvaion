@@ -18,7 +18,7 @@
 
 .info-tip-box {
   position: fixed;
-  z-index: 10000;
+  z-index: 10200;
   max-width: 320px;
   padding: 8px 11px;
   border: 1px solid var(--border-color);

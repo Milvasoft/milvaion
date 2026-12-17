@@ -1354,6 +1354,7 @@
 
 .wfb-field-picker {
   max-height: 332px;
+  z-index: 10200;
 }
 
 .wfb-field-picker .wfb-palette-item {

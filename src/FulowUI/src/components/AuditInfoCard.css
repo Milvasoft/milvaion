@@ -31,7 +31,7 @@
 /* Drawn in <body>; top and right come from the button (AuditInfoCard.jsx). Above pages, below dialogs. */
 .audit-info-popover {
   position: fixed;
-  z-index: 1040;
+  z-index: 10200;
   min-width: 300px;
   max-width: calc(100vw - 16px);
   max-height: calc(100vh - 16px);

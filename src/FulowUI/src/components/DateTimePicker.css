@@ -79,7 +79,7 @@
 
 .mv-dtp-panel {
   position: fixed;
-  z-index: 10000;
+  z-index: 10200;
   background-color: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-lg);

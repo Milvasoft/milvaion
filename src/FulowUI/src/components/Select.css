@@ -69,7 +69,7 @@
 
 .mv-select-panel {
   position: fixed;
-  z-index: 10000;
+  z-index: 10200; /* portaled popups sit above modals and dialogs (10000 / 10050) */
   display: flex;
   flex-direction: column;
   max-height: 320px;
