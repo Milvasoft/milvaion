@@ -790,3 +790,11 @@
 .as-panel.as-dock {
   position: fixed;
 }
+
+/* Round icon buttons: no padding from the global button style, so the icon sits in the middle. */
+.as-send,
+.as-attach,
+.as-file-remove {
+  padding: 0;
+  line-height: 1;
+}
