@@ -62,8 +62,7 @@
     "loadList": "The apps could not be loaded.",
     "save": "The app could not be saved.",
     "delete": "The app could not be deleted.",
-    "load": "The app could not be loaded.",
-    "preview": "The preview could not be loaded."
+    "load": "The app could not be loaded."
   },
   "delete": {
     "title": "Delete app",
@@ -195,10 +194,7 @@
     "back": "Back to apps",
     "untitled": "Untitled app",
     "unsaved": "Unsaved changes",
-    "design": "Design",
-    "preview": "Preview",
     "settings": "Settings",
-    "previewSaved": "The preview shows the saved app. Save to see your changes.",
     "palette": "Components",
     "paletteHint": "Drag a component to any place on the page, or click to add it at the bottom. Drag components to move them; drag their edges and corners to resize them.",
     "empty": "Drag components here to build the page.",

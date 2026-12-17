@@ -62,8 +62,7 @@
     "loadList": "Uygulamalar yüklenemedi.",
     "save": "Uygulama kaydedilemedi.",
     "delete": "Uygulama silinemedi.",
-    "load": "Uygulama yüklenemedi.",
-    "preview": "Önizleme yüklenemedi."
+    "load": "Uygulama yüklenemedi."
   },
   "delete": {
     "title": "Uygulamayı sil",
@@ -195,10 +194,7 @@
     "back": "Uygulamalara dön",
     "untitled": "Adsız uygulama",
     "unsaved": "Kaydedilmemiş değişiklikler",
-    "design": "Tasarım",
-    "preview": "Önizleme",
     "settings": "Ayarlar",
-    "previewSaved": "Önizleme kaydedilmiş uygulamayı gösterir. Değişikliklerinizi görmek için kaydedin.",
     "palette": "Bileşenler",
     "paletteHint": "Bir bileşeni sayfada istediğin yere sürükle ya da en alta eklemek için tıkla. Taşımak için bileşenleri sürükle; boyutlandırmak için kenarlarından ve köşelerinden çek.",
     "empty": "Sayfayı oluşturmak için bileşenleri buraya sürükleyin.",

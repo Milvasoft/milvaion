@@ -620,7 +620,6 @@ export default function AppDesigner() {
   const [justSaved, setJustSaved] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const [mode, setMode] = useState('design')
   const [selected, setSelected] = useState(null)
   const [showSettings, setShowSettings] = useState(false)
   const [showAi, setShowAi] = useState(false)
@@ -630,7 +629,8 @@ export default function AppDesigner() {
   const [workflows, setWorkflows] = useState([])
   const [jobs, setJobs] = useState([])
   const targets = useMemo(() => ({ workflows, jobs }), [workflows, jobs])
-  const [preview, setPreview] = useState({ page: null, error: '', round: 0 })
+  // Counts the saves, so that the forms read their fields again from the saved app.
+  const [round, setRound] = useState(0)
   // The type being dragged in from the palette, for the size of its shadow on the grid.
   const [dragging, setDragging] = useState(null)
   const { modalProps, showConfirm, showError } = useModal()
@@ -751,7 +751,7 @@ export default function AppDesigner() {
       })
       setDirty(false)
       setSaved(prev => ({ ...prev, published: app.isPublished }))
-      setPreview(p => ({ ...p, round: p.round + 1 }))
+      setRound(r => r + 1)
       setJustSaved(true)
     } catch (err) {
       setError(getApiErrorMessage(err, t('errors.save')))
@@ -788,27 +788,13 @@ export default function AppDesigner() {
     wrap(appService.preview.describe(id)).then(({ ok, data }) => { if (active && ok) setDesignSchemas(data?.schemas ?? {}) })
 
     return () => { active = false }
-  }, [id, preview.round])
+  }, [id, round])
 
   const previewClient = useMemo(() => ({
     run: (componentId, input, action) => wrap(appService.preview.run(id, componentId, input, action)),
     result: (runId, componentId, action) => wrap(appService.preview.result(id, runId, componentId, action)),
     data: (componentId) => wrap(appService.preview.data(id, componentId)),
   }), [id])
-
-  useEffect(() => {
-    if (mode !== 'preview') return undefined
-
-    let active = true
-
-    wrap(appService.preview.describe(id)).then(({ ok, data }) => {
-      if (!active) return
-
-      setPreview(p => ({ ...p, page: ok ? data : null, error: ok ? '' : (data?.error || t('errors.preview')) }))
-    })
-
-    return () => { active = false }
-  }, [mode, id, preview.round, t])
 
   if (!app) {
     return (
@@ -886,14 +872,6 @@ export default function AppDesigner() {
           {!dirty && justSaved && <span className="ad-saved" role="status"><Icon name="check" size={14} /> {t('toast.saved')}</span>}
         </div>
         <div className="ad-actions">
-          <div className="ad-mode" role="tablist">
-            <button type="button" role="tab" aria-selected={mode === 'design'} className={mode === 'design' ? 'is-active' : ''} onClick={() => setMode('design')}>
-              <Icon name="edit" size={16} /> {t('designer.design')}
-            </button>
-            <button type="button" role="tab" aria-selected={mode === 'preview'} className={mode === 'preview' ? 'is-active' : ''} onClick={() => setMode('preview')}>
-              <Icon name="visibility" size={16} /> {t('designer.preview')}
-            </button>
-          </div>
           <button type="button" className="dtl-btn" onClick={() => { setSelected(null); setShowAi(true) }} title={t('aiDraft:appTitle')}><Icon name="auto_awesome" size={16} /> {t('aiDraft:toolbar')}</button>
           {saved.published && saved.path && (
             <a className="dtl-btn" href={appUrl(saved.path)} target="_blank" rel="noopener noreferrer" title={t('designer.openHint')}><Icon name="open_in_new" size={16} /> {t('designer.open')}</a>
@@ -907,37 +885,29 @@ export default function AppDesigner() {
 
       {error && <div className="form-error ad-error" role="alert"><Icon name="error" size={16} /><span>{error}</span></div>}
 
-      {mode === 'preview' ? (
-        <div className="ad-preview">
-          {dirty && <p className="ad-note"><Icon name="info" size={16} /> {t('designer.previewSaved')}</p>}
-          {preview.error && <div className="error">{preview.error}</div>}
-          {preview.page && <AppView key={preview.round} page={preview.page} client={previewClient} />}
-        </div>
-      ) : (
-        <div className="ad-body">
-          <aside className="ad-palette" aria-label={t('designer.palette')}>
-            <h2>{t('designer.palette')}</h2>
-            {COMPONENT_TYPES.map(({ type, icon }) => (
-              <button key={type} type="button" className="ad-palette-item" draggable
-                onDragStart={(e) => { e.dataTransfer.setData(NEW_TYPE, type); e.dataTransfer.setData('text/plain', ''); e.dataTransfer.effectAllowed = 'copy'; setDragging(type) }}
-                onDragEnd={() => setDragging(null)}
-                onClick={() => add(type)} title={t(`typeHints.${type}`)}>
-                <Icon name={icon} size={18} />
-                <span>{t(`types.${type}`)}</span>
-              </button>
-            ))}
-            <p className="ad-muted ad-palette-hint">{t('designer.paletteHint')}</p>
-          </aside>
+      <div className="ad-body">
+        <aside className="ad-palette" aria-label={t('designer.palette')}>
+          <h2>{t('designer.palette')}</h2>
+          {COMPONENT_TYPES.map(({ type, icon }) => (
+            <button key={type} type="button" className="ad-palette-item" draggable
+              onDragStart={(e) => { e.dataTransfer.setData(NEW_TYPE, type); e.dataTransfer.setData('text/plain', ''); e.dataTransfer.effectAllowed = 'copy'; setDragging(type) }}
+              onDragEnd={() => setDragging(null)}
+              onClick={() => add(type)} title={t(`typeHints.${type}`)}>
+              <Icon name={icon} size={18} />
+              <span>{t(`types.${type}`)}</span>
+            </button>
+          ))}
+          <p className="ad-muted ad-palette-hint">{t('designer.paletteHint')}</p>
+        </aside>
 
-          <div className="ad-canvas">
-            <div className="ad-design">
-              <AppView page={designPage} client={previewClient} design={design} />
-            </div>
+        <div className="ad-canvas">
+          <div className="ad-design">
+            <AppView page={designPage} client={previewClient} design={design} />
           </div>
         </div>
-      )}
+      </div>
 
-      {selectedComponent && mode === 'design' && (
+      {selectedComponent && (
         <ComponentPanel key={selectedComponent.id} component={selectedComponent} components={app.components} targets={targets} client={previewClient}
           onChange={(cid, patch) => setComponents(updateComponent(app.components, cid, patch))}
           onRemove={(cid) => { setComponents(removeComponent(app.components, cid)); setSelected(null) }}
@@ -946,7 +916,7 @@ export default function AppDesigner() {
 
       {showAi && (
         <AppAiPanel components={app.components} workflows={workflows} jobs={jobs}
-          onAccept={(next) => { setComponents(placeComponents(next)); setSelected(null); setMode('design'); setShowAi(false) }}
+          onAccept={(next) => { setComponents(placeComponents(next)); setSelected(null); setShowAi(false) }}
           onClose={() => setShowAi(false)} />
       )}
 

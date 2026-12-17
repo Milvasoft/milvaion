@@ -63,8 +63,7 @@
     "loadList": "Les applications n'ont pas pu être chargées.",
     "save": "L'application n'a pas pu être enregistrée.",
     "delete": "L'application n'a pas pu être supprimée.",
-    "load": "L'application n'a pas pu être chargée.",
-    "preview": "L'aperçu n'a pas pu être chargé."
+    "load": "L'application n'a pas pu être chargée."
   },
   "delete": {
     "title": "Supprimer l'application",
@@ -196,10 +195,7 @@
     "back": "Retour aux applications",
     "untitled": "Application sans nom",
     "unsaved": "Modifications non enregistrées",
-    "design": "Conception",
-    "preview": "Aperçu",
     "settings": "Paramètres",
-    "previewSaved": "L'aperçu montre l'application enregistrée. Enregistrez pour voir vos modifications.",
     "palette": "Composants",
     "paletteHint": "Faites glisser un composant n'importe où sur la page, ou cliquez pour l'ajouter en bas. Faites glisser les composants pour les déplacer, et leurs bords et coins pour les redimensionner.",
     "empty": "Glissez des composants ici pour construire la page.",
