@@ -269,7 +269,8 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `list_apps` | [Apps](57-apps.md): pages of forms, buttons, tables and charts over workflows | `WorkflowManagement.List` |
 | `get_app` | One app with its components and access settings; never its address | `WorkflowManagement.Detail` |
 | `docs_search` | Searches this documentation and returns the matching sections with their page | none |
-| `memory_search` | Searches what the [assistant](36-ai-assistant.md#memory) remembers: the caller's own memories and the project's | `AiAssistantManagement.Use` |
+| `read_guide` | Returns a part of the [Fulow guide](63-fulow-skill.md): `tools`, `workflows`, `troubleshooting` or `apps` | none |
+| `memory_search` | Searches what the [assistant](60-ai-memory.md) remembers: the caller's own memories and the project's | `AiAssistantManagement.Use` |
 | `remember`, `forget` | Saves or removes a personal memory of the signed-in user (not for api keys) | `AiAssistantManagement.Use` |
 | `remember_for_project`, `forget_for_project` | Saves or removes a memory for everybody in the project | `AiAssistantManagement.ManageMemory` |
 | `validate_workflow` | Checks a workflow definition (`steps`, `edges`, `name`, `inputSchema`, `cronExpression`) with the rules of a save and returns `{ valid, problems }`; saves nothing. See [Drafting with AI](59-ai-drafting.md#mcp) | `WorkflowManagement.Detail` |
@@ -346,13 +347,14 @@ All times are UTC. `since` on its own is the common case — "what failed since 
 
 ### Prompts
 
-Three prompt templates ship with the server, selectable in clients that support them:
+Four prompt templates ship with the server, selectable in clients that support them:
 
 | Prompt | What it does |
 |--------|--------------|
 | `diagnose_job` | Walks a failing job in order: failures, pattern, logs, worker health, then recent config changes |
 | `overnight_review` | Reviews a recent window and groups failures by cause rather than listing them |
 | `explain_workflow` | Describes a workflow's steps, branching and data flow in plain language |
+| `fulow_guide` | The [Fulow guide](./63-fulow-skill.md): concepts, working rules and common tasks, for an agent starting work with Fulow |
 
 These matter more than they look. Left to itself a model tends to start with whichever tool it read first; the prompts put a working order in front of it.
 
@@ -431,6 +433,10 @@ Without the header the same request returns 401, which is the quickest confirmat
 | **"does not have the '...' permission"** | Working as intended. Grant that permission to the key, or use a different key. |
 | **404 on /mcp** | The API predates MCP support, or a reverse proxy is not forwarding the path. |
 | **Client connects but lists no tools** | Usually a proxy stripping the `Accept: text/event-stream` header. |
+
+## The Fulow Skill
+
+Agents work better with Fulow when they know its concepts and how its tools fit together. The [Fulow skill](./63-fulow-skill.md) is that guide: install it in Claude Code or Claude Desktop, or let any MCP client read it from the server with the `fulow_guide` prompt and the `read_guide` tool.
 
 ## Deployment Notes
 
