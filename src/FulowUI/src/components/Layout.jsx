@@ -383,7 +383,7 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
             {/* Documentation Link */}
             {!isSidebarCollapsed && (
               <a
-                href="https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/milvaion-doc-guide"
+                href="https://portal.milvasoft.com/docs/fulow/fulow-doc-guide"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="sidebar-action-btn"

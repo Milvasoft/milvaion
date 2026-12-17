@@ -120,7 +120,7 @@ jobs:
             - `milvasoft/fulow-ui:${{ steps.get_version.outputs.version }}` (dashboard on its own, optional)
 
             ### 📖 Documentation
-            See the [documentation](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/milvaion-doc-guide) for usage instructions.
+            See the [documentation](https://portal.milvasoft.com/docs/fulow/fulow-doc-guide) for usage instructions.
 
             ### Installation
 

@@ -1,6 +1,6 @@
 ﻿# MCP Server
 
-This document covers the internals of Fulow's Model Context Protocol server and the api key authentication it depends on. For user-facing setup instructions see the [MCP Server](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/mcp-server) and [Api Keys](https://portal.milvasoft.com/docs/1.0.1/open-source-libs/milvaion/api-keys) portal docs.
+This document covers the internals of Fulow's Model Context Protocol server and the api key authentication it depends on. For user-facing setup instructions see the [MCP Server](https://portal.milvasoft.com/docs/fulow/2.0/mcp-server) and [Api Keys](https://portal.milvasoft.com/docs/fulow/2.0/api-keys) portal docs.
 
 ## Table of Contents
 

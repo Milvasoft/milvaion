@@ -5269,6 +5269,18 @@
         <member name="M:Fulow.Api.Migrations._20261217000000_P6cDurableExecution.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Fulow.Api.Migrations._20261217050000_RenameToFulow">
+            <summary>
+            Renames the API key tables of a database created before the product was called Fulow. A new database already has
+            the new names, so every step runs only when the old table is there.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261217050000_RenameToFulow.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261217050000_RenameToFulow.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Fulow.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.

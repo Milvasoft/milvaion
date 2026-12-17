@@ -20,8 +20,8 @@
 
 <p align="center">
   <a href="https://www.fulow.dev/">Website</a> ·
-  <a href="https://portal.milvasoft.com/docs/milvaion/2.0/introduction">Documentation</a> ·
-  <a href="https://portal.milvasoft.com/docs/milvaion/2.0/quick-start">Quick start</a> ·
+  <a href="https://portal.milvasoft.com/docs/fulow/2.0/introduction">Documentation</a> ·
+  <a href="https://portal.milvasoft.com/docs/fulow/2.0/quick-start">Quick start</a> ·
   <a href="https://github.com/Milvasoft/fulow/discussions">Discussions</a>
 </p>
 
@@ -82,7 +82,7 @@ Fulow keeps **deciding what runs** (the API and its workflow engine) apart from 
 - Agent steps with Claude, OpenAI or Gemini, using your own API keys
 - Knowledge bases stored in Fulow's own PostgreSQL, plus prompt and model evaluations
 - An assistant in the dashboard that drafts jobs and workflows and changes nothing without your confirmation
-- An [MCP server](https://portal.milvasoft.com/docs/milvaion/2.0/mcp-server) so Claude Code, Cursor or Copilot can run and inspect your jobs and workflows
+- An [MCP server](https://portal.milvasoft.com/docs/fulow/2.0/mcp-server) so Claude Code, Cursor or Copilot can run and inspect your jobs and workflows
 
 **Operations**
 - Real-time dashboard with live logs per run and per step, worker heartbeats and alerts on failure or timeout
@@ -142,7 +142,7 @@ Any other language can use the [worker protocol](./docs/githubdocs/WORKER-PROTOC
 | SSO and multiple projects in the free version | ✅ | ❌ | ❌ | ❌ |
 | License | Apache 2.0 | Sustainable Use | LGPL / commercial | Apache 2.0 |
 
-The [introduction](https://portal.milvasoft.com/docs/milvaion/2.0/introduction) has the full comparison and says when Fulow is not the right fit.
+The [introduction](https://portal.milvasoft.com/docs/fulow/2.0/introduction) has the full comparison and says when Fulow is not the right fit.
 
 ## Already running Hangfire or Quartz.NET?
 
@@ -156,7 +156,7 @@ builder.Services.AddFulowQuartzIntegration(builder.Configuration);
 builder.Services.AddQuartz(q => q.UseFulow(builder.Services));
 ```
 
-Move a job to a Fulow worker only when it outgrows in-process execution. See [Hangfire and Quartz.NET integration](https://portal.milvasoft.com/docs/milvaion/2.0/external-schedulers).
+Move a job to a Fulow worker only when it outgrows in-process execution. See [Hangfire and Quartz.NET integration](https://portal.milvasoft.com/docs/fulow/2.0/external-schedulers).
 
 ## Kubernetes
 
@@ -166,18 +166,18 @@ helm install fulow oci://ghcr.io/milvasoft/charts/fulow \
   --set postgresql.enabled=true --set rabbitmq.enabled=true --set redis.enabled=true
 ```
 
-For production, point the chart at your own PostgreSQL, RabbitMQ and Redis. See the [chart README](deploy/helm/fulow/README.md) and the [Kubernetes guide](https://portal.milvasoft.com/docs/milvaion/2.0/kubernetes-helm).
+For production, point the chart at your own PostgreSQL, RabbitMQ and Redis. See the [chart README](deploy/helm/fulow/README.md) and the [Kubernetes guide](https://portal.milvasoft.com/docs/fulow/2.0/kubernetes-helm).
 
 ## Documentation
 
 | Start here | Build | Run in production |
 |---|---|---|
-| [Introduction](https://portal.milvasoft.com/docs/milvaion/2.0/introduction) | [Workflows](https://portal.milvasoft.com/docs/milvaion/2.0/workflows) | [Deployment](https://portal.milvasoft.com/docs/milvaion/2.0/deployment) |
-| [Quick start](https://portal.milvasoft.com/docs/milvaion/2.0/quick-start) | [Connectors](https://portal.milvasoft.com/docs/milvaion/2.0/connectors) | [Reliability](https://portal.milvasoft.com/docs/milvaion/2.0/reliability) |
-| [Core concepts](https://portal.milvasoft.com/docs/milvaion/2.0/core-concepts) | [Forms and chat](./docs/portaldocs/49-forms-and-chat.md) | [Scaling](https://portal.milvasoft.com/docs/milvaion/2.0/scaling) |
-| [Your first worker](https://portal.milvasoft.com/docs/milvaion/2.0/your-first-worker) | [Workflow endpoints](./docs/portaldocs/50-workflow-endpoints.md) | [Monitoring](https://portal.milvasoft.com/docs/milvaion/2.0/monitoring) |
-| [Importing](./docs/portaldocs/44-importing.md) | [AI worker](https://portal.milvasoft.com/docs/milvaion/2.0/ai-worker) | [Configuration](https://portal.milvasoft.com/docs/milvaion/2.0/configuration) |
-| [Jobs as code](https://portal.milvasoft.com/docs/milvaion/2.0/jobs-as-code) | [Knowledge bases](./docs/portaldocs/48-knowledge-bases.md) | [Projects](https://portal.milvasoft.com/docs/milvaion/2.0/projects) |
+| [Introduction](https://portal.milvasoft.com/docs/fulow/2.0/introduction) | [Workflows](https://portal.milvasoft.com/docs/fulow/2.0/workflows) | [Deployment](https://portal.milvasoft.com/docs/fulow/2.0/deployment) |
+| [Quick start](https://portal.milvasoft.com/docs/fulow/2.0/quick-start) | [Connectors](https://portal.milvasoft.com/docs/fulow/2.0/connectors) | [Reliability](https://portal.milvasoft.com/docs/fulow/2.0/reliability) |
+| [Core concepts](https://portal.milvasoft.com/docs/fulow/2.0/core-concepts) | [Forms and chat](./docs/portaldocs/49-forms-and-chat.md) | [Scaling](https://portal.milvasoft.com/docs/fulow/2.0/scaling) |
+| [Your first worker](https://portal.milvasoft.com/docs/fulow/2.0/your-first-worker) | [Workflow endpoints](./docs/portaldocs/50-workflow-endpoints.md) | [Monitoring](https://portal.milvasoft.com/docs/fulow/2.0/monitoring) |
+| [Importing](./docs/portaldocs/44-importing.md) | [AI worker](https://portal.milvasoft.com/docs/fulow/2.0/ai-worker) | [Configuration](https://portal.milvasoft.com/docs/fulow/2.0/configuration) |
+| [Jobs as code](https://portal.milvasoft.com/docs/fulow/2.0/jobs-as-code) | [Knowledge bases](./docs/portaldocs/48-knowledge-bases.md) | [Projects](https://portal.milvasoft.com/docs/fulow/2.0/projects) |
 
 Developer docs (architecture, worker protocol, testing) are in [`docs/githubdocs`](./docs/githubdocs).
 

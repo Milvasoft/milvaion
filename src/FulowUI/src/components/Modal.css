@@ -14,6 +14,11 @@
   animation: fadeIn 0.15s ease;
 }
 
+/* Confirm and alert dialogs open from inside side panels, which are overlays too: keep them above. */
+.modal-overlay.modal-overlay-dialog {
+  z-index: 10050;
+}
+
 /* A page puts space above every child but the first. On an overlay that is a strip of the page
    left uncovered at the top. */
 .page > .modal-overlay {

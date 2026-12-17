@@ -79,7 +79,7 @@ function Modal({
   }
 
   return (
-    <div className="modal-overlay" onClick={handleBackdropClick}>
+    <div className="modal-overlay modal-overlay-dialog" onClick={handleBackdropClick}>
       <div className={`modal-content modal-${type} ${className}`}> {/* ✅ Apply custom className */}
         <div className="modal-header">
           <div className="modal-icon">
