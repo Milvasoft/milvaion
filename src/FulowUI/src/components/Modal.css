@@ -15,7 +15,7 @@
 }
 
 /* Confirm and alert dialogs open from inside side panels, which are overlays too: keep them above. */
-.modal-overlay.modal-overlay-dialog {
+body .modal-overlay.modal-overlay-dialog {
   z-index: 10050;
 }
 

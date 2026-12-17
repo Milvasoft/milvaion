@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
@@ -78,7 +79,9 @@ function Modal({
     onClose()
   }
 
-  return (
+  // Rendered on the page body: inside a page, page rules such as `.role-list .modal-overlay` pull the dialog
+  // under the side panel it was opened from.
+  return createPortal(
     <div className="modal-overlay modal-overlay-dialog" onClick={handleBackdropClick}>
       <div className={`modal-content modal-${type} ${className}`}> {/* ✅ Apply custom className */}
         <div className="modal-header">
@@ -122,7 +125,7 @@ function Modal({
         </div>
       </div>
     </div>
-  )
+  , document.body)
 }
 
 Modal.propTypes = {
