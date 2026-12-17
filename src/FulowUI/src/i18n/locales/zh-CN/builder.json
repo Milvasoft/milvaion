@@ -274,6 +274,8 @@
     "conditionExpression": "条件表达式",
     "conditionHint": "为 true 时流程从 <yes/> 端口送出，为 false 或 null 时从 <no/> 端口送出。其他值会使步骤失败。",
     "delaySeconds": "延迟（秒）",
+    "rateLimits": "速率限制",
+    "rateLimitsHint": "此步骤每次发送给 worker 时（包括重试）消耗的速率限制，作为作业自身限制之外的补充。若步骤指定了作业已有的限制，则键和单位以步骤为准。限制已满时，步骤在队列中等待下一个时间窗口。限制在 设置 > 限制 中定义。",
     "fieldCount_other": "{{count}} 个字段",
     "eachItem": "每一项",
     "runInput": "运行输入",

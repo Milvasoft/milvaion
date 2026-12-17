@@ -101,4 +101,30 @@ public class WorkflowStepRetryTests
         WorkflowEngineService.CreateDispatchJob(job, new JobOccurrence(), "{}", maxStepRetries: 0).MaxWorkerRetries.Should().BeNull("the job keeps its own retries");
         WorkflowEngineService.CreateDispatchJob(job, new JobOccurrence(), "{}", new WorkflowStepPolicy(), maxStepRetries: 2).MaxWorkerRetries.Should().Be(0);
     }
+
+    [Fact]
+    public void CreateDispatchJob_ShouldSpendTheStepsRateLimits_WithThoseOfTheJobItDoesNotName()
+    {
+        var job = new ScheduledJob
+        {
+            Id = Guid.CreateVersion7(),
+            RateLimits = [new RateLimitUse { Name = "stripe-api", Units = 1 }, new RateLimitUse { Name = "erp-api", Key = "{{ input.tenant }}", Units = 2 }],
+        };
+
+        var dispatch = WorkflowEngineService.CreateDispatchJob(job, new JobOccurrence(), "{}", stepRateLimits: [new RateLimitUse { Name = " Stripe-API ", Units = 5 }, new RateLimitUse { Name = "mail" }]);
+
+        dispatch.RateLimits.Select(u => (u.Name.Trim().ToLowerInvariant(), u.Units)).Should().BeEquivalentTo([("stripe-api", 5), ("mail", 1), ("erp-api", 2)],
+            "the step sets the units of a limit its job also names, so they are not spent twice");
+        dispatch.RateLimits.Single(u => u.Name == "erp-api").Key.Should().Be("{{ input.tenant }}");
+    }
+
+    [Fact]
+    public void CreateDispatchJob_WithoutRateLimits_ShouldNotGoThroughTheGate()
+    {
+        var dispatch = WorkflowEngineService.CreateDispatchJob(new ScheduledJob { Id = Guid.CreateVersion7() }, new JobOccurrence(), "{}");
+
+        dispatch.RateLimits.Should().BeEmpty();
+        Fulow.Application.Execution.ConcurrencyRules.UsesGate(dispatch).Should().BeFalse();
+        Fulow.Application.Execution.ConcurrencyRules.UsesGate(WorkflowEngineService.CreateDispatchJob(new ScheduledJob(), new JobOccurrence(), "{}", stepRateLimits: [new RateLimitUse { Name = "a" }])).Should().BeTrue();
+    }
 }

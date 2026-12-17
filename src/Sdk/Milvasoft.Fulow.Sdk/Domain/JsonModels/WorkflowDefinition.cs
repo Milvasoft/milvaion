@@ -98,6 +98,13 @@ public class WorkflowStepDefinition
     public WorkflowStepPolicy Policy { get; set; }
 
     /// <summary>
+    /// Task steps: the project's rate limits each dispatch of the step spends from, on top of the job's own. A step whose
+    /// limit is full waits queued until the window frees; every retry spends again. Null spends none.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<RateLimitUse> RateLimits { get; set; }
+
+    /// <summary>
     /// Version 1 only: node configuration. Upgraded to <see cref="Config"/> on read.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

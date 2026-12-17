@@ -182,6 +182,8 @@ public sealed class ExecutionGate(IServiceScopeFactory scopeFactory,
                     occurrence.ConcurrencyGroup = groupName;
 
                     await HoldAsync(db, job, occurrence, scopeName, groupName, reason, rate.RetryAt ?? now.AddSeconds(1), fromHold, ct);
+                    // Without this the hold is lost: the run stays queued with no waiting row, and nothing ever sends it.
+                    await db.SaveChangesAsync(ct);
                     await tx.CommitAsync(ct);
 
                     return new GateResult(GateVerdict.Hold, reason);

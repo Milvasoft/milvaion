@@ -241,6 +241,11 @@ public class WorkflowStepDto
     public WorkflowStepPolicy Policy { get; set; }
 
     /// <summary>
+    /// Rate limits each dispatch of the step spends from, on top of the job's own.
+    /// </summary>
+    public List<RateLimitUse> RateLimits { get; set; }
+
+    /// <summary>
     /// Delay in seconds before executing.
     /// </summary>
     public int DelaySeconds { get; set; }

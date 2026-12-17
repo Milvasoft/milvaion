@@ -13,6 +13,7 @@ using Fulow.Application.Interfaces.Coordination;
 using Fulow.Application.Interfaces.Secrets;
 using Fulow.Application.Interfaces.Workflows;
 using Fulow.Application.Dtos.AlertingDtos;
+using Fulow.Application.Execution;
 using Fulow.Application.Utils.Scheduling;
 using Fulow.Application.Workflows;
 using Fulow.Infrastructure.BackgroundServices.Base;
@@ -1468,7 +1469,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         {
             var (run, occ, stepDef, job, jobData) = dispatches[i];
 
-            var jobForDispatch = CreateDispatchJob(job, occ, jobData, stepDef.Policy, run.Workflow?.MaxStepRetries ?? 0);
+            var jobForDispatch = CreateDispatchJob(job, occ, jobData, stepDef.Policy, run.Workflow?.MaxStepRetries ?? 0, stepDef.RateLimits);
 
             bool published;
             var failureMessage = WorkflowStepRetry.PublishFailedError;
@@ -1534,7 +1535,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// <param name="jobData">The data of this dispatch.</param>
     /// <param name="policy">The step's policy, if it has one.</param>
     /// <param name="maxStepRetries">The workflow's Max Step Retries.</param>
-    internal static ScheduledJob CreateDispatchJob(ScheduledJob job, JobOccurrence occurrence, string jobData, WorkflowStepPolicy policy = null, int maxStepRetries = 0) => new()
+    /// <param name="stepRateLimits">The rate limits of the step, spent with the job's own.</param>
+    internal static ScheduledJob CreateDispatchJob(ScheduledJob job, JobOccurrence occurrence, string jobData, WorkflowStepPolicy policy = null, int maxStepRetries = 0, IReadOnlyCollection<RateLimitUse> stepRateLimits = null) => new()
     {
         Id = job.Id,
         // Secret references in the job data are looked up in this project.
@@ -1553,7 +1555,23 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         Version = job.Version,
         DisplayName = job.DisplayName,
         CreatorUserName = "WorkflowEngine",
+        // The publisher's gate spends them before the step goes to its worker; a full limit keeps the step queued.
+        RateLimits = StepRateLimits(job.RateLimits, stepRateLimits),
     };
+
+    /// <summary>
+    /// The rate limits a step spends: its own, and those of its job that the step does not name. A step that names a
+    /// limit of its job sets the key and units of that limit for itself, so the units are not spent twice.
+    /// </summary>
+    internal static List<RateLimitUse> StepRateLimits(IReadOnlyCollection<RateLimitUse> jobRateLimits, IReadOnlyCollection<RateLimitUse> stepRateLimits)
+    {
+        var uses = (stepRateLimits ?? []).Where(u => RateLimitRules.Normalize(u?.Name) != null).ToList();
+        var named = uses.Select(u => RateLimitRules.Normalize(u.Name)).ToHashSet(StringComparer.Ordinal);
+
+        uses.AddRange((jobRateLimits ?? []).Where(u => RateLimitRules.Normalize(u?.Name) is { } name && !named.Contains(name)));
+
+        return uses;
+    }
 
     private static void SendDeadlineAlert(IAlertNotifier alertNotifier, WorkflowRun run)
         => alertNotifier?.SendFireAndForget(AlertType.WorkflowDeadlineMissed, new AlertPayload
@@ -2036,6 +2054,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     child.ParentStepId = stepId;
                     child.ParentIteration = iteration;
                     child.Depth = run.Depth + 1;
+                    // A run a step starts is part of the trigger chain of its parent: the jobs and runs it ends start flow
+                    // triggers at the parent's depth, so a chain cannot restart its count by going through a child run.
+                    child.TriggerDepth = run.TriggerDepth;
                     child.Workflow = null;
                     created.Runs.Add(child);
                 }
@@ -2067,6 +2088,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     child.ParentStepId = stepId;
                     child.ParentIteration = iteration;
                     child.Depth = run.Depth + 1;
+                    // A run a step starts is part of the trigger chain of its parent: the jobs and runs it ends start flow
+                    // triggers at the parent's depth, so a chain cannot restart its count by going through a child run.
+                    child.TriggerDepth = run.TriggerDepth;
                     child.Workflow = null;
                     created.Runs.Add(child);
                 }

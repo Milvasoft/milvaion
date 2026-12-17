@@ -325,6 +325,91 @@ public class FlowTriggerDispatcherTests(ServicesWebApplicationFactory factory, I
         return run;
     }
 
+    private async Task<List<WorkflowRun>> SeedBodyRunsAsync(WorkflowRun parent, int count, WorkflowStatus status = WorkflowStatus.Completed)
+    {
+        var db = GetDbContext();
+        var runs = Enumerable.Range(1, count).Select(i => new WorkflowRun
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = parent.ProjectId,
+            WorkflowId = parent.WorkflowId,
+            CorrelationId = Guid.NewGuid(),
+            Status = status,
+            StartTime = DateTime.UtcNow.AddSeconds(-2),
+            EndTime = DateTime.UtcNow,
+            DurationMs = 2000,
+            ParentRunId = parent.Id,
+            ParentStepId = Guid.NewGuid(),
+            ParentIteration = i,
+            TestDefinition = new Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowDefinition { Steps = [] },
+            Depth = parent.Depth + 1,
+            TriggerDepth = parent.TriggerDepth,
+        }).ToList();
+
+        db.WorkflowRuns.AddRange(runs);
+        await db.SaveChangesAsync();
+
+        return runs;
+    }
+
+    [Fact]
+    public async Task BodyRunsOfALoop_ShouldStartNothing_OnlyTheEndOfTheRunThatHoldsThem()
+    {
+        await InitializeAsync();
+
+        var source = await SeedWorkflowAsync();
+        var trigger = await SeedTriggerAsync(await SeedWorkflowAsync(), WorkflowTriggerKind.Flow, Flow("workflow", source.Id, "success", "failure"));
+        var parent = await SeedEndedRunAsync(source, WorkflowStatus.Completed);
+        var bodies = await SeedBodyRunsAsync(parent, 4);
+        var failedBody = (await SeedBodyRunsAsync(parent, 1, WorkflowStatus.Failed)).Single();
+
+        // The engine reports the bodies as they end, then the parent.
+        await NewDispatcher().RunsEndedAsync([.. bodies.Select(b => b.Id), failedBody.Id], CancellationToken.None);
+
+        (await RunsOfAsync(trigger.Id)).Should().BeEmpty("a body run is part of its parent run, not an end of the workflow");
+
+        await NewDispatcher().RunsEndedAsync([parent.Id, .. bodies.Select(b => b.Id)], CancellationToken.None);
+
+        var run = (await RunsOfAsync(trigger.Id)).Should().ContainSingle().Subject;
+        ((string)System.Text.Json.Nodes.JsonNode.Parse(run.Input)!["runId"]).Should().Be(parent.Id.ToString());
+        (await FiringCountAsync(trigger.Id)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task RunOfACalledWorkflow_ShouldStillStartTheTriggersThatWatchIt()
+    {
+        await InitializeAsync();
+
+        var caller = await SeedWorkflowAsync();
+        var called = await SeedWorkflowAsync();
+        var trigger = await SeedTriggerAsync(await SeedWorkflowAsync(), WorkflowTriggerKind.Flow, Flow("workflow", called.Id, "success"));
+        var parent = await SeedEndedRunAsync(caller, WorkflowStatus.Completed);
+        var child = await SeedEndedRunAsync(called, WorkflowStatus.Completed);
+
+        // A sub-workflow run is a run of another workflow (no definition of its own), so its end is a real end.
+        await GetDbContext().WorkflowRuns.Where(r => r.Id == child.Id).ExecuteUpdateAsync(s => s.SetProperty(r => r.ParentRunId, parent.Id).SetProperty(r => r.ParentIteration, 0));
+
+        await NewDispatcher().RunsEndedAsync([child.Id], CancellationToken.None);
+
+        (await RunsOfAsync(trigger.Id)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task JobEnd_InABodyRun_ShouldCountTheTriggerDepthOfTheRunThatHoldsIt()
+    {
+        await InitializeAsync();
+
+        var (job, _, trigger) = await SeedJobWatcherAsync();
+        var parent = await SeedEndedRunAsync(await SeedWorkflowAsync(job.ProjectId), WorkflowStatus.Running, triggerDepth: 2);
+        var body = (await SeedBodyRunsAsync(parent, 1, WorkflowStatus.Running)).Single();
+        var occurrence = await SeedEndedOccurrenceAsync(job);
+        await GetDbContext().JobOccurrences.Where(o => o.Id == occurrence.Id).ExecuteUpdateAsync(s => s.SetProperty(o => o.WorkflowRunId, body.Id));
+
+        await NewDispatcher().OccurrencesEndedAsync([occurrence.Id], CancellationToken.None);
+
+        (await RunsOfAsync(trigger.Id)).Should().ContainSingle().Which.TriggerDepth.Should().Be(3);
+    }
+
     [Fact]
     public async Task WorkflowEnd_ShouldStartARun_OnceEvenWhenReportedTwice()
     {

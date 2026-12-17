@@ -1,3 +1,4 @@
+using Milvasoft.Fulow.Sdk.Domain.JsonModels;
 using FluentAssertions;
 using Fulow.Application.Dtos.WorkflowDtos;
 using Fulow.Application.Features.Workflows.UpdateWorkflow;
@@ -118,5 +119,23 @@ public class WorkflowStepPatchTests
         edges[0].TargetTempId.Should().Be(_saveId.ToString());
         edges[0].SourcePort.Should().Be("true");
         edges[0].EdgeConfigJson.Should().Be("{}");
+    }
+
+    [Fact]
+    public void Apply_ShouldReplaceTheRateLimits_AndRemoveThemWithAnEmptyList()
+    {
+        var steps = WorkflowStepPatch.ToSteps(Stored());
+
+        WorkflowStepPatch.Apply(steps, "database", new WorkflowStepChange { RateLimits = [new() { Name = "erp-api", Units = 3 }] }).Should().BeNull();
+        steps.Single(s => s.Key == "database").RateLimits.Should().ContainSingle().Which.Units.Should().Be(3);
+
+        // The other steps go back as they were stored, with their limits.
+        var stored = Stored();
+        stored[1].RateLimits = [new() { Name = "erp-api" }];
+        var again = WorkflowStepPatch.ToSteps(stored);
+        again.Single(s => s.Key == "database").RateLimits.Should().ContainSingle();
+
+        WorkflowStepPatch.Apply(again, "database", new WorkflowStepChange { RateLimits = [] }).Should().BeNull();
+        again.Single(s => s.Key == "database").RateLimits.Should().BeNull();
     }
 }

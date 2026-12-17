@@ -246,6 +246,7 @@ function graphFromApi(workflow) {
         // Kept as text so that what is being typed does not have to be valid at every moment.
         inputText: s.input == null ? '' : JSON.stringify(s.input, null, 2),
         policy: s.policy ?? null,
+        rateLimits: s.rateLimits?.length ? s.rateLimits : null,
         delaySeconds: s.delaySeconds || 0,
         disabled: !!s.disabled,
         positionX: s.positionX ?? (layout ? origin.x + (layout.get(s.id)?.x ?? 0) : 0),
@@ -395,11 +396,20 @@ function stepPayload(s, steps, edges) {
     config: holdsSteps(s) ? { ...s.config, body: bodyPayload(s.tempId, steps, edges) } : s.config ?? null,
     input: takesInput(s) ? parseInput(s.inputText).value ?? null : null,
     policy: isTask ? s.policy ?? null : null,
+    rateLimits: isTask ? rateLimitsPayload(s.rateLimits) : null,
     delaySeconds: Number(s.delaySeconds) || 0,
     disabled: canBeDisabled(s) && !!s.disabled,
     positionX: s.positionX,
     positionY: s.positionY,
   }
+}
+
+/** The rate limits of a step as the API takes them: named ones only, names as stored; null when there are none. */
+export function rateLimitsPayload(uses) {
+  const list = (uses ?? []).filter(u => u?.name?.trim())
+    .map(u => ({ name: u.name.trim().toLowerCase(), key: u.key?.trim() || null, units: Math.max(1, Number(u.units) || 1) }))
+
+  return list.length > 0 ? list : null
 }
 
 /** The body of a box as it is stored: its steps (with their ids) and the edges between them. */

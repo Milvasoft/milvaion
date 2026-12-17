@@ -175,6 +175,7 @@ public static class WorkflowInlineBody
             Config = s.Config,
             Input = s.Input,
             Policy = s.Policy,
+            RateLimits = s.RateLimits,
             Disabled = s.Disabled,
         });
 

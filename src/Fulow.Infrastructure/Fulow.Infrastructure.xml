@@ -1200,7 +1200,7 @@
             </summary>
             <returns>Occurrences that could not be published.</returns>
         </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.CreateDispatchJob(Milvasoft.Fulow.Sdk.Domain.ScheduledJob,Milvasoft.Fulow.Sdk.Domain.JobOccurrence,System.String,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepPolicy,System.Int32)">
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.CreateDispatchJob(Milvasoft.Fulow.Sdk.Domain.ScheduledJob,Milvasoft.Fulow.Sdk.Domain.JobOccurrence,System.String,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepPolicy,System.Int32,System.Collections.Generic.IReadOnlyCollection{Milvasoft.Fulow.Sdk.Domain.JsonModels.RateLimitUse})">
             <summary>
             The job as it is published for a step.
             </summary>
@@ -1209,6 +1209,13 @@
             <param name="jobData">The data of this dispatch.</param>
             <param name="policy">The step's policy, if it has one.</param>
             <param name="maxStepRetries">The workflow's Max Step Retries.</param>
+            <param name="stepRateLimits">The rate limits of the step, spent with the job's own.</param>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.StepRateLimits(System.Collections.Generic.IReadOnlyCollection{Milvasoft.Fulow.Sdk.Domain.JsonModels.RateLimitUse},System.Collections.Generic.IReadOnlyCollection{Milvasoft.Fulow.Sdk.Domain.JsonModels.RateLimitUse})">
+            <summary>
+            The rate limits a step spends: its own, and those of its job that the step does not name. A step that names a
+            limit of its job sets the key and units of that limit for itself, so the units are not spent twice.
+            </summary>
         </member>
         <member name="T:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass">
             <summary>

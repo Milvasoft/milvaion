@@ -286,4 +286,28 @@ public class WorkflowDefinitionRulesTests
         new() { TempId = "gate", StepName = "Gate", Key = "gate", NodeType = WorkflowNodeType.Condition, Config = gateConfig },
         new() { TempId = "later", StepName = "Later", Key = "later_step", NodeType = WorkflowNodeType.Task, JobId = Guid.CreateVersion7(), Input = laterInput },
     ];
+
+    [Fact]
+    public void RateLimits_OnATask_ShouldPass()
+        => WorkflowDefinitionRules.Validate([new() { TempId = "t", StepName = "T", JobId = Guid.CreateVersion7(), RateLimits = [new() { Name = "stripe-api", Key = "{{ input.customerId }}", Units = 2 }] }], [])
+                                  .Should().BeEmpty();
+
+    public static TheoryData<List<RateLimitUse>> BadRateLimits => new()
+    {
+        new List<RateLimitUse> { new() { Name = "Not A Name!" } },
+        new List<RateLimitUse> { new() { Name = "api", Units = 0 } },
+        new List<RateLimitUse> { new() { Name = "api" }, new() { Name = "api" } },
+        new List<RateLimitUse> { new() { Name = "api", Key = "{{ input." } },
+    };
+
+    [Theory]
+    [MemberData(nameof(BadRateLimits))]
+    public void RateLimits_Invalid_ShouldNameTheField(List<RateLimitUse> uses)
+        => WorkflowDefinitionRules.Validate([new() { TempId = "t", StepName = "T", JobId = Guid.CreateVersion7(), RateLimits = uses }], [])
+                                  .Should().ContainSingle().Which.Should().StartWith("Step 'T', RateLimits: ");
+
+    [Fact]
+    public void RateLimits_OnADelay_ShouldFail()
+        => WorkflowDefinitionRules.Validate([new() { TempId = "d", StepName = "Wait", NodeType = WorkflowNodeType.Delay, Config = JsonNode.Parse("{\"seconds\":5}")!.AsObject(), RateLimits = [new() { Name = "api" }] }], [])
+                                  .Should().ContainSingle().Which.Should().StartWith("Step 'Wait', RateLimits: ");
 }

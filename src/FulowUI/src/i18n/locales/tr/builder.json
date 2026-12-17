@@ -287,6 +287,8 @@
     "conditionExpression": "Koşul ifadesi",
     "conditionHint": "True akışı <yes/> portundan, false veya null <no/> portundan gönderir. Başka bir değer adımı başarısız kılar.",
     "delaySeconds": "Gecikme (saniye)",
+    "rateLimits": "Rate limit'ler",
+    "rateLimitsHint": "Bu adımın her worker'a gönderilişinde (retry'lar dahil) harcadığı rate limit'ler; işin kendi limitlerine ek olarak. İşin bir limitini burada da adlandırırsan anahtar ve birim adımınki olur. Limit doluysa adım bir sonraki pencereye kadar kuyrukta bekler. Limitler Ayarlar > Limitler altında tanımlanır.",
     "fieldCount_one": "{{count}} alan",
     "fieldCount_other": "{{count}} alan",
     "eachItem": "Her öğe",

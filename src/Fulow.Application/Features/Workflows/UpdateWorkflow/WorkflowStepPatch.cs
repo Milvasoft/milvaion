@@ -25,6 +25,7 @@ public static class WorkflowStepPatch
         Config = s.Config?.DeepClone().AsObject(),
         Input = s.Input?.DeepClone(),
         Policy = s.Policy,
+        RateLimits = s.RateLimits,
         DelaySeconds = s.DelaySeconds,
         Disabled = s.Disabled,
         PositionX = s.PositionX,
@@ -58,7 +59,7 @@ public static class WorkflowStepPatch
             return $"The workflow has no step with the key '{stepKey}'. The keys are: {string.Join(", ", steps.Select(s => s.Key))}.";
 
         if (change == null || !change.HasChanges)
-            return "Nothing to change. Send at least one of stepName, input, config, policy, delaySeconds or disabled.";
+            return "Nothing to change. Send at least one of stepName, input, config, policy, rateLimits, delaySeconds or disabled.";
 
         if (change.StepName is { } name)
         {
@@ -83,6 +84,10 @@ public static class WorkflowStepPatch
 
         if (change.Policy is { } policy)
             step.Policy = policy;
+
+        // An empty list takes every rate limit off the step.
+        if (change.RateLimits is { } rateLimits)
+            step.RateLimits = rateLimits.Count == 0 ? null : rateLimits;
 
         if (change.DelaySeconds is { } delay)
             step.DelaySeconds = delay;
@@ -132,6 +137,9 @@ public class WorkflowStepChange
     /// <summary>Replaces the retry policy of the step.</summary>
     public WorkflowStepPolicy Policy { get; set; }
 
+    /// <summary>Replaces the rate limits of the step; an empty list removes them.</summary>
+    public List<RateLimitUse> RateLimits { get; set; }
+
     /// <summary>New delay before the step runs.</summary>
     public int? DelaySeconds { get; set; }
 
@@ -139,5 +147,5 @@ public class WorkflowStepChange
     public bool? Disabled { get; set; }
 
     /// <summary>Whether anything is to change.</summary>
-    public bool HasChanges => StepName != null || Input != null || Config != null || Policy != null || DelaySeconds != null || Disabled != null;
+    public bool HasChanges => StepName != null || Input != null || Config != null || Policy != null || RateLimits != null || DelaySeconds != null || Disabled != null;
 }

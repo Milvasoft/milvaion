@@ -55,7 +55,14 @@ public static class WorkflowDefinitionRules
             {
                 Check(step, () => ValidateInput(step.Input, upstreamKeys));
                 Check(step, () => ValidatePolicy(step.Policy));
+                Check(step, () =>
+                {
+                    if (Execution.ExecutionControlValidation.CheckRateLimits(step.RateLimits) is { } rateLimitError)
+                        throw new FormatException($"RateLimits: {rateLimitError}");
+                });
             }
+            else if (step.RateLimits is { Count: > 0 })
+                Check(step, () => throw new FormatException("RateLimits: Only a Task step sends a job to a worker and spends rate limits."));
 
             foreach (var edge in edgeList.Where(e => e.SourceTempId == step.TempId))
             {

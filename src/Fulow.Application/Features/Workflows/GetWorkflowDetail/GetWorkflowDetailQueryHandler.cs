@@ -103,6 +103,7 @@ public class GetWorkflowDetailQueryHandler(IFulowRepositoryBase<Workflow> workfl
                 Config = s.Config,
                 Input = s.Input,
                 Policy = s.Policy,
+                RateLimits = s.RateLimits,
                 DelaySeconds = s.DelaySeconds,
                 Disabled = s.Disabled,
                 PositionX = s.PositionX,

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocalStorageState } from '../../../hooks/useLocalStorageState'
 import Icon from '../../../components/Icon'
 import InfoTip from '../../../components/InfoTip'
+import RateLimitUses from '../../../components/RateLimitUses'
 import Select from '../../../components/Select'
 import { switchableTypes } from './nodeCatalog'
 import InlineTaskEditor from './InlineTaskEditor'
@@ -398,6 +399,11 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
             </div>
 
             <PolicyEditor policy={step.policy} onChange={policy => update('policy', policy)} />
+
+            <div className="wfb-field">
+              <label><InfoTip text={t('panel.rateLimitsHint')} />{t('panel.rateLimits')}</label>
+              <RateLimitUses value={step.rateLimits ?? []} onChange={uses => update('rateLimits', uses.length > 0 ? uses : null)} />
+            </div>
           </>
         )}
       </FieldDropZone>

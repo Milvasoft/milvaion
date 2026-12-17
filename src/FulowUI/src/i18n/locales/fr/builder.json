@@ -300,6 +300,8 @@
     "conditionExpression": "Expression de condition",
     "conditionHint": "Vrai envoie le flux par le port <yes/>, faux ou null par le port <no/>. Toute autre valeur fait échouer l'étape.",
     "delaySeconds": "Délai (secondes)",
+    "rateLimits": "Limites de débit",
+    "rateLimitsHint": "Limites de débit que cette étape consomme à chaque envoi à un worker, nouvelles tentatives comprises, en plus de celles de la tâche. Une étape qui nomme une limite de sa tâche fixe elle-même la clé et les unités. Quand une limite est pleine, l'étape attend en file jusqu'à la fenêtre suivante. Les limites se définissent dans Paramètres > Limites.",
     "fieldCount_one": "{{count}} champ",
     "fieldCount_many": "{{count}} champs",
     "fieldCount_other": "{{count}} champs",

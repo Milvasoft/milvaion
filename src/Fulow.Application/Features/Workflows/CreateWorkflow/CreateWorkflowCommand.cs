@@ -169,6 +169,12 @@ public class CreateWorkflowStepDto
     public WorkflowStepPolicy Policy { get; set; }
 
     /// <summary>
+    /// Task steps: the project's rate limits each dispatch of the step spends from, on top of the job's own. A step whose
+    /// limit is full waits queued until the window frees; every retry spends again. Null spends none.
+    /// </summary>
+    public List<RateLimitUse> RateLimits { get; set; }
+
+    /// <summary>
     /// Delay in seconds.
     /// </summary>
     public int DelaySeconds { get; set; } = 0;

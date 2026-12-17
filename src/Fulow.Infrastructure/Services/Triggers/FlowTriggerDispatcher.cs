@@ -102,7 +102,9 @@ public sealed class FlowTriggerDispatcher(IServiceScopeFactory scopeFactory,
 
             var ids = runIds.Distinct().ToList();
 
-            var workflowIds = await dbContext.WorkflowRuns.IgnoreQueryFilters([FulowDbContext.ProjectFilterName]).Where(r => ids.Contains(r.Id)).Select(r => r.WorkflowId).Distinct().ToListAsync(cancellationToken);
+            // A body run (the steps a ForEach or TryCatch holds, one per item) is part of the run that started it, not an
+            // end of the workflow: only that run's own end counts, else a loop of N items would fire N times.
+            var workflowIds = await dbContext.WorkflowRuns.IgnoreQueryFilters([FulowDbContext.ProjectFilterName]).Where(r => ids.Contains(r.Id) && !(r.ParentRunId != null && r.TestDefinition != null)).Select(r => r.WorkflowId).Distinct().ToListAsync(cancellationToken);
             var triggers = await WatchersAsync(dbContext, workflowIds, cancellationToken);
 
             if (triggers.Count == 0)
@@ -116,7 +118,7 @@ public sealed class FlowTriggerDispatcher(IServiceScopeFactory scopeFactory,
                                       .Include(r => r.StepOccurrences)
                                       .AsSplitQuery()
                                       // A test run from the editor starts nothing.
-                                      .Where(r => ids.Contains(r.Id) && watched.Contains(r.WorkflowId) && !r.IsTest)
+                                      .Where(r => ids.Contains(r.Id) && watched.Contains(r.WorkflowId) && !r.IsTest && !(r.ParentRunId != null && r.TestDefinition != null))
                                       .ToListAsync(cancellationToken);
 
             var ends = runs.Where(r => FlowTriggerEvents.StateOf(r.Status, r.Error) != null)

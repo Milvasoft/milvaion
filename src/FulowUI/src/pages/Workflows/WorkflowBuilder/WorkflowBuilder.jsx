@@ -132,7 +132,7 @@ const FINISHED_RUN = new Set([2, 3, 4, 5])
 const TEST_OUTCOME = { 2: 'completed', 3: 'failed', 4: 'cancelled', 5: 'partial' }
 
 // Typing in one of these is one undo step per pause rather than one per letter.
-const typedStepFields = new Set(['stepName', 'delaySeconds', 'inputText', 'config', 'policy'])
+const typedStepFields = new Set(['stepName', 'delaySeconds', 'inputText', 'config', 'policy', 'rateLimits'])
 
 // Text boxes with their own content, where Ctrl+Z belongs to the box and not to the workflow.
 const ownUndo = '.wfb-palette, .wfb-tag-input, .wfb-draft, .wfb-rule, .mv-jobselect-menu, .mv-select-panel, .wfb-yaml'

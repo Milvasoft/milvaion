@@ -1,9 +1,16 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Fulow.Application.Utils.Models.Options;
+using Fulow.Domain;
+using Fulow.Domain.Enums;
+using Fulow.Infrastructure.BackgroundServices;
 using Fulow.Application.Execution;
 using Fulow.Infrastructure.Services.Execution;
 using Fulow.IntegrationTests.TestBase;
+using Milvasoft.Fulow.Sdk.Domain;
 using Milvasoft.Fulow.Sdk.Domain.Enums;
 using Milvasoft.Fulow.Sdk.Domain.JsonModels;
 using System.Text.Json.Nodes;
@@ -41,6 +48,102 @@ public class ExecutionLimitsAndDurableTests(ServicesWebApplicationFactory factor
 
         (await gate.EnterAsync(job, second.Id, false, CancellationToken.None)).Verdict.Should().Be(GateVerdict.Skip);
         (await GetOccurrenceAsync(second.Id)).Status.Should().Be(JobOccurrenceStatus.Skipped);
+    }
+
+    [Fact]
+    public async Task Gate_WithAFullRateLimit_ShouldStoreTheHold_SoTheRunIsReleasedLater()
+    {
+        await InitializeAsync();
+
+        var job = await SeedScheduledJobAsync("RateJob");
+        var limitName = $"job-api-{Guid.NewGuid():N}"[..28];
+        var db = GetDbContext();
+        db.RateLimits.Add(new RateLimit { Id = Guid.CreateVersion7(), ProjectId = job.ProjectId, Name = limitName, Limit = 1, Window = RateLimitWindow.Day });
+        await db.SaveChangesAsync();
+        _serviceProvider.GetRequiredService<IRateLimitSpender>().Invalidate(job.ProjectId);
+
+        job.RateLimits = [new RateLimitUse { Name = limitName }];
+        var first = await SeedJobOccurrenceAsync(job.Id, "RateJob");
+        var second = await SeedJobOccurrenceAsync(job.Id, "RateJob");
+        var gate = _serviceProvider.GetRequiredService<IExecutionGate>();
+
+        (await gate.EnterAsync(job, first.Id, false, CancellationToken.None)).Verdict.Should().Be(GateVerdict.Admit);
+        (await gate.EnterAsync(job, second.Id, false, CancellationToken.None)).Verdict.Should().Be(GateVerdict.Hold);
+
+        var held = await GetOccurrenceAsync(second.Id);
+        held.Status.Should().Be(JobOccurrenceStatus.Queued);
+        held.HoldReason.Should().Contain(limitName);
+        (await GetDbContext().HeldDispatches.IgnoreQueryFilters().AsNoTracking().AnyAsync(h => h.OccurrenceId == second.Id)).Should().BeTrue("the release service sends it when the window frees");
+    }
+
+    [Fact]
+    public async Task StepRateLimit_ShouldSendTheFirstStep_AndKeepTheSecondQueued_UntilTheWindowFrees()
+    {
+        await InitializeAsync();
+
+        var job = await SeedScheduledJobAsync("StepLimitJob");
+        var limitName = $"step-api-{Guid.NewGuid():N}"[..30];
+        var uses = new List<RateLimitUse> { new() { Name = limitName } };
+
+        // Two steps side by side, both spending from a limit of one unit a day.
+        var first = new WorkflowStepDefinition { Id = Guid.CreateVersion7(), Key = "first", StepName = "First", NodeType = WorkflowNodeType.Task, JobId = job.Id, Order = 1, RateLimits = uses };
+        var second = new WorkflowStepDefinition { Id = Guid.CreateVersion7(), Key = "second", StepName = "Second", NodeType = WorkflowNodeType.Task, JobId = job.Id, Order = 2, RateLimits = uses };
+        var workflow = new Workflow
+        {
+            Id = Guid.CreateVersion7(),
+            Name = "Step rate limit",
+            IsActive = true,
+            Definition = new WorkflowDefinition { Steps = [first, second], Edges = [] },
+        };
+
+        var db = GetDbContext();
+        db.Workflows.Add(workflow);
+        await db.SaveChangesAsync();
+
+        db.RateLimits.Add(new RateLimit { Id = Guid.CreateVersion7(), ProjectId = workflow.ProjectId, Name = limitName, Limit = 1, Window = RateLimitWindow.Day });
+        await db.SaveChangesAsync();
+
+        // As saving a limit does: the gate reads the limits of the project again.
+        _serviceProvider.GetRequiredService<IRateLimitSpender>().Invalidate(workflow.ProjectId);
+
+        var trigger = await _serviceProvider.GetRequiredService<MediatR.IMediator>().Send(new Fulow.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand { WorkflowId = workflow.Id, Reason = "Test run" });
+        var runId = trigger.Data.Id;
+
+        var engine = new WorkflowEngineService(_serviceProvider,
+                                               Options.Create(new WorkflowEngineOptions { Enabled = true, PollingIntervalSeconds = 1, SweepIntervalSeconds = 1 }),
+                                               _serviceProvider.GetRequiredService<ILoggerFactory>(),
+                                               null);
+
+        await engine.StartAsync(CancellationToken.None);
+
+        List<JobOccurrence> occurrences = [];
+
+        try
+        {
+            var dispatched = await WaitForConditionAsync(async () =>
+            {
+                occurrences = await GetDbContext().JobOccurrences.IgnoreQueryFilters().AsNoTracking().Where(o => o.WorkflowRunId == runId).ToListAsync();
+
+                return occurrences.Count == 2 && occurrences.Count(o => o.HoldReason == null && o.Status == JobOccurrenceStatus.Queued) == 1 && occurrences.Count(o => o.HoldReason != null) == 1;
+            }, timeout: TimeSpan.FromSeconds(30), pollInterval: TimeSpan.FromMilliseconds(250));
+
+            dispatched.Should().BeTrue("one step spends the only unit of the day and goes, the other waits for the window ({0})",
+                                       string.Join("; ", occurrences.Select(o => $"{o.Status}/{o.StepStatus}/{o.HoldReason}/{o.Exception}")));
+        }
+        finally
+        {
+            await engine.StopAsync(CancellationToken.None);
+            engine.Dispose();
+        }
+
+        var held = occurrences.Single(o => o.HoldReason != null);
+        held.Status.Should().Be(JobOccurrenceStatus.Queued);
+        held.StepStatus.Should().Be(WorkflowStepStatus.Running, "the engine counts the step as sent; the gate holds it");
+        held.HoldReason.Should().Contain(limitName);
+
+        var waiting = await GetDbContext().HeldDispatches.IgnoreQueryFilters().AsNoTracking().SingleAsync(h => h.OccurrenceId == held.Id);
+        waiting.ReleaseAfter.Should().BeAfter(DateTime.UtcNow.AddMinutes(-1), "it is released when the day window ends");
+        waiting.Job.Should().Contain(limitName, "the released step spends from the step's limit again");
     }
 
     [Fact]

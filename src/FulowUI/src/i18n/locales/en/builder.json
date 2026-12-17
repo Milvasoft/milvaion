@@ -287,6 +287,8 @@
     "conditionExpression": "Condition expression",
     "conditionHint": "True sends the flow out of the <yes/> port, false or null out of the <no/> port. Anything else fails the step.",
     "delaySeconds": "Delay (seconds)",
+    "rateLimits": "Rate limits",
+    "rateLimitsHint": "Rate limits this step spends from each time it is sent to a worker, retries included, on top of the job's own. A step that names a limit of its job sets the key and units for itself. When a limit is full the step waits queued for its next window. Define limits under Settings > Limits.",
     "fieldCount_one": "{{count}} field",
     "fieldCount_other": "{{count}} fields",
     "eachItem": "Each item",
