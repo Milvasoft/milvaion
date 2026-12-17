@@ -58,6 +58,10 @@ public class AiBudgetGuard(IServiceScopeFactory scopeFactory, IAlertNotifier ale
             if (claimed == 0)
                 continue;
 
+            scope.ServiceProvider.GetService<Fulow.Application.Features.Ai.Agent.BackgroundAgentEvents>()?.Raise(budget.ProjectId, AgentEventType.BudgetReached, $"budget:{budget.Id}:{periodStart:yyyyMMdd}",
+                                                                                                                 $"AI budget '{budget.Name}' reached its limit",
+                                                                                                                 $"Budget id {budget.Id}: spent {spent} of {budget.Limit} since {periodStart:yyyy-MM-dd} UTC, action {budget.Action}.");
+
             var consequence = budget.Action == AiBudgetAction.Stop ? "New AI calls are refused until the next period." : "AI calls go on.";
 
             alertNotifier.SendFireAndForget(AlertType.AiBudgetReached, new AlertPayload

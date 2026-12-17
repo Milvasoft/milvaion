@@ -445,6 +445,10 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         if (processed && endedRunIds.Count > 0 && _serviceProvider.GetService<IFlowTriggerDispatcher>() is { } flowTriggers)
             await flowTriggers.RunsEndedAsync(endedRunIds, CancellationToken.None);
 
+        // The background agent looks at the ones that failed.
+        if (processed && endedRunIds.Count > 0)
+            _serviceProvider.GetService<Fulow.Application.Features.Ai.Agent.BackgroundAgentEvents>()?.RunsEnded(endedRunIds);
+
         return claimed.Count;
     }
 

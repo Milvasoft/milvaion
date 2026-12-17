@@ -2513,6 +2513,24 @@
             Whether the base URL may be at a private address.
             </summary>
         </member>
+        <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionListDto.ContextWindow">
+            <summary>Context window override; null for the family's value.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionListDto.MaxTools">
+            <summary>Tools-at-once override.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionListDto.SmallModel">
+            <summary>Small-model override.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionListDto.JsonToolCalls">
+            <summary>JSON tool call override.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionListDto.UseForQuickSteps">
+            <summary>Whether the assistant uses this connection for its quick steps.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionListDto.Profile">
+            <summary>What the default model can do, with the overrides applied.</summary>
+        </member>
         <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionListDto.AuditInfo">
             <summary>
             Who created and last changed the connection, and when.
@@ -2572,6 +2590,24 @@
             <summary>
             Output tokens the test used.
             </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionTestResultDto.NativeTools">
+            <summary>Whether the model called a test tool through the provider's own tool calls. Null when the test failed.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionTestResultDto.JsonTools">
+            <summary>Whether it called the tool through a JSON answer; only tried when native calls failed.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionTestResultDto.Profile">
+            <summary>What the default model can do, as the connection is set now.</summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AiConnectionDtos.AiModelProfileDto">
+            <summary>What a model can do, as the assistant plans for it.</summary>
+        </member>
+        <member name="M:Fulow.Application.Dtos.AiConnectionDtos.AiModelProfileDto.#ctor(System.Int32,System.Int32,System.Boolean,System.Boolean,System.String)">
+            <summary>What a model can do, as the assistant plans for it.</summary>
+        </member>
+        <member name="M:Fulow.Application.Dtos.AiConnectionDtos.AiModelProfileDto.From(Fulow.Ai.AiModelProfile)">
+            <summary>The DTO of a profile.</summary>
         </member>
         <member name="T:Fulow.Application.Dtos.AiDraftDtos.AiDraftPreviewDto">
             <summary>
@@ -10868,6 +10904,117 @@
         <member name="M:Fulow.Application.Features.Ai.Agents.AgentToolConfig.McpToolName(System.String)">
             <summary>Name the model sees for a tool of this MCP server.</summary>
         </member>
+        <member name="T:Fulow.Application.Features.Ai.Agent.AgentIdentity">
+            <summary>
+            Who the background agent is while it works: a service identity that may only read. Tools check their permissions
+            against it the same way they check a user's; whatever would change something, the agent can only propose.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Agent.AgentIdentity.Name">
+            <summary>The name in logs and audit records.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Agent.AgentIdentity.Current">
+            <summary>The agent, while code runs on its behalf; otherwise null.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Agent.AgentIdentity.Permissions">
+            <summary>The permissions of the agent: every list and detail permission, nothing that changes data.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Agent.AgentIdentity.Enter">
+            <summary>Runs what follows as the agent, until the result is disposed.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Agent.BackgroundAgentEvent">
+            <summary>An event the background agent may investigate.</summary>
+            <param name="ProjectId">The project.</param>
+            <param name="Event">What happened.</param>
+            <param name="Fingerprint">The problem: the same fingerprint within a watch's cooldown adds to the open task.</param>
+            <param name="Subject">One line for people.</param>
+            <param name="Details">What the event said.</param>
+            <param name="RunIds">For ended workflow runs: their ids; the failed ones become events.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Agent.BackgroundAgentEvent.#ctor(System.Int32,Fulow.Domain.AgentEventType,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.Guid})">
+            <summary>An event the background agent may investigate.</summary>
+            <param name="ProjectId">The project.</param>
+            <param name="Event">What happened.</param>
+            <param name="Fingerprint">The problem: the same fingerprint within a watch's cooldown adds to the open task.</param>
+            <param name="Subject">One line for people.</param>
+            <param name="Details">What the event said.</param>
+            <param name="RunIds">For ended workflow runs: their ids; the failed ones become events.</param>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Agent.BackgroundAgentEvent.ProjectId">
+            <summary>The project.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Agent.BackgroundAgentEvent.Event">
+            <summary>What happened.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Agent.BackgroundAgentEvent.Fingerprint">
+            <summary>The problem: the same fingerprint within a watch's cooldown adds to the open task.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Agent.BackgroundAgentEvent.Subject">
+            <summary>One line for people.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Agent.BackgroundAgentEvent.Details">
+            <summary>What the event said.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Agent.BackgroundAgentEvent.RunIds">
+            <summary>For ended workflow runs: their ids; the failed ones become events.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Agent.BackgroundAgentEvents">
+            <summary>
+            Where the platform reports what the background agent watches for. Raising never blocks and never fails the caller: the
+            queue is bounded, and when it is full the oldest event is dropped.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Agent.BackgroundAgentEvents.Reader">
+            <summary>The events, for the agent.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Agent.BackgroundAgentEvents.Raise(System.Int32,Fulow.Domain.AgentEventType,System.String,System.String,System.String)">
+            <summary>Reports an event.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Agent.BackgroundAgentEvents.RunsEnded(System.Collections.Generic.IEnumerable{System.Guid})">
+            <summary>Reports workflow runs that ended; the agent looks up which of them failed.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Agent.BackgroundAgentRules">
+            <summary>The rules of the background agent that need no database: when a watch is quiet, what it is told, what it may propose.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Agent.BackgroundAgentRules.ProposeTool">
+            <summary>The tool through which the agent suggests a change.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Agent.BackgroundAgentRules.MaxTurns">
+            <summary>Model calls of one investigation.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Agent.BackgroundAgentRules.MaxProposals">
+            <summary>Proposals of one investigation.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Agent.BackgroundAgentRules.AtOnce">
+            <summary>Investigations running at the same time on one server.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Agent.BackgroundAgentRules.MaxAttempts">
+            <summary>Tries before an investigation counts as failed.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Agent.BackgroundAgentRules.Excluded">
+            <summary>Read-only tools the agent does not get: they write the memory of a signed-in user.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Agent.BackgroundAgentRules.IsQuiet(Fulow.Domain.AgentWatch,System.DateTime)">
+            <summary>Whether the hour falls in the quiet hours of a watch; from 22 to 6 wraps around midnight.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Agent.BackgroundAgentRules.Matches(Fulow.Domain.AgentWatch,System.String)">
+            <summary>Whether an event passes the filter of its watch.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Agent.BackgroundAgentRules.DigestDue(Fulow.Domain.AgentSetting,System.DateTime)">
+            <summary>Whether the daily summary is due.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Agent.BackgroundAgentRules.ProposeToolDefinition(System.Collections.Generic.IEnumerable{System.String})">
+            <summary>The tool the agent proposes changes with; the change itself waits for a person.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Agent.BackgroundAgentRules.ReadProposal(System.String,System.Collections.Generic.IReadOnlySet{System.String})">
+            <summary>The tool, arguments and reason of a proposal, or why it cannot be made.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Agent.BackgroundAgentRules.Instructions(System.String)">
+            <summary>The instructions of an investigation.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Agent.BackgroundAgentRules.DigestInstructions(System.String)">
+            <summary>The instructions of the daily summary.</summary>
+        </member>
         <member name="T:Fulow.Application.Features.Ai.AiPreviews">
             <summary>
             Previews of what a call would send.
@@ -11053,7 +11200,7 @@
             from the tool's code, and what may run at all by the user's permissions.
             </remarks>
         </member>
-        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.Build(System.String,System.String,System.Collections.Generic.IReadOnlyList{System.ValueTuple{System.Boolean,System.String,System.String}})">
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.Build(System.String,System.String,System.Collections.Generic.IReadOnlyList{System.ValueTuple{System.Boolean,System.String,System.String}},System.Boolean)">
             <summary>
             Builds the instructions. They are the same for every call of a user in a project, so that the provider can keep them
             in its prompt cache; what changes from message to message (the time, the page) is in <see cref="M:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.Context(System.DateTime,System.String)"/>.
@@ -11061,6 +11208,7 @@
             <param name="userName">The signed-in user.</param>
             <param name="projectSlug">The current project.</param>
             <param name="memories">What the assistant remembers, most recently used first; they change rarely.</param>
+            <param name="compactGuide">Whether the model gets the short guide (small models).</param>
         </member>
         <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.Memories(System.Collections.Generic.IReadOnlyList{System.ValueTuple{System.Boolean,System.String,System.String}})">
             <summary>
@@ -11130,6 +11278,27 @@
         </member>
         <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Understood(Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Refinement)">
             <summary>The block the main model gets after the user's message.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantSkill">
+            <summary>
+            The Fulow skill (<c>skills/fulow</c>), built into the server: the guide goes into the assistant's instructions, the
+            references are read with <c>read_guide</c>, and agents outside read the same files over MCP.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantSkill.ReadGuideTool">
+            <summary>The name of the tool that reads a reference.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantSkill.Guide">
+            <summary>The guide, without its front matter.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantSkill.Compact">
+            <summary>The short guide for small models.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantSkill.Topics">
+            <summary>The topics of <see cref="M:Fulow.Application.Features.Ai.Assistant.AssistantSkill.Read(System.String)"/>: the reference files, by name.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantSkill.Read(System.String)">
+            <summary>A reference by topic, or null when there is no such topic.</summary>
         </member>
         <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantToolArguments">
             <summary>
@@ -11423,6 +11592,9 @@
             The settings of <paramref name="connection"/> with <paramref name="apiKey"/> as the key.
             </summary>
         </member>
+        <member name="M:Fulow.Application.Features.Ai.Connections.AiConnectionExtensions.Profile(Fulow.Domain.AiConnection,System.String)">
+            <summary>What the connection's default model can do: its family's values with the connection's own in their place.</summary>
+        </member>
         <member name="M:Fulow.Application.Features.Ai.Connections.AiConnectionExtensions.HasPrices(Fulow.Domain.AiConnection)">
             <summary>
             Whether the cost of calls through the connection can be computed. False without a connection.
@@ -11474,6 +11646,21 @@
         <member name="P:Fulow.Application.Features.Ai.Connections.AiConnectionFields.AllowPrivateAddress">
             <summary>Whether the base URL may be at a private address. Administrators only.</summary>
         </member>
+        <member name="P:Fulow.Application.Features.Ai.Connections.AiConnectionFields.ContextWindow">
+            <summary>Tokens the model reads at once; empty for its family's value.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Connections.AiConnectionFields.MaxTools">
+            <summary>Tools offered at once; empty for 8 (small model) or 40.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Connections.AiConnectionFields.SmallModel">
+            <summary>Whether the model is small; empty to decide by its family.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Connections.AiConnectionFields.JsonToolCalls">
+            <summary>Whether tool calls are read from JSON answers; empty to decide by its family.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Connections.AiConnectionFields.UseForQuickSteps">
+            <summary>Whether the assistant uses this connection for its quick steps.</summary>
+        </member>
         <member name="M:Fulow.Application.Features.Ai.Connections.AiConnectionFields.ApplyPrivateAddress(Fulow.Domain.AiConnection,System.Boolean,System.Boolean)">
             <summary>
             Sets <see cref="P:Fulow.Domain.AiConnection.AllowPrivateAddress"/>, or tells why not: only an administrator can turn it on, and it
@@ -11489,6 +11676,9 @@
             <summary>
             Writes the fields to <paramref name="connection"/>.
             </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Connections.AiConnectionFields.KeepQuickStepsUniqueAsync(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.AiConnection},Fulow.Domain.AiConnection,System.Threading.CancellationToken)">
+            <summary>One connection of a project is used for quick steps: marking this one unmarks the others.</summary>
         </member>
         <member name="T:Fulow.Application.Features.Ai.Connections.AiConnectionFieldsValidator`1">
             <summary>

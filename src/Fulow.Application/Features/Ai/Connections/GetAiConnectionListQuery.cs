@@ -1,3 +1,4 @@
+using Fulow.Ai;
 using Microsoft.EntityFrameworkCore;
 using Fulow.Application.Dtos.AiConnectionDtos;
 using Milvasoft.Components.CQRS.Query;
@@ -25,7 +26,7 @@ public record GetAiConnectionListQuery : ListRequest, IListRequestQuery<AiConnec
 public class GetAiConnectionListQueryHandler(IFulowRepositoryBase<AiConnection> connectionRepository) : IInterceptable, IListQueryHandler<GetAiConnectionListQuery, AiConnectionListDto>
 {
     /// <inheritdoc/>
-    public Task<ListResponse<AiConnectionListDto>> Handle(GetAiConnectionListQuery request, CancellationToken cancellationToken)
+    public async Task<ListResponse<AiConnectionListDto>> Handle(GetAiConnectionListQuery request, CancellationToken cancellationToken)
     {
         Expression<Func<AiConnection, bool>> predicate = null;
 
@@ -38,6 +39,13 @@ public class GetAiConnectionListQueryHandler(IFulowRepositoryBase<AiConnection> 
                              || EF.Functions.ILike(c.DefaultModel, searchTerm, FulowExtensions.LikeEscapeCharacter);
         }
 
-        return connectionRepository.GetAllAsync(request, condition: predicate, projection: AiConnectionListDto.Projection, cancellationToken: cancellationToken);
+        var response = await connectionRepository.GetAllAsync(request, condition: predicate, projection: AiConnectionListDto.Projection, cancellationToken: cancellationToken);
+
+        foreach (var connection in response.Data ?? [])
+            connection.Profile = AiModelProfileDto.From(ModelProfiles.For(connection.DefaultModel, connection.ContextWindow, connection.MaxTools,
+                                                                          connection.JsonToolCalls is { } json ? (json ? AiToolCalling.Json : AiToolCalling.Native) : null,
+                                                                          connection.SmallModel is { } small ? (small ? AiModelTier.Small : AiModelTier.Large) : null));
+
+        return response;
     }
 }

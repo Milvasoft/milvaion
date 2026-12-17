@@ -77,6 +77,23 @@
       "noAnswer": "Sağlayıcı yanıt vermedi.",
       "delete": "AI bağlantısı silinemedi.",
       "save": "AI bağlantısı kaydedilemedi."
+    },
+    "profile": {
+      "title": "Model",
+      "contextWindow": "Bağlam penceresi (token)",
+      "contextWindowHint": "Modelin bir seferde okuyabildiği miktar. Uzun asistan sohbetleri bunun %60'ında özetlenir. Boş: model ailesinin değeri.",
+      "maxTools": "Aynı anda araç",
+      "maxToolsHint": "Asistanın modele aynı anda sunduğu araç sayısı. Boş: küçük modelde 8, diğerlerinde 40.",
+      "smallModel": "Küçük model",
+      "smallModelHint": "Küçük bir model (birkaç milyar parametre, genelde yerel) isteği her zaman önce yazılı haliyle alır ve yalnızca en son yüklediği araçları tutar.",
+      "jsonToolCalls": "Araç çağrıları JSON ile",
+      "jsonToolCallsHint": "Araç çağıramayan yerel modeller için: araçlar istemde anlatılır, model JSON ile cevap verir ve Fulow bunu araç çağrısına çevirir. Hangisinin çalıştığını görmek için bağlantıyı test edin.",
+      "auto": "Model ailesine göre ({{value}})",
+      "quickSteps": "Asistanın hızlı adımlarında kullan",
+      "quickStepsHint": "İsteği yazılı hale getirme ve uzun sohbetleri özetleme, sohbetin bağlantısı yerine bu bağlantıya gider; örneğin büyük bir bulut modelinin yanında küçük bir yerel model. Projede tek bağlantı.",
+      "toolsNative": "Araç çağrıları: model araçları kendisi çağırıyor.",
+      "toolsJson": "Araç çağrıları: yalnızca JSON ile. Bu bağlantıda \"Araç çağrıları JSON ile\" seçeneğini açın.",
+      "toolsNone": "Araç çağrıları: model test aracını çağırmadı; asistan bu modelle iyi çalışmaz."
     }
   },
   "metrics": {
@@ -345,6 +362,78 @@
       "load": "Hafıza yüklenemedi.",
       "save": "Hafıza kaydedilemedi.",
       "delete": "Hafıza silinemedi."
+    }
+  },
+  "agent": {
+    "title": "Arka plan ajanı",
+    "intro": "Bir şey ters gittiğinde ajan hatayı, logları ve son değişiklikleri salt okunur araçlarla okur ve kısa bir rapor yazar. Kendisi hiçbir şeyi değiştirmez: önerdikleri aşağıda bir kişinin uygulamasını ya da reddetmesini bekler.",
+    "form": {
+      "enabled": "Ajan açık",
+      "enabledHint": "Kapalıyken olaylar yok sayılır ve hiçbir şey incelenmez.",
+      "connection": "AI bağlantısı",
+      "connectionHint": "Ajanın kullandığı model. Çağrıları AI kullanımında \"agent\" işlemi altında sayılır.",
+      "noConnection": "Bir bağlantı seçin",
+      "dailyLimit": "Günlük limit",
+      "dailyLimitHint": "UTC gün başına maliyet. Dolunca incelemeler ertesi güne kadar atlanır ve gelen kutusuna bir kez haber verilir. Boş: limit yok.",
+      "digestHour": "Günlük özet",
+      "digestHourHint": "Her gün bu saatte (UTC) ajan son 24 saati özetler. Boş: özet yok.",
+      "noDigest": "Özet yok"
+    },
+    "watches": {
+      "event": "Ne zaman incelesin",
+      "filter": "Yalnızca şunu içerirse",
+      "filterHint": "Olay konusunun içermesi gereken isteğe bağlı metin, örneğin bir job ya da workflow adı.",
+      "cooldown": "Bekleme (dakika)",
+      "cooldownHint": "Bu süre içindeki aynı sorun yeni bir inceleme açmaz, açık olana eklenir.",
+      "quiet": "Sessiz saatler (UTC)",
+      "quietHint": "Bu saatlerdeki olaylar yok sayılır. 22'den 6'ya gece yarısını geçer.",
+      "quietFrom": "Sessiz başlangıç",
+      "quietTo": "Sessiz bitiş",
+      "from": "başla",
+      "to": "bitir"
+    },
+    "events": {
+      "occurrenceFailed": "Bir job yeniden denemelerden sonra başarısız olunca",
+      "workflowRunFailed": "Bir workflow çalışması başarısız olunca",
+      "workerOffline": "Bir worker çevrimdışı olunca",
+      "jobAutoDisabled": "Bir job kendini kapatınca",
+      "budgetReached": "Bir AI bütçesi dolunca",
+      "digest": "Günlük özet"
+    },
+    "permissions": "Ajanın okuyabildikleri ({{count}} izin)",
+    "tasks": {
+      "title": "İncelemeler",
+      "empty": "Henüz incelenen bir şey yok.",
+      "noSummary": "Henüz rapor yok.",
+      "steps": "Baktıkları"
+    },
+    "status": {
+      "queued": "Bekliyor",
+      "running": "İnceleniyor",
+      "done": "Bitti",
+      "failed": "Başarısız",
+      "skipped": "Atlandı"
+    },
+    "proposalStatus": {
+      "pending": "Sizi bekliyor",
+      "applied": "Uygulandı",
+      "rejected": "Reddedildi",
+      "failed": "Uygulanamadı"
+    },
+    "proposals": {
+      "waiting": "Öneri bekliyor",
+      "apply": "Uygula",
+      "reject": "Reddet",
+      "applyTitle": "Öneriyi uygula",
+      "applyMessage": "{{tool}} şimdi sizin izinlerinizle, verinin şu anki haline karşı çalışır."
+    },
+    "toast": {
+      "saved": "Arka plan ajanının ayarları kaydedildi."
+    },
+    "errors": {
+      "load": "Arka plan ajanı yüklenemedi.",
+      "save": "Ayarlar kaydedilemedi.",
+      "decide": "Öneri hakkında karar verilemedi."
     }
   }
 }

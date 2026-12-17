@@ -48,6 +48,12 @@ public class AiProviderConfig
     public int TimeoutSeconds { get; set; } = 300;
 
     /// <summary>
+    /// How the model calls tools. With <see cref="AiToolCalling.Json"/> the client describes the tools in the prompt and reads
+    /// the calls from the model's JSON answer.
+    /// </summary>
+    public AiToolCalling ToolCalling { get; set; } = AiToolCalling.Native;
+
+    /// <summary>
     /// Whether a host that allows it per connection may contact a private address for this one. Never sent to a worker.
     /// </summary>
     [JsonIgnore]

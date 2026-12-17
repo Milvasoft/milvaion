@@ -228,6 +228,9 @@ public class FailedOccurrenceHandler(IServiceProvider serviceProvider,
 
         // Its Jira issue, when the project opens them by itself.
         _serviceProvider.GetService<Services.IssueTracking.IssueTrackerQueue>()?.FailureStored(failedJob.ProjectId, failedJob.Id);
+        _serviceProvider.GetService<Fulow.Application.Features.Ai.Agent.BackgroundAgentEvents>()?.Raise(failedJob.ProjectId, Fulow.Domain.AgentEventType.OccurrenceFailed, $"job:{failedJob.JobId}:{failedJob.FailureType}",
+                                                                                                         $"Job '{failedJob.JobDisplayName ?? failedJob.JobNameInWorker}' failed after {failedJob.RetryCount} retries",
+                                                                                                         $"Job id {failedJob.JobId}, occurrence id {failedJob.OccurrenceId}, failed occurrence id {failedJob.Id}, worker {failedJob.WorkerId}, failure type {failedJob.FailureType}.\nException: {failedJob.Exception}");
 
         // Send failed occurrence alert
         _alertNotifier.SendFireAndForget(AlertType.FailedOccurrenceReceived, new AlertPayload

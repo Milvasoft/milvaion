@@ -13,6 +13,7 @@ on:
       - 'src/Fulow.Ai/**'
       - 'src/Fulow.Application/**'
       - 'docs/portaldocs/*.md'
+      - 'skills/fulow/**'
       - 'src/Fulow.Domain/**'
       - 'src/Fulow.Infrastructure/**'
       - 'src/FulowUI/**'
@@ -74,7 +75,7 @@ jobs:
           # One line per image: its key, then the paths that rebuild it. A pattern ending in /** matches the folder,
           # one starting with **/ matches that file name anywhere, anything else is an exact path.
           map=$(cat <<'EOF'
-          api src/Fulow.Api/** src/Fulow.Ai/** src/Fulow.Application/** docs/portaldocs/** src/Fulow.Domain/** src/Fulow.Infrastructure/** src/FulowUI/** **/Directory.Build.props
+          api src/Fulow.Api/** src/Fulow.Ai/** src/Fulow.Application/** docs/portaldocs/** skills/fulow/** src/Fulow.Domain/** src/Fulow.Infrastructure/** src/FulowUI/** **/Directory.Build.props
           ui src/FulowUI/** src/Fulow.Api/VERSION
           ai-worker src/Workers/AiWorker/** src/Fulow.Ai/** src/Sdk/** **/Directory.Build.props
           cloud-jobs-worker src/Workers/CloudJobsWorker/** src/Sdk/** **/Directory.Build.props

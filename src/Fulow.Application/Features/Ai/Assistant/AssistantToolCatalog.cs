@@ -34,7 +34,7 @@ public static class AssistantToolCatalog
         "list_failures", "get_failure",
         "list_workers",
         "summarize_logs", "search_logs",
-        "docs_search", "memory_search", "remember",
+        "docs_search", "read_guide", "memory_search", "remember",
         AssistantUiTools.OpenPage, AssistantUiTools.ShowResult,
     };
 

@@ -77,6 +77,23 @@
       "noAnswer": "提供商没有响应。",
       "delete": "无法删除 AI 连接。",
       "save": "无法保存 AI 连接。"
+    },
+    "profile": {
+      "title": "模型",
+      "contextWindow": "上下文窗口（token）",
+      "contextWindowHint": "模型一次能读取的量。助手的长对话会在其 60% 时被总结。留空：使用模型系列的值。",
+      "maxTools": "同时提供的工具数",
+      "maxToolsHint": "助手一次向模型提供的工具数量。留空：小模型为 8，其他为 40。",
+      "smallModel": "小模型",
+      "smallModelHint": "小模型（几十亿参数，通常为本地模型）总是先收到改写后的请求，并且只保留最近加载的工具。",
+      "jsonToolCalls": "以 JSON 调用工具",
+      "jsonToolCallsHint": "适用于无法调用工具的本地模型：在提示中描述工具，模型以 JSON 回答，Fulow 将其转换为工具调用。测试连接即可看到哪种方式可用。",
+      "auto": "按模型系列（{{value}}）",
+      "quickSteps": "用于助手的快速步骤",
+      "quickStepsHint": "改写请求和总结长对话使用此连接，而不是对话本身的连接，例如在大型云模型旁使用小型本地模型。每个项目一个连接。",
+      "toolsNative": "工具调用：模型自己调用工具。",
+      "toolsJson": "工具调用：仅支持 JSON。请为此连接开启“以 JSON 调用工具”。",
+      "toolsNone": "工具调用：模型没有调用测试工具，助手无法很好地使用该模型。"
     }
   },
   "metrics": {
@@ -343,6 +360,78 @@
       "load": "无法加载记忆。",
       "save": "无法保存记忆。",
       "delete": "无法删除记忆。"
+    }
+  },
+  "agent": {
+    "title": "后台代理",
+    "intro": "出现问题时，代理会用只读工具查看失败、日志和最近的更改，并写一份简短报告。它自己不会更改任何内容：它的建议会显示在下方，等待人来应用或拒绝。",
+    "form": {
+      "enabled": "启用代理",
+      "enabledHint": "关闭时事件会被忽略，不会调查任何内容。",
+      "connection": "AI 连接",
+      "connectionHint": "代理使用的模型。其调用在 AI 用量中计入“agent”操作。",
+      "noConnection": "选择连接",
+      "dailyLimit": "每日上限",
+      "dailyLimitHint": "每个 UTC 日的费用。达到后当天跳过调查，并在收件箱通知一次。留空表示不限。",
+      "digestHour": "每日摘要",
+      "digestHourHint": "每天在此时间（UTC）总结过去 24 小时。留空表示不生成摘要。",
+      "noDigest": "不生成摘要"
+    },
+    "watches": {
+      "event": "何时调查",
+      "filter": "仅当包含",
+      "filterHint": "事件主题必须包含的可选文本，例如作业或工作流名称。",
+      "cooldown": "冷却时间（分钟）",
+      "cooldownHint": "此时间内的同一问题会计入已打开的调查，而不是开始新的调查。",
+      "quiet": "静默时段（UTC）",
+      "quietHint": "这些时段内的事件会被忽略。22 到 6 跨越午夜。",
+      "quietFrom": "静默开始",
+      "quietTo": "静默结束",
+      "from": "从",
+      "to": "到"
+    },
+    "events": {
+      "occurrenceFailed": "作业在重试后仍失败",
+      "workflowRunFailed": "工作流运行失败",
+      "workerOffline": "worker 离线",
+      "jobAutoDisabled": "作业自动停用",
+      "budgetReached": "达到 AI 预算",
+      "digest": "每日摘要"
+    },
+    "permissions": "代理可读取的内容（{{count}} 项权限）",
+    "tasks": {
+      "title": "调查",
+      "empty": "暂无调查。",
+      "noSummary": "暂无报告。",
+      "steps": "查看过的内容"
+    },
+    "status": {
+      "queued": "等待中",
+      "running": "调查中",
+      "done": "完成",
+      "failed": "失败",
+      "skipped": "已跳过"
+    },
+    "proposalStatus": {
+      "pending": "等待处理",
+      "applied": "已应用",
+      "rejected": "已拒绝",
+      "failed": "无法应用"
+    },
+    "proposals": {
+      "waiting": "有待处理的建议",
+      "apply": "应用",
+      "reject": "拒绝",
+      "applyTitle": "应用建议",
+      "applyMessage": "{{tool}} 将立即以您的权限、针对当前数据运行。"
+    },
+    "toast": {
+      "saved": "后台代理设置已保存。"
+    },
+    "errors": {
+      "load": "无法加载后台代理。",
+      "save": "无法保存设置。",
+      "decide": "无法处理该建议。"
     }
   }
 }

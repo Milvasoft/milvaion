@@ -64,7 +64,7 @@ public class EnumTests
         var values = Enum.GetValues<AlertType>();
 
         // Assert
-        values.Should().HaveCount(19);
+        values.Should().HaveCount(20);
     }
 
     [Theory]

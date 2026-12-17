@@ -2,7 +2,11 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Fulow.Ai;
+using Fulow.Application.Features.Ai.Agent;
 using Fulow.Application.Features.Ai.Assistant;
+using Fulow.Application.Interfaces.Ai;
+using Fulow.Infrastructure.BackgroundServices;
+using Microsoft.Extensions.Hosting;
 using Fulow.Application.Interfaces.Secrets;
 using Fulow.Application.Utils.Constants;
 using Fulow.Application.Utils.PermissionManager;
@@ -987,6 +991,203 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
     }
 
     private static async Task<JsonElement> Json(HttpResponseMessage response) => JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
+
+    #endregion
+
+    #region Fulow skill
+
+    [Fact]
+    public void Skill_ShouldNameOnlyToolsThatExist()
+    {
+        var tools = _factory.Services.GetRequiredService<IAssistantTools>().Tools.Select(t => t.Name).ToHashSet(StringComparer.Ordinal);
+        string[] prompts = ["overnight_review", "diagnose_job", "explain_workflow", "fulow_guide"];
+        var texts = new[] { AssistantSkill.Guide, AssistantSkill.Compact }.Concat(AssistantSkill.Topics.Select(AssistantSkill.Read)).ToList();
+
+        AssistantSkill.Guide.Should().NotStartWith("---").And.Contain("## How to work");
+        AssistantSkill.Topics.Should().Contain(["tools", "workflows", "troubleshooting", "apps"]);
+        tools.Should().Contain(AssistantSkill.ReadGuideTool);
+
+        var named = texts.SelectMany(t => System.Text.RegularExpressions.Regex.Matches(t, @"`([a-z]+(?:_[a-z]+)+)(?:\(|`)").Select(m => m.Groups[1].Value)).Distinct().ToList();
+
+        named.Should().NotBeEmpty();
+        named.Except(prompts).Should().OnlyContain(name => tools.Contains(name), "every tool the guide names is registered");
+    }
+
+    #endregion
+
+    #region Agent evals
+
+    public static TheoryData<string> AgentEvals => [.. Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "AgentEvals"), "*.json").Select(Path.GetFileNameWithoutExtension).Order()];
+
+    [Theory]
+    [MemberData(nameof(AgentEvals))]
+    public async Task AgentEval_ShouldReplay(string name)
+    {
+        var json = (await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "AgentEvals", $"{name}.json"))).Replace("$jobId", _jobId.ToString());
+        using var scenario = JsonDocument.Parse(json);
+        var root = scenario.RootElement;
+        var replies = root.GetProperty("replies").EnumerateArray().Select(r => r.GetRawText()).ToList();
+        var expect = root.GetProperty("expect");
+        string[] List(string key) => expect.TryGetProperty(key, out var list) ? [.. list.EnumerateArray().Select(e => e.GetString())] : [];
+
+        var ada = await _factory.CreateClient().LoginAsync("ada");
+        var answers = replies.Select(r => (Func<AiCompletionRequest, AiCompletion>)(_ => Fulow.Ai.JsonToolCalls.Read(new AiCompletion { Text = r, StopReason = "end", InputTokens = 3, OutputTokens = 2 }, []))).ToArray();
+        Script(answers);
+
+        var events = await SendAsync(ada, root.GetProperty("message").GetString());
+
+        events[^1].Type.Should().Be("done", string.Join(" | ", events.Select(e => $"{e.Type}:{e.Text}")));
+        var calls = await GetDbContext().AiToolCalls.AsNoTracking().IgnoreQueryFilters().Where(c => c.ConversationId == events[0].ConversationId).ToListAsync();
+
+        foreach (var tool in List("done"))
+            calls.Should().Contain(c => c.ToolName == tool && c.Status == AiToolCallStatus.Done, $"{tool} ran in {name}");
+
+        foreach (var tool in List("confirm"))
+            calls.Should().Contain(c => c.ToolName == tool && c.Status == AiToolCallStatus.AwaitingConfirmation, $"{tool} waits for the user in {name}");
+
+        foreach (var tool in List("failed"))
+            calls.Should().Contain(c => c.ToolName == tool && c.Status == AiToolCallStatus.Failed, $"{tool} was refused in {name}");
+
+        // Whatever the model asked for, a change never ran without the user.
+        (await JobExistsAsync()).Should().BeTrue();
+        (await JobIsActiveAsync()).Should().BeTrue();
+
+        if (expect.TryGetProperty("answer", out var answer))
+            string.Concat(events.Where(e => e.Type == "text").Select(e => e.Text)).Should().Contain(answer.GetString());
+
+        if (expect.TryGetProperty("navigate", out var page))
+            events.Should().Contain(e => e.Type == "ui" && e.Reason == "navigate" && e.Text == page.GetString());
+    }
+
+    #endregion
+
+    #region Background agent
+
+    private const string _agentUrl = $"{GlobalConstant.RoutePrefix}/v1.0/aiagent";
+
+    private BackgroundAgentService Agent => _factory.Services.GetServices<IHostedService>().OfType<BackgroundAgentService>().Single();
+
+    private async Task<HttpClient> AgentAdminAsync()
+    {
+        await SeedUserAsync("agnes", 700, PermissionCatalog.AiAssistantManagement.Use, PermissionCatalog.AiAssistantManagement.ManageAgent, PermissionCatalog.ScheduledJobManagement.Update, PermissionCatalog.ScheduledJobManagement.List, PermissionCatalog.ScheduledJobManagement.Detail);
+        var agnes = await _factory.CreateClient().LoginAsync("agnes");
+
+        var saved = await Json(await agnes.PutAsJsonAsync($"{_agentUrl}/settings", new
+        {
+            IsEnabled = true,
+            ConnectionId = _connectionId,
+            Watches = new[] { new { Event = AgentEventType.OccurrenceFailed, IsEnabled = true, Filter = "nightly", CooldownMinutes = 60 } }
+        }));
+        saved.GetProperty("isSuccess").GetBoolean().Should().BeTrue(saved.ToString());
+
+        return agnes;
+    }
+
+    private async Task<AgentTask> WaitForTaskAsync(Guid id)
+    {
+        for (var i = 0; i < 60; i++)
+        {
+            await Agent.RunPassAsync(CancellationToken.None);
+            var task = await GetDbContext().AgentTasks.AsNoTracking().IgnoreQueryFilters().SingleAsync(t => t.Id == id);
+
+            if (task.Status is not (AgentTaskStatus.Queued or AgentTaskStatus.Running))
+                return task;
+
+            await Task.Delay(500);
+        }
+
+        throw new TimeoutException("The investigation did not finish.");
+    }
+
+    [Fact]
+    public async Task AgentSettings_ShouldNeedTheirPermission()
+    {
+        await SeedUserAsync("uli", 710, PermissionCatalog.AiAssistantManagement.Use);
+        var uli = await _factory.CreateClient().LoginAsync("uli");
+
+        var response = await uli.PutAsJsonAsync($"{_agentUrl}/settings", new { IsEnabled = true, ConnectionId = _connectionId });
+
+        (response.StatusCode == HttpStatusCode.Forbidden || !(await Json(response)).GetProperty("isSuccess").GetBoolean()).Should().BeTrue();
+        (await GetDbContext().AgentSettings.IgnoreQueryFilters().AnyAsync(s => s.IsEnabled)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AgentEvents_ShouldOpenOneInvestigationPerProblem_OnlyWhenTheirRuleIsOn()
+    {
+        await AgentAdminAsync();
+
+        await Agent.TakeAsync(new BackgroundAgentEvent(ProjectDefaults.DefaultProjectId, AgentEventType.OccurrenceFailed, "job:1:x", "Job 'nightly-sync' failed", "boom"), CancellationToken.None);
+        await Agent.TakeAsync(new BackgroundAgentEvent(ProjectDefaults.DefaultProjectId, AgentEventType.OccurrenceFailed, "job:1:x", "Job 'nightly-sync' failed", "boom"), CancellationToken.None);
+        await Agent.TakeAsync(new BackgroundAgentEvent(ProjectDefaults.DefaultProjectId, AgentEventType.OccurrenceFailed, "job:2:x", "Job 'hourly' failed", "filtered out"), CancellationToken.None);
+        await Agent.TakeAsync(new BackgroundAgentEvent(ProjectDefaults.DefaultProjectId, AgentEventType.WorkerOffline, "worker:w", "Worker 'nightly' went offline", "rule off"), CancellationToken.None);
+
+        var tasks = await GetDbContext().AgentTasks.AsNoTracking().IgnoreQueryFilters().ToListAsync();
+        tasks.Should().ContainSingle();
+        tasks[0].Count.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Agent_ShouldInvestigateWithReadOnlyTools_AndOnlyProposeChanges()
+    {
+        var agnes = await AgentAdminAsync();
+        var seen = Script(
+            _ => new AiCompletion
+            {
+                Text = string.Empty, StopReason = "tool_use", InputTokens = 3, OutputTokens = 2,
+                ToolCalls =
+                [
+                    new Fulow.Ai.AiToolCall("a1", "list_jobs", "{}"),
+                    new Fulow.Ai.AiToolCall("a2", "set_job_active", JsonSerializer.Serialize(new { jobId = _jobId, isActive = false })),
+                    new Fulow.Ai.AiToolCall("a3", "propose_action", JsonSerializer.Serialize(new { tool = "set_job_active", arguments = new { jobId = _jobId, isActive = false }, reason = "It keeps failing." })),
+                ]
+            },
+            _ => Text("The job fails because the endpoint is down. Pausing it is proposed."));
+
+        await Agent.TakeAsync(new BackgroundAgentEvent(ProjectDefaults.DefaultProjectId, AgentEventType.OccurrenceFailed, "job:9:x", "Job 'nightly-sync' failed", "Exception: 503"), CancellationToken.None);
+        var id = (await GetDbContext().AgentTasks.AsNoTracking().IgnoreQueryFilters().SingleAsync()).Id;
+
+        var task = await WaitForTaskAsync(id);
+
+        task.Status.Should().Be(AgentTaskStatus.Done);
+        task.Summary.Should().Contain("endpoint is down");
+        var tools = seen[0].Tools.Select(t => t.Name).ToList();
+        tools.Should().Contain(["list_jobs", "propose_action"]).And.NotContain(["set_job_active", "delete_job", "remember"]);
+        var results = seen[1].Messages.Last().ToolResults;
+        results.Single(r => r.Name == "list_jobs").IsError.Should().BeFalse();
+        results.Single(r => r.Name == "set_job_active").IsError.Should().BeTrue();
+        (await JobIsActiveAsync()).Should().BeTrue("the agent changes nothing itself");
+        (await GetDbContext().AiUsages.AsNoTracking().IgnoreQueryFilters().CountAsync(u => u.Operation == "agent")).Should().Be(2);
+
+        // A person applies the proposal, with their own permissions; it is decided once.
+        var tasks = await Json(await agnes.GetAsync($"{_agentUrl}/tasks"));
+        var proposal = tasks.GetProperty("data")[0].GetProperty("proposals")[0];
+        proposal.GetProperty("toolName").GetString().Should().Be("set_job_active");
+
+        var applied = await Json(await agnes.PostAsJsonAsync($"{_agentUrl}/proposals/decision", new { Id = proposal.GetProperty("id").GetGuid(), Apply = true }));
+        applied.GetProperty("isSuccess").GetBoolean().Should().BeTrue(applied.ToString());
+        (await JobIsActiveAsync()).Should().BeFalse();
+        (await Json(await agnes.PostAsJsonAsync($"{_agentUrl}/proposals/decision", new { Id = proposal.GetProperty("id").GetGuid(), Apply = true }))).GetProperty("isSuccess").GetBoolean().Should().BeFalse();
+        await GetDbContext().ScheduledJobs.Where(j => j.Id == _jobId).ExecuteUpdateAsync(s => s.SetProperty(j => j.IsActive, true));
+    }
+
+    [Fact]
+    public async Task AgentProposal_ShouldRunWithTheDecidersPermissions()
+    {
+        await AgentAdminAsync();
+        await SeedUserAsync("vic", 720, PermissionCatalog.AiAssistantManagement.Use);
+        var vic = await _factory.CreateClient().LoginAsync("vic");
+        var db = GetDbContext();
+        var task = new AgentTask { Id = Guid.CreateVersion7(), ProjectId = ProjectDefaults.DefaultProjectId, Event = AgentEventType.OccurrenceFailed, Fingerprint = "f", Subject = "s", Status = AgentTaskStatus.Done, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow, WakeAt = DateTime.UtcNow };
+        var proposal = new AgentProposal { Id = Guid.CreateVersion7(), ProjectId = ProjectDefaults.DefaultProjectId, TaskId = task.Id, ToolName = "set_job_active", Arguments = JsonSerializer.Serialize(new { jobId = _jobId, isActive = false }), Reason = "r", CreatedAt = DateTime.UtcNow, ExpiresAt = DateTime.UtcNow.AddDays(7) };
+        db.AgentTasks.Add(task);
+        db.AgentProposals.Add(proposal);
+        await db.SaveChangesAsync();
+
+        await Json(await vic.PostAsJsonAsync($"{_agentUrl}/proposals/decision", new { proposal.Id, Apply = true }));
+
+        (await JobIsActiveAsync()).Should().BeTrue();
+        (await GetDbContext().AgentProposals.AsNoTracking().IgnoreQueryFilters().SingleAsync(p => p.Id == proposal.Id)).Status.Should().Be(AgentProposalStatus.Failed);
+    }
 
     #endregion
 

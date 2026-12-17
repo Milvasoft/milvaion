@@ -100,6 +100,10 @@
     "aiMemory": {
       "label": "Assistant memory",
       "description": "What the assistant remembers between conversations, yours and the project's."
+    },
+    "aiAgent": {
+      "label": "Background agent",
+      "description": "Investigates failures and offline workers on its own and proposes changes for a person to apply."
     }
   },
   "alertRules": {
@@ -140,7 +144,8 @@
     "ApiKeyExpired": "API Key Expired",
     "JobMisfired": "Job Misfired",
     "AiBudgetReached": "AI Budget Reached",
-    "WorkflowDeadlineMissed": "Workflow Deadline Missed"
+    "WorkflowDeadlineMissed": "Workflow Deadline Missed",
+    "AgentReport": "Background Agent Report"
   },
   "branding": {
     "loadFailed": "Failed to load the branding",

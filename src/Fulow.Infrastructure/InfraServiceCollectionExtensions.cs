@@ -406,6 +406,8 @@ public static class InfraServiceCollectionExtensions
         // Agent nodes: the engine starts their jobs and workflows.
         services.AddSingleton<IAgentWork, Services.Workflows.WorkflowAgentWork>();
         services.AddHostedService<WorkflowAgentService>();
+        services.AddSingleton<Fulow.Application.Features.Ai.Agent.BackgroundAgentEvents>();
+        services.AddHostedService<BackgroundAgentService>();
 
         // Knowledge nodes: they call the embedding model, so they run outside the engine pass.
         services.AddSingleton<WorkflowNodeWake>();

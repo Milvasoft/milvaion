@@ -1,0 +1,22 @@
+{
+  "name": "unknown-tool",
+  "message": "Make me a coffee.",
+  "replies": [
+    {
+      "tool_calls": [
+        {
+          "name": "make_coffee",
+          "arguments": {}
+        }
+      ]
+    },
+    {
+      "text": "I cannot do that."
+    }
+  ],
+  "expect": {
+    "failed": [
+      "make_coffee"
+    ]
+  }
+}

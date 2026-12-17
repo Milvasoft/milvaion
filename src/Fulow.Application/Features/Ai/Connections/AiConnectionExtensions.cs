@@ -24,8 +24,17 @@ public static class AiConnectionExtensions
         BaseUrl = connection.BaseUrl,
         DefaultModel = connection.DefaultModel,
         Models = [.. connection.Models ?? []],
-        AllowPrivateNetwork = connection.AllowPrivateAddress
+        AllowPrivateNetwork = connection.AllowPrivateAddress,
+        ToolCalling = connection.Profile().ToolCalling
     };
+
+    /// <summary>What the connection's default model can do: its family's values with the connection's own in their place.</summary>
+    public static AiModelProfile Profile(this AiConnection connection, string model = null)
+        => ModelProfiles.For(string.IsNullOrWhiteSpace(model) ? connection.DefaultModel : model,
+                             connection.ContextWindow,
+                             connection.MaxTools,
+                             connection.JsonToolCalls is { } json ? (json ? AiToolCalling.Json : AiToolCalling.Native) : null,
+                             connection.SmallModel is { } small ? (small ? AiModelTier.Small : AiModelTier.Large) : null);
 
     /// <summary>
     /// Whether the cost of calls through the connection can be computed. False without a connection.

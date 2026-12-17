@@ -437,6 +437,9 @@ public static partial class PermissionCatalog
 
         [Description("Change what the assistant remembers for everybody in the project")]
         public const string ManageMemory = "AiAssistantManagement.ManageMemory";
+
+        [Description("Turn the background agent on and off and change its rules")]
+        public const string ManageAgent = "AiAssistantManagement.ManageAgent";
     }
 
     [Description("Worker Gateway")]

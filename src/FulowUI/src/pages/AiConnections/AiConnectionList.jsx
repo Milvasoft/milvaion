@@ -38,9 +38,14 @@ const getProviders = () => [
 
 const providerLabel = (provider) => getProviders().find(p => p.value === Number(provider))?.label || provider
 
+// A yes/no setting that can also be left to the model family.
+const triState = (value) => (value === true ? 'true' : value === false ? 'false' : '')
+const fromTriState = (value) => (value === 'true' ? true : value === 'false' ? false : null)
+
 const emptyForm = () => ({
   name: '', description: '', provider: 0, baseUrl: '', defaultModel: '', models: '', secretName: '',
-  inputPricePerMillion: '', outputPricePerMillion: '', cachedInputPricePerMillion: '', cacheWritePricePerMillion: '', isEnabled: true, allowPrivateAddress: false
+  inputPricePerMillion: '', outputPricePerMillion: '', cachedInputPricePerMillion: '', cacheWritePricePerMillion: '', isEnabled: true, allowPrivateAddress: false,
+  contextWindow: '', maxTools: '', smallModel: '', jsonToolCalls: '', useForQuickSteps: false
 })
 
 const toNumber = (text) => (text === '' || text === null ? null : Number(text))
@@ -130,7 +135,12 @@ function AiConnectionList() {
       cachedInputPricePerMillion: connection.cachedInputPricePerMillion ?? '',
       cacheWritePricePerMillion: connection.cacheWritePricePerMillion ?? '',
       isEnabled: connection.isEnabled,
-      allowPrivateAddress: connection.allowPrivateAddress === true
+      allowPrivateAddress: connection.allowPrivateAddress === true,
+      contextWindow: connection.contextWindow ?? '',
+      maxTools: connection.maxTools ?? '',
+      smallModel: triState(connection.smallModel),
+      jsonToolCalls: triState(connection.jsonToolCalls),
+      useForQuickSteps: connection.useForQuickSteps === true
     })
     setFormError('')
     setShowFormModal(true)
@@ -147,12 +157,13 @@ function AiConnectionList() {
       if (response?.isSuccess === false) {
         await showError(response.messages?.[0]?.message || t('connections.errors.test'))
       } else if (result?.succeeded) {
-        await showSuccess(t('connections.toast.testSucceeded', {
+        const tools = result.nativeTools ? t('connections.profile.toolsNative') : result.jsonTools ? t('connections.profile.toolsJson') : t('connections.profile.toolsNone')
+        await showSuccess(`${t('connections.toast.testSucceeded', {
           model: result.model || connection.defaultModel,
           duration: formatNumber(result.durationMs),
           input: formatNumber(result.inputTokens ?? 0),
           output: formatNumber(result.outputTokens ?? 0)
-        }))
+        })} ${tools}`)
       } else {
         await showError(result?.error || t('connections.errors.noAnswer'))
       }
@@ -234,7 +245,12 @@ function AiConnectionList() {
       cachedInputPricePerMillion: toNumber(formData.cachedInputPricePerMillion),
       cacheWritePricePerMillion: toNumber(formData.cacheWritePricePerMillion),
       isEnabled: formData.isEnabled,
-      allowPrivateAddress: formData.allowPrivateAddress
+      allowPrivateAddress: formData.allowPrivateAddress,
+      contextWindow: toNumber(formData.contextWindow),
+      maxTools: toNumber(formData.maxTools),
+      smallModel: fromTriState(formData.smallModel),
+      jsonToolCalls: fromTriState(formData.jsonToolCalls),
+      useForQuickSteps: formData.useForQuickSteps
     }
 
     try {
@@ -465,6 +481,43 @@ function AiConnectionList() {
                   <input id="aiCacheWritePrice" type="number" min="0" step="any" className="form-input" value={formData.cacheWritePricePerMillion} onChange={(e) => setField('cacheWritePricePerMillion', e.target.value)} />
                 </div>
               </div>
+
+              <details className="ai-connection-profile">
+                <summary>{t('connections.profile.title')}{editing?.profile?.family ? ` · ${editing.profile.family}` : ''}</summary>
+                <div className="ai-connection-row">
+                  <div className="form-group">
+                    <label htmlFor="aiContextWindow"><InfoTip text={t('connections.profile.contextWindowHint')} />{t('connections.profile.contextWindow')}</label>
+                    <input id="aiContextWindow" type="number" min="1000" step="1000" className="form-input" value={formData.contextWindow} placeholder={editing?.profile ? String(editing.profile.contextWindow) : ''} onChange={(e) => setField('contextWindow', e.target.value)} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="aiMaxTools"><InfoTip text={t('connections.profile.maxToolsHint')} />{t('connections.profile.maxTools')}</label>
+                    <input id="aiMaxTools" type="number" min="1" max="200" className="form-input" value={formData.maxTools} placeholder={editing?.profile ? String(editing.profile.maxTools) : ''} onChange={(e) => setField('maxTools', e.target.value)} />
+                  </div>
+                </div>
+                <div className="ai-connection-row">
+                  <div className="form-group">
+                    <label htmlFor="aiSmallModel"><InfoTip text={t('connections.profile.smallModelHint')} />{t('connections.profile.smallModel')}</label>
+                    <select id="aiSmallModel" className="form-input" value={formData.smallModel} onChange={(e) => setField('smallModel', e.target.value)}>
+                      <option value="">{t('connections.profile.auto', { value: editing?.profile ? (editing.profile.smallModel ? t('common:values.yes') : t('common:values.no')) : '' })}</option>
+                      <option value="true">{t('common:values.yes')}</option>
+                      <option value="false">{t('common:values.no')}</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="aiJsonTools"><InfoTip text={t('connections.profile.jsonToolCallsHint')} />{t('connections.profile.jsonToolCalls')}</label>
+                    <select id="aiJsonTools" className="form-input" value={formData.jsonToolCalls} onChange={(e) => setField('jsonToolCalls', e.target.value)}>
+                      <option value="">{t('connections.profile.auto', { value: editing?.profile ? (editing.profile.jsonToolCalls ? t('common:values.yes') : t('common:values.no')) : '' })}</option>
+                      <option value="true">{t('common:values.yes')}</option>
+                      <option value="false">{t('common:values.no')}</option>
+                    </select>
+                  </div>
+                </div>
+                <label className="ai-connection-check">
+                  <input type="checkbox" checked={formData.useForQuickSteps} onChange={(e) => setField('useForQuickSteps', e.target.checked)} />
+                  <InfoTip text={t('connections.profile.quickStepsHint')} />
+                  <span>{t('connections.profile.quickSteps')}</span>
+                </label>
+              </details>
 
               <div className="form-group">
                 <label className="ai-connection-check">

@@ -876,12 +876,10 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
             GetProperty(GetProperty(JsonDocument.Parse(ok).RootElement, "data"), "succeeded").GetBoolean().Should().BeTrue(ok);
             ok.Should().NotContain(key);
-            _factory.AiClient.Calls.Should().ContainSingle(c => c.Connection.ApiKey == key);
+            _factory.AiClient.Calls.Where(c => c.Connection.ApiKey == key).Should().HaveCount(3, "the test asks for OK, then whether the model calls a tool itself or through JSON");
 
-            var usage = await GetDbContext().AiUsages.SingleAsync(u => u.ConnectionId == id);
-            usage.ProjectId.Should().Be(_beta.ProjectId);
-            usage.Operation.Should().Be("connection-test");
-            usage.Cost.Should().BeNull("the connection has no prices");
+            var usages = await GetDbContext().AiUsages.Where(u => u.ConnectionId == id).ToListAsync();
+            usages.Should().HaveCount(3).And.OnlyContain(u => u.ProjectId == _beta.ProjectId && u.Operation == "connection-test" && u.Cost == null, "the connection has no prices");
 
             _factory.AiClient.Answer = (_, _) => throw new AiProviderException($"invalid key {key}", false);
 
@@ -1071,7 +1069,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         (await IsSuccessAsync(await carol.PutAsJsonAsync($"{_baseUrl}/aiconnections/connection", Update(model: "new-model")))).Should().BeTrue();
         (await GetDbContext().AiConnections.SingleAsync(c => c.Id == id)).DefaultModel.Should().Be("new-model");
         (await IsSuccessAsync(await carol.PostAsJsonAsync($"{_baseUrl}/aiconnections/connection/test", new { ConnectionId = id }))).Should().BeTrue();
-        _factory.AiClient.Calls.Should().ContainSingle(c => c.Connection.ApiKey == key && c.Connection.BaseUrl == null);
+        _factory.AiClient.Calls.Where(c => c.Connection.ApiKey == key).Should().HaveCount(3).And.OnlyContain(c => c.Connection.BaseUrl == null);
 
         GetProperty(GetProperty(JsonDocument.Parse(await carol.GetStringAsync($"{_baseUrl}/aiconnections/settings")).RootElement, "data"), "canChooseSecretTarget").GetBoolean().Should().BeFalse();
         GetProperty(GetProperty(JsonDocument.Parse(await bob.GetStringAsync($"{_baseUrl}/aiconnections/settings")).RootElement, "data"), "canChooseSecretTarget").GetBoolean().Should().BeTrue();
@@ -1295,6 +1293,10 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
             // Every read-only tool, with every id of the Default project. Ten calls a turn, then an answer.
             _factory.AiClient.Answer = (_, request) =>
             {
+                // The pre-layer that writes the request out has no tools.
+                if (request.SystemPrompt?.StartsWith(Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Marker, StringComparison.Ordinal) == true)
+                    return new AiCompletion { Text = "{}", StopReason = "end" };
+
                 plan ??= new(request.Tools.Where(t => Regex.IsMatch(t.Name, "^(get|list|search|summarize)_"))
                                           .SelectMany(t => ArgumentSets(Required(t.InputSchema), _alpha).Select(a => new Fulow.Ai.AiToolCall($"c{Guid.NewGuid():N}", t.Name, JsonSerializer.Serialize(a)))));
 

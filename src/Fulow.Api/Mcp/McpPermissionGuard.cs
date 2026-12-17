@@ -1,4 +1,4 @@
-﻿using ModelContextProtocol;
+using ModelContextProtocol;
 using System.Security.Claims;
 
 namespace Fulow.Api.Mcp;
@@ -19,6 +19,9 @@ public class McpPermissionGuard(IHttpContextAccessor httpContextAccessor)
 {
     private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
 
+    // The background agent, while it works; otherwise the caller of the request.
+    private ClaimsPrincipal CurrentUser => Fulow.Application.Features.Ai.Agent.AgentIdentity.Current ?? _httpContextAccessor.HttpContext?.User;
+
     /// <summary>
     /// Throws when the caller does not hold <paramref name="permission"/> or the super admin permission.
     /// </summary>
@@ -29,7 +32,7 @@ public class McpPermissionGuard(IHttpContextAccessor httpContextAccessor)
     /// </remarks>
     public void Require(string permission)
     {
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = CurrentUser;
 
         if (user?.Identity?.IsAuthenticated != true)
             throw new McpException("Not authenticated. Send a Fulow api key in the X-ApiKey header.");
@@ -47,7 +50,7 @@ public class McpPermissionGuard(IHttpContextAccessor httpContextAccessor)
     /// </summary>
     public bool Has(string permission)
     {
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = CurrentUser;
 
         if (user?.Identity?.IsAuthenticated != true)
             return false;
@@ -58,10 +61,10 @@ public class McpPermissionGuard(IHttpContextAccessor httpContextAccessor)
     /// <summary>
     /// Name of the current caller, for logging and for stamping trigger reasons.
     /// </summary>
-    public string CallerName => _httpContextAccessor.HttpContext?.User?.FindFirstValue(ClaimTypes.Name) ?? "unknown";
+    public string CallerName => CurrentUser?.FindFirstValue(ClaimTypes.Name) ?? "unknown";
 
     /// <summary>
     /// Id of the signed-in user; null for an api key.
     /// </summary>
-    public int? UserId => int.TryParse(_httpContextAccessor.HttpContext?.User?.FindFirstValue(Fulow.Application.Utils.Projects.FulowClaimTypes.UserId), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var id) ? id : null;
+    public int? UserId => int.TryParse(CurrentUser?.FindFirstValue(Fulow.Application.Utils.Projects.FulowClaimTypes.UserId), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var id) ? id : null;
 }

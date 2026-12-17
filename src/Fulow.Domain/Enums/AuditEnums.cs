@@ -21,7 +21,10 @@ public enum AuditActorType : byte
     System = 4,
 
     /// <summary>An unauthenticated caller, such as a failed login.</summary>
-    Anonymous = 5
+    Anonymous = 5,
+
+    /// <summary>The background agent, on its own (proposals are applied by a user).</summary>
+    Agent = 6
 }
 
 /// <summary>

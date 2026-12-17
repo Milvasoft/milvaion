@@ -52,7 +52,9 @@ public static class McpExtensions
                 "trigger_job and trigger_workflow cause real work to run in the user's environment; ask before " +
                 "calling them. " +
                 "Tools whose id parameter is a list - delete_failures, resolve_failures, delete_occurrences - are " +
-                "bulk operations: collect every id first and make one call, never a call per record.";
+                "bulk operations: collect every id first and make one call, never a call per record. " +
+                "The fulow_guide prompt holds the full guide; read_guide(topic) reads its parts on tools, workflows, " +
+                "troubleshooting and apps.";
         })
         .WithHttpTransport(options =>
         {

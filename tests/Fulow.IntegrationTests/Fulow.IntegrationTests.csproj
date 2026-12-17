@@ -60,6 +60,7 @@
 	  <Compile Include="..\Shared\FakeAiClient.cs" Link="TestBase\Linked\FakeAiClient.cs" />
 	  <ProjectReference Include="..\..\src\Fulow.Api\Fulow.Api.csproj" />
 	  <None Include="..\Fulow.UnitTests\ImportTests\Fixtures\**\*" Link="ImportFixtures\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	  <None Include="..\agent-evals\*.json" Link="AgentEvals\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 	  <ProjectReference Include="..\..\src\Sdk\Milvasoft.Fulow.Sdk.Worker\Milvasoft.Fulow.Sdk.Worker.csproj" />
 	  <ProjectReference Include="..\..\src\Sdk\Milvasoft.Fulow.Sdk.Worker.Quartz\Milvasoft.Fulow.Sdk.Worker.Quartz.csproj" />
 	  <ProjectReference Include="..\..\src\Sdk\Milvasoft.Fulow.Sdk.Worker.Hangfire\Milvasoft.Fulow.Sdk.Worker.Hangfire.csproj" />

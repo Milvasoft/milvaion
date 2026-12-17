@@ -100,6 +100,10 @@
     "aiMemory": {
       "label": "助手记忆",
       "description": "助手在对话之间记住的内容，包括您个人的和项目的。"
+    },
+    "aiAgent": {
+      "label": "后台代理",
+      "description": "自行调查失败和离线的 worker，并提出由人来应用的更改。"
     }
   },
   "alertRules": {
@@ -140,7 +144,8 @@
     "ApiKeyExpired": "API 密钥已过期",
     "JobMisfired": "任务错过执行",
     "AiBudgetReached": "已达到 AI 预算",
-    "WorkflowDeadlineMissed": "工作流错过截止时间"
+    "WorkflowDeadlineMissed": "工作流错过截止时间",
+    "AgentReport": "后台代理报告"
   },
   "branding": {
     "loadFailed": "无法加载品牌设置",

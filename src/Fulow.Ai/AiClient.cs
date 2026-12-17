@@ -9,11 +9,32 @@ public class AiClient(IEnumerable<IAiProvider> providers) : IAiClient
 
     /// <inheritdoc/>
     public Task<AiCompletion> CompleteAsync(AiProviderConfig connection, AiCompletionRequest request, CancellationToken cancellationToken = default)
-        => Resolve(connection).CompleteAsync(Bind(connection, request), cancellationToken);
+        => UsesJsonTools(connection, request)
+            ? CompleteWithJsonToolsAsync(connection, request, cancellationToken)
+            : Resolve(connection).CompleteAsync(Bind(connection, request), cancellationToken);
 
     /// <inheritdoc/>
     public IAsyncEnumerable<AiStreamEvent> StreamAsync(AiProviderConfig connection, AiCompletionRequest request, CancellationToken cancellationToken = default)
-        => Resolve(connection).StreamAsync(Bind(connection, request), cancellationToken);
+        => UsesJsonTools(connection, request)
+            ? StreamWithJsonToolsAsync(connection, request, cancellationToken)
+            : Resolve(connection).StreamAsync(Bind(connection, request), cancellationToken);
+
+    private static bool UsesJsonTools(AiProviderConfig connection, AiCompletionRequest request)
+        => connection.ToolCalling == AiToolCalling.Json && request.Tools is { Count: > 0 };
+
+    private async Task<AiCompletion> CompleteWithJsonToolsAsync(AiProviderConfig connection, AiCompletionRequest request, CancellationToken cancellationToken)
+        => JsonToolCalls.Read(await Resolve(connection).CompleteAsync(Bind(connection, JsonToolCalls.Rewrite(request)), cancellationToken), request.Tools);
+
+    // The JSON is read whole, so the answer arrives in one piece.
+    private async IAsyncEnumerable<AiStreamEvent> StreamWithJsonToolsAsync(AiProviderConfig connection, AiCompletionRequest request, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var completion = await CompleteWithJsonToolsAsync(connection, request, cancellationToken);
+
+        if (!string.IsNullOrEmpty(completion.Text))
+            yield return new AiStreamEvent { Text = completion.Text };
+
+        yield return new AiStreamEvent { Completion = completion };
+    }
 
     /// <inheritdoc/>
     public Task<AiEmbeddingResult> EmbedAsync(AiProviderConfig connection, AiEmbeddingRequest request, CancellationToken cancellationToken = default)

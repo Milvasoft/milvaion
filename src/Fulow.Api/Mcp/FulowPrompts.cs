@@ -15,6 +15,13 @@ namespace Fulow.Api.Mcp;
 public static class FulowPrompts
 {
     /// <summary>
+    /// The Fulow guide: how to work with the tools, for an agent that has no skill installed.
+    /// </summary>
+    [McpServerPrompt(Name = "fulow_guide")]
+    [Description("The Fulow guide: the concepts, how to work with the tools and the common tasks. Load it at the start of work with Fulow.")]
+    public static string FulowGuide() => $"{Fulow.Application.Features.Ai.Assistant.AssistantSkill.Guide}\n\nRead the references with read_guide(topic).";
+
+    /// <summary>
     /// Walks through diagnosing a failing job.
     /// </summary>
     /// <param name="jobName">Name or id of the job to investigate.</param>

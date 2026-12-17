@@ -19,6 +19,7 @@ const KEY_OF = {
   'ai-connections': 'aiConnections',
   'ai-budgets': 'aiBudgets',
   'ai-memory': 'aiMemory',
+  'ai-agent': 'aiAgent',
   'knowledge-bases': 'knowledgeBases',
   'single-sign-on': 'singleSignOn',
   'api-keys': 'apiKeys',
@@ -110,6 +111,11 @@ export const SETTINGS_GROUPS = [
       {
         id: 'ai-memory',
         icon: 'psychology',
+        permission: 'AiAssistantManagement.Use',
+      },
+      {
+        id: 'ai-agent',
+        icon: 'robot_2',
         permission: 'AiAssistantManagement.Use',
       },
     ],

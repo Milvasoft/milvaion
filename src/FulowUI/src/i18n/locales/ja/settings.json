@@ -100,6 +100,10 @@
     "aiMemory": {
       "label": "アシスタントの記憶",
       "description": "アシスタントが会話をまたいで覚えている内容（あなた個人とプロジェクト全体）。"
+    },
+    "aiAgent": {
+      "label": "バックグラウンドエージェント",
+      "description": "失敗やオフラインのワーカーを自ら調査し、人が適用する変更を提案します。"
     }
   },
   "alertRules": {
@@ -140,7 +144,8 @@
     "ApiKeyExpired": "API キーの期限切れ",
     "JobMisfired": "ジョブの実行漏れ",
     "AiBudgetReached": "AI 予算に到達",
-    "WorkflowDeadlineMissed": "ワークフローの期限超過"
+    "WorkflowDeadlineMissed": "ワークフローの期限超過",
+    "AgentReport": "バックグラウンドエージェントのレポート"
   },
   "branding": {
     "loadFailed": "ブランディングを読み込めませんでした",

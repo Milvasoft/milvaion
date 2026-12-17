@@ -1,0 +1,35 @@
+{
+  "name": "pause-job",
+  "message": "Pause the job $jobId.",
+  "replies": [
+    {
+      "tool_calls": [
+        {
+          "name": "find_tools",
+          "arguments": {
+            "query": "pause job"
+          }
+        }
+      ]
+    },
+    {
+      "tool_calls": [
+        {
+          "name": "set_job_active",
+          "arguments": {
+            "jobId": "$jobId",
+            "isActive": false
+          }
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "done": [
+      "find_tools"
+    ],
+    "confirm": [
+      "set_job_active"
+    ]
+  }
+}

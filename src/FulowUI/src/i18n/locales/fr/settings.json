@@ -100,6 +100,10 @@
     "aiMemory": {
       "label": "Mémoire de l'assistant",
       "description": "Ce dont l'assistant se souvient d'une conversation à l'autre, pour vous et pour le projet."
+    },
+    "aiAgent": {
+      "label": "Agent en arrière-plan",
+      "description": "Examine seul les échecs et les workers hors ligne et propose des changements qu'une personne applique."
     }
   },
   "alertRules": {
@@ -140,7 +144,8 @@
     "ApiKeyExpired": "Clé API expirée",
     "JobMisfired": "Exécution de tâche manquée",
     "AiBudgetReached": "Budget IA atteint",
-    "WorkflowDeadlineMissed": "Échéance de workflow dépassée"
+    "WorkflowDeadlineMissed": "Échéance de workflow dépassée",
+    "AgentReport": "Rapport de l'agent en arrière-plan"
   },
   "branding": {
     "loadFailed": "Impossible de charger l'image de marque",

@@ -463,6 +463,10 @@ public class WorkerAutoDiscoveryService(IWorkerStore redisWorkerService,
 
             var secondsSinceLastHeartbeat = (now - pending.LastHeartbeat).TotalSeconds;
 
+            _serviceProvider.GetService<Fulow.Application.Features.Ai.Agent.BackgroundAgentEvents>()?.Raise(ProjectDefaults.DefaultProjectId, Fulow.Domain.AgentEventType.WorkerOffline, $"worker:{pending.WorkerId}",
+                                                                                                             $"Worker '{pending.WorkerId}' went offline",
+                                                                                                             $"Worker {pending.WorkerId}, instance {instanceId}. Last heartbeat {secondsSinceLastHeartbeat:F0}s ago.");
+
             _alertNotifier.SendFireAndForget(AlertType.WorkerDisconnected, new AlertPayload
             {
                 Title = "Worker Disconnected",

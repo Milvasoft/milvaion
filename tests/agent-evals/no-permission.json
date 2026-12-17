@@ -1,0 +1,22 @@
+{
+  "name": "no-permission",
+  "message": "List the workflows.",
+  "replies": [
+    {
+      "tool_calls": [
+        {
+          "name": "list_workflows",
+          "arguments": {}
+        }
+      ]
+    },
+    {
+      "text": "You may not see workflows."
+    }
+  ],
+  "expect": {
+    "failed": [
+      "list_workflows"
+    ]
+  }
+}

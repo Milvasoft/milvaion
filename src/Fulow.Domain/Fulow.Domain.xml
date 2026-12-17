@@ -211,6 +211,31 @@
             addresses are never contacted.
             </summary>
         </member>
+        <member name="P:Fulow.Domain.AiConnection.ContextWindow">
+            <summary>Tokens the model reads at once. Null: the value of its model family.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.MaxTools">
+            <summary>Tools the assistant offers the model at once. Null: 8 for a small model, 40 otherwise.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.SmallModel">
+            <summary>
+            Whether the model is small, so the assistant writes every request out first and offers fewer tools. Null: by its
+            model family.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.JsonToolCalls">
+            <summary>
+            Whether tool calls are read from the model's JSON answer instead of the provider's own tool calls, for local models
+            that cannot call tools. Null: by its model family.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.AiConnection.UseForQuickSteps">
+            <summary>
+            Whether the assistant uses this connection for its quick steps (writing a request out, summarizing a long
+            conversation) instead of the connection of the conversation, for example a small local model next to a large one.
+            One connection of a project at most.
+            </summary>
+        </member>
         <member name="T:Fulow.Domain.AiConversation">
             <summary>
             A conversation of one user with the assistant, in one project. Nobody else can read or continue it.
@@ -845,6 +870,108 @@
             Failed attempts in a row; drives the back-off.
             </summary>
         </member>
+        <member name="T:Fulow.Domain.AgentEventType">
+            <summary>What the background agent watches for.</summary>
+        </member>
+        <member name="F:Fulow.Domain.AgentEventType.OccurrenceFailed">
+            <summary>An occurrence used up its retries.</summary>
+        </member>
+        <member name="F:Fulow.Domain.AgentEventType.WorkflowRunFailed">
+            <summary>A workflow run ended as failed.</summary>
+        </member>
+        <member name="F:Fulow.Domain.AgentEventType.WorkerOffline">
+            <summary>A worker stopped sending heartbeats.</summary>
+        </member>
+        <member name="F:Fulow.Domain.AgentEventType.JobAutoDisabled">
+            <summary>A job turned itself off after too many failures.</summary>
+        </member>
+        <member name="F:Fulow.Domain.AgentEventType.BudgetReached">
+            <summary>An AI budget was reached.</summary>
+        </member>
+        <member name="F:Fulow.Domain.AgentEventType.Digest">
+            <summary>The daily summary of the project.</summary>
+        </member>
+        <member name="T:Fulow.Domain.AgentTaskStatus">
+            <summary>Where a task of the background agent is.</summary>
+        </member>
+        <member name="T:Fulow.Domain.AgentProposalStatus">
+            <summary>Where a proposal of the background agent is.</summary>
+        </member>
+        <member name="T:Fulow.Domain.AgentSetting">
+            <summary>The background agent of a project: off until an administrator turns it on.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentSetting.ProjectId">
+            <summary>Id of the project; one row per project.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentSetting.IsEnabled">
+            <summary>Whether it investigates at all.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentSetting.ConnectionId">
+            <summary>The AI connection it uses; its default model.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentSetting.DailyLimit">
+            <summary>The most it may spend a day, in the connection's currency; it stops when reached. Null: no limit of its own.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentSetting.DigestHour">
+            <summary>Hour of the day (UTC) of the daily summary; null for none.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentSetting.LastDigestAt">
+            <summary>When the last daily summary was queued; one a day across servers.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentSetting.LastLimitNoticeAt">
+            <summary>When the daily limit was last reported, so that it is reported once a day.</summary>
+        </member>
+        <member name="T:Fulow.Domain.AgentWatch">
+            <summary>A rule of the background agent: which events open a task.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentWatch.IsEnabled">
+            <summary>Whether events of this type open tasks. Off by default.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentWatch.Filter">
+            <summary>Only events whose subject contains this text (a job, workflow or worker name); empty for all.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentWatch.CooldownMinutes">
+            <summary>Within this many minutes the same problem adds to the open task instead of opening another.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentWatch.QuietFrom">
+            <summary>Hours (UTC) when no task is opened, from and to; both null for none.</summary>
+        </member>
+        <member name="T:Fulow.Domain.AgentTask">
+            <summary>An investigation of the background agent, opened by an event or by the daily summary.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentTask.Fingerprint">
+            <summary>The problem it is about; the same problem within the cooldown adds to <see cref="P:Fulow.Domain.AgentTask.Count"/>.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentTask.Subject">
+            <summary>One line: what happened.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentTask.Details">
+            <summary>What the event said, as text.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentTask.Count">
+            <summary>How many times it happened.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentTask.Summary">
+            <summary>What the agent found: the likely cause and what it suggests.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentTask.Steps">
+            <summary>The tools it called, with short results, as JSON.</summary>
+        </member>
+        <member name="T:Fulow.Domain.AgentProposal">
+            <summary>A change the background agent suggests. It runs only when a user applies it, with that user's permissions.</summary>
+        </member>
+        <member name="F:Fulow.Domain.AgentProposal.ValidDays">
+            <summary>Days a proposal can be applied.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentProposal.Arguments">
+            <summary>The arguments, as JSON.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentProposal.Reason">
+            <summary>Why the agent suggests it.</summary>
+        </member>
+        <member name="P:Fulow.Domain.AgentProposal.Result">
+            <summary>What the tool answered when it was applied.</summary>
+        </member>
         <member name="T:Fulow.Domain.ConcurrencyLimit">
             <summary>
             A shared concurrency group of a project, for example <c>erp-api</c> with at most 5 active runs. Jobs and workflows name
@@ -1473,6 +1600,11 @@
             A workflow run has not finished within the deadline of its workflow.
             </summary>
         </member>
+        <member name="F:Fulow.Domain.Enums.AlertType.AgentReport">
+            <summary>
+            The background agent finished an investigation or a daily summary.
+            </summary>
+        </member>
         <member name="T:Fulow.Domain.Enums.AuditActorType">
             <summary>
             What kind of caller performed an audited activity.
@@ -1495,6 +1627,9 @@
         </member>
         <member name="F:Fulow.Domain.Enums.AuditActorType.Anonymous">
             <summary>An unauthenticated caller, such as a failed login.</summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.AuditActorType.Agent">
+            <summary>The background agent, on its own (proposals are applied by a user).</summary>
         </member>
         <member name="T:Fulow.Domain.Enums.AuditOutcome">
             <summary>

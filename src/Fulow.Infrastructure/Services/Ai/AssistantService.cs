@@ -7,6 +7,7 @@ using Fulow.Ai;
 using Fulow.Application.Dtos.AiAssistantDtos;
 using Fulow.Application.Features.Ai;
 using Fulow.Application.Features.Ai.Assistant;
+using Fulow.Application.Features.Ai.Connections;
 using Fulow.Application.Interfaces;
 using Fulow.Application.Interfaces.Ai;
 using Fulow.Application.Interfaces.Secrets;
@@ -107,6 +108,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             throw new AssistantException($"The message may be at most {_options.MaxMessageLength} characters.");
 
         run.Connection = await GetConnectionAsync(run, request.ConnectionId, cancellationToken);
+        run.QuickConnection = await QuickConnectionAsync(run, cancellationToken);
         run.Page = AssistantPrompt.CleanPage(request.Page);
 
         // A secret pasted by the user goes no further than the ones in tool results.
@@ -135,7 +137,8 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             await CloseOpenCallsAsync(run, cancellationToken);
             var message = await AddMessageAsync(run, AiConversationRole.User, text, null, cancellationToken, run.Page);
 
-            if (_options.RefineRequests && await RefineAsync(run, message, cancellationToken) is { Asks: true } refinement)
+            // A small model always gets the request written out.
+            if ((_options.RefineRequests || run.Profile.Tier == AiModelTier.Small) && await RefineAsync(run, message, cancellationToken) is { Asks: true } refinement)
             {
                 // A question decides what is done: the main model is not asked until the user answers it.
                 var question = await AddMessageAsync(run, AiConversationRole.Assistant, refinement.Question, null, cancellationToken);
@@ -152,6 +155,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
     private async Task DecideCoreAsync(Run run, int userId, AssistantDecisionRequest request, CancellationToken cancellationToken)
     {
         run.Connection = await GetConnectionAsync(run, request.ConnectionId, cancellationToken);
+        run.QuickConnection = await QuickConnectionAsync(run, cancellationToken);
         run.Conversation = await Conversations(run.Db, userId).FirstOrDefaultAsync(c => c.Id == request.ConversationId, cancellationToken) ?? throw new AssistantException("Conversation not found.");
 
         await HoldAsync(run, async cancellationToken =>
@@ -293,7 +297,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
     {
         run.Memories ??= [.. (await memory.RecentAsync(run.Conversation.UserId, AssistantPrompt.MaxMemories, cancellationToken)).Select(m => (m.ForProject, m.Topic, m.Text))];
 
-        var systemPrompt = AssistantPrompt.Build(UserName, projectContext.ProjectSlug, run.Memories);
+        var systemPrompt = AssistantPrompt.Build(UserName, projectContext.ProjectSlug, run.Memories, run.Profile.Tier == AiModelTier.Small);
         var promptHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{run.Connection.Id}\n{run.Connection.DefaultModel}\n{systemPrompt}")));
         var stable = run.Conversation.PromptHash == promptHash;
 
@@ -353,7 +357,8 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
     {
         // Roughly four characters a token where the provider reported nothing. Input read from the prompt cache costs about a
         // tenth, and counts as much.
-        var input = completion?.InputTokens ?? request.Messages.Sum(m => (m.Text?.Length ?? 0) + m.ToolResults.Sum(r => r.Content?.Length ?? 0)) / 4;
+        // A request with a prompt instead of messages (the pre-layer, summaries) is counted the same way.
+        var input = Math.Max(0, completion?.InputTokens ?? ((request.Messages?.Sum(m => (m.Text?.Length ?? 0) + m.ToolResults.Sum(r => r.Content?.Length ?? 0)) ?? request.Prompt?.Length ?? 0) / 4));
         var cached = Math.Clamp(completion?.CacheReadTokens ?? 0, 0, input);
         var used = input - cached + cached / 10 + (completion?.OutputTokens ?? textLength / 4);
 
@@ -420,7 +425,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
                    + stored.Sum(m => AssistantCompaction.Tokens(m.Text) + calls[m.Id].Sum(c => AssistantCompaction.Tokens(c.Arguments) + AssistantCompaction.Tokens(c.Result)))
                    + ToolsFor(run).Sum(t => AssistantCompaction.Tokens(t.Description) + AssistantCompaction.Tokens(t.InputSchema));
 
-        if (size < _options.CompactAtTokens)
+        if (size < run.Profile.CompactAt(_options.CompactAtTokens))
             return;
 
         var messages = stored.Select(m => new AssistantCompaction.Message(m.Sequence, m.Role, m.Text, [.. calls[m.Id].Select(c => new AssistantCompaction.Call(c.ToolName, c.Arguments, c.Result))])).ToList();
@@ -440,7 +445,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         try
         {
-            completion = await client.CompleteAsync(run.Connection, request, new AiCallContext { Operation = "assistant-summary", UserName = UserName, TimeoutSeconds = _options.ModelTimeoutSeconds }, cancellationToken);
+            completion = await client.CompleteAsync(run.QuickConnection ?? run.Connection, request, new AiCallContext { Operation = "assistant-summary", UserName = UserName, TimeoutSeconds = _options.ModelTimeoutSeconds }, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -570,7 +575,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         try
         {
-            completion = await client.CompleteAsync(run.Connection, request, new AiCallContext { Operation = "assistant-refine", UserName = UserName, TimeoutSeconds = _options.ModelTimeoutSeconds }, cancellationToken);
+            completion = await client.CompleteAsync(run.QuickConnection ?? run.Connection, request, new AiCallContext { Operation = "assistant-refine", UserName = UserName, TimeoutSeconds = _options.ModelTimeoutSeconds }, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -669,13 +674,21 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         var loaded = AssistantToolCatalog.Split(run.Conversation.LoadedTools);
         var added = names.Where(n => _tools.ContainsKey(n) && n != AssistantToolCatalog.FindTool && !AssistantToolCatalog.Core.Contains(n) && !loaded.Contains(n))
                          .Distinct(StringComparer.Ordinal)
-                         .Take(Math.Max(0, AssistantToolCatalog.MaxLoaded - loaded.Count))
                          .ToList();
 
         if (added.Count == 0)
             return;
 
-        var stored = AssistantToolCatalog.Join([.. loaded, .. added]);
+        // A small model keeps the tools loaded last; a large one keeps loading until the catalog's limit.
+        var limit = Math.Min(AssistantToolCatalog.MaxLoaded, run.Profile.Tier == AiModelTier.Small ? run.Profile.MaxTools : AssistantToolCatalog.MaxLoaded);
+        var kept = run.Profile.Tier == AiModelTier.Small
+            ? [.. loaded.Except(added).Concat(added).TakeLast(limit)]
+            : loaded.Concat(added.Take(Math.Max(0, limit - loaded.Count))).ToList();
+
+        if (kept.Count == loaded.Count && kept.SequenceEqual(loaded))
+            return;
+
+        var stored = AssistantToolCatalog.Join(kept);
 
         run.Conversation.LoadedTools = stored;
         await run.Db.AiConversations.Where(c => c.Id == run.Conversation.Id).ExecuteUpdateAsync(s => s.SetProperty(c => c.LoadedTools, stored), cancellationToken);
@@ -797,6 +810,10 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
     private async Task<AiConnection> GetConnectionAsync(Run run, Guid connectionId, CancellationToken cancellationToken)
         => await run.Db.AiConnections.AsNoTracking().FirstOrDefaultAsync(c => c.Id == connectionId && c.ProjectId == projectContext.ProjectId && c.IsEnabled, cancellationToken)
            ?? throw new AssistantException("Choose an AI connection.");
+
+    // The connection marked for quick steps, unless it is the conversation's own.
+    private async Task<AiConnection> QuickConnectionAsync(Run run, CancellationToken cancellationToken)
+        => await run.Db.AiConnections.AsNoTracking().FirstOrDefaultAsync(c => c.ProjectId == projectContext.ProjectId && c.IsEnabled && c.UseForQuickSteps && c.Id != run.Connection.Id, cancellationToken);
 
     /// <summary>
     /// Runs <paramref name="work"/> while no other request can work on the conversation.
@@ -968,6 +985,12 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         public ChannelWriter<AssistantEventDto> Events { get; init; }
         public AiConversation Conversation { get; set; }
         public AiConnection Connection { get; set; }
+
+        /// <summary>The project's connection for quick steps (writing requests out, summaries), or null to use <see cref="Connection"/>.</summary>
+        public AiConnection QuickConnection { get; set; }
+
+        /// <summary>What the model of <see cref="Connection"/> can do.</summary>
+        public AiModelProfile Profile => Connection?.Profile() ?? ModelProfiles.For(null);
 
         /// <summary>The page the user sent the message from, cleaned, or null.</summary>
         public string Page { get; set; }

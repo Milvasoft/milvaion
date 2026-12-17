@@ -1,0 +1,25 @@
+{
+  "name": "job-detail",
+  "message": "What does the job $jobId do?",
+  "replies": [
+    {
+      "tool_calls": [
+        {
+          "name": "get_job",
+          "arguments": {
+            "jobId": "$jobId"
+          }
+        }
+      ]
+    },
+    {
+      "text": "It is the Invoices job."
+    }
+  ],
+  "expect": {
+    "done": [
+      "get_job"
+    ],
+    "answer": "Invoices"
+  }
+}

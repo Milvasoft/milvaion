@@ -1,0 +1,29 @@
+.ai-agent-settings { padding: 1rem 1.25rem; margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+.ai-agent-intro { margin: 0; color: var(--text-secondary); }
+.ai-agent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; align-items: end; }
+.ai-agent-grid .form-group { margin: 0; }
+.ai-agent-watches .form-input { min-width: 0; width: 100%; }
+.ai-agent-quiet { display: flex; align-items: center; gap: 0.4rem; }
+.ai-agent-quiet .form-input { width: 4.5rem; }
+.ai-agent-permissions summary { cursor: pointer; color: var(--text-secondary); }
+.ai-agent-permissions p { font-size: 0.8rem; color: var(--text-secondary); word-break: break-word; }
+.ai-agent-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.ai-agent-heading { margin: 0 0 0.75rem; font-size: 1rem; }
+.ai-agent-empty { padding: 1rem 1.25rem; margin: 0; color: var(--text-secondary); }
+.ai-agent-task { border-bottom: 1px solid var(--border-color); }
+.ai-agent-task:last-child { border-bottom: 0; }
+.ai-agent-task-head { width: 100%; display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.25rem; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.ai-agent-task-head:hover { background: var(--bg-hover); }
+.ai-agent-task-subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-agent-task-status { font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--bg-tertiary); white-space: nowrap; }
+.ai-agent-task.is-done .ai-agent-task-status, .ai-agent-proposal.is-applied .ai-agent-task-status { color: var(--success-color); }
+.ai-agent-task.is-failed .ai-agent-task-status, .ai-agent-proposal.is-failed .ai-agent-task-status { color: var(--error-color); }
+.ai-agent-badge { font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--primary-color); color: var(--text-on-primary, #fff); white-space: nowrap; }
+.ai-agent-task-body { padding: 0 1.25rem 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.ai-agent-summary { margin: 0; white-space: pre-wrap; }
+.ai-agent-proposal { border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.ai-agent-proposal p { margin: 0; }
+.ai-agent-proposal pre { margin: 0; font-size: 0.8rem; white-space: pre-wrap; word-break: break-all; background: var(--bg-tertiary); padding: 0.5rem; border-radius: 6px; }
+.ai-agent-proposal-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.ai-agent-steps { margin: 0.5rem 0 0; padding-left: 1.25rem; font-size: 0.85rem; }
+.ai-agent-steps .is-error code { color: var(--error-color); }

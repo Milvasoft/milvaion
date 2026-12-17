@@ -19,7 +19,8 @@ public static class AiCost
     /// </summary>
     public static decimal? Calculate(long? inputTokens, long? outputTokens, decimal? inputPricePerMillion, decimal? outputPricePerMillion, long? cacheReadTokens, long? cacheWriteTokens, decimal? cacheReadPricePerMillion, decimal? cacheWritePricePerMillion)
     {
-        if (inputTokens is not { } input || outputTokens is not { } output || inputPricePerMillion is not { } inputPrice || outputPricePerMillion is not { } outputPrice)
+        // A count no provider reports (negative, absurdly large) leaves the cost unknown.
+        if (Plausible(inputTokens) is not { } input || Plausible(outputTokens) is not { } output || inputPricePerMillion is not { } inputPrice || outputPricePerMillion is not { } outputPrice)
             return null;
 
         var read = Math.Clamp(Plausible(cacheReadTokens) ?? 0, 0, input);

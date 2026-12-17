@@ -77,6 +77,23 @@
       "noAnswer": "The provider did not answer.",
       "delete": "Failed to delete the AI connection.",
       "save": "Failed to save the AI connection."
+    },
+    "profile": {
+      "title": "Model",
+      "contextWindow": "Context window (tokens)",
+      "contextWindowHint": "How much the model reads at once. Long assistant conversations are summarized at 60% of it. Empty: the value of its model family.",
+      "maxTools": "Tools at once",
+      "maxToolsHint": "How many tools the assistant offers the model at once. Empty: 8 for a small model, 40 otherwise.",
+      "smallModel": "Small model",
+      "smallModelHint": "A small model (a few billion parameters, usually local) always gets the request written out first and keeps only the tools it loaded last.",
+      "jsonToolCalls": "Tool calls as JSON",
+      "jsonToolCallsHint": "For local models that cannot call tools: the tools are described in the prompt and the model answers with JSON that Fulow turns into tool calls. Test the connection to see which works.",
+      "auto": "By model family ({{value}})",
+      "quickSteps": "Use for the assistant's quick steps",
+      "quickStepsHint": "Writing requests out and summarizing long conversations go to this connection instead of the conversation's, for example a small local model next to a large cloud one. One connection per project.",
+      "toolsNative": "Tool calls: the model calls tools itself.",
+      "toolsJson": "Tool calls: only as JSON. Turn on \"Tool calls as JSON\" for this connection.",
+      "toolsNone": "Tool calls: the model did not call the test tool, so the assistant will not work well with it."
     }
   },
   "metrics": {
@@ -345,6 +362,78 @@
       "load": "The memories could not be loaded.",
       "save": "The memory could not be saved.",
       "delete": "The memory could not be deleted."
+    }
+  },
+  "agent": {
+    "title": "Background agent",
+    "intro": "When something goes wrong, the agent reads the failure, the logs and recent changes with read-only tools and writes a short report. It changes nothing itself: what it suggests waits below for a person to apply or reject.",
+    "form": {
+      "enabled": "Agent is on",
+      "enabledHint": "Off: events are ignored and nothing is investigated.",
+      "connection": "AI connection",
+      "connectionHint": "The model the agent uses. Its calls are counted under the operation \"agent\" in AI usage.",
+      "noConnection": "Choose a connection",
+      "dailyLimit": "Daily limit",
+      "dailyLimitHint": "Cost per UTC day. When reached, investigations are skipped until tomorrow and the inbox is told once. Empty means no limit.",
+      "digestHour": "Daily summary",
+      "digestHourHint": "Once a day at this hour (UTC), the agent summarises the last 24 hours. Empty means no summary.",
+      "noDigest": "No summary"
+    },
+    "watches": {
+      "event": "Investigate when",
+      "filter": "Only if it mentions",
+      "filterHint": "Optional text the event's subject must contain, for example a job or workflow name.",
+      "cooldown": "Cooldown (minutes)",
+      "cooldownHint": "The same problem within this time adds to the open investigation instead of starting a new one.",
+      "quiet": "Quiet hours (UTC)",
+      "quietHint": "Events in these hours are ignored. 22 to 6 wraps around midnight.",
+      "quietFrom": "Quiet from",
+      "quietTo": "Quiet until",
+      "from": "from",
+      "to": "to"
+    },
+    "events": {
+      "occurrenceFailed": "A job fails after its retries",
+      "workflowRunFailed": "A workflow run fails",
+      "workerOffline": "A worker goes offline",
+      "jobAutoDisabled": "A job turns itself off",
+      "budgetReached": "An AI budget is reached",
+      "digest": "Daily summary"
+    },
+    "permissions": "What the agent may read ({{count}} permissions)",
+    "tasks": {
+      "title": "Investigations",
+      "empty": "Nothing investigated yet.",
+      "noSummary": "No report yet.",
+      "steps": "What it looked at"
+    },
+    "status": {
+      "queued": "Waiting",
+      "running": "Investigating",
+      "done": "Done",
+      "failed": "Failed",
+      "skipped": "Skipped"
+    },
+    "proposalStatus": {
+      "pending": "Waiting for you",
+      "applied": "Applied",
+      "rejected": "Rejected",
+      "failed": "Could not apply"
+    },
+    "proposals": {
+      "waiting": "Proposal waiting",
+      "apply": "Apply",
+      "reject": "Reject",
+      "applyTitle": "Apply the proposal",
+      "applyMessage": "{{tool}} runs now with your permissions, against the data as it is now."
+    },
+    "toast": {
+      "saved": "The background agent's settings were saved."
+    },
+    "errors": {
+      "load": "The background agent could not be loaded.",
+      "save": "The settings could not be saved.",
+      "decide": "The proposal could not be decided."
     }
   }
 }

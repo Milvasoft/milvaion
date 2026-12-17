@@ -52,7 +52,7 @@ public class AssistantToolsTests
             "list_kv_entries", "get_kv_entry", "get_git_sync_status", "plan_git_pull",
             "list_limits", "get_limit_usage", "list_triggers",
             // Personal memories change only what this user's assistant knows; the project's need a confirmation.
-            "docs_search", "memory_search", "remember", "forget"
+            "docs_search", "read_guide", "memory_search", "remember", "forget"
         ]);
 
     [Fact]

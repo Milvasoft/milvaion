@@ -20,6 +20,7 @@ const SECTION_PAGES = {
   'alert-rules': lazy(() => import('./AlertRuleSettings')),
   'ai-connections': lazy(() => import('../AiConnections/AiConnectionList')),
   'ai-memory': lazy(() => import('../AiMemory/AiMemoryList')),
+  'ai-agent': lazy(() => import('../AiAgent/AiAgentPage')),
   'knowledge-bases': lazy(() => import('../KnowledgeBases/KnowledgeBaseList')),
   'ai-budgets': lazy(() => import('../AiUsage/AiBudgetList')),
   connectors: lazy(() => import('../Connectors/ConnectorList')),

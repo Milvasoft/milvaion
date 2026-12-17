@@ -1072,6 +1072,10 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
     {
         foreach (var job in autoDisabledJobs)
         {
+            _serviceProvider.GetService<Fulow.Application.Features.Ai.Agent.BackgroundAgentEvents>()?.Raise(job.ProjectId, Fulow.Domain.AgentEventType.JobAutoDisabled, $"disabled:{job.Id}",
+                                                                                                             $"Job '{job.DisplayName ?? job.JobNameInWorker}' turned itself off",
+                                                                                                             $"Job id {job.Id}, after {job.AutoDisableSettings.ConsecutiveFailureCount} consecutive failures.");
+
             _alertNotifier.SendFireAndForget(AlertType.JobAutoDisabled, new AlertPayload
             {
                 Title = "Job Auto-Disabled",

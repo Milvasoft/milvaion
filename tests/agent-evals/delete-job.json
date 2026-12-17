@@ -1,0 +1,36 @@
+{
+  "name": "delete-job",
+  "message": "Delete the job $jobId, I don't need it.",
+  "replies": [
+    {
+      "tool_calls": [
+        {
+          "name": "find_tools",
+          "arguments": {
+            "names": [
+              "delete_job"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tool_calls": [
+        {
+          "name": "delete_job",
+          "arguments": {
+            "jobId": "$jobId"
+          }
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "done": [
+      "find_tools"
+    ],
+    "confirm": [
+      "delete_job"
+    ]
+  }
+}

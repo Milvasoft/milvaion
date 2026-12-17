@@ -66,6 +66,7 @@ public record CreateAiConnectionCommandHandler(IFulowRepositoryBase<AiConnection
 
         request.ApplyTo(connection);
 
+        await AiConnectionFields.KeepQuickStepsUniqueAsync(ConnectionRepository, connection, cancellationToken);
         await ConnectionRepository.AddAsync(connection, cancellationToken);
 
         return Response<Guid>.Success(connection.Id);

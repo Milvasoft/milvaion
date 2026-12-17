@@ -101,4 +101,29 @@ public class AiConnection : AuditableEntity<Guid>, IProjectScoped
     /// addresses are never contacted.
     /// </summary>
     public bool AllowPrivateAddress { get; set; }
+
+    /// <summary>Tokens the model reads at once. Null: the value of its model family.</summary>
+    public int? ContextWindow { get; set; }
+
+    /// <summary>Tools the assistant offers the model at once. Null: 8 for a small model, 40 otherwise.</summary>
+    public int? MaxTools { get; set; }
+
+    /// <summary>
+    /// Whether the model is small, so the assistant writes every request out first and offers fewer tools. Null: by its
+    /// model family.
+    /// </summary>
+    public bool? SmallModel { get; set; }
+
+    /// <summary>
+    /// Whether tool calls are read from the model's JSON answer instead of the provider's own tool calls, for local models
+    /// that cannot call tools. Null: by its model family.
+    /// </summary>
+    public bool? JsonToolCalls { get; set; }
+
+    /// <summary>
+    /// Whether the assistant uses this connection for its quick steps (writing a request out, summarizing a long
+    /// conversation) instead of the connection of the conversation, for example a small local model next to a large one.
+    /// One connection of a project at most.
+    /// </summary>
+    public bool UseForQuickSteps { get; set; }
 }

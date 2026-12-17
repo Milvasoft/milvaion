@@ -705,6 +705,57 @@
             reads the current process and nothing else, so it is cheap enough to poll.
             </remarks>
         </member>
+        <member name="T:Fulow.Api.Controllers.AiAgentController">
+            <summary>The background agent of the project: its settings and rules, its investigations and the changes it proposes.</summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAgentController.#ctor(Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Interfaces.Ai.IAssistantTools,System.TimeProvider)">
+            <summary>The background agent of the project: its settings and rules, its investigations and the changes it proposes.</summary>
+        </member>
+        <member name="T:Fulow.Api.Controllers.AiAgentController.WatchDto">
+            <summary>A rule as the settings page shows it.</summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAgentController.WatchDto.#ctor(Fulow.Domain.AgentEventType,System.Boolean,System.String,System.Int32,System.Nullable{System.Int32},System.Nullable{System.Int32})">
+            <summary>A rule as the settings page shows it.</summary>
+        </member>
+        <member name="T:Fulow.Api.Controllers.AiAgentController.SettingsDto">
+            <summary>The settings and every rule, one per event type.</summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAgentController.SettingsDto.#ctor(System.Boolean,System.Nullable{System.Guid},System.Nullable{System.Decimal},System.Nullable{System.Int32},System.Collections.Generic.List{Fulow.Api.Controllers.AiAgentController.WatchDto},System.Collections.Generic.IReadOnlyList{System.String})">
+            <summary>The settings and every rule, one per event type.</summary>
+        </member>
+        <member name="T:Fulow.Api.Controllers.AiAgentController.ProposalDto">
+            <summary>A proposal.</summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAgentController.ProposalDto.#ctor(System.Guid,System.String,System.String,System.String,Fulow.Domain.AgentProposalStatus,System.String,System.String,System.Nullable{System.DateTime},System.DateTime)">
+            <summary>A proposal.</summary>
+        </member>
+        <member name="T:Fulow.Api.Controllers.AiAgentController.TaskDto">
+            <summary>An investigation with its proposals.</summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAgentController.TaskDto.#ctor(System.Guid,Fulow.Domain.AgentEventType,System.String,System.Int32,Fulow.Domain.AgentTaskStatus,System.String,System.String,System.DateTime,System.Nullable{System.DateTime},System.Collections.Generic.List{Fulow.Api.Controllers.AiAgentController.ProposalDto})">
+            <summary>An investigation with its proposals.</summary>
+        </member>
+        <member name="T:Fulow.Api.Controllers.AiAgentController.DecisionRequest">
+            <summary>A decision on a proposal.</summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAgentController.DecisionRequest.#ctor(System.Guid,System.Boolean)">
+            <summary>A decision on a proposal.</summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAgentController.GetSettingsAsync(System.Threading.CancellationToken)">
+            <summary>The settings of the background agent and its rules.</summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAgentController.SaveSettingsAsync(Fulow.Api.Controllers.AiAgentController.SettingsDto,System.Threading.CancellationToken)">
+            <summary>Saves the settings and the rules.</summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAgentController.GetTasksAsync(System.Int32,System.Threading.CancellationToken)">
+            <summary>The latest investigations, newest first, with their proposals.</summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AiAgentController.DecideAsync(Fulow.Api.Controllers.AiAgentController.DecisionRequest,System.Threading.CancellationToken)">
+            <summary>
+            Applies or rejects a proposal. Applying runs the tool with the arguments as the agent wrote them, as the signed-in
+            user: the tool checks that user's permissions and the data as it is now. A proposal is decided once.
+            </summary>
+        </member>
         <member name="T:Fulow.Api.Controllers.AiAssistantController">
             <summary>
             The assistant. Conversations belong to the signed-in user; API keys cannot use it.
@@ -3923,6 +3974,11 @@
             Searches the documentation.
             </summary>
         </member>
+        <member name="M:Fulow.Api.Mcp.FulowKnowledgeTools.ReadGuide(System.String)">
+            <summary>
+            Reads a reference of the Fulow guide.
+            </summary>
+        </member>
         <member name="M:Fulow.Api.Mcp.FulowKnowledgeTools.MemorySearchAsync(System.String,System.Threading.CancellationToken)">
             <summary>
             Searches memories.
@@ -4287,6 +4343,11 @@
             lean on. A prompt is chosen deliberately and puts the sequence directly in front of the model, which produces
             far more consistent investigations than hoping it picks the right first tool.
             </remarks>
+        </member>
+        <member name="M:Fulow.Api.Mcp.FulowPrompts.FulowGuide">
+            <summary>
+            The Fulow guide: how to work with the tools, for an agent that has no skill installed.
+            </summary>
         </member>
         <member name="M:Fulow.Api.Mcp.FulowPrompts.DiagnoseJob(System.String)">
             <summary>
@@ -5404,6 +5465,24 @@
             <inheritdoc />
         </member>
         <member name="M:Fulow.Api.Migrations._20261217230000_AiConversationUnderstood.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Fulow.Api.Migrations._20261218000000_AgentTasks">
+            <summary>The background agent: its settings, rules, investigations and proposals.</summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261218000000_AgentTasks.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261218000000_AgentTasks.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Fulow.Api.Migrations._20261218010000_AiModelProfiles">
+            <summary>What the model of an AI connection can do, and the connection for the assistant's quick steps.</summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261218010000_AiModelProfiles.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261218010000_AiModelProfiles.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Fulow.Api.Migrations.MigrationHostedService">

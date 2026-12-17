@@ -40,3 +40,19 @@
   font-size: 0.8125rem;
   color: var(--text-muted);
 }
+
+.ai-connection-list .ai-connection-profile {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.ai-connection-list .ai-connection-profile summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.ai-connection-list .ai-connection-profile[open] summary {
+  margin-bottom: 0.75rem;
+}

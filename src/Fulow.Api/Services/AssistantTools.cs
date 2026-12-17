@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.AI;
+using Microsoft.Extensions.AI;
 using Fulow.Application.Features.Ai.WorkflowTools;
 using Fulow.Application.Interfaces.Ai;
 using ModelContextProtocol;
@@ -37,7 +37,7 @@ public class AssistantTools(IEnumerable<McpServerTool> serverTools, IServiceProv
     public async Task<AssistantToolResult> InvokeAsync(string name, string arguments, CancellationToken cancellationToken = default)
     {
         // What the tools change is written to the audit log as done by the assistant, for the signed-in user.
-        using var actor = Fulow.Application.Audit.AuditActorScope.Enter(Fulow.Domain.Enums.AuditActorType.Assistant);
+        using var actor = Fulow.Application.Audit.AuditActorScope.Enter(Fulow.Application.Features.Ai.Agent.AgentIdentity.Current != null ? Fulow.Domain.Enums.AuditActorType.Agent : Fulow.Domain.Enums.AuditActorType.Assistant);
 
         if (!_methods.TryGetValue(name, out var tool))
             return name.StartsWith(WorkflowToolCatalog.Prefix, StringComparison.Ordinal) ? await workflowTools.CallAsync(name, arguments, cancellationToken) : new AssistantToolResult("There is no such tool.", true);

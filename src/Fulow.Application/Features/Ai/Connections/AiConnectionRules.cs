@@ -44,6 +44,21 @@ public abstract record AiConnectionFields
     /// <summary>Whether the base URL may be at a private address. Administrators only.</summary>
     public bool AllowPrivateAddress { get; set; }
 
+    /// <summary>Tokens the model reads at once; empty for its family's value.</summary>
+    public int? ContextWindow { get; set; }
+
+    /// <summary>Tools offered at once; empty for 8 (small model) or 40.</summary>
+    public int? MaxTools { get; set; }
+
+    /// <summary>Whether the model is small; empty to decide by its family.</summary>
+    public bool? SmallModel { get; set; }
+
+    /// <summary>Whether tool calls are read from JSON answers; empty to decide by its family.</summary>
+    public bool? JsonToolCalls { get; set; }
+
+    /// <summary>Whether the assistant uses this connection for its quick steps.</summary>
+    public bool UseForQuickSteps { get; set; }
+
     /// <summary>
     /// Sets <see cref="AiConnection.AllowPrivateAddress"/>, or tells why not: only an administrator can turn it on, and it
     /// does not survive a change of where the connection points made by someone else.
@@ -86,6 +101,24 @@ public abstract record AiConnectionFields
         connection.CachedInputPricePerMillion = CachedInputPricePerMillion;
         connection.CacheWritePricePerMillion = CacheWritePricePerMillion;
         connection.IsEnabled = IsEnabled;
+        connection.ContextWindow = ContextWindow;
+        connection.MaxTools = MaxTools;
+        connection.SmallModel = SmallModel;
+        connection.JsonToolCalls = JsonToolCalls;
+        connection.UseForQuickSteps = UseForQuickSteps;
+    }
+
+    /// <summary>One connection of a project is used for quick steps: marking this one unmarks the others.</summary>
+    internal static async Task KeepQuickStepsUniqueAsync(IFulowRepositoryBase<AiConnection> repository, AiConnection connection, CancellationToken cancellationToken)
+    {
+        if (!connection.UseForQuickSteps)
+            return;
+
+        foreach (var other in await repository.GetAllAsync<AiConnection>(condition: c => c.UseForQuickSteps && c.Id != connection.Id, projection: null, cancellationToken: cancellationToken))
+        {
+            other.UseForQuickSteps = false;
+            await repository.UpdateAsync(other, cancellationToken);
+        }
     }
 
     private static string NullIfBlank(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -111,6 +144,9 @@ public abstract class AiConnectionFieldsValidator<T> : AbstractValidator<T> wher
 
         RuleFor(c => c.DefaultModel).NotEmpty().WithMessage("Default model is required.")
                                     .MaximumLength(200).WithMessage("Default model must be at most 200 characters.");
+
+        RuleFor(c => c.ContextWindow).InclusiveBetween(1_000, 10_000_000).When(c => c.ContextWindow != null).WithMessage("Context window must be between 1,000 and 10,000,000 tokens.");
+        RuleFor(c => c.MaxTools).InclusiveBetween(1, 200).When(c => c.MaxTools != null).WithMessage("Tools at once must be between 1 and 200.");
 
         RuleFor(c => c.Models).Must(m => m == null || m.Count <= 100).WithMessage("At most 100 models can be listed.");
         RuleForEach(c => c.Models).MaximumLength(200).WithMessage("A model name must be at most 200 characters.");

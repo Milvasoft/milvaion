@@ -67,6 +67,10 @@ public class FulowDbContext(DbContextOptions options) : MilvaBulkDbContext(optio
     public DbSet<AgentMemoryMessage> AgentMemoryMessages { get; set; }
     public DbSet<AiConversation> AiConversations { get; set; }
     public DbSet<AiMemory> AiMemories { get; set; }
+    public DbSet<AgentSetting> AgentSettings { get; set; }
+    public DbSet<AgentWatch> AgentWatches { get; set; }
+    public DbSet<AgentTask> AgentTasks { get; set; }
+    public DbSet<AgentProposal> AgentProposals { get; set; }
     public DbSet<AiConversationMessage> AiConversationMessages { get; set; }
     public DbSet<AiToolCall> AiToolCalls { get; set; }
     public DbSet<AiEvalDataset> AiEvalDatasets { get; set; }
@@ -245,6 +249,12 @@ public class FulowDbContext(DbContextOptions options) : MilvaBulkDbContext(optio
         modelBuilder.Entity<AiConversation>().HasOne<User>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AiMemory>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<AiMemory>().HasOne<User>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<AgentSetting>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AgentSetting>().HasIndex(e => e.ProjectId).IsUnique();
+        modelBuilder.Entity<AgentWatch>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AgentTask>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AgentProposal>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AgentProposal>().HasOne<AgentTask>().WithMany().HasForeignKey(e => e.TaskId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AiConversationMessage>().HasOne<AiConversation>().WithMany().HasForeignKey(e => e.ConversationId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AiToolCall>().HasOne<AiConversation>().WithMany().HasForeignKey(e => e.ConversationId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AiEvalDataset>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);

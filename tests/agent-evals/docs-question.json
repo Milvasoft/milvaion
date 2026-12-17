@@ -1,0 +1,24 @@
+{
+  "name": "docs-question",
+  "message": "How does the retry policy of a job work?",
+  "replies": [
+    {
+      "tool_calls": [
+        {
+          "name": "docs_search",
+          "arguments": {
+            "query": "retry policy"
+          }
+        }
+      ]
+    },
+    {
+      "text": "A failed occurrence is retried with a backoff."
+    }
+  ],
+  "expect": {
+    "done": [
+      "docs_search"
+    ]
+  }
+}

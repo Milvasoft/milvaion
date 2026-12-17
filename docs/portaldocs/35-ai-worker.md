@@ -30,7 +30,8 @@ The **Settings → AI connections** page of the dashboard keeps the providers of
 
 - **Per project.** Only jobs of the project the connection was created in can use it. The name cannot change after creation.
 - **The key stays a secret.** The connection holds the name of the secret. The key is read when the job is sent to the worker, goes into that message only, and is never in the stored job data, the logs or an API response.
-- **Test** sends one short prompt to the provider, which may charge for it. Nothing else on the page calls the provider.
+- **Test** sends one short prompt to the provider, then checks whether the model calls a test tool by itself, and if not, whether it does through a JSON answer. The provider may charge for these three short calls. Nothing else on the page calls the provider.
+- **Model** (in the form) says what the default model can do, for the [assistant](./36-ai-assistant.md#local-and-small-models). Every field is left to the model family unless you set it.
 - **Disabled** connections are refused: a job that names one fails before it is sent.
 - **Fallback.** When the project has no connection with that name, the worker uses its own `AiConfig:Providers` entry of that name, and fails the job when it has none. `connection` wins over `configName`.
 - **Permissions:** `AiConnectionManagement.List`, `.Create`, `.Update` (also needed to test a saved connection) and `.Delete`. A connection sends a secret to its provider or base URL, so creating one, or changing its provider, base URL or secret, also needs `SecretManagement.Update`. Without it the other fields can still be changed and the page hides those three. Only saved connections can be tested.

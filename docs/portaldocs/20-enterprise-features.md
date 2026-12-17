@@ -174,7 +174,7 @@ Fulow uses a code-first permission system. Permissions are defined in `Permissio
 | `NotificationChannelManagement` | List, Create, Update, Delete | Notification channels of a project (global channels need `App.SuperAdmin`) |
 | `AiConnectionManagement` | List, Create, Update, Delete | AI connections |
 | `AiBudgetManagement` | List, Create, Update, Delete | AI budgets |
-| `AiAssistantManagement` | Use | The AI assistant |
+| `AiAssistantManagement` | Use, ManageMemory, ManageAgent | The AI assistant, its project memory and the background agent |
 | `AiEvalManagement` | List, Create, Update, Delete, Run | AI evaluations |
 | `ConnectorManagement` | List, Create, Update, Delete | Connectors and their connections |
 | `ImportManagement` | List, Plan, Apply | [Imports](44-importing.md) from other schedulers (apply also needs job and workflow create) |

@@ -153,6 +153,7 @@ Fulow supports the following built-in alert types:
 | 16 | `JobMisfired` | A job was dispatched later than its misfire grace window allows. Three or more misfires found together (for example after a restart) arrive as one summary per project | - |
 | 17 | `AiBudgetReached` | An AI budget reached its limit for the period | - |
 | 18 | `WorkflowDeadlineMissed` | A workflow run did not finish within its workflow's deadline | - |
+| 19 | `AgentReport` | The background agent finished an investigation or its daily summary, or reached its daily limit. Goes to the in-app inbox only | - |
 
 ### Alert Routing
 

@@ -100,6 +100,10 @@
     "aiMemory": {
       "label": "Asistan hafızası",
       "description": "Asistanın sohbetler arasında hatırladıkları: sizin ve projenin."
+    },
+    "aiAgent": {
+      "label": "Arka plan ajanı",
+      "description": "Hataları ve çevrimdışı worker'ları kendi inceler, bir kişinin uygulayacağı değişiklikler önerir."
     }
   },
   "alertRules": {
@@ -140,7 +144,8 @@
     "ApiKeyExpired": "API anahtarının süresi doldu",
     "JobMisfired": "İş zamanında çalışmadı",
     "AiBudgetReached": "AI bütçesine ulaşıldı",
-    "WorkflowDeadlineMissed": "İş akışı son tarihi kaçırıldı"
+    "WorkflowDeadlineMissed": "İş akışı son tarihi kaçırıldı",
+    "AgentReport": "Arka Plan Ajanı Raporu"
   },
   "branding": {
     "loadFailed": "Marka ayarları yüklenemedi",

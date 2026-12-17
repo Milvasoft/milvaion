@@ -77,6 +77,23 @@
       "noAnswer": "Le fournisseur n'a pas répondu.",
       "delete": "Échec de la suppression de la connexion IA.",
       "save": "Échec de l'enregistrement de la connexion IA."
+    },
+    "profile": {
+      "title": "Modèle",
+      "contextWindow": "Fenêtre de contexte (tokens)",
+      "contextWindowHint": "Ce que le modèle lit en une fois. Les longues conversations de l'assistant sont résumées à 60 % de cette valeur. Vide : la valeur de sa famille de modèles.",
+      "maxTools": "Outils à la fois",
+      "maxToolsHint": "Nombre d'outils que l'assistant propose au modèle à la fois. Vide : 8 pour un petit modèle, 40 sinon.",
+      "smallModel": "Petit modèle",
+      "smallModelHint": "Un petit modèle (quelques milliards de paramètres, souvent local) reçoit toujours la demande reformulée d'abord et ne garde que les derniers outils chargés.",
+      "jsonToolCalls": "Appels d'outils en JSON",
+      "jsonToolCallsHint": "Pour les modèles locaux qui ne savent pas appeler d'outils : les outils sont décrits dans le prompt et le modèle répond en JSON, que Fulow transforme en appels d'outils. Testez la connexion pour voir ce qui fonctionne.",
+      "auto": "Selon la famille du modèle ({{value}})",
+      "quickSteps": "Utiliser pour les étapes rapides de l'assistant",
+      "quickStepsHint": "La reformulation des demandes et le résumé des longues conversations passent par cette connexion au lieu de celle de la conversation, par exemple un petit modèle local à côté d'un grand modèle cloud. Une connexion par projet.",
+      "toolsNative": "Appels d'outils : le modèle appelle les outils lui-même.",
+      "toolsJson": "Appels d'outils : seulement en JSON. Activez « Appels d'outils en JSON » pour cette connexion.",
+      "toolsNone": "Appels d'outils : le modèle n'a pas appelé l'outil de test ; l'assistant fonctionnera mal avec lui."
     }
   },
   "metrics": {
@@ -347,6 +364,78 @@
       "load": "Les souvenirs n'ont pas pu être chargés.",
       "save": "Le souvenir n'a pas pu être enregistré.",
       "delete": "Le souvenir n'a pas pu être supprimé."
+    }
+  },
+  "agent": {
+    "title": "Agent en arrière-plan",
+    "intro": "Quand quelque chose échoue, l'agent lit l'échec, les journaux et les changements récents avec des outils en lecture seule et rédige un court rapport. Il ne modifie rien lui-même : ce qu'il suggère attend ci-dessous qu'une personne l'applique ou le rejette.",
+    "form": {
+      "enabled": "Agent actif",
+      "enabledHint": "Désactivé : les événements sont ignorés et rien n'est examiné.",
+      "connection": "Connexion IA",
+      "connectionHint": "Le modèle utilisé par l'agent. Ses appels sont comptés sous l'opération « agent » dans l'utilisation de l'IA.",
+      "noConnection": "Choisir une connexion",
+      "dailyLimit": "Limite quotidienne",
+      "dailyLimitHint": "Coût par jour UTC. Une fois atteinte, les examens sont ignorés jusqu'au lendemain et la boîte de réception est prévenue une fois. Vide : pas de limite.",
+      "digestHour": "Résumé quotidien",
+      "digestHourHint": "Une fois par jour à cette heure (UTC), l'agent résume les dernières 24 heures. Vide : pas de résumé.",
+      "noDigest": "Pas de résumé"
+    },
+    "watches": {
+      "event": "Examiner quand",
+      "filter": "Seulement s'il mentionne",
+      "filterHint": "Texte facultatif que le sujet de l'événement doit contenir, par exemple un nom de job ou de workflow.",
+      "cooldown": "Délai (minutes)",
+      "cooldownHint": "Le même problème dans ce délai s'ajoute à l'examen ouvert au lieu d'en démarrer un nouveau.",
+      "quiet": "Heures calmes (UTC)",
+      "quietHint": "Les événements pendant ces heures sont ignorés. De 22 à 6 passe minuit.",
+      "quietFrom": "Calme à partir de",
+      "quietTo": "Calme jusqu'à",
+      "from": "de",
+      "to": "à"
+    },
+    "events": {
+      "occurrenceFailed": "Un job échoue après ses nouvelles tentatives",
+      "workflowRunFailed": "Une exécution de workflow échoue",
+      "workerOffline": "Un worker passe hors ligne",
+      "jobAutoDisabled": "Un job se désactive",
+      "budgetReached": "Un budget IA est atteint",
+      "digest": "Résumé quotidien"
+    },
+    "permissions": "Ce que l'agent peut lire ({{count}} permissions)",
+    "tasks": {
+      "title": "Examens",
+      "empty": "Rien d'examiné pour l'instant.",
+      "noSummary": "Pas encore de rapport.",
+      "steps": "Ce qu'il a consulté"
+    },
+    "status": {
+      "queued": "En attente",
+      "running": "En cours",
+      "done": "Terminé",
+      "failed": "Échec",
+      "skipped": "Ignoré"
+    },
+    "proposalStatus": {
+      "pending": "Vous attend",
+      "applied": "Appliquée",
+      "rejected": "Rejetée",
+      "failed": "Non appliquée"
+    },
+    "proposals": {
+      "waiting": "Proposition en attente",
+      "apply": "Appliquer",
+      "reject": "Rejeter",
+      "applyTitle": "Appliquer la proposition",
+      "applyMessage": "{{tool}} s'exécute maintenant avec vos permissions, sur les données telles qu'elles sont."
+    },
+    "toast": {
+      "saved": "Les paramètres de l'agent ont été enregistrés."
+    },
+    "errors": {
+      "load": "L'agent en arrière-plan n'a pas pu être chargé.",
+      "save": "Les paramètres n'ont pas pu être enregistrés.",
+      "decide": "La proposition n'a pas pu être traitée."
     }
   }
 }

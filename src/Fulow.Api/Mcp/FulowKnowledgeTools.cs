@@ -28,6 +28,14 @@ public class FulowKnowledgeTools(IAssistantMemory memory, McpPermissionGuard gua
         => AssistantDocs.Describe(AssistantDocs.Search(query));
 
     /// <summary>
+    /// Reads a reference of the Fulow guide.
+    /// </summary>
+    [McpServerTool(Name = AssistantSkill.ReadGuideTool, ReadOnly = true)]
+    [Description("Reads a part of the Fulow guide: \"tools\" (every tool by group and which ones change things), \"workflows\" (node types, ports, expressions, retries, a worked example), \"troubleshooting\" (failure patterns and what to check) or \"apps\" (the app definition). Read it before building a workflow or an app, or when a failure does not explain itself.")]
+    public object ReadGuide([Description("tools, workflows, troubleshooting or apps.")] string topic)
+        => AssistantSkill.Read(topic) ?? $"No such topic. Topics: {string.Join(", ", AssistantSkill.Topics)}.";
+
+    /// <summary>
     /// Searches memories.
     /// </summary>
     [McpServerTool(Name = "memory_search", ReadOnly = true)]

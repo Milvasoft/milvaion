@@ -1,0 +1,25 @@
+{
+  "name": "remember-preference",
+  "message": "From now on answer me in Turkish.",
+  "replies": [
+    {
+      "tool_calls": [
+        {
+          "name": "remember",
+          "arguments": {
+            "text": "Answer in Turkish.",
+            "topic": "language"
+          }
+        }
+      ]
+    },
+    {
+      "text": "Tamam."
+    }
+  ],
+  "expect": {
+    "done": [
+      "remember"
+    ]
+  }
+}

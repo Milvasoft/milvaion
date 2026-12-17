@@ -1,0 +1,25 @@
+{
+  "name": "open-page",
+  "message": "Take me to the job $jobId.",
+  "replies": [
+    {
+      "tool_calls": [
+        {
+          "name": "open_page",
+          "arguments": {
+            "path": "/jobs/$jobId"
+          }
+        }
+      ]
+    },
+    {
+      "text": "Here it is."
+    }
+  ],
+  "expect": {
+    "done": [
+      "open_page"
+    ],
+    "navigate": "/jobs/$jobId"
+  }
+}

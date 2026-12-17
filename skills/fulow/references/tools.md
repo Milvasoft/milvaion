@@ -77,6 +77,7 @@ Read-only tools run freely. Tools marked **changes** create, change, run or dele
 | Tool | Use |
 |---|---|
 | `docs_search` | Fulow documentation sections for a question. Search before answering how something works. |
+| `read_guide` | A part of this guide by topic: `tools`, `workflows`, `troubleshooting`, `apps`. |
 | `memory_search` | What earlier conversations saved: the user's and the project's facts and preferences. |
 | `remember`, `forget` | Personal memory of the signed-in user. Runs at once. |
 | `remember_for_project`, `forget_for_project` | **changes** what everybody's assistant reads; needs `AiAssistantManagement.ManageMemory`. |
@@ -100,4 +101,4 @@ Read-only tools run freely. Tools marked **changes** create, change, run or dele
 Workflows marked "expose as tool" appear as `workflow_<name>` tools. Calling one starts a run: **changes**.
 
 ## Prompts
-`diagnose_job`, `overnight_review`, `explain_workflow`.
+`diagnose_job`, `overnight_review`, `explain_workflow`, `fulow_guide` (this guide).

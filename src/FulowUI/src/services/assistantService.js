@@ -44,6 +44,10 @@ export const assistantService = {
   getMemories: async () => api.get('/aiassistant/memories'),
   saveMemory: async (memory) => api.post('/aiassistant/memories', memory),
   deleteMemory: async (id, forProject) => api.delete('/aiassistant/memories/memory', { params: { id, forProject } }),
+  getAgentSettings: async () => api.get('/aiagent/settings'),
+  saveAgentSettings: async (settings) => api.put('/aiagent/settings', settings),
+  getAgentTasks: async () => api.get('/aiagent/tasks'),
+  decideAgentProposal: async (id, apply) => api.post('/aiagent/proposals/decision', { id, apply }),
   send: (body, signal) => stream('/aiassistant/messages', body, signal),
   decide: (body, signal) => stream('/aiassistant/decisions', body, signal)
 }

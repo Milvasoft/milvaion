@@ -75,6 +75,24 @@ public class AiConnectionListDto : FulowBaseDto<Guid>
     /// </summary>
     public bool AllowPrivateAddress { get; set; }
 
+    /// <summary>Context window override; null for the family's value.</summary>
+    public int? ContextWindow { get; set; }
+
+    /// <summary>Tools-at-once override.</summary>
+    public int? MaxTools { get; set; }
+
+    /// <summary>Small-model override.</summary>
+    public bool? SmallModel { get; set; }
+
+    /// <summary>JSON tool call override.</summary>
+    public bool? JsonToolCalls { get; set; }
+
+    /// <summary>Whether the assistant uses this connection for its quick steps.</summary>
+    public bool UseForQuickSteps { get; set; }
+
+    /// <summary>What the default model can do, with the overrides applied.</summary>
+    public AiModelProfileDto Profile { get; set; }
+
     /// <summary>
     /// Who created and last changed the connection, and when.
     /// </summary>
@@ -101,6 +119,11 @@ public class AiConnectionListDto : FulowBaseDto<Guid>
         CacheWritePricePerMillion = c.CacheWritePricePerMillion,
         IsEnabled = c.IsEnabled,
         AllowPrivateAddress = c.AllowPrivateAddress,
+        ContextWindow = c.ContextWindow,
+        MaxTools = c.MaxTools,
+        SmallModel = c.SmallModel,
+        JsonToolCalls = c.JsonToolCalls,
+        UseForQuickSteps = c.UseForQuickSteps,
         AuditInfo = new AuditDto<Guid>(c)
     };
 }
@@ -155,4 +178,21 @@ public class AiConnectionTestResultDto
     /// Output tokens the test used.
     /// </summary>
     public long? OutputTokens { get; set; }
+
+    /// <summary>Whether the model called a test tool through the provider's own tool calls. Null when the test failed.</summary>
+    public bool? NativeTools { get; set; }
+
+    /// <summary>Whether it called the tool through a JSON answer; only tried when native calls failed.</summary>
+    public bool? JsonTools { get; set; }
+
+    /// <summary>What the default model can do, as the connection is set now.</summary>
+    public AiModelProfileDto Profile { get; set; }
+}
+
+/// <summary>What a model can do, as the assistant plans for it.</summary>
+public record AiModelProfileDto(int ContextWindow, int MaxTools, bool JsonToolCalls, bool SmallModel, string Family)
+{
+    /// <summary>The DTO of a profile.</summary>
+    public static AiModelProfileDto From(Fulow.Ai.AiModelProfile profile)
+        => new(profile.ContextWindow, profile.MaxTools, profile.ToolCalling == Fulow.Ai.AiToolCalling.Json, profile.Tier == Fulow.Ai.AiModelTier.Small, profile.Family);
 }

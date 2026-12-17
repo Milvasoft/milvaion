@@ -1,0 +1,22 @@
+{
+  "name": "job-list",
+  "message": "Which jobs do I have?",
+  "replies": [
+    {
+      "tool_calls": [
+        {
+          "name": "list_jobs",
+          "arguments": {}
+        }
+      ]
+    },
+    {
+      "text": "You have the Invoices job."
+    }
+  ],
+  "expect": {
+    "done": [
+      "list_jobs"
+    ]
+  }
+}

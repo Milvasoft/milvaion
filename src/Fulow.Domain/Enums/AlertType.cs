@@ -1,4 +1,4 @@
-﻿namespace Fulow.Domain.Enums;
+namespace Fulow.Domain.Enums;
 
 /// <summary>
 /// Defines the types of alerts that can be sent through the alerting system.
@@ -100,4 +100,9 @@ public enum AlertType : byte
     /// A workflow run has not finished within the deadline of its workflow.
     /// </summary>
     WorkflowDeadlineMissed = 18,
+
+    /// <summary>
+    /// The background agent finished an investigation or a daily summary.
+    /// </summary>
+    AgentReport = 19,
 }

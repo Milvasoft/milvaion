@@ -42,6 +42,58 @@ public record TestAiConnectionCommandHandler(IFulowRepositoryBase<AiConnection> 
     // Room for models that reason before they answer; the answer itself is one word.
     private const int _maxTokens = 512;
 
+    private static readonly AiToolDefinition _probeTool = new("get_weather", "Returns the current weather of a city.",
+                                                              """{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}""");
+
+    private async Task<bool> CallsToolAsync(AiConnection connection, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var completion = await AiConnectionClient.CompleteAsync(connection,
+                                                                    new AiCompletionRequest
+                                                                    {
+                                                                        SystemPrompt = "Use the tools you are given.",
+                                                                        Prompt = "What is the weather in Paris now? Use the tool.",
+                                                                        Tools = [_probeTool],
+                                                                        MaxTokens = _maxTokens
+                                                                    },
+                                                                    new AiCallContext
+                                                                    {
+                                                                        Operation = "connection-test",
+                                                                        UserName = HttpContextAccessor.HttpContext?.User?.Identity?.Name,
+                                                                        TimeoutSeconds = _timeoutSeconds,
+                                                                        AllowDisabled = true
+                                                                    },
+                                                                    cancellationToken);
+
+            return completion.ToolCalls.Any(c => c.Name == _probeTool.Name && c.Arguments?.Contains("Paris", StringComparison.OrdinalIgnoreCase) == true);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    // The connection with one way of calling tools, for the test only; nothing is saved.
+    private static AiConnection Copy(AiConnection c, bool json) => new()
+    {
+        Id = c.Id,
+        ProjectId = c.ProjectId,
+        Name = c.Name,
+        Provider = c.Provider,
+        BaseUrl = c.BaseUrl,
+        DefaultModel = c.DefaultModel,
+        Models = [.. c.Models ?? []],
+        SecretName = c.SecretName,
+        InputPricePerMillion = c.InputPricePerMillion,
+        OutputPricePerMillion = c.OutputPricePerMillion,
+        CachedInputPricePerMillion = c.CachedInputPricePerMillion,
+        CacheWritePricePerMillion = c.CacheWritePricePerMillion,
+        IsEnabled = c.IsEnabled,
+        AllowPrivateAddress = c.AllowPrivateAddress,
+        JsonToolCalls = json,
+    };
+
     /// <inheritdoc/>
     public async Task<Response<AiConnectionTestResultDto>> Handle(TestAiConnectionCommand request, CancellationToken cancellationToken)
     {
@@ -65,14 +117,21 @@ public record TestAiConnectionCommandHandler(IFulowRepositoryBase<AiConnection> 
                                                                     },
                                                                     cancellationToken);
 
-            return Response<AiConnectionTestResultDto>.Success(new AiConnectionTestResultDto
+            var result = new AiConnectionTestResultDto
             {
                 Succeeded = true,
                 Model = completion.Model,
                 DurationMs = stopwatch.ElapsedMilliseconds,
                 InputTokens = completion.InputTokens,
-                OutputTokens = completion.OutputTokens
-            });
+                OutputTokens = completion.OutputTokens,
+                Profile = AiModelProfileDto.From(connection.Profile())
+            };
+
+            // Whether the model calls tools itself, and if not, whether it can through JSON answers.
+            result.NativeTools = await CallsToolAsync(Copy(connection, json: false), cancellationToken);
+            result.JsonTools = result.NativeTools == true ? null : await CallsToolAsync(Copy(connection, json: true), cancellationToken);
+
+            return Response<AiConnectionTestResultDto>.Success(result);
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {

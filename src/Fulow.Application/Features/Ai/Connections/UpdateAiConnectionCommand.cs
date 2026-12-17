@@ -56,6 +56,7 @@ public record UpdateAiConnectionCommandHandler(IFulowRepositoryBase<AiConnection
 
         request.ApplyTo(connection);
 
+        await AiConnectionFields.KeepQuickStepsUniqueAsync(ConnectionRepository, connection, cancellationToken);
         await ConnectionRepository.UpdateAsync(connection, cancellationToken);
 
         return Response<Guid>.Success(connection.Id);

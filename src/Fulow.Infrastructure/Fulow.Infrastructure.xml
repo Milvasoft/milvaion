@@ -74,6 +74,31 @@
         <member name="M:Fulow.Infrastructure.BackgroundServices.ApiKeyExpiryMonitorService.ExecuteAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Fulow.Infrastructure.BackgroundServices.BackgroundAgentService">
+            <summary>
+            The background agent. Events the platform reports become investigations of projects whose agent is on and whose rule for
+            the event is on; the same problem within a rule's cooldown adds to the open investigation. An investigation runs the
+            read-only tools as the agent's own identity and ends with a report; a change it suggests waits as a proposal for a user.
+            Investigations are claimed in the database, so several API servers share the work and none runs one twice.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.BackgroundAgentService.#ctor(System.IServiceProvider,Fulow.Application.Features.Ai.Agent.BackgroundAgentEvents,System.TimeProvider,Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            The background agent. Events the platform reports become investigations of projects whose agent is on and whose rule for
+            the event is on; the same problem within a rule's cooldown adds to the open investigation. An investigation runs the
+            read-only tools as the agent's own identity and ends with a report; a change it suggests waits as a proposal for a user.
+            Investigations are claimed in the database, so several API servers share the work and none runs one twice.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.BackgroundAgentService.ExecuteAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.BackgroundAgentService.TakeAsync(Fulow.Application.Features.Ai.Agent.BackgroundAgentEvent,System.Threading.CancellationToken)">
+            <summary>Turns an event into an investigation, or adds it to the open one about the same problem.</summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.BackgroundAgentService.RunPassAsync(System.Threading.CancellationToken)">
+            <summary>Claims due investigations and runs them; answers how many it ran.</summary>
+        </member>
         <member name="T:Fulow.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry">
             <summary>
             Registry for collecting memory stats from all tracked background services.
@@ -2752,6 +2777,12 @@
             <summary>
             Runs <paramref name="work"/> beside the reader of its events and turns errors into an event.
             </summary>
+        </member>
+        <member name="P:Fulow.Infrastructure.Services.Ai.AssistantService.Run.QuickConnection">
+            <summary>The project's connection for quick steps (writing requests out, summaries), or null to use <see cref="P:Fulow.Infrastructure.Services.Ai.AssistantService.Run.Connection"/>.</summary>
+        </member>
+        <member name="P:Fulow.Infrastructure.Services.Ai.AssistantService.Run.Profile">
+            <summary>What the model of <see cref="P:Fulow.Infrastructure.Services.Ai.AssistantService.Run.Connection"/> can do.</summary>
         </member>
         <member name="P:Fulow.Infrastructure.Services.Ai.AssistantService.Run.Page">
             <summary>The page the user sent the message from, cleaned, or null.</summary>
