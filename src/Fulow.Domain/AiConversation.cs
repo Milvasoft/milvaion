@@ -125,6 +125,13 @@ public class AiConversationMessage : BaseEntity<Guid>, IProjectScoped
     public int? SummaryUpTo { get; set; }
 
     /// <summary>
+    /// For a user's message: the request as the pre-layer wrote it out. The model gets it after the message; it is kept so
+    /// that later calls send the same conversation and its prompt cache holds.
+    /// </summary>
+    [MaxLength(2000)]
+    public string Understood { get; set; }
+
+    /// <summary>
     /// When it was said (UTC).
     /// </summary>
     public DateTime CreatedAt { get; set; }

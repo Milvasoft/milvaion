@@ -58,5 +58,7 @@
   },
   "openPage": "Ouvrir sur sa propre page",
   "closeShortcut": "Fermer (Ctrl+J)",
-  "resize": "Redimensionner l'assistant"
+  "resize": "Redimensionner l'assistant",
+  "understood": "Compris",
+  "answers": "Réponses"
 }

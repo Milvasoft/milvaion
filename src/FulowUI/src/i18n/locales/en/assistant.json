@@ -58,5 +58,7 @@
   },
   "openPage": "Open on its own page",
   "closeShortcut": "Close (Ctrl+J)",
-  "resize": "Resize the assistant"
+  "resize": "Resize the assistant",
+  "understood": "Understood",
+  "answers": "Answers"
 }

@@ -371,6 +371,10 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Text")
                     .HasColumnType("text");
 
+                b.Property<string>("Understood")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
                 b.HasKey("Id");
 
                 b.HasIndex("ConversationId", "Sequence")

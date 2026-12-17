@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Fulow.Ai;
+using Fulow.Application.Features.Ai.Assistant;
 using Fulow.Application.Interfaces.Secrets;
 using Fulow.Application.Utils.Constants;
 using Fulow.Application.Utils.PermissionManager;
@@ -39,7 +40,7 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         PermissionCatalog.ScheduledJobManagement.Delete,
     ];
 
-    private sealed record Event(string Type, string Text, string Reason, Guid? ConversationId, Call Call);
+    private sealed record Event(string Type, string Text, string Reason, Guid? ConversationId, Call Call, List<string> Options);
 
     private sealed record Call(Guid Id, string Tool, string Arguments, string Hash, int Status, List<Change> Changes);
 
@@ -525,7 +526,15 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
     {
         var ada = await _factory.CreateClient().LoginAsync("ada");
         var calls = 0;
-        _factory.AiClient.Answer = (_, _) => { calls++; return ToolCall("list_tags", new { }); };
+        _factory.AiClient.Answer = (_, request) =>
+        {
+            if (request.SystemPrompt?.StartsWith(AssistantRefiner.Marker, StringComparison.Ordinal) == true)
+                return Text("{}");
+
+            calls++;
+
+            return ToolCall("list_tags", new { });
+        };
 
         (await SendAsync(ada, "go"))[^1].Reason.Should().Be("turns");
 
@@ -844,6 +853,55 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
 
     #endregion
 
+    #region Pre-layer
+
+    [Fact]
+    public async Task Refiner_ShouldAskItsQuestion_WithoutAskingTheModel()
+    {
+        await SeedUserAsync("rae", 670, PermissionCatalog.AiAssistantManagement.Use);
+        var rae = await _factory.CreateClient().LoginAsync("rae");
+        _refinerAnswer = """{"intent":"action","task":"Pause a job","risk":"write","toolGroups":["jobs"],"question":"Which job: nightly-sync or nightly-report?","options":["nightly-sync","nightly-report"]}""";
+        var seen = Script(_ => Text("should not be asked"));
+
+        var events = await SendAsync(rae, "pause the nightly one");
+
+        seen.Should().BeEmpty();
+        var clarify = events.Single(e => e.Type == "clarify");
+        clarify.Text.Should().Be("Which job: nightly-sync or nightly-report?");
+        clarify.Options.Should().Equal("nightly-sync", "nightly-report");
+        events.Last().Reason.Should().Be("clarify");
+
+        // The answer is a message like any other; the question is in the conversation the pre-layer reads.
+        _refinerAnswer = """{"intent":"action","task":"Pause the job nightly-sync","risk":"write","toolGroups":["jobs"]}""";
+        await SendAsync(rae, "nightly-sync", events[0].ConversationId);
+
+        Refined.Last().Prompt.Should().Contain("Which job: nightly-sync or nightly-report?");
+        seen.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Refiner_ShouldGiveTheModelTheRequestWrittenOut_AndLoadItsTools()
+    {
+        await SeedUserAsync("rob", 680, PermissionCatalog.AiAssistantManagement.Use);
+        var rob = await _factory.CreateClient().LoginAsync("rob");
+        _refinerAnswer = """Sure: {"intent":"diagnose","task":"Find out why the job nightly-sync failed last night","risk":"read","toolGroups":["calendars"]}""";
+        var seen = Script(_ => Text("Looking."), _ => Text("Again."));
+
+        var events = await SendAsync(rob, "why did it fail?");
+
+        events.Single(e => e.Type == "refined").Text.Should().Be("Find out why the job nightly-sync failed last night");
+        var user = seen[0].Messages.Last(m => m.Role == AiMessageRole.User).Text;
+        user.Should().Contain("why did it fail?").And.Contain("<understood-request intent=\"diagnose\" risk=\"read\">Find out why the job nightly-sync failed last night</understood-request>");
+        seen[0].Tools.Select(t => t.Name).Should().Contain(n => n.Contains("exclusion_calendar"));
+
+        // The next call sends the same message, so the cached prefix still matches.
+        _refinerAnswer = "not json";
+        await SendAsync(rob, "and now?", events[0].ConversationId);
+        seen[1].Messages.First(m => m.Role == AiMessageRole.User).Text.Should().Be(user);
+    }
+
+    #endregion
+
     #region Memory
 
     [Fact]
@@ -916,6 +974,11 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
 
     #region Helpers
 
+    // What the pre-layer answers; nothing it can use, unless a test says otherwise.
+    private string _refinerAnswer = "{}";
+
+    private List<AiCompletionRequest> Refined { get; } = [];
+
     /// <summary>The requests the model got, in order. Answers one after the other.</summary>
     private List<AiCompletionRequest> Script(params Func<AiCompletionRequest, AiCompletion>[] answers)
     {
@@ -923,6 +986,14 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
 
         _factory.AiClient.Answer = (_, request) =>
         {
+            // The pre-layer is answered on its own, so the answers here are the main model's.
+            if (request.SystemPrompt?.StartsWith(AssistantRefiner.Marker, StringComparison.Ordinal) == true)
+            {
+                Refined.Add(request);
+
+                return Text(_refinerAnswer);
+            }
+
             seen.Add(request);
 
             return answers[Math.Min(seen.Count, answers.Length) - 1](request);

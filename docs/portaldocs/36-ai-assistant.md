@@ -53,6 +53,8 @@ Conversations are stored per user and project. Nobody else can read, continue or
 
 **Tools.** The model starts with the tools that read jobs, workflows, runs, failures, workers and logs, plus `find_tools`, which names every other tool and loads the ones it needs (creating and changing things, triggers, apps, key-value entries, limits, reports, workflows exposed as tools). A loaded tool stays for the rest of the conversation. Sending only these keeps every call smaller and helps smaller models choose the right tool. With `ToolCatalog` off, every tool is sent on every call.
 
+**Understanding the request.** Before the assistant starts, a short model call reads your message with the end of the conversation and the page you are on, and writes the request out in full ("why did it fail?" becomes "find out why nightly-sync failed last night"). It is shown under your message as **Understood**, folded; the assistant gets both, and your words win where they differ. The tools it names are loaded at once. When going on without an answer would change or build the wrong thing (which of two jobs, delete or only pause), it asks one question with up to three answers to click instead, and the assistant waits for your answer. It calls no tool and changes nothing. Its cost appears on **AI usage** as `assistant-refine`; turn it off with `RefineRequests`.
+
 ## Memory
 
 The assistant remembers between conversations. When you tell it something that will matter later ("answer in Turkish", "nightly-sync may fail on Sundays, ignore it") or ask it to remember, it saves a **personal memory** at once; only you have it. A **project memory** is for everybody who uses the assistant in the project: saving one asks for your confirmation and needs `AiAssistantManagement.ManageMemory`.
@@ -79,6 +81,7 @@ The panel appears for users with `AiAssistantManagement.Use`. API keys cannot us
 | `CompactAtTokens` | 100000 | Size past which earlier messages are summarized |
 | `KeepTurnsOnCompaction` | 4 | Messages of yours that stay as they are when summarizing |
 | `ToolCatalog` | true | Start with a core set of tools and load the rest with `find_tools` |
+| `RefineRequests` | true | Write every message out with a short model call first, and ask when it is ambiguous |
 | `MaxMessageLength` | 8000 | Characters per message |
 | `MaxToolResultLength` | 20000 | Characters of a tool result given to the model |
 | `MaxToolCallsPerTurn` | 10 | Tool calls per model call |

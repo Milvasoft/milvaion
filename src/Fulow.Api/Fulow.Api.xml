@@ -5395,6 +5395,17 @@
         <member name="M:Fulow.Api.Migrations._20261217220000_AiMemories.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Fulow.Api.Migrations._20261217230000_AiConversationUnderstood">
+            <summary>
+            The assistant's pre-layer: a user's message keeps the request as it was written out.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261217230000_AiConversationUnderstood.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261217230000_AiConversationUnderstood.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Fulow.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.

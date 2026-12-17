@@ -58,5 +58,7 @@
   },
   "openPage": "Kendi sayfasında aç",
   "closeShortcut": "Kapat (Ctrl+J)",
-  "resize": "Asistanı yeniden boyutlandır"
+  "resize": "Asistanı yeniden boyutlandır",
+  "understood": "Anladığım",
+  "answers": "Cevaplar"
 }

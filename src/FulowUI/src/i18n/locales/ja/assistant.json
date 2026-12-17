@@ -58,5 +58,7 @@
   },
   "openPage": "専用ページで開く",
   "closeShortcut": "閉じる (Ctrl+J)",
-  "resize": "アシスタントのサイズを変更"
+  "resize": "アシスタントのサイズを変更",
+  "understood": "理解した内容",
+  "answers": "回答"
 }

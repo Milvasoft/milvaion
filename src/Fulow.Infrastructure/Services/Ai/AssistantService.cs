@@ -133,7 +133,18 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
                 throw new AssistantException($"This conversation reached its size limit ({_options.MaxConversationTokens:N0} tokens, counted on every model call). This is a limit per conversation, not the AI budget; start a new conversation to go on. The limit is set by {AssistantOptions.SectionKey}:MaxConversationTokens.");
 
             await CloseOpenCallsAsync(run, cancellationToken);
-            await AddMessageAsync(run, AiConversationRole.User, text, null, cancellationToken, run.Page);
+            var message = await AddMessageAsync(run, AiConversationRole.User, text, null, cancellationToken, run.Page);
+
+            if (_options.RefineRequests && await RefineAsync(run, message, cancellationToken) is { Asks: true } refinement)
+            {
+                // A question decides what is done: the main model is not asked until the user answers it.
+                var question = await AddMessageAsync(run, AiConversationRole.Assistant, refinement.Question, null, cancellationToken);
+                await run.Events.WriteAsync(new AssistantEventDto { Type = "clarify", Text = question.Text, Options = [.. refinement.Options] }, cancellationToken);
+                await run.Events.WriteAsync(new AssistantEventDto { Type = "done", Reason = "clarify" }, cancellationToken);
+
+                return;
+            }
+
             await ContinueAsync(run, cancellationToken);
         }, cancellationToken);
     }
@@ -371,7 +382,9 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             messages.Add(new AiMessage
             {
                 Role = (AiMessageRole)message.Role,
-                Text = message.Role == AiConversationRole.User ? $"{prefix}{AssistantPrompt.Context(message.CreatedAt, message.Page)}\n{message.Text}" : message.Text,
+                Text = message.Role == AiConversationRole.User
+                    ? $"{prefix}{AssistantPrompt.Context(message.CreatedAt, message.Page)}\n{message.Text}{(message.Understood == null ? string.Empty : $"\n\n{message.Understood}")}"
+                    : message.Text,
                 ToolCalls = message.Role == AiConversationRole.Assistant ? [.. calls[message.Id].Select(c => new Fulow.Ai.AiToolCall(c.CallId, c.ToolName, c.Arguments))] : [],
                 ToolResults = message.Role == AiConversationRole.Tool ? [.. calls[lastAssistant].Select(c => new AiToolResult(c.CallId, c.ToolName, ResultFor(c), c.Status != AiToolCallStatus.Done))] : [],
                 ProviderContent = message.ProviderContent == null || message.ProviderContentType == null ? null : new AiProviderContent((AiProviderType)message.ProviderContentType, message.ProviderContent)
@@ -527,6 +540,71 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         await LoadToolsAsync(run, found.Select(t => t.Name), cancellationToken);
 
         return new AssistantToolResult(AssistantToolCatalog.Describe(found, AssistantToolCatalog.Missing(all, names)), false);
+    }
+
+    /// <summary>
+    /// The pre-layer: writes the user's message out with the end of the conversation, loads the tools it names and keeps the
+    /// result with the message. Whatever goes wrong, the message goes on as it was written.
+    /// </summary>
+    private async Task<AssistantRefiner.Refinement> RefineAsync(Run run, AiConversationMessage message, CancellationToken cancellationToken)
+    {
+        var recent = await run.Db.AiConversationMessages.AsNoTracking()
+                                 .Where(m => m.ConversationId == run.Conversation.Id && m.Sequence < message.Sequence && (m.Role == AiConversationRole.User || m.Role == AiConversationRole.Assistant) && m.Text != null && m.Text != "")
+                                 .OrderByDescending(m => m.Sequence)
+                                 .Take(AssistantRefiner.RecentMessages)
+                                 .Select(m => new { m.Role, m.Text })
+                                 .ToListAsync(cancellationToken);
+
+        var request = new AiCompletionRequest
+        {
+            SystemPrompt = AssistantRefiner.Instructions,
+            Prompt = AssistantRefiner.Input(recent.AsEnumerable().Reverse().Select(m => (m.Role == AiConversationRole.User, m.Text)), run.Page, message.Text),
+            MaxTokens = 800,
+            JsonOutput = true,
+            Effort = "low",
+            Cache = AiCachePolicy.Off,
+        };
+
+        AiCompletion completion;
+
+        try
+        {
+            completion = await client.CompleteAsync(run.Connection, request, new AiCallContext { Operation = "assistant-refine", UserName = UserName, TimeoutSeconds = _options.ModelTimeoutSeconds }, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.Warning(ex, "The assistant could not refine a message of conversation {Conversation}; it goes on as written", run.Conversation.Id);
+
+            return null;
+        }
+
+        await CountTokensAsync(run, request, completion, completion.Text?.Length ?? 0);
+
+        if (AssistantRefiner.Read(completion.Text) is not { } refinement)
+            return null;
+
+        if (refinement.Asks)
+            return refinement;
+
+        if (refinement.Task != null)
+        {
+            var understood = masking.Mask(AssistantRefiner.Understood(refinement));
+
+            message.Understood = understood.Length > 2000 ? understood[..2000] : understood;
+            await run.Db.AiConversationMessages.Where(m => m.Id == message.Id).ExecuteUpdateAsync(s => s.SetProperty(m => m.Understood, message.Understood), cancellationToken);
+            await run.Events.WriteAsync(new AssistantEventDto { Type = "refined", Text = refinement.Task, Reason = refinement.Intent }, cancellationToken);
+        }
+
+        // The tools the request will need are there from the first call, so the model need not look for them.
+        if (refinement.ToolGroups.Count > 0)
+        {
+            var all = _tools.Values.Where(t => t.Name != AssistantToolCatalog.FindTool).ToList();
+            var found = AssistantToolCatalog.Search(all, [], $"{string.Join(' ', refinement.ToolGroups)} {refinement.Task}");
+
+            await LoadToolsAsync(run, found.Select(t => t.Name), cancellationToken);
+        }
+
+        return refinement;
     }
 
     // The browser opens the page when the event arrives; the server only checks that it is a page of the interface.

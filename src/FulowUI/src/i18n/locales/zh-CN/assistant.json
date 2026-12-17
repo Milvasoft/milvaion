@@ -58,5 +58,7 @@
   },
   "openPage": "在单独页面中打开",
   "closeShortcut": "关闭 (Ctrl+J)",
-  "resize": "调整助手大小"
+  "resize": "调整助手大小",
+  "understood": "理解为",
+  "answers": "回答"
 }

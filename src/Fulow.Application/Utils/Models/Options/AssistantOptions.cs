@@ -43,6 +43,12 @@ public class AssistantOptions
     public bool ToolCatalog { get; set; } = true;
 
     /// <summary>
+    /// Every message first goes through a short model call that writes the request out in full and asks the one question the
+    /// assistant cannot do without. Costs one small call per message; off, messages go to the assistant as written.
+    /// </summary>
+    public bool RefineRequests { get; set; } = true;
+
+    /// <summary>
     /// Length of a message of the user.
     /// </summary>
     public int MaxMessageLength { get; set; } = 8_000;

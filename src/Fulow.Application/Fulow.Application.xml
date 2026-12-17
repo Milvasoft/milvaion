@@ -2402,6 +2402,9 @@
         <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantEventDto.Reason">
             <summary>Why the answer ended, on <c>done</c>: <c>end</c>, <c>confirm</c>, <c>max_tokens</c> or <c>turns</c>.</summary>
         </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantEventDto.Options">
+            <summary>For a question of the pre-layer: the answers the user can pick.</summary>
+        </member>
         <member name="T:Fulow.Application.Dtos.AiBudgetDtos.AiBudgetDto">
             <summary>
             A budget and how much of it is used in the current period.
@@ -10920,6 +10923,9 @@
             What the summarizer reads: the previous summary, then the messages to summarize, with long arguments and results cut.
             </summary>
         </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantCompaction.Cut(System.String,System.Int32)">
+            <summary>The text, cut to the length with a note of what was left out.</summary>
+        </member>
         <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantCompaction.Prefix(System.String)">
             <summary>The summary as the model gets it, before the first kept message of the user.</summary>
         </member>
@@ -11081,6 +11087,49 @@
             The page the user is on, as the interface sent it: on one line, without control characters, at most
             <see cref="F:Fulow.Application.Features.Ai.Assistant.AssistantPrompt.MaxPageLength"/> characters. Null when there is nothing left.
             </summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantRefiner">
+            <summary>
+            The pre-layer of the assistant: a short model call that reads the user's message with the end of the conversation and
+            writes it out in full, or finds the one question without which the assistant would do the wrong thing. It calls no tool
+            and changes nothing; whatever it cannot read is ignored and the message goes on as it was written.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Marker">
+            <summary>The first line of the instructions; lets a test tell a refining call from the others.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.MaxOptions">
+            <summary>Most options of a question.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.MaxTaskLength">
+            <summary>Longest written-out task.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.RecentMessages">
+            <summary>Messages of the conversation the refiner reads before the new one.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Intents">
+            <summary>The intents the refiner chooses from.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Instructions">
+            <summary>Instructions of the refining call.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Refinement">
+            <summary>What the refiner understood.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Refinement.#ctor(System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.String,System.Collections.Generic.IReadOnlyList{System.String})">
+            <summary>What the refiner understood.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Refinement.Asks">
+            <summary>The user is asked before the assistant goes on.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Input(System.Collections.Generic.IEnumerable{System.ValueTuple{System.Boolean,System.String}},System.String,System.String)">
+            <summary>The prompt of the refining call: the end of the conversation, the page and the new message.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Read(System.String)">
+            <summary>The refinement in the model's answer; null when there is none that can be used.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Understood(Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Refinement)">
+            <summary>The block the main model gets after the user's message.</summary>
         </member>
         <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantToolArguments">
             <summary>
@@ -33231,6 +33280,12 @@
             <summary>
             Whether the model starts with a core set of tools and finds the rest with find_tools. Off: every tool on every call,
             which costs more input and suits only models that choose well among many tools.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Utils.Models.Options.AssistantOptions.RefineRequests">
+            <summary>
+            Every message first goes through a short model call that writes the request out in full and asks the one question the
+            assistant cannot do without. Costs one small call per message; off, messages go to the assistant as written.
             </summary>
         </member>
         <member name="P:Fulow.Application.Utils.Models.Options.AssistantOptions.MaxMessageLength">

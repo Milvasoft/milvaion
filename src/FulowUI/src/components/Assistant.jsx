@@ -166,6 +166,13 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
     // A note of this turn (the conversation was summarized) stays unless the end of the turn has one of its own.
     else if (event.type === 'done') setNote(note => (DONE_NOTES[event.reason] ? t(DONE_NOTES[event.reason]) : note))
     else if (event.type === 'summary') setNote(t('doneNotes.summarized'))
+    // What the pre-layer understood goes under the user's message; its question waits for an answer.
+    else if (event.type === 'refined') {
+      setMessages(list => {
+        const at = list.map(m => m.role).lastIndexOf(0)
+        return at < 0 ? list : list.map((m, i) => (i === at ? { ...m, understood: event.text, intent: event.reason } : m))
+      })
+    } else if (event.type === 'clarify') setMessages(list => [...list, { role: 1, text: event.text, toolCalls: [], options: event.options || [] }])
     else if (event.type === 'ui' && event.reason === 'navigate' && typeof event.text === 'string' && event.text.startsWith('/') && !event.text.startsWith('//')) openPage(event.text)
     else if (event.type === 'text') {
       setMessages(list => {
@@ -218,11 +225,11 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
     setBusy(false)
   }
 
-  const send = () => {
-    const value = text.trim()
+  const send = (answer) => {
+    const value = (typeof answer === 'string' ? answer : text).trim()
     if (!value || busy || !connectionId) return
 
-    setText('')
+    if (typeof answer !== 'string') setText('')
     // Whatever still waited for a decision is dropped by the server.
     setMessages(list => [
       ...list.map(m => ({ ...m, toolCalls: m.toolCalls.map(c => (c.status === AWAITING ? { ...c, status: 6 } : c)) })),
@@ -348,6 +355,17 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
           {messages.map((message, index) => (
             <div key={index} className={`as-message is-${message.role === 0 ? 'user' : 'assistant'}`}>
               {message.text && <div className="as-text">{message.text}</div>}
+              {message.understood && (
+                <details className="as-understood" open={message.intent === 'build'}>
+                  <summary>{t('understood')}</summary>
+                  <p>{message.understood}</p>
+                </details>
+              )}
+              {message.options?.length > 0 && index === messages.length - 1 && (
+                <div className="as-starts" role="group" aria-label={t('answers')}>
+                  {message.options.map(option => <button key={option} type="button" className="as-btn" onClick={() => send(option)} disabled={busy}>{option}</button>)}
+                </div>
+              )}
               {message.toolCalls.map(call => <ToolCall key={call.id} call={call} onDecide={decide} busy={busy} />)}
             </div>
           ))}

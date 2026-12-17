@@ -376,3 +376,19 @@
 .main-content:has(~ .as-open):not(:has(.wfb-page)) {
   padding-bottom: 5.5rem;
 }
+
+/* What the pre-layer understood, under the user's message: small and folded. */
+.as-understood {
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.as-understood summary {
+  cursor: pointer;
+}
+
+.as-understood p {
+  margin: 0.25rem 0 0;
+  white-space: pre-wrap;
+}

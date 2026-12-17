@@ -319,6 +319,12 @@
             For a summary: the last sequence it covers. The model gets the summary instead of the messages up to it.
             </summary>
         </member>
+        <member name="P:Fulow.Domain.AiConversationMessage.Understood">
+            <summary>
+            For a user's message: the request as the pre-layer wrote it out. The model gets it after the message; it is kept so
+            that later calls send the same conversation and its prompt cache holds.
+            </summary>
+        </member>
         <member name="P:Fulow.Domain.AiConversationMessage.CreatedAt">
             <summary>
             When it was said (UTC).

@@ -99,7 +99,8 @@ public static class AssistantCompaction
         return string.Join("\n\n", parts);
     }
 
-    private static string Cut(string text, int length) => text == null || text.Length <= length ? text : $"{text[..length]}... ({text.Length - length:N0} more characters)";
+    /// <summary>The text, cut to the length with a note of what was left out.</summary>
+    public static string Cut(string text, int length) => text == null || text.Length <= length ? text : $"{text[..length]}... ({text.Length - length:N0} more characters)";
 
     /// <summary>The summary as the model gets it, before the first kept message of the user.</summary>
     public static string Prefix(string summary) => $"<earlier-conversation-summary>\n{summary.Trim()}\n</earlier-conversation-summary>\n\n";

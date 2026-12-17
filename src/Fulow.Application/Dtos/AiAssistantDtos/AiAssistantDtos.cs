@@ -156,4 +156,7 @@ public class AssistantEventDto
 
     /// <summary>Why the answer ended, on <c>done</c>: <c>end</c>, <c>confirm</c>, <c>max_tokens</c> or <c>turns</c>.</summary>
     public string Reason { get; set; }
+
+    /// <summary>For a question of the pre-layer: the answers the user can pick.</summary>
+    public List<string> Options { get; set; }
 }
