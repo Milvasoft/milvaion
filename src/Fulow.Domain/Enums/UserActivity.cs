@@ -111,5 +111,10 @@ public enum UserActivity : byte
     DeleteKnowledgeBase,
     AddKnowledgeDocument,
     DeleteKnowledgeDocument,
+    SaveAiMemory,
+    DeleteAiMemory,
+    UpdateAgentSettings,
+    ApplyAgentProposal,
+    RejectAgentProposal,
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

@@ -1187,6 +1187,11 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
 
         (await JobIsActiveAsync()).Should().BeTrue();
         (await GetDbContext().AgentProposals.AsNoTracking().IgnoreQueryFilters().SingleAsync(p => p.Id == proposal.Id)).Status.Should().Be(AgentProposalStatus.Failed);
+
+        // The decision is in the activity log, with who made it and how it ended.
+        var logged = await GetDbContext().ActivityLogs.AsNoTracking().IgnoreQueryFilters().SingleAsync(l => l.Activity == Fulow.Domain.Enums.UserActivity.ApplyAgentProposal && l.TargetId == proposal.Id.ToString());
+        logged.UserName.Should().Be("vic");
+        logged.Outcome.Should().Be(Fulow.Domain.Enums.AuditOutcome.Failed);
     }
 
     #endregion

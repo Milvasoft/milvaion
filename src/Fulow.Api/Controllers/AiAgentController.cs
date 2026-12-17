@@ -1,8 +1,10 @@
 using Asp.Versioning;
+using Fulow.Application.Audit;
 using Fulow.Application.Interfaces;
 using Fulow.Application.Interfaces.Ai;
 using Fulow.Application.Utils.Attributes;
 using Fulow.Domain;
+using Fulow.Domain.Enums;
 using Fulow.Infrastructure.Persistence.Context;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +19,7 @@ namespace Fulow.Api.Controllers;
 [ApiVersion(GlobalConstant.CurrentApiVersion)]
 [ApiExplorerSettings(GroupName = "v1.0")]
 [Auth(PermissionCatalog.AiAssistantManagement.Use)]
-public class AiAgentController(FulowDbContext dbContext, IProjectContext projectContext, IAssistantTools tools, TimeProvider timeProvider) : ControllerBase
+public class AiAgentController(FulowDbContext dbContext, IProjectContext projectContext, IAssistantTools tools, TimeProvider timeProvider, IAuditTrail audit) : ControllerBase
 {
     /// <summary>A rule as the settings page shows it.</summary>
     public sealed record WatchDto(AgentEventType Event, bool IsEnabled, string Filter, int CooldownMinutes, int? QuietFrom, int? QuietTo);
@@ -99,6 +101,8 @@ public class AiAgentController(FulowDbContext dbContext, IProjectContext project
 
         await dbContext.SaveChangesAsync(cancellation);
 
+        await audit.RecordAsync(new AuditRecord { Activity = UserActivity.UpdateAgentSettings, Request = request }, CancellationToken.None);
+
         return await GetSettingsAsync(cancellation);
     }
 
@@ -147,6 +151,15 @@ public class AiAgentController(FulowDbContext dbContext, IProjectContext project
 
             await dbContext.SaveChangesAsync(CancellationToken.None);
         }
+
+        await audit.RecordAsync(new AuditRecord
+        {
+            Activity = request.Apply ? UserActivity.ApplyAgentProposal : UserActivity.RejectAgentProposal,
+            TargetId = proposal.Id.ToString(),
+            Outcome = proposal.Status == AgentProposalStatus.Failed ? AuditOutcome.Failed : AuditOutcome.Success,
+            Request = new { proposal.ToolName, proposal.Arguments },
+            Reason = proposal.Status == AgentProposalStatus.Failed ? proposal.Result : null
+        }, CancellationToken.None);
 
         return Response<ProposalDto>.Success(new ProposalDto(proposal.Id, proposal.ToolName, proposal.Arguments, proposal.Reason, proposal.Status, proposal.Result, proposal.DecidedBy, proposal.DecidedAt, proposal.ExpiresAt));
     }

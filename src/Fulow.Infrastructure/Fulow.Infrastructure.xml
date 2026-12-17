@@ -2672,7 +2672,7 @@
         <member name="T:Fulow.Infrastructure.Services.Ai.AssistantMemory">
             <inheritdoc cref="T:Fulow.Application.Interfaces.Ai.IAssistantMemory"/>
         </member>
-        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantMemory.#ctor(Fulow.Application.Interfaces.IFulowDbContextAccessor,Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Features.Ai.ProjectSecretMasking)">
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantMemory.#ctor(Fulow.Application.Interfaces.IFulowDbContextAccessor,Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Features.Ai.ProjectSecretMasking,Fulow.Application.Audit.IAuditTrail)">
             <inheritdoc cref="T:Fulow.Application.Interfaces.Ai.IAssistantMemory"/>
         </member>
         <member name="F:Fulow.Infrastructure.Services.Ai.AssistantMemory.MaxPersonal">

@@ -708,7 +708,7 @@
         <member name="T:Fulow.Api.Controllers.AiAgentController">
             <summary>The background agent of the project: its settings and rules, its investigations and the changes it proposes.</summary>
         </member>
-        <member name="M:Fulow.Api.Controllers.AiAgentController.#ctor(Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Interfaces.Ai.IAssistantTools,System.TimeProvider)">
+        <member name="M:Fulow.Api.Controllers.AiAgentController.#ctor(Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Interfaces.Ai.IAssistantTools,System.TimeProvider,Fulow.Application.Audit.IAuditTrail)">
             <summary>The background agent of the project: its settings and rules, its investigations and the changes it proposes.</summary>
         </member>
         <member name="T:Fulow.Api.Controllers.AiAgentController.WatchDto">

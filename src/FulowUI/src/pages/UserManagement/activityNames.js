@@ -107,6 +107,11 @@ export const ACTIVITY_NAMES = [
   'DeleteKnowledgeBase',
   'AddKnowledgeDocument',
   'DeleteKnowledgeDocument',
+  'SaveAiMemory',
+  'DeleteAiMemory',
+  'UpdateAgentSettings',
+  'ApplyAgentProposal',
+  'RejectAgentProposal',
 ]
 
 const VERB_STYLES = [

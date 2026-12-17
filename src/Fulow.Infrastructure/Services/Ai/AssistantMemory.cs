@@ -1,3 +1,4 @@
+using Fulow.Application.Audit;
 using Fulow.Application.Dtos.AiMemoryDtos;
 using Fulow.Application.Features.Ai;
 using Fulow.Application.Features.Ai.Assistant;
@@ -10,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Fulow.Infrastructure.Services.Ai;
 
 /// <inheritdoc cref="IAssistantMemory"/>
-public class AssistantMemory(IFulowDbContextAccessor dbContextAccessor, IProjectContext projectContext, ProjectSecretMasking masking) : IAssistantMemory
+public class AssistantMemory(IFulowDbContextAccessor dbContextAccessor, IProjectContext projectContext, ProjectSecretMasking masking, IAuditTrail audit) : IAssistantMemory
 {
     /// <summary>Most personal memories of one user in a project.</summary>
     public const int MaxPersonal = 200;
@@ -119,12 +120,22 @@ public class AssistantMemory(IFulowDbContextAccessor dbContextAccessor, IProject
 
         await Db.SaveChangesAsync(cancellationToken);
 
+        // Who changed what the assistant remembers: the user on the page, or the assistant in a conversation.
+        await audit.RecordAsync(new AuditRecord { Activity = UserActivity.SaveAiMemory, TargetId = memory.Id.ToString(), Request = new { scope = userId == null ? "project" : "personal", memory.Topic, memory.Text, ConversationId = conversationId } }, CancellationToken.None);
+
         return (ToDto(memory), null);
     }
 
     /// <inheritdoc/>
     public async Task<bool> ForgetAsync(int? userId, Guid id, CancellationToken cancellationToken = default)
-        => await Db.Set<AiMemory>().Where(m => m.Id == id && m.ProjectId == projectContext.ProjectId && m.UserId == userId).ExecuteDeleteAsync(cancellationToken) > 0;
+    {
+        var forgotten = await Db.Set<AiMemory>().Where(m => m.Id == id && m.ProjectId == projectContext.ProjectId && m.UserId == userId).ExecuteDeleteAsync(cancellationToken) > 0;
+
+        if (forgotten)
+            await audit.RecordAsync(new AuditRecord { Activity = UserActivity.DeleteAiMemory, TargetId = id.ToString(), Request = new { scope = userId == null ? "project" : "personal" } }, CancellationToken.None);
+
+        return forgotten;
+    }
 
     private static AiMemoryDto ToDto(AiMemory m) => new()
     {
