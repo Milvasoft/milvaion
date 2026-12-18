@@ -23,10 +23,10 @@ From [Scaling](09-scaling.md), measured on one machine with every component on i
 
 | Setup | Throughput |
 |---|---|
-| Redis + RabbitMQ, one API, one HTTP worker at 64 parallel jobs | 316–350 jobs/s |
+| Redis + RabbitMQ, one API, one HTTP worker, 1000 jobs at once | 316–350 jobs/s |
 | PostgreSQL only (worker gateway), same load | 201–202 jobs/s |
-| One worker, simple logging job, concurrency 50 | 500 jobs/s |
-| One worker, 100 ms API call, concurrency 10 | 100 jobs/s |
+| Redis + RabbitMQ, one API, one HTTP worker, 5000 jobs at once | 249–250 jobs/s |
+| Same load, two API instances | 375–392 jobs/s |
 
 A worker's capacity is `MaxParallelJobs / average job duration`. 10 parallel jobs of 2 seconds each is 5 jobs/s, 18,000 per hour. Most installations are limited by how long their jobs take, not by Fulow.
 

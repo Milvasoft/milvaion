@@ -27,11 +27,11 @@ public class LoginResponseDto : FulowBaseDto<int>, IHasActiviyLogDecision
     public bool TwoFactorRequired { get; set; }
 
     /// <summary>
-    /// Nobody signed in yet when a code is asked for.
+    /// False when only a code is asked for: nobody signed in yet.
     /// </summary>
     [JsonIgnore]
     [ExcludeFromMetadata]
-    public bool ShouldLogActivity { get => !TwoFactorRequired; set { } }
+    public bool ShouldLogActivity { get; set; } = true;
 
     /// <summary>
     /// Accessible menu items of the user.

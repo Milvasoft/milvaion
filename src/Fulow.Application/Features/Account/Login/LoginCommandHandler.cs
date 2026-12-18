@@ -188,7 +188,7 @@ public record LoginCommandHandler(IFulowRepositoryBase<User> UserRepository,
     private async Task<Response<LoginResponseDto>> CheckTwoFactorAsync(User user, string code, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(code))
-            return Response<LoginResponseDto>.Success(new LoginResponseDto { TwoFactorRequired = true });
+            return Response<LoginResponseDto>.Success(new LoginResponseDto { TwoFactorRequired = true, ShouldLogActivity = false });
 
         bool accepted;
 

@@ -1510,7 +1510,7 @@
         </member>
         <member name="P:Fulow.Application.Dtos.AccountDtos.LoginResponseDto.ShouldLogActivity">
             <summary>
-            Nobody signed in yet when a code is asked for.
+            False when only a code is asked for: nobody signed in yet.
             </summary>
         </member>
         <member name="P:Fulow.Application.Dtos.AccountDtos.LoginResponseDto.AccessibleMenuItems">

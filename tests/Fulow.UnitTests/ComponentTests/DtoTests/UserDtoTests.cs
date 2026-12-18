@@ -59,6 +59,7 @@ public class UserDtoTests
             AllowedNotifications = u.AllowedNotifications,
             Provider = u.Provider,
             IsLocked = u.LockoutEnd > DateTimeOffset.UtcNow,
+            TwoFactorEnabled = u.TwoFactorEnabled,
             AuditInfo = new AuditDto<int>(u)
         };
 

@@ -751,6 +751,11 @@ public class EntityTests
             AccessFailedCount = u.AccessFailedCount,
             LockoutEnabled = u.LockoutEnabled,
             LockoutEnd = u.LockoutEnd,
+            TwoFactorEnabled = u.TwoFactorEnabled,
+            TwoFactorSecret = u.TwoFactorSecret,
+            TwoFactorKeyId = u.TwoFactorKeyId,
+            TwoFactorRecoveryCodes = u.TwoFactorRecoveryCodes,
+            TwoFactorLastStep = u.TwoFactorLastStep,
             Sessions = u.Sessions.Select(s => new UserSession
             {
                 Id = s.Id,
