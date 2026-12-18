@@ -726,10 +726,21 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             return null;
         }
 
-        if (refinement.Asks)
-            return refinement;
+        var unclear = false;
 
-        if (refinement.Task != null)
+        if (refinement.Asks)
+        {
+            if (AssistantRefiner.OptionsAreKnown(refinement, [.. recent.Select(m => m.Text), run.Page, message.Text]))
+                return refinement;
+
+            // Options it made up are not shown: the main model looks the real ones up and asks if it still has to.
+            unclear = true;
+            refinement = refinement with { Question = null, Options = [] };
+        }
+
+        if (unclear)
+            await KeepUnderstoodAsync(run, message, AssistantRefiner.LookUp(refinement), cancellationToken);
+        else if (refinement.Task != null)
         {
             await KeepUnderstoodAsync(run, message, masking.Mask(AssistantRefiner.Understood(refinement)), cancellationToken);
             await run.Events.WriteAsync(new AssistantEventDto { Type = "refined", Text = refinement.Task, Reason = refinement.Intent }, cancellationToken);

@@ -44,6 +44,44 @@ public class AssistantRefinerTests
     }
 
     [Theory]
+    [InlineData("pause nightly-sync or nightly-report", true)]
+    [InlineData("Pause NIGHTLY-SYNC, not nightly-report.", true)]
+    [InlineData("pause the nightly one", false)]
+    [InlineData("pause nightly-sync", false)]
+    [InlineData("pause nightly-sync-2 or nightly-report", false)]
+    public void OptionsAreKnown_ShouldTakeOnlyNamesThatWereGiven(string message, bool known)
+    {
+        var refinement = AssistantRefiner.Read("""{"question":"Which?","options":["nightly-sync","nightly-report"]}""");
+
+        AssistantRefiner.OptionsAreKnown(refinement, [null, message]).Should().Be(known);
+    }
+
+    [Fact]
+    public void OptionsAreKnown_ShouldReadEveryTextItWasGiven()
+    {
+        var refinement = AssistantRefiner.Read("""{"question":"Which?","options":["nightly-sync","nightly-report"]}""");
+
+        AssistantRefiner.OptionsAreKnown(refinement, ["There is nightly-sync.", "/jobs/1 — nightly-report"]).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("action", "write", true)]
+    [InlineData("build", "write", true)]
+    [InlineData("question", "read", false)]
+    [InlineData("diagnose", "read", false)]
+    public void Understood_ShouldSayToAskWhichOne_OnlyForAChange(string intent, string risk, bool says)
+        => AssistantRefiner.Understood(AssistantRefiner.Read($$"""{"intent":"{{intent}}","risk":"{{risk}}","task":"x"}""")).Contains(AssistantRefiner.OneOfSeveral).Should().Be(says);
+
+    [Fact]
+    public void LookUp_ShouldKeepTheLanguage_AndNoneOfTheNames()
+    {
+        var note = AssistantRefiner.LookUp(AssistantRefiner.Read("""{"language":"Turkish","task":"Pause nightly-sync","question":"Which?","options":["nightly-sync","nightly-report"]}"""));
+
+        note.Should().NotContain("nightly");
+        AssistantRefiner.LanguageOf(note).Should().Be("Turkish");
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("no json here")]

@@ -11608,11 +11608,31 @@
             also asks about what the assistant can look up, with options it made up.
             </summary>
         </member>
+        <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Refinement.Changes">
+            <summary>The request changes or builds something, as far as the pre-layer could tell.</summary>
+        </member>
         <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Input(System.Collections.Generic.IEnumerable{System.ValueTuple{System.Boolean,System.String}},System.String,System.String)">
             <summary>The prompt of the refining call: the end of the conversation, the page and the new message.</summary>
         </member>
         <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Read(System.String)">
             <summary>The refinement in the model's answer; null when there is none that can be used.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.OptionsAreKnown(Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Refinement,System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            Whether every option stands, as whole words, in something the pre-layer was given. It looks nothing up, so any other
+            name is made up.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.LookUp(Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Refinement)">
+            <summary>
+            What the main model gets in place of a question with made-up options. The task is left out as well: it was written
+            with the same names in mind.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.OneOfSeveral">
+            <summary>
+            Stands next to a request that changes something: a small model takes the first of several matches without a word.
+            </summary>
         </member>
         <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Understood(Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Refinement)">
             <summary>The block the main model gets after the user's message.</summary>

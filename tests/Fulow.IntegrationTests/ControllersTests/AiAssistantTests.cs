@@ -946,7 +946,7 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         _refinerAnswer = """{"intent":"action","task":"Pause a job","risk":"write","toolGroups":["jobs"],"question":"Which job: nightly-sync or nightly-report?","options":["nightly-sync","nightly-report"]}""";
         var seen = Script(_ => Text("should not be asked"));
 
-        var events = await SendAsync(rae, "pause the nightly one");
+        var events = await SendAsync(rae, "pause nightly-sync, or was it nightly-report?");
 
         seen.Should().BeEmpty();
         var clarify = events.Single(e => e.Type == "clarify");
@@ -960,6 +960,23 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
 
         Refined.Last().Prompt.Should().Contain("Which job: nightly-sync or nightly-report?");
         seen.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Refiner_ShouldLeaveTheQuestionToTheModel_WhenItMadeTheOptionsUp()
+    {
+        await SeedUserAsync("ria", 675, PermissionCatalog.AiAssistantManagement.Use);
+        var ria = await _factory.CreateClient().LoginAsync("ria");
+        _refinerAnswer = """{"language":"Turkish","intent":"action","task":"Pause the job nightly-backup","risk":"write","toolGroups":["calendars"],"question":"Which job: nightly-backup or nightly-cleanup?","options":["nightly-backup","nightly-cleanup"]}""";
+        var seen = Script(_ => Text("Bakıyorum."));
+
+        var events = await SendAsync(ria, "nightly jobını durdur");
+
+        events.Should().NotContain(e => e.Type == "clarify" || e.Type == "refined");
+        var user = seen.Should().ContainSingle().Subject.Messages.Last(m => m.Role == AiMessageRole.User).Text;
+        user.Should().Contain("nightly jobını durdur").And.Contain("looked nothing up").And.EndWith("Answer in Turkish.");
+        user.Should().NotContain("nightly-backup").And.NotContain("nightly-cleanup");
+        seen[0].Tools.Select(t => t.Name).Should().Contain(n => n.Contains("exclusion_calendar"), "its tools are loaded all the same");
     }
 
     [Fact]
