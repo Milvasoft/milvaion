@@ -316,10 +316,13 @@
           },
           {
             "key": "add_vat",
-            "name": "TODO: Add VAT",
-            "nodeType": "Delay",
-            "config": {
-              "seconds": 0
+            "name": "Add VAT",
+            "nodeType": "Task",
+            "jobRef": "Wk1nOrderSync/add_vat",
+            "input": {
+              "inputFiles": {
+                "n8n-input.json": "{\"input\": {{ toJson(steps.tell_sales.result) }}, \"nodes\": {} }"
+              }
             },
             "x": 960,
             "y": 200,
@@ -328,7 +331,11 @@
             "notes": [
               {
                 "level": "Attention",
-                "message": "Code nodes run JavaScript or Python, which an import does not run or convert. Move the logic into a job of a worker, or into expressions of the next steps."
+                "message": "No worker that runs ScriptJob is registered. The job is assigned to 'script-worker'; start that worker or pick another one on the job."
+              },
+              {
+                "level": "Info",
+                "message": "The code runs as a script of the Script worker, in a container of its own. Its result is in result.outputs.data."
               }
             ]
           },
@@ -338,7 +345,7 @@
             "nodeType": "ForEach",
             "config": {
               "workflowRef": "Wk1nOrderSync/6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a08",
-              "items": "{{ steps.add_vat.result }}",
+              "items": "{{ steps.add_vat.result.outputs.data }}",
               "concurrency": 1
             },
             "x": 1200,
@@ -356,7 +363,7 @@
               },
               {
                 "level": "Attention",
-                "message": "Check that the items expression {{ steps.add_vat.result }} gives the list to loop over: n8n looped over the items the node received, Fulow over a list in a step result."
+                "message": "Check that the items expression {{ steps.add_vat.result.outputs.data }} gives the list to loop over: n8n looped over the items the node received, Fulow over a list in a step result."
               }
             ]
           },
@@ -504,6 +511,26 @@
               "input": {
                 "channel": "C012AB3CD"
               }
+            },
+            "timeZoneId": "UTC",
+            "stepOnly": true,
+            "isActive": true,
+            "concurrencyPolicy": "Skip",
+            "missedRunPolicy": "RunOnce"
+          },
+          {
+            "ref": "Wk1nOrderSync/add_vat",
+            "originalId": "Wk1nOrderSync/6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a07",
+            "displayName": "Order sync / Add VAT",
+            "description": "Script step of the imported n8n workflow 'Order sync'.",
+            "tags": [
+              "imported:n8n"
+            ],
+            "workerId": "script-worker",
+            "jobName": "ScriptJob",
+            "jobData": {
+              "language": "Node",
+              "code": "// Added by the import: what n8n gives a Code node.\nconst __data = JSON.parse(require('fs').readFileSync('n8n-input.json', 'utf8'));\nconst __items = v => v == null ? [] : (Array.isArray(v) ? v : [v]).map(json => ({ json }));\nconst __access = list => ({ all: () => list, first: () => list[0], last: () => list[list.length - 1], item: list[0] });\nconst __output = value => {\n  const list = (Array.isArray(value) ? value : value == null ? [] : [value]).map(i => i && typeof i === 'object' && 'json' in i ? i.json : i);\n  require('fs').writeFileSync(process.env.FULOW_OUTPUTS_FILE, JSON.stringify({ data: list.length === 1 ? list[0] : list }));\n};\nconst $ = name => __access(__items(__data.nodes[name]));\nconst __all = __items(__data.input);\n\nconst __run = async (items, $json, $input) => {\n// The code of the n8n node.\nreturn items.map(i => ({ json: { ...i.json, vat: i.json.total * 0.2 } }));\n};\n\n(async () => {\n  __output(await __run(__all, __all[0]?.json, __access(__all)));\n})().catch(error => { console.error(error); process.exit(1); });"
             },
             "timeZoneId": "UTC",
             "stepOnly": true,

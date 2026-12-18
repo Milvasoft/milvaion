@@ -130,7 +130,10 @@ Export with **Download** in the editor, `n8n export:workflow --all --output=…`
 | Slack (post), Telegram (send), GitHub (create issue, comment), Jira (create issue, comment), Google Sheets (append), Microsoft Teams | Connector action on the HTTP worker, with a connection of that connector in the project (or one to create) |
 | Execute Command | Command worker job (needs attention) |
 | No Operation, disabled nodes | A Delay of 0 seconds |
-| Code, Function, Edit Fields (Set), Stop and Error, other integration nodes | Placeholder (Delay of 0 seconds named `TODO: …`), needs attention |
+| Edit Fields (Set) | Transform with a JSONata expression. References and text around them are converted; fields that use JavaScript are flagged |
+| Code, Function | Task on the Script worker, JavaScript or Python, with `$input`, `$json`, `items` and `$('Node')` as in n8n. What it returns is `steps.<key>.result.outputs.data`. Helpers such as `this.helpers`, `$env` and `DateTime` are flagged |
+| Stop and Error | Transform that fails with the message |
+| AI Transform, other integration nodes | Placeholder (Delay of 0 seconds named `TODO: …`), needs attention |
 | Sticky notes | Canvas notes |
 | Node positions | Kept for the builder |
 | Retry on fail, error output | Step policy, `error` edge |

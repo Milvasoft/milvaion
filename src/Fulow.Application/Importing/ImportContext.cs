@@ -55,6 +55,7 @@ public sealed class ImportContext
             Command = PickWorker(Options.CommandWorkerId, CommandMapping.CommandJobName),
             Sql = PickWorker(Options.SqlWorkerId, CommandMapping.SqlJobName),
             Email = PickWorker(null, CommandMapping.EmailJobName),
+            Script = PickWorker(null, CommandMapping.ScriptJobName),
             Target = string.IsNullOrWhiteSpace(Options.TargetWorkerId) ? $"{ImportNames.SourceName(source)}-worker" : Options.TargetWorkerId.Trim(),
         };
 

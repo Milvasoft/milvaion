@@ -22,6 +22,9 @@ public static partial class CommandMapping
     /// <summary>Job type of the Command worker.</summary>
     public const string CommandJobName = "CommandExecutionJob";
 
+    /// <summary>Job of the Script worker.</summary>
+    public const string ScriptJobName = "ScriptJob";
+
     /// <summary>Job type of the SQL worker.</summary>
     public const string SqlJobName = "SqlExecutionJob";
 

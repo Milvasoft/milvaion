@@ -559,10 +559,10 @@ public static partial class N8nImporter
                     "executeCommand" => CommandStep(node, spec, scope, problems),
                     "gmail" or "emailSend" or "microsoftOutlook" when IsSendMail(node) => EmailStep(node, spec, scope, problems),
                     "lc.agent" => AgentStep(node, scope, problems),
-                    "code" or "function" or "functionItem" or "aiTransform" => Placeholder(node,
-                        "Code nodes run JavaScript or Python, which an import does not run or convert. Move the logic into a job of a worker, or into expressions of the next steps."),
-                    "set" => Placeholder(node, "Edit Fields (Set) has no Fulow node. Put the fields into the input of the steps that use them."),
-                    "stopAndError" => Placeholder(node, "Stop and Error has no Fulow node; let a step fail, or end the branch."),
+                    "code" or "function" or "functionItem" => CodeStep(node, spec, scope, problems),
+                    "aiTransform" => Placeholder(node, "AI Transform asked a model for code while it was built. Write the change in a Transform step."),
+                    "set" => SetStep(node, scope, problems),
+                    "stopAndError" => Flow(node, WorkflowNodeType.Transform, new JsonObject { ["expression"] = $"$error({System.Text.Json.JsonSerializer.Serialize(node.Parameters.Text("errorMessage") ?? "Stopped")})" }),
                     _ => ConnectorStep(node, spec, scope, problems)
                 };
             }
@@ -576,6 +576,38 @@ public static partial class N8nImporter
                 step.Notes.Add(new ImportNote(ImportNoteLevel.Attention, problem));
                 step.Status = ImportItemStatus.NeedsAttention;
             }
+
+            return step;
+        }
+
+        private ImportStepSpec SetStep(N8nNode node, N8nScope scope, List<string> problems)
+        {
+            try
+            {
+                return Flow(node, WorkflowNodeType.Transform, new JsonObject { ["expression"] = N8nDataNodes.SetExpression(node.Parameters, node.TypeVersion, scope, problems) });
+            }
+            catch (FormatException ex)
+            {
+                return Placeholder(node, $"Edit Fields could not be converted: {ex.Message}");
+            }
+        }
+
+        private ImportStepSpec CodeStep(N8nNode node, ImportWorkflowSpec spec, N8nScope scope, List<string> problems)
+        {
+            JsonObject data;
+
+            try
+            {
+                data = N8nDataNodes.Script(node.Parameters, scope, problems);
+            }
+            catch (FormatException ex)
+            {
+                return Placeholder(node, $"The Code node could not be converted: {ex.Message}");
+            }
+
+            var step = TaskStep(node, spec, data, context.Workers.Script, CommandMapping.ScriptJobName, "Script");
+
+            step.Notes.Add(new ImportNote(ImportNoteLevel.Info, "The code runs as a script of the Script worker, in a container of its own. Its result is in result.outputs.data."));
 
             return step;
         }
@@ -668,7 +700,11 @@ public static partial class N8nImporter
                 return before == null ? (null, false) : Root(_nodes[before], loopOwner, depth + 1);
             }
 
-            return node.Key == null ? (null, false) : ($"steps.{node.Key}.result", false);
+            if (node.Key == null)
+                return (null, false);
+
+            // What a script returned is one of its outputs, beside its exit code and log.
+            return (node.ShortType is "code" or "function" or "functionItem" ? $"steps.{node.Key}.result.outputs.{N8nDataNodes.OutputKey}" : $"steps.{node.Key}.result", false);
         }
 
         #endregion
@@ -977,6 +1013,7 @@ public static partial class N8nImporter
         {
             CommandMapping.HttpJobName => "http-worker",
             CommandMapping.CommandJobName => "command-worker",
+            CommandMapping.ScriptJobName => "script-worker",
             CommandMapping.SqlJobName => "sql-worker",
             CommandMapping.EmailJobName => "email-worker",
             _ => "worker"
