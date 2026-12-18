@@ -28,6 +28,22 @@ public class AssistantRefinerTests
     }
 
     [Theory]
+    [InlineData("action", "write", true)]
+    [InlineData("build", "write", true)]
+    [InlineData("action", "destructive", true)]
+    [InlineData("action", "read", false)]
+    [InlineData("diagnose", "write", false)]
+    [InlineData("question", "read", false)]
+    [InlineData("navigate", "read", false)]
+    public void Read_ShouldAsk_OnlyWhenSomethingWouldBeChanged(string intent, string risk, bool asks)
+    {
+        var answer = $$"""{"intent":"{{intent}}","risk":"{{risk}}","task":"x","question":"Which worker?","options":["Worker 1","Worker 2"]}""";
+
+        AssistantRefiner.Read(answer).Asks.Should().Be(asks);
+        AssistantRefiner.Read($$"""{"intent":"{{intent}}","risk":"{{risk}}","task":"x"}""").Asks.Should().BeFalse();
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("no json here")]

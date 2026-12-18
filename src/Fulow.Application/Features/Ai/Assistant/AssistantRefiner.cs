@@ -51,8 +51,11 @@ public static partial class AssistantRefiner
     /// <summary>What the refiner understood.</summary>
     public sealed record Refinement(string Intent, string Task, string Risk, IReadOnlyList<string> ToolGroups, string Question, IReadOnlyList<string> Options, string Language = null)
     {
-        /// <summary>The user is asked before the assistant goes on.</summary>
-        public bool Asks => !string.IsNullOrWhiteSpace(Question) && Options.Count >= 2;
+        /// <summary>
+        /// The user is asked before the assistant goes on. Only for a request that changes or builds something: a small model
+        /// also asks about what the assistant can look up, with options it made up.
+        /// </summary>
+        public bool Asks => !string.IsNullOrWhiteSpace(Question) && Options.Count >= 2 && Risk != "read" && Intent is null or "action" or "build";
     }
 
     /// <summary>The prompt of the refining call: the end of the conversation, the page and the new message.</summary>

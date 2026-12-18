@@ -11603,7 +11603,10 @@
             <summary>What the refiner understood.</summary>
         </member>
         <member name="P:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Refinement.Asks">
-            <summary>The user is asked before the assistant goes on.</summary>
+            <summary>
+            The user is asked before the assistant goes on. Only for a request that changes or builds something: a small model
+            also asks about what the assistant can look up, with options it made up.
+            </summary>
         </member>
         <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantRefiner.Input(System.Collections.Generic.IEnumerable{System.ValueTuple{System.Boolean,System.String}},System.String,System.String)">
             <summary>The prompt of the refining call: the end of the conversation, the page and the new message.</summary>
