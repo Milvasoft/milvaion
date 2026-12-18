@@ -241,6 +241,7 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `get_occurrence` | One execution with its logs and exception detail | `ScheduledJobManagement.Detail` |
 | `list_triggers` | The triggers of a workflow with their kind, settings, state and last error | `WorkflowManagement.Detail` |
 | `list_failures` | Jobs that exhausted their retries and reached the dead letter queue | `FailedOccurrenceManagement.List` |
+| `summarize_failures` | Dead letter records grouped by their error, with the ids in each group | `FailedOccurrenceManagement.Detail` |
 | `get_failure` | One dead letter record with exception and resolution notes | `FailedOccurrenceManagement.Detail` |
 | `list_workers` | Workers with heartbeat status and executable job types | `WorkerManagement.List` |
 | `get_worker` | One worker in full | `WorkerManagement.Detail` |
@@ -336,6 +337,7 @@ The list tools filter rather than make the assistant page through everything:
 | `list_jobs` | `tag`, `workerId`, `isActive`, free text |
 | `list_occurrences` | `jobId`, `status`, `workerId`, `since`, `until`, free text |
 | `list_failures` | `jobId`, `resolved`, `since`, `until`, free text |
+| `summarize_failures` | `jobId`, `resolved`, `since`, `until` |
 | `list_activity_logs` | `since`, `until` |
 | `summarize_logs` | `jobId`, `level`, `since`, `until`, free text |
 | `search_logs` | `jobId`, `occurrenceId`, `level`, `category`, `exceptionType`, `since`, `until`, free text |

@@ -3527,6 +3527,17 @@
             <param name="cancellationToken"></param>
             <returns>Paged failed occurrence list with the total count.</returns>
         </member>
+        <member name="M:Fulow.Api.Mcp.FulowDiagnosticsTools.SummarizeFailuresAsync(System.Nullable{System.Guid},System.Boolean,System.Nullable{System.DateTime},System.Nullable{System.DateTime},System.Threading.CancellationToken)">
+            <summary>
+            Groups failures by the error they ended with.
+            </summary>
+            <param name="jobId">Only failures of this job.</param>
+            <param name="resolved">Only resolved or only unresolved failures.</param>
+            <param name="since">Only failures at or after this UTC time.</param>
+            <param name="until">Only failures at or before this UTC time.</param>
+            <param name="cancellationToken"></param>
+            <returns>The groups, largest first, with the ids in each.</returns>
+        </member>
         <member name="M:Fulow.Api.Mcp.FulowDiagnosticsTools.GetFailureAsync(System.Guid,System.Threading.CancellationToken)">
             <summary>
             Gets a failed occurrence in full.

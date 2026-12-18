@@ -37,7 +37,7 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
 
     private static readonly string[] _allPermissions =
     [
-        PermissionCatalog.AiAssistantManagement.Use,
+        PermissionCatalog.FailedOccurrenceManagement.Detail, PermissionCatalog.AiAssistantManagement.Use,
         PermissionCatalog.ScheduledJobManagement.List,
         PermissionCatalog.ScheduledJobManagement.Detail,
         PermissionCatalog.ScheduledJobManagement.Update,
@@ -632,6 +632,66 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         (await SendAsync(ada, "go"))[^1].Reason.Should().Be("turns");
 
         calls.Should().Be(12);
+    }
+
+    [Theory]
+    [InlineData("end")]
+    [InlineData("max_tokens")]
+    public async Task EmptyAnswer_ShouldBeAskedAgain_AndNotBeKept(string stopReason)
+    {
+        var ada = await _factory.CreateClient().LoginAsync("ada");
+        var seen = Script(_ => Text(string.Empty) with { StopReason = stopReason }, _ => Text("Here it is."));
+
+        var events = await SendAsync(ada, "go on");
+
+        events[^1].Reason.Should().Be("end");
+        seen.Should().HaveCount(2);
+        seen[1].Messages[^1].Text.Should().Contain("Your last answer");
+
+        var kept = await GetDbContext().AiConversationMessages.AsNoTracking().Where(m => m.ConversationId == events[0].ConversationId).OrderBy(m => m.Sequence).Select(m => m.Text).ToListAsync();
+        kept.Should().Equal("go on", "Here it is.");
+    }
+
+    [Fact]
+    public async Task EmptyAnswerTwice_ShouldSayWhatHappened_AndLeaveTheMessageUnanswered()
+    {
+        var ada = await _factory.CreateClient().LoginAsync("ada");
+        var seen = Script(_ => Text(string.Empty), _ => Text(string.Empty));
+
+        var events = await SendAsync(ada, "go on");
+
+        events[^1].Should().Match<Event>(e => e.Type == "error" && e.Text.Contains("empty answer"));
+        seen.Should().HaveCount(2);
+        (await GetDbContext().AiConversationMessages.CountAsync(m => m.ConversationId == events[0].ConversationId)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task SummarizeFailures_ShouldGroupThemByTheirError()
+    {
+        var ada = await _factory.CreateClient().LoginAsync("ada");
+        var db = GetDbContext();
+
+        foreach (var error in new[] { "400: Object '123456789012' does not exist\n at x", "400: Object '999999999999' does not exist\n at y", "57P01: terminating connection" })
+        {
+            var run = new JobOccurrence { Id = Guid.CreateVersion7(), ProjectId = ProjectDefaults.DefaultProjectId, JobId = _jobId, JobName = "Invoices", CorrelationId = Guid.CreateVersion7(), CreatedAt = DateTime.UtcNow };
+
+            db.JobOccurrences.Add(run);
+            db.FailedOccurrences.Add(new FailedOccurrence { Id = Guid.CreateVersion7(), ProjectId = run.ProjectId, JobId = _jobId, OccurrenceId = run.Id, CorrelationId = run.CorrelationId, JobDisplayName = "Invoices", JobNameInWorker = "Invoices", Exception = error, FailedAt = DateTime.UtcNow });
+        }
+
+        await db.SaveChangesAsync();
+
+        var seen = Script(_ => ToolCall("summarize_failures", new { jobId = _jobId }), _ => Text("Two causes."));
+
+        await SendAsync(ada, "why did they fail?");
+
+        var content = seen[1].Messages[^1].ToolResults.Single().Content;
+        content.Should().StartWith("{");
+
+        using var result = JsonDocument.Parse(content);
+
+        result.RootElement.GetProperty("totalCount").GetInt32().Should().Be(3);
+        result.RootElement.GetProperty("groups").EnumerateArray().Select(g => (g.GetProperty("count").GetInt32(), g.GetProperty("ids").GetArrayLength())).Should().Equal((2, 2), (1, 1));
     }
 
     [Fact]

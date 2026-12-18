@@ -31,7 +31,7 @@ public static class AssistantToolCatalog
         "list_workflows", "get_workflow",
         "list_workflow_runs", "get_workflow_run",
         "list_occurrences", "get_occurrence",
-        "list_failures", "get_failure",
+        "list_failures", "summarize_failures", "get_failure",
         "list_workers",
         "summarize_logs", "search_logs",
         "docs_search", "read_guide", "memory_search", "remember",

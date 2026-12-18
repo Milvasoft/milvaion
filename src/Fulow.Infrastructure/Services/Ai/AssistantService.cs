@@ -86,7 +86,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             Title = conversation.Title,
             UpdatedAt = conversation.UpdatedAt,
             Busy = conversation.BusyUntil != null && conversation.BusyUntil > DateTime.UtcNow,
-            Messages = [.. messages.Where(m => m.Role is AiConversationRole.User or AiConversationRole.Assistant).Select(m => new AssistantMessageDto { Role = m.Role, Text = m.Text, ToolCalls = [.. calls[m.Id].Select(ToDto)], Attachments = [.. files[m.Id]] })]
+            Messages = [.. messages.Where(m => m.Role is AiConversationRole.User or AiConversationRole.Assistant && !IsEmpty(m, calls)).Select(m => new AssistantMessageDto { Role = m.Role, Text = m.Text, ToolCalls = [.. calls[m.Id].Select(ToDto)], Attachments = [.. files[m.Id]] })]
         };
     }
 
@@ -311,6 +311,8 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         var lastUser = await run.Db.AiConversationMessages.Where(m => m.ConversationId == run.Conversation.Id && m.Role == AiConversationRole.User).MaxAsync(m => m.Sequence, cancellationToken);
         var turns = await run.Db.AiConversationMessages.CountAsync(m => m.ConversationId == run.Conversation.Id && m.Role == AiConversationRole.Assistant && m.Sequence > lastUser, cancellationToken);
 
+        string nudge = null;
+
         while (true)
         {
             if (turns >= _options.MaxTurns)
@@ -325,8 +327,24 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
             await CompactIfNeededAsync(run, cancellationToken);
 
-            var completion = await AskAsync(run, cancellationToken);
+            var completion = await AskAsync(run, nudge, cancellationToken);
             var cutOff = completion.StopReason == "max_tokens";
+
+            // Nothing to show and nothing to run: the model ended without a word, or spent its whole answer on reasoning or on
+            // calls that were cut off. Kept as an answer, it would look as if the assistant ignored the user.
+            if (string.IsNullOrWhiteSpace(completion.Text) && (cutOff || completion.ToolCalls.Count == 0))
+            {
+                _logger.Warning("The model {Model} gave an empty answer in conversation {Conversation} (stop reason {StopReason}, {OutputTokens} output tokens)", run.Connection.DefaultModel, run.Conversation.Id, completion.StopReason, completion.OutputTokens);
+
+                if (nudge != null)
+                    throw new AssistantException(cutOff ? "The model used up its answer before it said or did anything, twice. Ask for a smaller part, or choose another model." : "The model gave an empty answer twice. Send the message again, or choose another model.");
+
+                nudge = cutOff ? _cutOffNudge : _emptyNudge;
+
+                continue;
+            }
+
+            nudge = null;
 
             // Calls of an answer that was cut off may be incomplete, so neither they nor the answer's own format are kept.
             var message = await AddMessageAsync(run, AiConversationRole.Assistant, completion.Text, cutOff ? null : completion.ProviderContent, cancellationToken);
@@ -387,7 +405,11 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         }
     }
 
-    private async Task<AiCompletion> AskAsync(Run run, CancellationToken cancellationToken)
+    // Sent after an answer with nothing in it, once. Neither it nor the empty answer is stored.
+    private const string _emptyNudge = "<system-note>Your last answer was empty. Go on with the user's request: call the tools it needs, or answer.</system-note>";
+    private const string _cutOffNudge = "<system-note>Your last answer reached its length limit before anything usable came out. Go on with the user's request in smaller steps: reason briefly, and make fewer or shorter calls at a time.</system-note>";
+
+    private async Task<AiCompletion> AskAsync(Run run, string nudge, CancellationToken cancellationToken)
     {
         run.Memories ??= [.. (await memory.RecentAsync(run.Conversation.UserId, AssistantPrompt.MaxMemories, cancellationToken)).Select(m => (m.ForProject, m.Topic, m.Text))];
 
@@ -402,12 +424,17 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             await run.Db.AiConversations.Where(c => c.Id == run.Conversation.Id).ExecuteUpdateAsync(s => s.SetProperty(c => c.PromptHash, promptHash), cancellationToken);
         }
 
+        var messages = await BuildMessagesAsync(run, cancellationToken);
+
+        if (nudge != null)
+            messages.Add(new AiMessage { Role = AiMessageRole.User, Text = nudge });
+
         var request = new AiCompletionRequest
         {
             // Everything up to the newest message reads the same in every call of the conversation (instructions, tools in a
             // fixed order, earlier messages as stored), so the provider can answer it from its prompt cache.
             SystemPrompt = systemPrompt,
-            Messages = await BuildMessagesAsync(run, cancellationToken),
+            Messages = messages,
             Tools = [.. ToolsFor(run).Select(t => new AiToolDefinition(t.Name, t.Description, t.InputSchema))],
             MaxTokens = _options.MaxOutputTokens,
             CacheKey = run.Conversation.Id.ToString("N"),
@@ -475,6 +502,9 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         foreach (var message in stored)
         {
+            if (IsEmpty(message, calls))
+                continue;
+
             if (message.Role == AiConversationRole.Assistant)
                 lastAssistant = message.Id;
 
@@ -496,6 +526,9 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         return messages;
     }
+
+    /// <summary>An answer with nothing in it, as earlier versions stored them.</summary>
+    private static bool IsEmpty(AiConversationMessage message, ILookup<Guid, AiToolCall> calls) => message.Role == AiConversationRole.Assistant && string.IsNullOrWhiteSpace(message.Text) && !calls[message.Id].Any();
 
     private static string TextFiles(IEnumerable<AiConversationAttachment> files)
         => string.Concat(files.Where(f => f.MediaType == AssistantAttachments.TextType).Select(f => $"\n\n{AssistantAttachments.TextBlock(f.Name, Encoding.UTF8.GetString(f.Data))}"));

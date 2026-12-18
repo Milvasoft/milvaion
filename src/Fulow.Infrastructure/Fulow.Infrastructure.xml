@@ -2757,6 +2757,9 @@
             The conversation as the model gets it. Messages are only ever added, so earlier parts stay as they were sent.
             </summary>
         </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.IsEmpty(Fulow.Domain.AiConversationMessage,System.Linq.ILookup{System.Guid,Fulow.Domain.AiToolCall})">
+            <summary>An answer with nothing in it, as earlier versions stored them.</summary>
+        </member>
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.StoredAsync(Fulow.Infrastructure.Services.Ai.AssistantService.Run,System.Threading.CancellationToken)">
             <summary>
             The latest summary, if any, and the messages the model gets: those after what the summary covers, without summaries.

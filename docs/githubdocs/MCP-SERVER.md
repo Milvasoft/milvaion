@@ -222,7 +222,7 @@ Every tool sends an existing query. This keeps filtering, projection, permission
 
 ### Why two features exist only for MCP
 
-Delegating to the dashboard's queries is the default and holds for 41 of the 43 tools. Two responses were shaped for a canvas rather than a reader, and reusing them made the tool worse in a way no wording in the description could fix.
+Delegating to the dashboard's queries is the default and holds for 42 of the 44 tools. Two responses were shaped for a canvas rather than a reader, and reusing them made the tool worse in a way no wording in the description could fix.
 
 | Tool | Dashboard query | MCP query | Problem with reuse |
 |------|-----------------|-----------|--------------------|

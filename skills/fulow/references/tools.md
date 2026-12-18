@@ -24,6 +24,7 @@ Read-only tools run freely. Tools marked **changes** create, change, run or dele
 | Tool | Use |
 |---|---|
 | `list_failures`, `get_failure` | Executions that used up their retries. The first place to look. |
+| `summarize_failures` | The same failures grouped by error, with the ids of each group. Use it for causes and before `resolve_failures` on many; do not open them one by one. |
 | `resolve_failures`, `delete_failures` | **changes.** Take lists; one call for all ids. |
 | `summarize_logs` | Counts by level, job and message pattern for a window. Use before searching. |
 | `search_logs` | Log lines, narrowed by what the summary showed. |

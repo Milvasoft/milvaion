@@ -30,7 +30,7 @@ Fulow is a self-hosted job scheduler with a workflow engine on top. Use this ski
 | The user wants | Do |
 |---|---|
 | Why did X fail? | `list_failures` (or `list_occurrences` for the job) → `get_occurrence` → read the exception and the last logs → `get_job` for its data and retry policy → explain the cause and propose one concrete fix. |
-| What broke overnight? | `summarize_logs` for the window → `list_failures` → group by job and error. The `overnight_review` prompt does this. |
+| What broke overnight? | `summarize_logs` for the window → `summarize_failures` → explain each group. The `overnight_review` prompt does this. |
 | A recurring task | `list_workers` → pick worker and job type → confirm cron, time zone (IANA, e.g. `Europe/Istanbul`) and data with the user → `create_job`. |
 | A multi-step process | Design the steps, give each a short `key`, wire edges (`true`/`false` ports after a Condition, `error` port to handle a failure) → `validate_workflow` → confirm → `create_workflow`. Prefer inline tasks for steps that only this workflow uses. |
 | Run something now | Confirm, then `trigger_job` or `trigger_workflow` with the input; follow with `get_occurrence` / `get_workflow_run`. |

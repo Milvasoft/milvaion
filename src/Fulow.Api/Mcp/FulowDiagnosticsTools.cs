@@ -2,6 +2,7 @@
 using Fulow.Application.Features.ActivityLogs.GetActivityLogList;
 using Fulow.Application.Features.FailedOccurrences.DeleteFailedOccurrence;
 using Fulow.Application.Features.FailedOccurrences.GetFailedOccurrenceDetail;
+using Fulow.Application.Features.FailedOccurrences.GetFailedOccurrenceGroups;
 using Fulow.Application.Features.FailedOccurrences.GetFailedOccurrenceList;
 using Fulow.Application.Features.FailedOccurrences.UpdateFailedOccurrence;
 using Fulow.Application.Features.ScheduledJobs.GetJobOccurrenceLogList;
@@ -46,7 +47,7 @@ public class FulowDiagnosticsTools(IMediator mediator, McpPermissionGuard guard)
     /// <param name="cancellationToken"></param>
     /// <returns>Paged failed occurrence list with the total count.</returns>
     [McpServerTool(Name = "list_failures", ReadOnly = true)]
-    [Description("Lists jobs that exhausted their retries and landed in the dead letter queue, newest first. Start here for questions like 'what broke last night' - it is a much smaller and more relevant set than all occurrences. Filter with jobId for one job's failure history, resolved false to see only what still needs attention, and since to bound the window. Times are UTC.")]
+    [Description("Lists jobs that exhausted their retries and landed in the dead letter queue, newest first. Start here for questions like 'what broke last night' - it is a much smaller and more relevant set than all occurrences. Filter with jobId for one job's failure history, resolved false to see only what still needs attention, and since to bound the window. It does not say why each one failed: for that, or to act on many failures, call summarize_failures. Times are UTC.")]
     public async Task<object> ListFailuresAsync(
         [Description("Only failures of this job, by GUID id from list_jobs.")] Guid? jobId = null,
         [Description("False for failures nobody has dealt with yet, true for ones already resolved. Omit for both.")] bool? resolved = null,
@@ -80,6 +81,32 @@ public class FulowDiagnosticsTools(IMediator mediator, McpPermissionGuard guard)
             pageNumber,
             failures = response.Data
         };
+    }
+
+    /// <summary>
+    /// Groups failures by the error they ended with.
+    /// </summary>
+    /// <param name="jobId">Only failures of this job.</param>
+    /// <param name="resolved">Only resolved or only unresolved failures.</param>
+    /// <param name="since">Only failures at or after this UTC time.</param>
+    /// <param name="until">Only failures at or before this UTC time.</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns>The groups, largest first, with the ids in each.</returns>
+    [McpServerTool(Name = "summarize_failures", ReadOnly = true)]
+    [Description("Groups dead lettered failures by the error they ended with, largest group first, each with its count, error text, jobs, first and last time and the ids in it. Use it for 'why did these fail' and before resolving or deleting many failures: one call covers all of them, and the ids of a group go straight into resolve_failures. Do not read many failures one by one with get_failure. Errors that differ only in an id or a time are one group; read one member with get_failure when the text does not say enough. Times are UTC.")]
+    public async Task<object> SummarizeFailuresAsync(
+        [Description("Only failures of this job, by GUID id from list_jobs.")] Guid? jobId = null,
+        [Description("False, the default, for failures nobody has dealt with yet; true for ones already resolved.")] bool resolved = false,
+        [Description("Only failures at or after this UTC time, e.g. 2026-07-18T22:00:00Z.")] DateTime? since = null,
+        [Description("Only failures at or before this UTC time.")] DateTime? until = null,
+        CancellationToken cancellationToken = default)
+    {
+        // The error text is part of a failure's detail.
+        _guard.Require(PermissionCatalog.FailedOccurrenceManagement.Detail);
+
+        var response = await _mediator.Send(new GetFailedOccurrenceGroupsQuery { JobId = jobId, Resolved = resolved, Since = since, Until = until }, cancellationToken);
+
+        return response.Data;
     }
 
     /// <summary>
