@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <img src="./docs/src/workflow-builder.png" alt="A workflow in the Fulow builder: read a CSV file, wait, insert the rows into a database and send a Google Chat message, with each step's status shown live" width="900" />
+  <img src="./docs/src/ai-workflow.webp" alt="Asking the Fulow assistant for a workflow in plain words: it builds the steps on the canvas, and the first run finishes live in the editor" width="900" />
 </p>
 
 ## Run it locally
@@ -129,7 +129,7 @@ public class SendInvoice : IAsyncJob
 
 Any other language can use the [worker protocol](./docs/githubdocs/WORKER-PROTOCOL.md). To schedule existing scripts with no SDK, use the built-in command worker.
 
-![Workers in PHP, Go, Node.js, Python and .NET on the Workers page](./docs/src/workers-languages.png)
+![Workers in .NET, Python, Go, PHP, Node.js and Java on the Workers page](./docs/src/workers-languages.png)
 
 ## How Fulow compares
 
