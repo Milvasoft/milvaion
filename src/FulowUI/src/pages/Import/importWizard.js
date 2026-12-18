@@ -65,7 +65,7 @@ export function filesProblem(files) {
 }
 
 /** Pasted text as a file. */
-export const pastedFile = (text, source) => ({ name: `pasted${findSource(source)?.accept.split(',')[0].replace('*', '') ?? ''}`, content: text })
+export const pastedFile = (text, source) => ({ name: `pasted${findSource(source)?.accept.split(',')[0].replaceAll('*', '') ?? ''}`, content: text })
 
 /** The files with one added, or replaced when a file of that name is there. */
 export function withFile(files, file) {

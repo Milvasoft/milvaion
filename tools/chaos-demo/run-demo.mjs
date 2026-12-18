@@ -8,6 +8,7 @@
 // Needs Docker, Chrome and ffmpeg. Options: --skip-build (reuse the images), --keep (leave the stack running),
 // --chrome <path>. The stack uses the compose project "fulow-chaos-demo" and port 5610; nothing else is touched.
 
+import { randomBytes } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
@@ -30,7 +31,7 @@ const debugPort = Number(option('--debug-port', '9339'));
 const project = 'fulow-chaos-demo';
 const composeFile = join(here, 'docker-compose.yml');
 const api = `http://127.0.0.1:${apiPort}`;
-const password = `Demo-${Math.random().toString(36).slice(2)}!Aa1`;
+const password = `Demo-${randomBytes(12).toString('hex')}!Aa1`;
 const chromePath = option('--chrome', process.platform === 'win32'
   ? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
   : '/usr/bin/google-chrome');

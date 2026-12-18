@@ -89,7 +89,7 @@ func Normalize(f *Field, v any) (any, error) {
 	case KEnum:
 		s, ok := v.(string)
 		if !ok {
-			if n, err := toInt(v); err == nil && n >= 0 && int(n) < len(f.Enum) {
+			if n, err := toInt(v); err == nil && n >= 0 && int64(n) < int64(len(f.Enum)) {
 				return f.Enum[n], nil
 			}
 			return nil, fmt.Errorf("must be one of %s", strings.Join(f.Enum, ", "))
