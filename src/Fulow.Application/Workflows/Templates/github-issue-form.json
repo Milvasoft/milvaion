@@ -1,0 +1,72 @@
+{
+  "id": "github-issue-form",
+  "category": "development",
+  "icon": "bug_report",
+  "needs": [
+    "github"
+  ],
+  "workflow": {
+    "name": "Bug report form to GitHub",
+    "description": "A public form for bug reports that opens an issue in your repository.",
+    "tags": "template",
+    "isActive": false,
+    "steps": [
+      {
+        "key": "issue",
+        "stepName": "Open the issue",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "http-worker-01",
+            "jobType": "HttpRequestSenderJob"
+          }
+        },
+        "input": {
+          "connector": {
+            "connection": "github",
+            "action": "createIssue"
+          },
+          "input": {
+            "owner": "your-org",
+            "repo": "your-repo",
+            "title": "{{ input.title }}",
+            "body": "{{ input.details }}",
+            "labels": [
+              "bug"
+            ]
+          }
+        },
+        "tempId": "issue",
+        "order": 0,
+        "positionX": 0,
+        "positionY": 0
+      }
+    ],
+    "edges": [],
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "title",
+        "details"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "title": "What went wrong?"
+        },
+        "details": {
+          "type": "string",
+          "title": "How can we see it?"
+        }
+      }
+    }
+  },
+  "trigger": {
+    "kind": "Form",
+    "name": "Bug report",
+    "config": {
+      "title": "Report a bug",
+      "submitLabel": "Send"
+    }
+  }
+}

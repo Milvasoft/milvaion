@@ -1,0 +1,85 @@
+{
+  "id": "csv-cleanup",
+  "category": "data",
+  "icon": "cleaning_services",
+  "needs": [],
+  "workflow": {
+    "name": "Clean up a CSV file",
+    "description": "Reads an uploaded CSV, keeps the rows with an e-mail address and writes a new file.",
+    "tags": "template",
+    "isActive": false,
+    "steps": [
+      {
+        "key": "read",
+        "stepName": "Read the file",
+        "nodeType": "FileData",
+        "config": {
+          "operation": "read",
+          "file": "{{ input.file }}",
+          "format": "auto"
+        },
+        "tempId": "read",
+        "order": 0,
+        "positionX": 0,
+        "positionY": 0
+      },
+      {
+        "key": "keep",
+        "stepName": "Keep rows with an e-mail",
+        "nodeType": "Transform",
+        "config": {
+          "mode": "filter",
+          "source": "steps.read.result.rows",
+          "conditions": [
+            {
+              "field": "email",
+              "operator": "contains",
+              "value": "@"
+            }
+          ]
+        },
+        "tempId": "keep",
+        "order": 1,
+        "positionX": 300,
+        "positionY": 0
+      },
+      {
+        "key": "write",
+        "stepName": "Write the new file",
+        "nodeType": "FileData",
+        "config": {
+          "operation": "write",
+          "rows": "{{ steps.keep.result }}",
+          "format": "csv",
+          "fileName": "clean.csv"
+        },
+        "tempId": "write",
+        "order": 2,
+        "positionX": 600,
+        "positionY": 0
+      }
+    ],
+    "edges": [
+      {
+        "sourceTempId": "read",
+        "targetTempId": "keep"
+      },
+      {
+        "sourceTempId": "keep",
+        "targetTempId": "write"
+      }
+    ],
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "file"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "title": "CSV file (fulow://…)"
+        }
+      }
+    }
+  }
+}

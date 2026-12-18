@@ -66,6 +66,7 @@
     "viewTable": "Tableau",
     "create": "Créer un workflow",
     "loadFailed": "Échec du chargement des workflows",
+    "templates": "Partir d’un modèle",
     "emptyTitle": "Aucun workflow pour l'instant",
     "emptyText": "Créez votre premier workflow pour enchaîner des tâches.",
     "noDescription": "Aucune description",

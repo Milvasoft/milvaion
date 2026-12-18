@@ -21878,6 +21878,19 @@
         <member name="M:Fulow.Application.Features.Workflows.GetWorkflowRunList.GetWorkflowRunListQueryValidator.#ctor">
             <inheritdoc cref="T:Fulow.Application.Features.Workflows.GetWorkflowRunList.GetWorkflowRunListQueryValidator"/>
         </member>
+        <member name="T:Fulow.Application.Features.Workflows.GetWorkflowTemplates.GetWorkflowTemplatesQuery">
+            <summary>
+            The template gallery: workflows to start from.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Workflows.GetWorkflowTemplates.GetWorkflowTemplatesQueryHandler">
+            <summary>
+            Handles the gallery.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.GetWorkflowTemplates.GetWorkflowTemplatesQueryHandler.Handle(Fulow.Application.Features.Workflows.GetWorkflowTemplates.GetWorkflowTemplatesQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Fulow.Application.Features.Workflows.InlineTasks.PromoteWorkflowStepCommand">
             <summary>
             Makes the job behind an inline step a job of its own, and points the step at it as an "existing job" step. Runs do
@@ -37867,6 +37880,37 @@
             <summary>
             How long to wait before the next attempt.
             </summary>
+        </member>
+        <member name="T:Fulow.Application.Workflows.WorkflowGalleryTemplate">
+            <summary>
+            A workflow to start from, shown in the template gallery.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Workflows.WorkflowGalleryTemplate.Id">
+            <summary>Fixed name of the template, also the key of its translated texts.</summary>
+        </member>
+        <member name="P:Fulow.Application.Workflows.WorkflowGalleryTemplate.Category">
+            <summary>Group it is listed under.</summary>
+        </member>
+        <member name="P:Fulow.Application.Workflows.WorkflowGalleryTemplate.Icon">
+            <summary>Material icon.</summary>
+        </member>
+        <member name="P:Fulow.Application.Workflows.WorkflowGalleryTemplate.Needs">
+            <summary>What has to be set up first: a connector key, or <c>ai</c>, <c>smtp</c> or <c>sql</c>.</summary>
+        </member>
+        <member name="P:Fulow.Application.Workflows.WorkflowGalleryTemplate.Workflow">
+            <summary>Request that creates the workflow, always paused.</summary>
+        </member>
+        <member name="P:Fulow.Application.Workflows.WorkflowGalleryTemplate.Trigger">
+            <summary>Trigger created with it (<c>kind</c>, <c>name</c>, <c>config</c>), or null.</summary>
+        </member>
+        <member name="T:Fulow.Application.Workflows.WorkflowTemplateGallery">
+            <summary>
+            The templates that come with Fulow, one embedded JSON file each.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Workflows.WorkflowTemplateGallery.All">
+            <summary>Every template, by category and id.</summary>
         </member>
         <member name="T:Fulow.Application.Workflows.WorkflowTemplates">
             <summary>

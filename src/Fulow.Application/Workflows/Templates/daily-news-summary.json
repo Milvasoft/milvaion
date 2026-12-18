@@ -1,0 +1,118 @@
+{
+  "id": "daily-news-summary",
+  "category": "ai",
+  "icon": "newspaper",
+  "needs": [
+    "ai",
+    "smtp"
+  ],
+  "workflow": {
+    "name": "Daily summary of a feed",
+    "description": "Reads the top stories of Hacker News every morning, has an AI agent summarise them and mails the result.",
+    "tags": "template",
+    "isActive": false,
+    "steps": [
+      {
+        "key": "stories",
+        "stepName": "Read the stories",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "http-worker-01",
+            "jobType": "HttpRequestSenderJob"
+          }
+        },
+        "input": {
+          "url": "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=20",
+          "method": "GET",
+          "resultFormat": "Body"
+        },
+        "tempId": "stories",
+        "order": 0,
+        "positionX": 0,
+        "positionY": 0
+      },
+      {
+        "key": "titles",
+        "stepName": "Keep title and link",
+        "nodeType": "Transform",
+        "config": {
+          "mode": "map",
+          "source": "steps.stories.result.hits",
+          "fields": [
+            {
+              "name": "title",
+              "path": "title"
+            },
+            {
+              "name": "url",
+              "path": "url"
+            },
+            {
+              "name": "points",
+              "path": "points"
+            }
+          ]
+        },
+        "tempId": "titles",
+        "order": 1,
+        "positionX": 300,
+        "positionY": 0
+      },
+      {
+        "key": "summary",
+        "stepName": "Summarise",
+        "nodeType": "Agent",
+        "config": {
+          "connection": "default",
+          "instructions": "Summarise these stories in five bullet points and keep the links.",
+          "maxTurns": 5
+        },
+        "input": {
+          "stories": "{{ steps.titles.result }}"
+        },
+        "tempId": "summary",
+        "order": 2,
+        "positionX": 600,
+        "positionY": 0
+      },
+      {
+        "key": "mail",
+        "stepName": "Mail it",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "email-worker-01",
+            "jobType": "SendEmailJob"
+          }
+        },
+        "input": {
+          "To": [
+            "you@example.com"
+          ],
+          "Subject": "Your morning summary",
+          "Body": "{{ steps.summary.result.text }}"
+        },
+        "tempId": "mail",
+        "order": 3,
+        "positionX": 900,
+        "positionY": 0
+      }
+    ],
+    "edges": [
+      {
+        "sourceTempId": "stories",
+        "targetTempId": "titles"
+      },
+      {
+        "sourceTempId": "titles",
+        "targetTempId": "summary"
+      },
+      {
+        "sourceTempId": "summary",
+        "targetTempId": "mail"
+      }
+    ],
+    "cronExpression": "0 30 7 * * *"
+  }
+}

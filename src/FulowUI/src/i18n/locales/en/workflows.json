@@ -58,6 +58,7 @@
     "viewTable": "Table",
     "create": "Create Workflow",
     "loadFailed": "Failed to load workflows",
+    "templates": "Start from a template",
     "emptyTitle": "No workflows yet",
     "emptyText": "Create your first workflow to chain jobs together.",
     "noDescription": "No description",

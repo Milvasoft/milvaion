@@ -1,0 +1,99 @@
+{
+  "title": "Şablonlar",
+  "subtitle": "Başlangıç için hazır iş akışları",
+  "back": "İş akışları",
+  "search": "Şablon ara",
+  "empty": "Aramanızla eşleşen şablon yok.",
+  "needs": "Önce kurulması gerekenler",
+  "use": "Şablonu kullan",
+  "useNamed": "Şablonu kullan: {{name}}",
+  "creating": "Oluşturuluyor…",
+  "errors": {
+    "load": "Şablonlar yüklenemedi",
+    "create": "İş akışı oluşturulamadı"
+  },
+  "categories": {
+    "building-blocks": "Yapı taşları",
+    "monitoring": "İzleme",
+    "data": "Veri ve raporlar",
+    "forms": "Formlar ve onaylar",
+    "apps": "Uygulamalar",
+    "ai": "Yapay zekâ",
+    "development": "Geliştirme"
+  },
+  "need": {
+    "ai": "Yapay zekâ bağlantısı",
+    "smtp": "E-posta hesabı",
+    "sql": "Veritabanı bağlantısı",
+    "slack": "Slack",
+    "github": "GitHub",
+    "google-sheets": "Google Sheets",
+    "google-calendar": "Google Calendar"
+  },
+  "items": {
+    "api-daily-excel": {
+      "name": "API verisinden günlük Excel",
+      "description": "Her sabah açık bir API’den döviz kurlarını okur ve Excel dosyası olarak kaydeder."
+    },
+    "chat-assistant": {
+      "name": "Siteniz için sohbet asistanı",
+      "description": "Yapay zekâ ajanının yanıtladığı bir sohbet sayfası. Sitenize gömebilirsiniz."
+    },
+    "contact-form": {
+      "name": "İletişim formundan Slack’e",
+      "description": "Herkese açık bir iletişim formu. Her mesaj bir Slack kanalına gider."
+    },
+    "csv-cleanup": {
+      "name": "CSV dosyasını temizle",
+      "description": "Yüklenen CSV’yi okur, e-posta adresi olan satırları tutar ve yeni bir dosya yazar."
+    },
+    "daily-news-summary": {
+      "name": "Günlük haber özeti",
+      "description": "Her sabah Hacker News’in öne çıkanlarını okur, ajana özetletir ve e-postayla gönderir."
+    },
+    "deploy-approval": {
+      "name": "Onaydan sonra dağıtım",
+      "description": "Onay ister, ardından GitHub Actions iş akışını başlatır ve ekibe haber verir."
+    },
+    "expense-approval": {
+      "name": "Sınırı aşan masrafa onay",
+      "description": "Küçük masraflar kendiliğinden geçer, büyükler onay bekler. Sonuç Slack’e yazılır."
+    },
+    "github-issue-form": {
+      "name": "Hata bildirimi formundan GitHub’a",
+      "description": "Herkese açık bir hata formu; deponuzda kayıt açar."
+    },
+    "leave-request": {
+      "name": "Onaylı izin talebi",
+      "description": "İzin talebi formu. Yetkili onaylar ya da reddeder, kişi yanıtı e-postayla alır."
+    },
+    "meeting-reminder": {
+      "name": "Günün toplantıları Slack’te",
+      "description": "Hafta içi her sabah Google Takvim’deki toplantıları Slack’e yazar."
+    },
+    "parallel-calls": {
+      "name": "Aynı anda iki çağrı",
+      "description": "İki API’yi yan yana çağırır, ikisini de bekler ve yanıtları birleştirir."
+    },
+    "run-counter": {
+      "name": "Çalışmalar arasında değer sakla",
+      "description": "Çalışma sayısını anahtar/değer deposunda tutar; sonraki adımın bu sayıyı nasıl okuduğunu gösterir."
+    },
+    "sql-report-mail": {
+      "name": "Veritabanı raporunu e-postala",
+      "description": "Her pazartesi bir sorgu çalıştırır ve satırları CSV dosyası olarak e-postayla gönderir."
+    },
+    "ticket-triage": {
+      "name": "Destek taleplerini yapay zekâyla ayır",
+      "description": "Ajan talebi okur, konusunu ve aciliyetini belirler ve Slack’e yazar."
+    },
+    "webhook-to-sheet": {
+      "name": "Google Sheets’e yeni satır",
+      "description": "Google Sheets tablosuna satır ekler. Webhook tetikleyicisi eklerseniz başka sistemler de çağırabilir."
+    },
+    "website-check": {
+      "name": "Site kontrolü ve uyarı",
+      "description": "Beş dakikada bir bir sayfayı çağırır, yanıt gelmezse Slack’e yazar."
+    }
+  }
+}

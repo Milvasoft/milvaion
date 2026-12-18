@@ -1,0 +1,99 @@
+{
+  "title": "模板",
+  "subtitle": "可直接使用的工作流",
+  "back": "工作流",
+  "search": "搜索模板",
+  "empty": "没有符合搜索条件的模板。",
+  "needs": "需要先设置",
+  "use": "使用模板",
+  "useNamed": "使用模板：{{name}}",
+  "creating": "正在创建…",
+  "errors": {
+    "load": "无法加载模板",
+    "create": "无法创建工作流"
+  },
+  "categories": {
+    "building-blocks": "基础模块",
+    "monitoring": "监控",
+    "data": "数据与报表",
+    "forms": "表单与审批",
+    "apps": "应用",
+    "ai": "AI",
+    "development": "开发"
+  },
+  "need": {
+    "ai": "AI 连接",
+    "smtp": "邮箱账户",
+    "sql": "数据库连接",
+    "slack": "Slack",
+    "github": "GitHub",
+    "google-sheets": "Google Sheets",
+    "google-calendar": "Google Calendar"
+  },
+  "items": {
+    "api-daily-excel": {
+      "name": "API 数据生成每日 Excel",
+      "description": "每天早上从公开 API 读取汇率并保存为 Excel 文件。"
+    },
+    "chat-assistant": {
+      "name": "网站聊天助手",
+      "description": "由 AI 智能体回答的聊天页面，可嵌入您的网站。"
+    },
+    "contact-form": {
+      "name": "联系表单发送到 Slack",
+      "description": "公开的联系表单，每条消息都会发送到 Slack 频道。"
+    },
+    "csv-cleanup": {
+      "name": "清理 CSV 文件",
+      "description": "读取上传的 CSV，保留有邮箱地址的行并写入新文件。"
+    },
+    "daily-news-summary": {
+      "name": "每日资讯摘要",
+      "description": "每天早上读取 Hacker News 热门内容，由 AI 智能体总结并通过邮件发送。"
+    },
+    "deploy-approval": {
+      "name": "审批后部署",
+      "description": "先请求审批，再启动 GitHub Actions 工作流并通知团队。"
+    },
+    "expense-approval": {
+      "name": "超额费用审批",
+      "description": "小额费用自动通过，大额费用等待审批，结果发送到 Slack。"
+    },
+    "github-issue-form": {
+      "name": "错误报告表单发送到 GitHub",
+      "description": "公开的错误报告表单，会在您的仓库中创建 Issue。"
+    },
+    "leave-request": {
+      "name": "带审批的请假申请",
+      "description": "请假申请表单。负责人批准或拒绝后，申请人会收到邮件答复。"
+    },
+    "meeting-reminder": {
+      "name": "将当日会议发送到 Slack",
+      "description": "每个工作日早上将 Google 日历中的会议发送到 Slack。"
+    },
+    "parallel-calls": {
+      "name": "同时进行两个调用",
+      "description": "并行调用两个 API，等待两者完成后合并结果。"
+    },
+    "run-counter": {
+      "name": "在运行之间保存值",
+      "description": "在键值存储中统计运行次数，并展示后续步骤如何读取该数字。"
+    },
+    "sql-report-mail": {
+      "name": "通过邮件发送数据库报表",
+      "description": "每周一运行查询，并以 CSV 文件发送结果。"
+    },
+    "ticket-triage": {
+      "name": "用 AI 分类支持请求",
+      "description": "AI 智能体读取请求，判断主题和紧急程度，并发送到 Slack。"
+    },
+    "webhook-to-sheet": {
+      "name": "向 Google 表格添加行",
+      "description": "向 Google 表格添加一行。添加 Webhook 触发器后，其他系统也能调用。"
+    },
+    "website-check": {
+      "name": "网站检查与告警",
+      "description": "每五分钟访问一次页面，无响应时发送到 Slack。"
+    }
+  }
+}

@@ -50,6 +50,7 @@
     "viewTable": "テーブル",
     "create": "ワークフローを作成",
     "loadFailed": "ワークフローを読み込めませんでした",
+    "templates": "テンプレートから始める",
     "emptyTitle": "ワークフローはまだありません",
     "emptyText": "最初のワークフローを作成して、ジョブをつなげましょう。",
     "noDescription": "説明なし",

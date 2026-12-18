@@ -1,0 +1,92 @@
+{
+  "id": "parallel-calls",
+  "category": "building-blocks",
+  "icon": "call_split",
+  "needs": [],
+  "workflow": {
+    "name": "Two calls at the same time",
+    "description": "Calls two APIs side by side, waits for both and puts the answers together.",
+    "tags": "template",
+    "isActive": false,
+    "steps": [
+      {
+        "key": "user",
+        "stepName": "Read the user",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "http-worker-01",
+            "jobType": "HttpRequestSenderJob"
+          }
+        },
+        "input": {
+          "url": "https://jsonplaceholder.typicode.com/users/1",
+          "method": "GET",
+          "resultFormat": "Body"
+        },
+        "tempId": "user",
+        "order": 0,
+        "positionX": 0,
+        "positionY": 0
+      },
+      {
+        "key": "posts",
+        "stepName": "Read the posts",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "http-worker-01",
+            "jobType": "HttpRequestSenderJob"
+          }
+        },
+        "input": {
+          "url": "https://jsonplaceholder.typicode.com/posts?userId=1",
+          "method": "GET",
+          "resultFormat": "Body"
+        },
+        "positionX": 0,
+        "positionY": 180,
+        "tempId": "posts",
+        "order": 1
+      },
+      {
+        "key": "both",
+        "stepName": "Wait for both",
+        "nodeType": "Merge",
+        "config": {
+          "mode": "all"
+        },
+        "positionX": 300,
+        "positionY": 90,
+        "tempId": "both",
+        "order": 2
+      },
+      {
+        "key": "together",
+        "stepName": "Put them together",
+        "nodeType": "Transform",
+        "config": {
+          "expression": "{\"name\": steps.user.result.name, \"posts\": $count(steps.posts.result)}"
+        },
+        "positionX": 600,
+        "positionY": 90,
+        "tempId": "together",
+        "order": 3
+      }
+    ],
+    "edges": [
+      {
+        "sourceTempId": "user",
+        "targetTempId": "both"
+      },
+      {
+        "sourceTempId": "posts",
+        "targetTempId": "both"
+      },
+      {
+        "sourceTempId": "both",
+        "targetTempId": "together"
+      }
+    ]
+  }
+}

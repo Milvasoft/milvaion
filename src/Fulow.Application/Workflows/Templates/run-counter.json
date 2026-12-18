@@ -1,0 +1,45 @@
+{
+  "id": "run-counter",
+  "category": "building-blocks",
+  "icon": "pin",
+  "needs": [],
+  "workflow": {
+    "name": "Remember a value between runs",
+    "description": "Counts its runs in the key/value store and shows how a later step reads the number.",
+    "tags": "template",
+    "isActive": false,
+    "steps": [
+      {
+        "key": "count",
+        "stepName": "Add one",
+        "nodeType": "KvStore",
+        "config": {
+          "operation": "increment",
+          "key": "runs"
+        },
+        "tempId": "count",
+        "order": 0,
+        "positionX": 0,
+        "positionY": 0
+      },
+      {
+        "key": "text",
+        "stepName": "Use the number",
+        "nodeType": "Transform",
+        "config": {
+          "expression": "\"This is run \" & steps.count.result.value"
+        },
+        "tempId": "text",
+        "order": 1,
+        "positionX": 300,
+        "positionY": 0
+      }
+    ],
+    "edges": [
+      {
+        "sourceTempId": "count",
+        "targetTempId": "text"
+      }
+    ]
+  }
+}

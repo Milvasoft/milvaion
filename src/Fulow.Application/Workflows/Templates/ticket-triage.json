@@ -1,0 +1,77 @@
+{
+  "id": "ticket-triage",
+  "category": "ai",
+  "icon": "support_agent",
+  "needs": [
+    "ai",
+    "slack"
+  ],
+  "workflow": {
+    "name": "Sort support requests with AI",
+    "description": "An AI agent reads a support request, gives its topic and urgency, and posts it to Slack.",
+    "tags": "template",
+    "isActive": false,
+    "steps": [
+      {
+        "key": "sort",
+        "stepName": "Read the request",
+        "nodeType": "Agent",
+        "config": {
+          "connection": "default",
+          "instructions": "Read the support request. Answer with one line: topic, urgency (low, normal, high) and a summary of at most 15 words.",
+          "maxTurns": 5
+        },
+        "input": {
+          "request": "{{ input.text }}"
+        },
+        "tempId": "sort",
+        "order": 0,
+        "positionX": 0,
+        "positionY": 0
+      },
+      {
+        "key": "post",
+        "stepName": "Post it",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "http-worker-01",
+            "jobType": "HttpRequestSenderJob"
+          }
+        },
+        "input": {
+          "connector": {
+            "connection": "slack",
+            "action": "sendMessage"
+          },
+          "input": {
+            "channel": "#general",
+            "text": "{{ steps.sort.result.text }}"
+          }
+        },
+        "tempId": "post",
+        "order": 1,
+        "positionX": 300,
+        "positionY": 0
+      }
+    ],
+    "edges": [
+      {
+        "sourceTempId": "sort",
+        "targetTempId": "post"
+      }
+    ],
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "title": "Request"
+        }
+      }
+    }
+  }
+}

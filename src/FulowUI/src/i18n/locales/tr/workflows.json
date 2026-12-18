@@ -58,6 +58,7 @@
     "viewTable": "Tablo",
     "create": "İş akışı oluştur",
     "loadFailed": "İş akışları yüklenemedi",
+    "templates": "Şablondan başla",
     "emptyTitle": "Henüz iş akışı yok",
     "emptyText": "İşleri birbirine bağlamak için ilk iş akışınızı oluşturun.",
     "noDescription": "Açıklama yok",

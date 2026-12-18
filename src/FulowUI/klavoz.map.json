@@ -170,6 +170,8 @@
     { "tour": "reports.cleanup", "label": "Cleanup", "route": "/reports", "open": ["nav.reports"], "does": "Delete old reports by age" },
     { "tour": "reports.delete", "label": "Delete", "route": "/reports/:type", "open": ["nav.reports", "reports.open"], "does": "Remove one generated report" },
     { "tour": "workflows.new", "label": "Create Workflow", "route": "/workflows", "open": ["nav.workflows"], "does": "New automation of several steps; opens the builder" },
+    { "tour": "workflows.templates", "label": "Start from a template", "route": "/workflows", "open": ["nav.workflows"], "does": "Template gallery: ready-made, example, sample workflows to start from", "needs": "permission to create workflows" },
+    { "tour": "templates.use", "label": "Use template", "route": "/workflows/templates", "open": ["nav.workflows", "workflows.templates"], "does": "Creates the workflow of that card, paused, and opens it in the builder", "needs": "permission to create workflows" },
     { "tour": "workflow.run", "label": "Run", "route": "/workflows", "open": ["nav.workflows"], "does": "Start, trigger a workflow by hand, with input, now or at a later time", "needs": "a saved workflow; permission to trigger workflows" },
     { "tour": "workflow.editor", "label": "Editor", "route": "/workflows/:id", "open": ["nav.workflows", "workflows.open"], "does": "Edit, change a workflow: the builder canvas" },
     { "tour": "workflow.runs", "label": "Runs", "route": "/workflows/:id", "open": ["nav.workflows", "workflows.open"], "does": "Run history of a workflow, results, errors of each step" },

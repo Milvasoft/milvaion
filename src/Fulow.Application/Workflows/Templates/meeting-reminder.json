@@ -1,0 +1,91 @@
+{
+  "id": "meeting-reminder",
+  "category": "apps",
+  "icon": "calendar_month",
+  "needs": [
+    "google-calendar",
+    "slack"
+  ],
+  "workflow": {
+    "name": "Today's meetings in Slack",
+    "description": "Posts the meetings of the day from Google Calendar to Slack every weekday morning.",
+    "tags": "template",
+    "isActive": false,
+    "steps": [
+      {
+        "key": "events",
+        "stepName": "Read the calendar",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "http-worker-01",
+            "jobType": "HttpRequestSenderJob"
+          }
+        },
+        "input": {
+          "connector": {
+            "connection": "google-calendar",
+            "action": "listEvents"
+          },
+          "input": {
+            "calendarId": "primary",
+            "timeMin": "{{ now() }}",
+            "maxResults": 20
+          }
+        },
+        "tempId": "events",
+        "order": 0,
+        "positionX": 0,
+        "positionY": 0
+      },
+      {
+        "key": "text",
+        "stepName": "Make the message",
+        "nodeType": "Transform",
+        "config": {
+          "expression": "$join(steps.events.result.items.(summary & \" – \" & (start.dateTime ? start.dateTime : start.date)), \"\\n\")"
+        },
+        "tempId": "text",
+        "order": 1,
+        "positionX": 300,
+        "positionY": 0
+      },
+      {
+        "key": "post",
+        "stepName": "Post it",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "http-worker-01",
+            "jobType": "HttpRequestSenderJob"
+          }
+        },
+        "input": {
+          "connector": {
+            "connection": "slack",
+            "action": "sendMessage"
+          },
+          "input": {
+            "channel": "#general",
+            "text": "Coming up:\n{{ steps.text.result }}"
+          }
+        },
+        "tempId": "post",
+        "order": 2,
+        "positionX": 600,
+        "positionY": 0
+      }
+    ],
+    "edges": [
+      {
+        "sourceTempId": "events",
+        "targetTempId": "text"
+      },
+      {
+        "sourceTempId": "text",
+        "targetTempId": "post"
+      }
+    ],
+    "cronExpression": "0 0 8 * * 1-5"
+  }
+}

@@ -1,0 +1,14 @@
+.wt-page { display: flex; flex-direction: column; gap: 16px; }
+.wt-group h2 { margin: 8px 0 10px; font-size: .95rem; font-weight: 600; color: var(--text-secondary); }
+.wt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+.wt-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--card-shadow); }
+.wt-card-h { display: flex; align-items: center; gap: 10px; }
+.wt-card-h h3 { margin: 0; font-size: .95rem; font-weight: 600; color: var(--text-primary); }
+.wt-ico { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: var(--radius-md); background: var(--surface-2); color: var(--accent-color); }
+.wt-card p { margin: 0; font-size: .83rem; line-height: 1.5; color: var(--text-secondary); }
+.wt-card-f { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
+.wt-card-f .dtl-btn { flex: none; }
+.wt-needs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.wt-needs li { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); font-size: .72rem; color: var(--text-secondary); }
+.wt-empty { color: var(--text-secondary); }
+.wt-error { padding: 10px 14px; border: 1px solid rgba(239, 68, 68, .35); border-radius: var(--radius-md); color: var(--error-color); }

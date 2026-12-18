@@ -1,0 +1,99 @@
+{
+  "title": "テンプレート",
+  "subtitle": "すぐに使えるワークフロー",
+  "back": "ワークフロー",
+  "search": "テンプレートを検索",
+  "empty": "検索に一致するテンプレートはありません。",
+  "needs": "事前に必要な設定",
+  "use": "テンプレートを使う",
+  "useNamed": "テンプレートを使う: {{name}}",
+  "creating": "作成中…",
+  "errors": {
+    "load": "テンプレートを読み込めませんでした",
+    "create": "ワークフローを作成できませんでした"
+  },
+  "categories": {
+    "building-blocks": "基本パーツ",
+    "monitoring": "監視",
+    "data": "データとレポート",
+    "forms": "フォームと承認",
+    "apps": "アプリ",
+    "ai": "AI",
+    "development": "開発"
+  },
+  "need": {
+    "ai": "AI 接続",
+    "smtp": "メールアカウント",
+    "sql": "データベース接続",
+    "slack": "Slack",
+    "github": "GitHub",
+    "google-sheets": "Google Sheets",
+    "google-calendar": "Google Calendar"
+  },
+  "items": {
+    "api-daily-excel": {
+      "name": "API データを毎日 Excel に",
+      "description": "毎朝、公開 API から為替レートを読み取り、Excel ファイルとして保存します。"
+    },
+    "chat-assistant": {
+      "name": "サイト用チャットアシスタント",
+      "description": "AI エージェントが答えるチャットページです。サイトに埋め込めます。"
+    },
+    "contact-form": {
+      "name": "お問い合わせフォームを Slack へ",
+      "description": "公開のお問い合わせフォームです。メッセージは Slack チャンネルに届きます。"
+    },
+    "csv-cleanup": {
+      "name": "CSV ファイルの整理",
+      "description": "アップロードした CSV を読み取り、メールアドレスのある行だけを新しいファイルに書き出します。"
+    },
+    "daily-news-summary": {
+      "name": "フィードの毎日の要約",
+      "description": "毎朝 Hacker News の注目記事を読み取り、AI エージェントが要約してメールで送ります。"
+    },
+    "deploy-approval": {
+      "name": "承認後にデプロイ",
+      "description": "承認を求めてから GitHub Actions のワークフローを開始し、チームに知らせます。"
+    },
+    "expense-approval": {
+      "name": "上限を超える経費の承認",
+      "description": "少額の経費は自動で通過し、高額の経費は承認を待ちます。結果は Slack に投稿されます。"
+    },
+    "github-issue-form": {
+      "name": "不具合報告フォームを GitHub へ",
+      "description": "公開の不具合報告フォームです。リポジトリに Issue を作成します。"
+    },
+    "leave-request": {
+      "name": "承認付きの休暇申請",
+      "description": "休暇申請フォームです。担当者が承認または却下し、結果が本人にメールで届きます。"
+    },
+    "meeting-reminder": {
+      "name": "今日の会議を Slack へ",
+      "description": "平日の毎朝、Google カレンダーの予定を Slack に投稿します。"
+    },
+    "parallel-calls": {
+      "name": "2 つの呼び出しを同時に",
+      "description": "2 つの API を並行して呼び出し、両方を待って結果をまとめます。"
+    },
+    "run-counter": {
+      "name": "実行間で値を保持",
+      "description": "実行回数をキー/バリューストアに記録し、後のステップで読み取る方法を示します。"
+    },
+    "sql-report-mail": {
+      "name": "データベースレポートをメール送信",
+      "description": "毎週月曜日にクエリを実行し、結果を CSV ファイルでメール送信します。"
+    },
+    "ticket-triage": {
+      "name": "AI によるサポート依頼の仕分け",
+      "description": "AI エージェントが依頼を読み、内容と緊急度を判断して Slack に投稿します。"
+    },
+    "webhook-to-sheet": {
+      "name": "Google スプレッドシートに行を追加",
+      "description": "Google スプレッドシートに行を追加します。Webhook トリガーを付けると他のシステムから呼び出せます。"
+    },
+    "website-check": {
+      "name": "サイト監視とアラート",
+      "description": "5 分ごとにページを呼び出し、応答がなければ Slack に通知します。"
+    }
+  }
+}

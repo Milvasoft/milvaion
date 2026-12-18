@@ -2935,6 +2935,11 @@
             Gets workflow detail with steps.
             </summary>
         </member>
+        <member name="M:Fulow.Api.Controllers.WorkflowsController.GetWorkflowTemplatesAsync(Fulow.Application.Features.Workflows.GetWorkflowTemplates.GetWorkflowTemplatesQuery,System.Threading.CancellationToken)">
+            <summary>
+            Gets the template gallery: workflows to start from, each with the request that creates it.
+            </summary>
+        </member>
         <member name="M:Fulow.Api.Controllers.WorkflowsController.CreateWorkflowAsync(Fulow.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand,System.Threading.CancellationToken)">
             <summary>
             Creates a new workflow with steps (DAG definition).

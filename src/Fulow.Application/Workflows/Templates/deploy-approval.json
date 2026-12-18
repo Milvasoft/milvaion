@@ -1,0 +1,109 @@
+{
+  "id": "deploy-approval",
+  "category": "development",
+  "icon": "rocket_launch",
+  "needs": [
+    "github",
+    "slack"
+  ],
+  "workflow": {
+    "name": "Deploy after an approval",
+    "description": "Asks for approval, then starts a GitHub Actions workflow and tells the team.",
+    "tags": "template",
+    "isActive": false,
+    "steps": [
+      {
+        "key": "approve",
+        "stepName": "Approve the deploy",
+        "nodeType": "Approval",
+        "config": {
+          "title": "Deploy {{ input.ref }} to production?",
+          "approverRoles": [
+            "Administrator"
+          ],
+          "timeoutSeconds": 86400
+        },
+        "tempId": "approve",
+        "order": 0,
+        "positionX": 0,
+        "positionY": 0
+      },
+      {
+        "key": "deploy",
+        "stepName": "Start the deploy",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "http-worker-01",
+            "jobType": "HttpRequestSenderJob"
+          }
+        },
+        "input": {
+          "connector": {
+            "connection": "github",
+            "action": "runWorkflow"
+          },
+          "input": {
+            "owner": "your-org",
+            "repo": "your-repo",
+            "workflow": "deploy.yml",
+            "ref": "{{ input.ref }}"
+          }
+        },
+        "tempId": "deploy",
+        "order": 1,
+        "positionX": 300,
+        "positionY": 0
+      },
+      {
+        "key": "tell",
+        "stepName": "Tell the team",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "http-worker-01",
+            "jobType": "HttpRequestSenderJob"
+          }
+        },
+        "input": {
+          "connector": {
+            "connection": "slack",
+            "action": "sendMessage"
+          },
+          "input": {
+            "channel": "#general",
+            "text": "Deploy of {{ input.ref }} started."
+          }
+        },
+        "tempId": "tell",
+        "order": 2,
+        "positionX": 600,
+        "positionY": 0
+      }
+    ],
+    "edges": [
+      {
+        "sourceTempId": "approve",
+        "targetTempId": "deploy",
+        "sourcePort": "approved"
+      },
+      {
+        "sourceTempId": "deploy",
+        "targetTempId": "tell"
+      }
+    ],
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "ref"
+      ],
+      "properties": {
+        "ref": {
+          "type": "string",
+          "title": "Branch or tag",
+          "default": "main"
+        }
+      }
+    }
+  }
+}

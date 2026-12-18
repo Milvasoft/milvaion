@@ -66,6 +66,9 @@ export const workflowService = {
     return api.get('/workflows/workflow', { params: { workflowId } })
   },
 
+  // The template gallery: workflows to start from, each with the request that creates it.
+  getTemplates: async () => api.get('/workflows/templates'),
+
   // Create new workflow
   create: async (workflowData) => {
     return api.post('/workflows/workflow', workflowData)

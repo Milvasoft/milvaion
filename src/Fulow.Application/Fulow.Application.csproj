@@ -29,6 +29,7 @@
 
 	<ItemGroup>
 		<EmbeddedResource Include="Connectors\BuiltIn\*.json" />
+		<EmbeddedResource Include="Workflows\Templates\*.json" LogicalName="Fulow.Templates.%(Filename)%(Extension)" />
 		<!-- The product documentation, for the assistant's docs_search. -->
 		<EmbeddedResource Include="..\..\docs\portaldocs\*.md" LogicalName="Fulow.Docs.%(Filename)%(Extension)" />
 		<EmbeddedResource Include="..\..\skills\fulow\*.md" Exclude="..\..\skills\fulow\README.md" LogicalName="Fulow.Skill.%(Filename)%(Extension)" />

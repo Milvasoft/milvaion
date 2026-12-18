@@ -57,6 +57,7 @@ const WorkflowDetail = lazy(() => import('./pages/Workflows/WorkflowDetail'))
 const WorkflowDurationTrendReport = lazy(() => import('./pages/Reports/WorkflowDurationTrendReport'))
 const WorkflowList = lazy(() => import('./pages/Workflows/WorkflowList'))
 const ApprovalInbox = lazy(() => import('./pages/Approvals/ApprovalInbox'))
+const WorkflowTemplates = lazy(() => import('./pages/Workflows/WorkflowTemplates'))
 const RunRedirect = lazy(() => import('./pages/Workflows/RunRedirect'))
 const WorkflowRunDetail = lazy(() => import('./pages/Workflows/WorkflowRunDetail'))
 const WorkflowWorkspace = lazy(() => import('./pages/Workflows/Workspace/WorkflowWorkspace'))
@@ -171,6 +172,7 @@ function App() {
                       <Route path="/approvals" element={<ApprovalInbox />} />
                       <Route path="/workflow-runs/:runId" element={<RunRedirect />} />
                       <Route path="/workflows" element={<WorkflowList />} />
+                      <Route path="/workflows/templates" element={<WorkflowTemplates />} />
                       <Route path="/workflows/new" element={<Navigate to="/workflows/new/builder" replace />} />
                       <Route path="/workflows/new/builder" element={<WorkflowPage classic={<WorkflowBuilder />} />} />
                       <Route path="/workflows/:id" element={<WorkflowPage classic={<WorkflowDetail />} />} />

@@ -1,0 +1,124 @@
+{
+  "id": "expense-approval",
+  "category": "forms",
+  "icon": "receipt_long",
+  "needs": [
+    "slack"
+  ],
+  "workflow": {
+    "name": "Expense approval above a limit",
+    "description": "Small expenses pass on their own, larger ones wait for an approval. The result is posted to Slack.",
+    "tags": "template",
+    "isActive": false,
+    "steps": [
+      {
+        "key": "large",
+        "stepName": "More than 100?",
+        "nodeType": "Condition",
+        "config": {
+          "expression": "{{ input.amount > 100 }}"
+        },
+        "tempId": "large",
+        "order": 0,
+        "positionX": 0,
+        "positionY": 0
+      },
+      {
+        "key": "approve",
+        "stepName": "Ask for approval",
+        "nodeType": "Approval",
+        "config": {
+          "title": "{{ input.name }}: {{ input.amount }} for {{ input.reason }}",
+          "approverRoles": [
+            "Administrator"
+          ],
+          "timeoutSeconds": 604800
+        },
+        "tempId": "approve",
+        "order": 1,
+        "positionX": 300,
+        "positionY": 0
+      },
+      {
+        "key": "any",
+        "stepName": "Go on",
+        "nodeType": "Merge",
+        "config": {
+          "mode": "any"
+        },
+        "tempId": "any",
+        "order": 2,
+        "positionX": 600,
+        "positionY": 0
+      },
+      {
+        "key": "tell",
+        "stepName": "Tell accounting",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "http-worker-01",
+            "jobType": "HttpRequestSenderJob"
+          }
+        },
+        "input": {
+          "connector": {
+            "connection": "slack",
+            "action": "sendMessage"
+          },
+          "input": {
+            "channel": "#general",
+            "text": "Expense of {{ input.name }} approved: {{ input.amount }} for {{ input.reason }}"
+          }
+        },
+        "tempId": "tell",
+        "order": 3,
+        "positionX": 900,
+        "positionY": 0
+      }
+    ],
+    "edges": [
+      {
+        "sourceTempId": "large",
+        "targetTempId": "approve",
+        "sourcePort": "true"
+      },
+      {
+        "sourceTempId": "large",
+        "targetTempId": "any",
+        "sourcePort": "false"
+      },
+      {
+        "sourceTempId": "approve",
+        "targetTempId": "any",
+        "sourcePort": "approved"
+      },
+      {
+        "sourceTempId": "any",
+        "targetTempId": "tell"
+      }
+    ],
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "name",
+        "amount",
+        "reason"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "Name"
+        },
+        "amount": {
+          "type": "number",
+          "title": "Amount"
+        },
+        "reason": {
+          "type": "string",
+          "title": "Reason"
+        }
+      }
+    }
+  }
+}

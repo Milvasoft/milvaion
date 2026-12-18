@@ -1,0 +1,76 @@
+{
+  "id": "api-daily-excel",
+  "category": "data",
+  "icon": "table_view",
+  "needs": [],
+  "workflow": {
+    "name": "API data to a daily Excel file",
+    "description": "Reads the exchange rates of a public API every morning and saves them as an Excel file.",
+    "tags": "template",
+    "isActive": false,
+    "steps": [
+      {
+        "key": "rates",
+        "stepName": "Read the rates",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "http-worker-01",
+            "jobType": "HttpRequestSenderJob"
+          }
+        },
+        "input": {
+          "url": "https://open.er-api.com/v6/latest/USD",
+          "method": "GET",
+          "resultFormat": "Body"
+        },
+        "tempId": "rates",
+        "order": 0,
+        "positionX": 0,
+        "positionY": 0
+      },
+      {
+        "key": "rows",
+        "stepName": "Make rows",
+        "nodeType": "Transform",
+        "config": {
+          "expression": "$each(steps.rates.result.rates, function($v, $k) { {\"currency\": $k, \"rate\": $v} })"
+        },
+        "tempId": "rows",
+        "order": 1,
+        "positionX": 300,
+        "positionY": 0
+      },
+      {
+        "key": "file",
+        "stepName": "Write the Excel file",
+        "nodeType": "FileData",
+        "config": {
+          "operation": "write",
+          "rows": "{{ steps.rows.result }}",
+          "format": "xlsx",
+          "fileName": "rates.xlsx",
+          "columns": [
+            "currency",
+            "rate"
+          ]
+        },
+        "tempId": "file",
+        "order": 2,
+        "positionX": 600,
+        "positionY": 0
+      }
+    ],
+    "edges": [
+      {
+        "sourceTempId": "rates",
+        "targetTempId": "rows"
+      },
+      {
+        "sourceTempId": "rows",
+        "targetTempId": "file"
+      }
+    ],
+    "cronExpression": "0 0 8 * * *"
+  }
+}

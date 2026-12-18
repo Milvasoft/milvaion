@@ -1,4 +1,6 @@
-﻿using Asp.Versioning;
+﻿using Fulow.Application.Workflows;
+using Fulow.Application.Features.Workflows.GetWorkflowTemplates;
+using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Fulow.Application.Dtos.WorkflowDtos;
@@ -54,6 +56,13 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     [Auth(PermissionCatalog.WorkflowManagement.Detail)]
     [HttpGet("workflow")]
     public Task<Response<WorkflowDetailDto>> GetWorkflowAsync([FromQuery] GetWorkflowDetailQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Gets the template gallery: workflows to start from, each with the request that creates it.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Create)]
+    [HttpGet("templates")]
+    public Task<Response<List<WorkflowGalleryTemplate>>> GetWorkflowTemplatesAsync([FromQuery] GetWorkflowTemplatesQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
     /// Creates a new workflow with steps (DAG definition).

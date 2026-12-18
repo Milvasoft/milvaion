@@ -175,6 +175,8 @@ reports.open | View details | page /reports | open Reports (nav.reports) | Open 
 reports.cleanup | Cleanup | page /reports | open Reports (nav.reports) | Delete old reports by age
 reports.delete | Delete | page /reports/:type | open Reports (nav.reports) > View details (reports.open) | Remove one generated report
 workflows.new | Create Workflow | page /workflows | open Workflows (nav.workflows) | New automation of several steps; opens the builder
+workflows.templates | Start from a template | page /workflows | open Workflows (nav.workflows) | Template gallery: ready-made, example, sample workflows to start from | needs: permission to create workflows
+templates.use | Use template | page /workflows/templates | open Workflows (nav.workflows) > Start from a template (workflows.templates) | Creates the workflow of that card, paused, and opens it in the builder | needs: permission to create workflows
 workflow.run | Run | page /workflows | open Workflows (nav.workflows) | Start, trigger a workflow by hand, with input, now or at a later time | needs: a saved workflow; permission to trigger workflows
 workflow.editor | Editor | page /workflows/:id | open Workflows (nav.workflows) > View workflow (workflows.open) | Edit, change a workflow: the builder canvas
 workflow.runs | Runs | page /workflows/:id | open Workflows (nav.workflows) > View workflow (workflows.open) | Run history of a workflow, results, errors of each step

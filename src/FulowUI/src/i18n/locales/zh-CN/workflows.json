@@ -50,6 +50,7 @@
     "viewTable": "表格",
     "create": "创建工作流",
     "loadFailed": "无法加载工作流",
+    "templates": "从模板开始",
     "emptyTitle": "暂无工作流",
     "emptyText": "创建第一个工作流，将任务串联起来。",
     "noDescription": "无描述",

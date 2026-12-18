@@ -1,0 +1,90 @@
+{
+  "id": "sql-report-mail",
+  "category": "data",
+  "icon": "database",
+  "needs": [
+    "sql",
+    "smtp"
+  ],
+  "workflow": {
+    "name": "Database report by e-mail",
+    "description": "Runs a query every Monday and mails the rows as a CSV file.",
+    "tags": "template",
+    "isActive": false,
+    "steps": [
+      {
+        "key": "query",
+        "stepName": "Run the query",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "sql-worker-01",
+            "jobType": "SqlExecutionJob"
+          }
+        },
+        "input": {
+          "connectionName": "Default",
+          "query": "SELECT 1 AS example",
+          "queryType": "Reader"
+        },
+        "tempId": "query",
+        "order": 0,
+        "positionX": 0,
+        "positionY": 0
+      },
+      {
+        "key": "file",
+        "stepName": "Write the CSV file",
+        "nodeType": "FileData",
+        "config": {
+          "operation": "write",
+          "rows": "{{ steps.query.result.data }}",
+          "format": "csv",
+          "fileName": "report.csv"
+        },
+        "tempId": "file",
+        "order": 1,
+        "positionX": 300,
+        "positionY": 0
+      },
+      {
+        "key": "mail",
+        "stepName": "Mail it",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "email-worker-01",
+            "jobType": "SendEmailJob"
+          }
+        },
+        "input": {
+          "To": [
+            "you@example.com"
+          ],
+          "Subject": "Weekly report",
+          "Body": "The report is attached.",
+          "Attachments": [
+            {
+              "File": "{{ steps.file.result.ref }}"
+            }
+          ]
+        },
+        "tempId": "mail",
+        "order": 2,
+        "positionX": 600,
+        "positionY": 0
+      }
+    ],
+    "edges": [
+      {
+        "sourceTempId": "query",
+        "targetTempId": "file"
+      },
+      {
+        "sourceTempId": "file",
+        "targetTempId": "mail"
+      }
+    ],
+    "cronExpression": "0 0 9 * * 1"
+  }
+}

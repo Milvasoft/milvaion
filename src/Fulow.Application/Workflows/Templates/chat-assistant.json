@@ -1,0 +1,60 @@
+{
+  "id": "chat-assistant",
+  "category": "ai",
+  "icon": "forum",
+  "needs": [
+    "ai"
+  ],
+  "workflow": {
+    "name": "Chat assistant for your site",
+    "description": "A chat page answered by an AI agent. It can be embedded in your website.",
+    "tags": "template",
+    "isActive": false,
+    "steps": [
+      {
+        "key": "answer",
+        "stepName": "Answer",
+        "nodeType": "Agent",
+        "config": {
+          "connection": "default",
+          "instructions": "You are a friendly support assistant. Answer briefly, in the language of the question. Say so when you do not know.",
+          "maxTurns": 5
+        },
+        "input": {
+          "message": "{{ input.message }}"
+        },
+        "tempId": "answer",
+        "order": 0,
+        "positionX": 0,
+        "positionY": 0
+      }
+    ],
+    "edges": [],
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "message"
+      ],
+      "properties": {
+        "message": {
+          "type": "string",
+          "title": "Message"
+        },
+        "sessionId": {
+          "type": "string",
+          "title": "Session"
+        }
+      }
+    }
+  },
+  "trigger": {
+    "kind": "Chat",
+    "name": "Chat",
+    "config": {
+      "title": "Support",
+      "welcome": "Hi, how can we help?",
+      "messageField": "message",
+      "sessionField": "sessionId"
+    }
+  }
+}

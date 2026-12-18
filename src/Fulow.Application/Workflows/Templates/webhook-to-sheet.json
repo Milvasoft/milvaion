@@ -1,0 +1,66 @@
+{
+  "id": "webhook-to-sheet",
+  "category": "apps",
+  "icon": "add_row_below",
+  "needs": [
+    "google-sheets"
+  ],
+  "workflow": {
+    "name": "New rows in Google Sheets",
+    "description": "Adds a row to a Google Sheet. Add a webhook trigger and other systems can call it.",
+    "tags": "template",
+    "isActive": false,
+    "steps": [
+      {
+        "key": "row",
+        "stepName": "Add the row",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "http-worker-01",
+            "jobType": "HttpRequestSenderJob"
+          }
+        },
+        "input": {
+          "connector": {
+            "connection": "google-sheets",
+            "action": "appendRows"
+          },
+          "input": {
+            "spreadsheetId": "<spreadsheet id>",
+            "range": "Sheet1!A:C",
+            "values": [
+              [
+                "{{ now() }}",
+                "{{ input.name }}",
+                "{{ input.value }}"
+              ]
+            ]
+          }
+        },
+        "tempId": "row",
+        "order": 0,
+        "positionX": 0,
+        "positionY": 0
+      }
+    ],
+    "edges": [],
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "name",
+        "value"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "Name"
+        },
+        "value": {
+          "type": "string",
+          "title": "Value"
+        }
+      }
+    }
+  }
+}

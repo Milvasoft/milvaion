@@ -25,6 +25,7 @@ import { TableFooter } from '../../components/TableParts'
 import { triggerResultModal } from '../../components/TriggerResult'
 import ViewToggle from '../../components/ViewToggle'
 import ImportButton from '../../components/ImportButton'
+import { userCan } from '../../utils/permissions'
 import { ListHeader, ListToolbar, ListSearch, SegmentedFilter, ToolbarEnd } from '../../components/ListPage'
 
 const FAILURE_STRATEGIES = { 0: 'stopOnFirstFailure', 1: 'continueOnFailure', 2: 'retryThenStop', 3: 'retryThenContinue' }
@@ -298,6 +299,12 @@ function WorkflowList() {
       </>}
       actions={<>
         <ImportButton />
+        {userCan('WorkflowManagement.Create') && (
+          <Link to="/workflows/templates" className="dtl-btn" data-tour="workflows.templates">
+            <Icon name="dashboard_customize" size={18} />
+            {t('list.templates')}
+          </Link>
+        )}
         <Link to="/workflows/new/builder" className="dtl-btn dtl-btn--primary" data-tour="workflows.new">
           <Icon name="add" size={18} />
           {t('list.create')}
@@ -345,6 +352,7 @@ function WorkflowList() {
         <Icon name="account_tree" size={40} />
         <h3>{t('list.emptyTitle')}</h3>
         <p>{t('list.emptyText')}</p>
+        {userCan('WorkflowManagement.Create') && <Link to="/workflows/templates" className="dtl-btn">{t('list.templates')}</Link>}
         <Link to="/workflows/new/builder" className="dtl-btn dtl-btn--primary" data-tour="workflows.new">{t('list.create')}</Link>
       </div>
     )

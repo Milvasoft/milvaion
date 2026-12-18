@@ -1,0 +1,99 @@
+{
+  "title": "Modèles",
+  "subtitle": "Des workflows prêts à l’emploi pour commencer",
+  "back": "Workflows",
+  "search": "Rechercher un modèle",
+  "empty": "Aucun modèle ne correspond à votre recherche.",
+  "needs": "À configurer d’abord",
+  "use": "Utiliser le modèle",
+  "useNamed": "Utiliser le modèle : {{name}}",
+  "creating": "Création…",
+  "errors": {
+    "load": "Impossible de charger les modèles",
+    "create": "Impossible de créer le workflow"
+  },
+  "categories": {
+    "building-blocks": "Briques de base",
+    "monitoring": "Surveillance",
+    "data": "Données et rapports",
+    "forms": "Formulaires et approbations",
+    "apps": "Applications",
+    "ai": "IA",
+    "development": "Développement"
+  },
+  "need": {
+    "ai": "Connexion IA",
+    "smtp": "Compte e-mail",
+    "sql": "Connexion à la base de données",
+    "slack": "Slack",
+    "github": "GitHub",
+    "google-sheets": "Google Sheets",
+    "google-calendar": "Google Calendar"
+  },
+  "items": {
+    "api-daily-excel": {
+      "name": "Données d’API vers un Excel quotidien",
+      "description": "Lit chaque matin les taux de change d’une API publique et les enregistre dans un fichier Excel."
+    },
+    "chat-assistant": {
+      "name": "Assistant de chat pour votre site",
+      "description": "Une page de chat où répond un agent IA. Elle peut être intégrée à votre site."
+    },
+    "contact-form": {
+      "name": "Formulaire de contact vers Slack",
+      "description": "Un formulaire de contact public. Chaque message arrive dans un canal Slack."
+    },
+    "csv-cleanup": {
+      "name": "Nettoyer un fichier CSV",
+      "description": "Lit un CSV envoyé, garde les lignes avec une adresse e-mail et écrit un nouveau fichier."
+    },
+    "daily-news-summary": {
+      "name": "Résumé quotidien d’un flux",
+      "description": "Lit chaque matin les titres de Hacker News, les fait résumer par un agent IA et envoie le résultat."
+    },
+    "deploy-approval": {
+      "name": "Déployer après approbation",
+      "description": "Demande une approbation, lance un workflow GitHub Actions et prévient l’équipe."
+    },
+    "expense-approval": {
+      "name": "Approbation des dépenses au-dessus d’un seuil",
+      "description": "Les petites dépenses passent seules, les plus grandes attendent une approbation. Le résultat est publié dans Slack."
+    },
+    "github-issue-form": {
+      "name": "Formulaire de bug vers GitHub",
+      "description": "Un formulaire public qui ouvre un ticket dans votre dépôt."
+    },
+    "leave-request": {
+      "name": "Demande de congé avec approbation",
+      "description": "Un formulaire de demande de congé. Un responsable approuve ou refuse, et la personne reçoit la réponse par e-mail."
+    },
+    "meeting-reminder": {
+      "name": "Les réunions du jour dans Slack",
+      "description": "Publie chaque matin de semaine les réunions de Google Agenda dans Slack."
+    },
+    "parallel-calls": {
+      "name": "Deux appels en même temps",
+      "description": "Appelle deux API en parallèle, attend les deux et réunit les réponses."
+    },
+    "run-counter": {
+      "name": "Garder une valeur entre les exécutions",
+      "description": "Compte ses exécutions dans le stockage clé/valeur et montre comment une étape suivante lit le nombre."
+    },
+    "sql-report-mail": {
+      "name": "Rapport de base de données par e-mail",
+      "description": "Exécute une requête chaque lundi et envoie les lignes dans un fichier CSV."
+    },
+    "ticket-triage": {
+      "name": "Trier les demandes de support avec l’IA",
+      "description": "Un agent IA lit la demande, donne son sujet et son urgence, et la publie dans Slack."
+    },
+    "webhook-to-sheet": {
+      "name": "Nouvelles lignes dans Google Sheets",
+      "description": "Ajoute une ligne à une feuille Google. Ajoutez un déclencheur webhook et d’autres systèmes pourront l’appeler."
+    },
+    "website-check": {
+      "name": "Contrôle d’un site avec alerte",
+      "description": "Appelle une page toutes les cinq minutes et écrit dans Slack si elle ne répond pas."
+    }
+  }
+}

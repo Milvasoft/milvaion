@@ -1,0 +1,69 @@
+{
+  "id": "website-check",
+  "category": "monitoring",
+  "icon": "monitor_heart",
+  "needs": [
+    "slack"
+  ],
+  "workflow": {
+    "name": "Website check with an alert",
+    "description": "Calls a page every five minutes and writes to Slack when it does not answer.",
+    "tags": "template",
+    "isActive": false,
+    "steps": [
+      {
+        "key": "check",
+        "stepName": "Call the page",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "http-worker-01",
+            "jobType": "HttpRequestSenderJob"
+          }
+        },
+        "input": {
+          "url": "https://example.com",
+          "method": "GET",
+          "resultFormat": "Body"
+        },
+        "tempId": "check",
+        "order": 0,
+        "positionX": 0,
+        "positionY": 0
+      },
+      {
+        "key": "alert",
+        "stepName": "Tell the team",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "http-worker-01",
+            "jobType": "HttpRequestSenderJob"
+          }
+        },
+        "input": {
+          "connector": {
+            "connection": "slack",
+            "action": "sendMessage"
+          },
+          "input": {
+            "channel": "#general",
+            "text": "The page did not answer: {{ steps.check.error }}"
+          }
+        },
+        "tempId": "alert",
+        "order": 1,
+        "positionX": 300,
+        "positionY": 0
+      }
+    ],
+    "edges": [
+      {
+        "sourceTempId": "check",
+        "targetTempId": "alert",
+        "sourcePort": "error"
+      }
+    ],
+    "cronExpression": "0 */5 * * * *"
+  }
+}

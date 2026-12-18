@@ -1,0 +1,99 @@
+{
+  "title": "Templates",
+  "subtitle": "Ready-made workflows to start from",
+  "back": "Workflows",
+  "search": "Search templates",
+  "empty": "No template matches your search.",
+  "needs": "Set up first",
+  "use": "Use template",
+  "useNamed": "Use template: {{name}}",
+  "creating": "Creating…",
+  "errors": {
+    "load": "Failed to load the templates",
+    "create": "Failed to create the workflow"
+  },
+  "categories": {
+    "building-blocks": "Building blocks",
+    "monitoring": "Monitoring",
+    "data": "Data and reports",
+    "forms": "Forms and approvals",
+    "apps": "Apps",
+    "ai": "AI",
+    "development": "Development"
+  },
+  "need": {
+    "ai": "AI connection",
+    "smtp": "E-mail account",
+    "sql": "Database connection",
+    "slack": "Slack",
+    "github": "GitHub",
+    "google-sheets": "Google Sheets",
+    "google-calendar": "Google Calendar"
+  },
+  "items": {
+    "api-daily-excel": {
+      "name": "API data to a daily Excel file",
+      "description": "Reads the exchange rates of a public API every morning and saves them as an Excel file."
+    },
+    "chat-assistant": {
+      "name": "Chat assistant for your site",
+      "description": "A chat page answered by an AI agent. It can be embedded in your website."
+    },
+    "contact-form": {
+      "name": "Contact form to Slack",
+      "description": "A public contact form. Every message goes to a Slack channel."
+    },
+    "csv-cleanup": {
+      "name": "Clean up a CSV file",
+      "description": "Reads an uploaded CSV, keeps the rows with an e-mail address and writes a new file."
+    },
+    "daily-news-summary": {
+      "name": "Daily summary of a feed",
+      "description": "Reads the top stories of Hacker News every morning, has an AI agent summarise them and mails the result."
+    },
+    "deploy-approval": {
+      "name": "Deploy after an approval",
+      "description": "Asks for approval, then starts a GitHub Actions workflow and tells the team."
+    },
+    "expense-approval": {
+      "name": "Expense approval above a limit",
+      "description": "Small expenses pass on their own, larger ones wait for an approval. The result is posted to Slack."
+    },
+    "github-issue-form": {
+      "name": "Bug report form to GitHub",
+      "description": "A public form for bug reports that opens an issue in your repository."
+    },
+    "leave-request": {
+      "name": "Leave request with approval",
+      "description": "A form for leave requests. Somebody approves or rejects, and the person gets the answer by e-mail."
+    },
+    "meeting-reminder": {
+      "name": "Today's meetings in Slack",
+      "description": "Posts the meetings of the day from Google Calendar to Slack every weekday morning."
+    },
+    "parallel-calls": {
+      "name": "Two calls at the same time",
+      "description": "Calls two APIs side by side, waits for both and puts the answers together."
+    },
+    "run-counter": {
+      "name": "Remember a value between runs",
+      "description": "Counts its runs in the key/value store and shows how a later step reads the number."
+    },
+    "sql-report-mail": {
+      "name": "Database report by e-mail",
+      "description": "Runs a query every Monday and mails the rows as a CSV file."
+    },
+    "ticket-triage": {
+      "name": "Sort support requests with AI",
+      "description": "An AI agent reads a support request, gives its topic and urgency, and posts it to Slack."
+    },
+    "webhook-to-sheet": {
+      "name": "New rows in Google Sheets",
+      "description": "Adds a row to a Google Sheet. Add a webhook trigger and other systems can call it."
+    },
+    "website-check": {
+      "name": "Website check with an alert",
+      "description": "Calls a page every five minutes and writes to Slack when it does not answer."
+    }
+  }
+}

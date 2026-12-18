@@ -1,0 +1,126 @@
+{
+  "id": "leave-request",
+  "category": "forms",
+  "icon": "event_available",
+  "needs": [
+    "smtp"
+  ],
+  "workflow": {
+    "name": "Leave request with approval",
+    "description": "A form for leave requests. Somebody approves or rejects, and the person gets the answer by e-mail.",
+    "tags": "template",
+    "isActive": false,
+    "steps": [
+      {
+        "key": "approve",
+        "stepName": "Ask for approval",
+        "nodeType": "Approval",
+        "config": {
+          "title": "Leave of {{ input.name }}: {{ input.from }} to {{ input.to }}",
+          "approverRoles": [
+            "Administrator"
+          ],
+          "timeoutSeconds": 604800
+        },
+        "tempId": "approve",
+        "order": 0,
+        "positionX": 0,
+        "positionY": 0
+      },
+      {
+        "key": "yes",
+        "stepName": "Tell: approved",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "email-worker-01",
+            "jobType": "SendEmailJob"
+          }
+        },
+        "input": {
+          "To": [
+            "{{ input.email }}"
+          ],
+          "Subject": "Your leave is approved",
+          "Body": "Your leave from {{ input.from }} to {{ input.to }} is approved."
+        },
+        "tempId": "yes",
+        "order": 1,
+        "positionX": 300,
+        "positionY": 0
+      },
+      {
+        "key": "no",
+        "stepName": "Tell: not approved",
+        "nodeType": "Task",
+        "config": {
+          "inline": {
+            "workerId": "email-worker-01",
+            "jobType": "SendEmailJob"
+          }
+        },
+        "input": {
+          "To": [
+            "{{ input.email }}"
+          ],
+          "Subject": "Your leave is not approved",
+          "Body": "Your leave from {{ input.from }} to {{ input.to }} was not approved."
+        },
+        "positionX": 300,
+        "positionY": 180,
+        "tempId": "no",
+        "order": 2
+      }
+    ],
+    "edges": [
+      {
+        "sourceTempId": "approve",
+        "targetTempId": "yes",
+        "sourcePort": "approved"
+      },
+      {
+        "sourceTempId": "approve",
+        "targetTempId": "no",
+        "sourcePort": "rejected"
+      }
+    ],
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "name",
+        "email",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "Name"
+        },
+        "email": {
+          "type": "string",
+          "title": "E-mail",
+          "format": "email"
+        },
+        "from": {
+          "type": "string",
+          "title": "First day",
+          "format": "date"
+        },
+        "to": {
+          "type": "string",
+          "title": "Last day",
+          "format": "date"
+        }
+      }
+    }
+  },
+  "trigger": {
+    "kind": "Form",
+    "name": "Leave request",
+    "config": {
+      "title": "Leave request",
+      "submitLabel": "Send"
+    }
+  }
+}
