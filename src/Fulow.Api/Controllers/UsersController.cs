@@ -65,6 +65,16 @@ public class UsersController(IMediator mediator) : ControllerBase
     public Task<Response<int>> UpdateUserAsync(UpdateUserCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
+    /// Turns off the two-step sign-in of a user who lost the authenticator app, and ends the user's sessions.
+    /// </summary>
+    /// <param name="request"></param>
+    /// <param name="cancellation"></param>
+    /// <returns></returns>
+    [Auth(PermissionCatalog.UserManagement.Update)]
+    [HttpPost("user/two-factor/reset")]
+    public Task<Response<int>> ResetTwoFactorAsync(Fulow.Application.Features.Account.TwoFactor.ResetTwoFactorCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
     /// Removes user.
     /// </summary>
     /// <param name="request"></param>

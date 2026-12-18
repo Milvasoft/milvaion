@@ -24,6 +24,10 @@
     "usernameRequired": "Please enter your username",
     "passwordRequired": "Please enter your password",
     "failed": "Login failed. Please check your credentials.",
-    "unexpected": "An unexpected error occurred. Please try again."
-  }
+    "unexpected": "An unexpected error occurred. Please try again.",
+    "codeRequired": "Please enter the code"
+  },
+  "codeText": "Enter the code from your authenticator app, or a recovery code",
+  "code": "Code",
+  "back": "Back"
 }

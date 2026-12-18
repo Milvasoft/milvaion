@@ -16,6 +16,7 @@ using Fulow.Application.Features.Account.Login;
 using Fulow.Application.Features.Account.Logout;
 using Fulow.Application.Features.Account.Preferences;
 using Fulow.Application.Features.Account.RefreshLogin;
+using Fulow.Application.Features.Account.TwoFactor;
 using Fulow.Application.Utils.Attributes;
 using Milvasoft.Components.Rest.MilvaResponse;
 using System.Text.Json;
@@ -75,6 +76,59 @@ public class AccountController(IMediator mediator) : ControllerBase
     [Auth]
     [HttpPut("password/change")]
     public Task<Response> ChangePasswordAsync(ChangePasswordCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// State of the caller's two-step sign-in.
+    /// </summary>
+    /// <param name="cancellation"></param>
+    /// <returns></returns>
+    [Auth]
+    [HttpGet("two-factor")]
+    public Task<Response<TwoFactorStatusDto>> GetTwoFactorStatusAsync(CancellationToken cancellation) => _mediator.Send(new GetTwoFactorStatusQuery(), cancellation);
+
+    /// <summary>
+    /// Makes a secret for an authenticator app. Sign-in does not change until it is confirmed with a code.
+    /// </summary>
+    /// <param name="request"></param>
+    /// <param name="cancellation"></param>
+    /// <returns></returns>
+    [Auth]
+    [HttpPost("two-factor/setup")]
+    [EnableRateLimiting(StartupExtensions.LoginRateLimitPolicy)]
+    public Task<Response<TwoFactorSetupDto>> SetupTwoFactorAsync(SetupTwoFactorCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Turns the two-step sign-in on and returns the recovery codes.
+    /// </summary>
+    /// <param name="request"></param>
+    /// <param name="cancellation"></param>
+    /// <returns></returns>
+    [Auth]
+    [HttpPost("two-factor/enable")]
+    [EnableRateLimiting(StartupExtensions.LoginRateLimitPolicy)]
+    public Task<Response<TwoFactorRecoveryCodesDto>> EnableTwoFactorAsync(EnableTwoFactorCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Replaces the recovery codes.
+    /// </summary>
+    /// <param name="request"></param>
+    /// <param name="cancellation"></param>
+    /// <returns></returns>
+    [Auth]
+    [HttpPost("two-factor/recovery-codes")]
+    [EnableRateLimiting(StartupExtensions.LoginRateLimitPolicy)]
+    public Task<Response<TwoFactorRecoveryCodesDto>> RenewRecoveryCodesAsync(RenewRecoveryCodesCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Turns the two-step sign-in off.
+    /// </summary>
+    /// <param name="request"></param>
+    /// <param name="cancellation"></param>
+    /// <returns></returns>
+    [Auth]
+    [HttpPost("two-factor/disable")]
+    [EnableRateLimiting(StartupExtensions.LoginRateLimitPolicy)]
+    public Task<Response> DisableTwoFactorAsync(DisableTwoFactorCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
     /// Saves the panel language of the signed-in user (en-US, tr-TR, ja-JP, zh-CN or fr-FR).

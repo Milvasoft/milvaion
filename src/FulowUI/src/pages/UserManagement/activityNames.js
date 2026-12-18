@@ -112,6 +112,10 @@ export const ACTIVITY_NAMES = [
   'UpdateAgentSettings',
   'ApplyAgentProposal',
   'RejectAgentProposal',
+  'EnableTwoFactor',
+  'DisableTwoFactor',
+  'RenewRecoveryCodes',
+  'ResetTwoFactor',
 ]
 
 const VERB_STYLES = [

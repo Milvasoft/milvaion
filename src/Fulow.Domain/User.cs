@@ -81,6 +81,30 @@ public class User : MilvaUser<int>, IFullAuditable<int>
     /// </summary>
     public DateTime? LastLoginDate { get; set; }
 
+    /// <summary>
+    /// Secret of the authenticator app, encrypted. Set while <c>TwoFactorEnabled</c> is still false when the setup was not
+    /// confirmed with a code yet.
+    /// </summary>
+    [MaxLength(512)]
+    public string TwoFactorSecret { get; set; }
+
+    /// <summary>
+    /// Id of the key that encrypted <see cref="TwoFactorSecret"/>.
+    /// </summary>
+    [MaxLength(64)]
+    public string TwoFactorKeyId { get; set; }
+
+    /// <summary>
+    /// Hashes of the recovery codes that were not used yet.
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public List<string> TwoFactorRecoveryCodes { get; set; }
+
+    /// <summary>
+    /// Time step of the last accepted code, so a code works once.
+    /// </summary>
+    public long TwoFactorLastStep { get; set; }
+
     #region Auditing
 
     /// <inheritdoc/>
@@ -215,6 +239,11 @@ public class User : MilvaUser<int>, IFullAuditable<int>
             AccessFailedCount = u.AccessFailedCount,
             LockoutEnabled = u.LockoutEnabled,
             LockoutEnd = u.LockoutEnd,
+            TwoFactorEnabled = u.TwoFactorEnabled,
+            TwoFactorSecret = u.TwoFactorSecret,
+            TwoFactorKeyId = u.TwoFactorKeyId,
+            TwoFactorRecoveryCodes = u.TwoFactorRecoveryCodes,
+            TwoFactorLastStep = u.TwoFactorLastStep,
             Sessions = u.Sessions.Select(s => new UserSession
             {
                 Id = s.Id,
@@ -321,6 +350,20 @@ public class User : MilvaUser<int>, IFullAuditable<int>
                 UserName = s.UserName,
                 IpAddress = s.IpAddress,
             }).ToList(),
+            IsDeleted = u.IsDeleted,
+        };
+
+        public static Expression<Func<User, User>> TwoFactor { get; } = u => new User
+        {
+            Id = u.Id,
+            UserName = u.UserName,
+            Provider = u.Provider,
+            PasswordHash = u.PasswordHash,
+            TwoFactorEnabled = u.TwoFactorEnabled,
+            TwoFactorSecret = u.TwoFactorSecret,
+            TwoFactorKeyId = u.TwoFactorKeyId,
+            TwoFactorRecoveryCodes = u.TwoFactorRecoveryCodes,
+            TwoFactorLastStep = u.TwoFactorLastStep,
             IsDeleted = u.IsDeleted,
         };
 

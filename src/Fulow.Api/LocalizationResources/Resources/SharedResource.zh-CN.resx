@@ -1595,4 +1595,34 @@
   <data name="RejectAgentProposal" xml:space="preserve">
     <value>拒绝了后台智能体的提议</value>
   </data>
+  <data name="TwoFactorWrongCode" xml:space="preserve">
+    <value>验证码错误、已过期或已使用。</value>
+  </data>
+  <data name="TwoFactorWrongPassword" xml:space="preserve">
+    <value>密码错误。</value>
+  </data>
+  <data name="TwoFactorNotEnabled" xml:space="preserve">
+    <value>两步登录未开启。</value>
+  </data>
+  <data name="TwoFactorAlreadyEnabled" xml:space="preserve">
+    <value>两步登录已开启。</value>
+  </data>
+  <data name="TwoFactorEncryptionKeyMissing" xml:space="preserve">
+    <value>两步登录需要服务器上的加密密钥 (FulowConfig:Secrets:Database:EncryptionKey)。</value>
+  </data>
+  <data name="TwoFactorSecretUnreadable" xml:space="preserve">
+    <value>服务器无法读取您的身份验证器密钥。请使用恢复码，或请管理员重置两步登录。</value>
+  </data>
+  <data name="EnableTwoFactor" xml:space="preserve">
+    <value>已开启两步登录</value>
+  </data>
+  <data name="DisableTwoFactor" xml:space="preserve">
+    <value>已关闭两步登录</value>
+  </data>
+  <data name="RenewRecoveryCodes" xml:space="preserve">
+    <value>已更新恢复码</value>
+  </data>
+  <data name="ResetTwoFactor" xml:space="preserve">
+    <value>已重置用户的两步登录</value>
+  </data>
 </root>

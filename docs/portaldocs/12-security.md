@@ -326,6 +326,27 @@ Protect against brute-force attacks:
 
 ---
 
+## Two-Step Sign-In
+
+Local users can protect their account with a code from an authenticator app (TOTP: Google Authenticator, Microsoft Authenticator, 1Password and others). Each user turns it on under **Profile → Two-step sign-in**: enter the password, scan the QR code, enter the first code, and save the 10 recovery codes.
+
+- After that, signing in asks for the password and then for a code. A code works once. A recovery code works in its place, also once.
+- Wrong codes count towards the [account lockout](#account-lockout-protection), for the root user too.
+- Turning it off and making new recovery codes need the password and a code.
+- The secret of the app is encrypted with `FulowConfig:Secrets:Database:EncryptionKey`. Without that key two-step sign-in cannot be turned on. If the key is lost, users sign in with a recovery code.
+- API keys are not affected: they replace the sign-in of scripts and the CLI. A script that signs in with a user name and password needs an API key once that user has turned two-step sign-in on.
+- Users of an identity provider (OIDC or LDAP) do not have this setting. Turn on multi-factor sign-in at the OIDC provider. An LDAP sign-in checks the password only.
+
+**A user lost the app and the recovery codes.** Somebody with `UserManagement.Update` opens the user under **Settings → Users** and chooses **Reset two-step sign-in**. The user's sessions end, and the password alone is enough to sign in. Only a super admin can do this for a super admin. If nobody can sign in any more, turn it off in the database:
+
+```sql
+UPDATE "Users" SET "TwoFactorEnabled" = FALSE, "TwoFactorSecret" = NULL WHERE "UserName" = 'rootuser';
+```
+
+Turning it on or off, new recovery codes and resets are written to the activity log.
+
+---
+
 ## Infrastructure Security
 
 ### PostgreSQL

@@ -105,6 +105,7 @@ projects.member-add | Add | page /settings/projects | open Settings (nav.setting
 single-sign-on.new | Add Provider | page /settings/single-sign-on | open Settings (nav.settings) > Single sign-on (settings.single-sign-on) | Set up SSO login with OIDC, Keycloak, LDAP or Active Directory | needs: an encryption key on the server
 single-sign-on.add-role-mapping | Add mapping | page /settings/single-sign-on | open Settings (nav.settings) > Single sign-on (settings.single-sign-on) > Add Provider (single-sign-on.new) | Map a provider's groups or roles to Fulow roles and projects
 users.new | Create User | page /settings/users | open Settings (nav.settings) > Users (settings.users) | Add a person or account; click a row to change roles or reset a password
+users.reset-two-factor | Reset two-step sign-in | page /settings/users | open Settings (nav.settings) > Users (settings.users) | Turn off two-step sign-in (2FA) of a user who lost the authenticator app; click the user's row first | needs: the user has two-step sign-in on
 roles.new | Create Role | page /settings/roles | open Settings (nav.settings) > Roles (settings.roles) | Create a role with permissions; click a row to change its access rights
 api-keys.new | Create API Key | page /settings/api-keys | open Settings (nav.settings) > API keys (settings.api-keys) | Create an access key for the API, MCP or a worker; revoke in its row
 activity-logs.verify | Verify chain | page /settings/activity-logs | open Settings (nav.settings) > Activity log (settings.activity-logs) | Check that the audit log was not changed or tampered with | needs: super admin
@@ -114,6 +115,9 @@ calendars.new | Create Calendar | page /calendars | open Calendars (nav.calendar
 calendars.add-date | Add | page /calendars | open Calendars (nav.calendars) > Create Calendar (calendars.new) | Exclude a single date, such as a holiday | needs: a chosen date
 calendars.add-range | Add | page /calendars | open Calendars (nav.calendars) > Create Calendar (calendars.new) | Exclude a range of dates, such as a freeze or vacation
 profile.change-password | Change Password | page /profile | open Account menu (nav.account) > Profile (account.profile) | Change your own password | needs: a local account, not single sign-on or LDAP
+profile.two-factor-on | Set up | page /profile | open Account menu (nav.account) > Profile (account.profile) | Turn on two-step sign-in: two-factor login (2FA, MFA) with an authenticator app code | needs: a local account, and an encryption key on the server
+profile.recovery-codes | New recovery codes | page /profile | open Account menu (nav.account) > Profile (account.profile) | Replace the recovery (backup) codes of two-step sign-in | needs: two-step sign-in is on
+profile.two-factor-off | Turn off | page /profile | open Account menu (nav.account) > Profile (account.profile) | Turn off two-step sign-in (2FA) | needs: two-step sign-in is on
 profile.theme | Theme | page /profile | open Account menu (nav.account) > Profile (account.profile) | Choose the light, dark or system theme
 profile.workflow-view | Workflow view | page /profile | open Account menu (nav.account) > Profile (account.profile) | Choose how workflows open: workspace on one canvas, or classic pages
 profile.language | Language | page /profile | open Account menu (nav.account) > Profile (account.profile) | Change the interface language

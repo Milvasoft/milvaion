@@ -63,6 +63,12 @@
         "passwordMismatch": "Passwords do not match",
         "updateFailed": "Failed to update user.",
         "createFailed": "Failed to create user."
+      },
+      "twoFactor": {
+        "label": "Two-step sign-in",
+        "hint": "For a user who lost the authenticator app and the recovery codes. The user signs in with the password alone and can set it up again.",
+        "reset": "Reset two-step sign-in",
+        "confirm": "Reset two-step sign-in of {{name}}? The user's sessions end, and the password alone is enough to sign in."
       }
     }
   },

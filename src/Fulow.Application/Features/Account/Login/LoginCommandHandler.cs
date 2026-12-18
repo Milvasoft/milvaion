@@ -1,4 +1,6 @@
 ﻿using Fulow.Application.Dtos.AccountDtos;
+using Fulow.Application.Features.Account.TwoFactor;
+using Fulow.Application.Interfaces.Secrets;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
@@ -21,7 +23,8 @@ public record LoginCommandHandler(IFulowRepositoryBase<User> UserRepository,
                                   IIdentityProviderRegistry IdentityProviderRegistry,
                                   ILdapAuthenticator LdapAuthenticator,
                                   IExternalIdentityService ExternalIdentityService,
-                                  Lazy<IMilvaPasswordHasher> PasswordHasher) : IInterceptable, ICommandHandler<LoginCommand, LoginResponseDto>
+                                  Lazy<IMilvaPasswordHasher> PasswordHasher,
+                                  ISecretCipher SecretCipher) : IInterceptable, ICommandHandler<LoginCommand, LoginResponseDto>
 {
     private readonly IFulowRepositoryBase<User> _userRepository = UserRepository;
     private readonly IMilvaUserManager<User, int> _milvaUserManager = MilvaUserManager;
@@ -68,6 +71,9 @@ public record LoginCommandHandler(IFulowRepositoryBase<User> UserRepository,
 
         if (passwordCheckResponse != null)
             return passwordCheckResponse;
+
+        if (user.TwoFactorEnabled && await CheckTwoFactorAsync(user, request.TwoFactorCode, cancellationToken) is { } twoFactorResponse)
+            return twoFactorResponse;
 
         var tokenModel = await _accountManager.LoginAsync(user, request.DeviceId, cancellationToken);
 
@@ -151,8 +157,13 @@ public record LoginCommandHandler(IFulowRepositoryBase<User> UserRepository,
         }
         else
         {
-            user.AccessFailedCount = 0;
-            user.LockoutEnd = null;
+            // With a second step the sign-in is not done yet: the count goes on until the code is right too, otherwise the
+            // password alone would allow endless guesses at the code.
+            if (!user.TwoFactorEnabled)
+            {
+                user.AccessFailedCount = 0;
+                user.LockoutEnd = null;
+            }
 
             if (rehashNeeded)
                 passwordRehashed = _milvaUserManager.RehashPassword(user, password);
@@ -169,6 +180,40 @@ public record LoginCommandHandler(IFulowRepositoryBase<User> UserRepository,
             await _userRepository.UpdateAsync(user, cancellationToken, i => i.PasswordHash);
 
         return response;
+    }
+
+    /// <summary>
+    /// The second step of a local account. Null when the code is right.
+    /// </summary>
+    private async Task<Response<LoginResponseDto>> CheckTwoFactorAsync(User user, string code, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            return Response<LoginResponseDto>.Success(new LoginResponseDto { TwoFactorRequired = true });
+
+        bool accepted;
+
+        try
+        {
+            accepted = TwoFactorCodes.Use(user, code, SecretCipher, DateTimeOffset.UtcNow);
+        }
+        catch (InvalidOperationException)
+        {
+            // The encryption key changed or is gone. A recovery code needs no key.
+            return Response<LoginResponseDto>.Error(null, MessageKey.TwoFactorSecretUnreadable);
+        }
+
+        if (accepted)
+        {
+            user.AccessFailedCount = 0;
+            user.LockoutEnd = null;
+        }
+        else
+            // The root user counts here too: whoever gets this far knows its password.
+            _milvaUserManager.ConfigureLockout(user, true);
+
+        await _userRepository.UpdateAsync(user, cancellationToken, i => i.AccessFailedCount, i => i.LockoutEnd, i => i.TwoFactorLastStep, i => i.TwoFactorRecoveryCodes);
+
+        return accepted ? null : Response<LoginResponseDto>.Error(null, MessageKey.TwoFactorWrongCode);
     }
 
     /// <summary>

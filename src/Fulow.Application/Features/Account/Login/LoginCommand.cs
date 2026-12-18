@@ -21,6 +21,13 @@ public record LoginCommand : ICommand<LoginResponseDto>
     public string Password { get; set; }
 
     /// <summary>
+    /// Code of the authenticator app, or a recovery code. Needed for accounts with two-step sign-in: a login without one
+    /// answers with <see cref="LoginResponseDto.TwoFactorRequired"/> and no token.
+    /// </summary>
+    [LogMasked]
+    public string TwoFactorCode { get; set; }
+
+    /// <summary>
     /// Unique Id of the device being logged in. Can be MacAddress or something.
     /// </summary>
     public string DeviceId { get; set; }

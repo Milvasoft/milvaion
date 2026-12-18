@@ -45,5 +45,29 @@
     "hint": "Workspace bir iş akışını tek tuvalde açar: düzenleme, çalıştırmalar, tetikleyiciler ve sürümler bir arada. Klasik görünüm detay, düzenleyici ve çalıştırma sayfalarını ayrı tutar. Hesabınıza kaydedilir, başka tarayıcılarda da aynı açılır.",
     "workspace": "Workspace",
     "classic": "Klasik"
+  },
+  "twoFactor": {
+    "title": "İki adımlı giriş",
+    "hint": "Giriş, paroladan sonra Google Authenticator, Microsoft Authenticator veya 1Password gibi bir doğrulama uygulamasındaki kodu ister.",
+    "on": "Açık",
+    "off": "Kapalı",
+    "setUp": "Kur",
+    "unavailable": "Sunucuda şifreleme anahtarı olmadığı için iki adımlı giriş açılamıyor. Yönetici FulowConfig:Secrets:Database:EncryptionKey ayarını yapar.",
+    "continue": "Devam",
+    "turnOn": "Aç",
+    "turnOff": "Kapat",
+    "renew": "Yeni kurtarma kodları",
+    "code": "Uygulamadaki kod",
+    "codeOrRecovery": "Uygulamadaki kod veya bir kurtarma kodu",
+    "scan": "QR kodunu doğrulama uygulamanızla tarayın veya bu anahtarı uygulamaya yazın. Sonra uygulamanın gösterdiği kodu girin.",
+    "qr": "Doğrulama uygulaması için QR kodu",
+    "codesText": "Bu kurtarma kodlarını güvenli bir yerde saklayın. Uygulama yanınızda değilken her biri bir kez kullanılır. Bir daha gösterilmezler.",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "copyFailed": "Kopyalanamadı. Kodları seçip kendiniz kopyalayın.",
+    "saved": "Kaydettim",
+    "failed": "İşlem yapılamadı. Yeniden deneyin.",
+    "codesLeft_one": "{{count}} kurtarma kodu kaldı",
+    "codesLeft_other": "{{count}} kurtarma kodu kaldı"
   }
 }

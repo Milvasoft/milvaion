@@ -1595,4 +1595,34 @@ Maximum file size:
   <data name="RejectAgentProposal" xml:space="preserve">
     <value>Rejected a background agent proposal</value>
   </data>
+  <data name="TwoFactorWrongCode" xml:space="preserve">
+    <value>The code is wrong, expired or already used.</value>
+  </data>
+  <data name="TwoFactorWrongPassword" xml:space="preserve">
+    <value>The password is wrong.</value>
+  </data>
+  <data name="TwoFactorNotEnabled" xml:space="preserve">
+    <value>Two-step sign-in is not on.</value>
+  </data>
+  <data name="TwoFactorAlreadyEnabled" xml:space="preserve">
+    <value>Two-step sign-in is already on.</value>
+  </data>
+  <data name="TwoFactorEncryptionKeyMissing" xml:space="preserve">
+    <value>Two-step sign-in needs an encryption key on the server (FulowConfig:Secrets:Database:EncryptionKey).</value>
+  </data>
+  <data name="TwoFactorSecretUnreadable" xml:space="preserve">
+    <value>The server cannot read the secret of your authenticator app. Use a recovery code, or ask an administrator to reset two-step sign-in.</value>
+  </data>
+  <data name="EnableTwoFactor" xml:space="preserve">
+    <value>Two-step sign-in turned on</value>
+  </data>
+  <data name="DisableTwoFactor" xml:space="preserve">
+    <value>Two-step sign-in turned off</value>
+  </data>
+  <data name="RenewRecoveryCodes" xml:space="preserve">
+    <value>Recovery codes renewed</value>
+  </data>
+  <data name="ResetTwoFactor" xml:space="preserve">
+    <value>Two-step sign-in of a user reset</value>
+  </data>
 </root>

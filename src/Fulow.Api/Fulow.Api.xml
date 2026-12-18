@@ -499,6 +499,45 @@
             <param name="cancellation"></param>
             <returns></returns>
         </member>
+        <member name="M:Fulow.Api.Controllers.AccountController.GetTwoFactorStatusAsync(System.Threading.CancellationToken)">
+            <summary>
+            State of the caller's two-step sign-in.
+            </summary>
+            <param name="cancellation"></param>
+            <returns></returns>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AccountController.SetupTwoFactorAsync(Fulow.Application.Features.Account.TwoFactor.SetupTwoFactorCommand,System.Threading.CancellationToken)">
+            <summary>
+            Makes a secret for an authenticator app. Sign-in does not change until it is confirmed with a code.
+            </summary>
+            <param name="request"></param>
+            <param name="cancellation"></param>
+            <returns></returns>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AccountController.EnableTwoFactorAsync(Fulow.Application.Features.Account.TwoFactor.EnableTwoFactorCommand,System.Threading.CancellationToken)">
+            <summary>
+            Turns the two-step sign-in on and returns the recovery codes.
+            </summary>
+            <param name="request"></param>
+            <param name="cancellation"></param>
+            <returns></returns>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AccountController.RenewRecoveryCodesAsync(Fulow.Application.Features.Account.TwoFactor.RenewRecoveryCodesCommand,System.Threading.CancellationToken)">
+            <summary>
+            Replaces the recovery codes.
+            </summary>
+            <param name="request"></param>
+            <param name="cancellation"></param>
+            <returns></returns>
+        </member>
+        <member name="M:Fulow.Api.Controllers.AccountController.DisableTwoFactorAsync(Fulow.Application.Features.Account.TwoFactor.DisableTwoFactorCommand,System.Threading.CancellationToken)">
+            <summary>
+            Turns the two-step sign-in off.
+            </summary>
+            <param name="request"></param>
+            <param name="cancellation"></param>
+            <returns></returns>
+        </member>
         <member name="M:Fulow.Api.Controllers.AccountController.UpdateLanguageAsync(Fulow.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommand,System.Threading.CancellationToken)">
             <summary>
             Saves the panel language of the signed-in user (en-US, tr-TR, ja-JP, zh-CN or fr-FR).
@@ -2729,6 +2768,14 @@
         <member name="M:Fulow.Api.Controllers.UsersController.UpdateUserAsync(Fulow.Application.Features.Users.UpdateUser.UpdateUserCommand,System.Threading.CancellationToken)">
             <summary>
             Updates user. Only the fields that are sent as isUpdated true are updated.
+            </summary>
+            <param name="request"></param>
+            <param name="cancellation"></param>
+            <returns></returns>
+        </member>
+        <member name="M:Fulow.Api.Controllers.UsersController.ResetTwoFactorAsync(Fulow.Application.Features.Account.TwoFactor.ResetTwoFactorCommand,System.Threading.CancellationToken)">
+            <summary>
+            Turns off the two-step sign-in of a user who lost the authenticator app, and ends the user's sessions.
             </summary>
             <param name="request"></param>
             <param name="cancellation"></param>
@@ -5510,6 +5557,15 @@
             <inheritdoc />
         </member>
         <member name="M:Fulow.Api.Migrations._20261218030000_AssistantAttachments.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Fulow.Api.Migrations._20261219010000_TwoFactorSignIn">
+            <summary>Two-step sign-in with an authenticator app.</summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261219010000_TwoFactorSignIn.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261219010000_TwoFactorSignIn.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Fulow.Api.Migrations.MigrationHostedService">

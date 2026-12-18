@@ -18,8 +18,11 @@ function Login() {
   const { title: brandingTitle, subtitle: brandingSubtitle } = useBranding()
   const [formData, setFormData] = useState({
     username: '',
-    password: ''
+    password: '',
+    code: ''
   })
+  // The password was right and the account needs a code too.
+  const [codeNeeded, setCodeNeeded] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -72,6 +75,12 @@ function Login() {
     if (error) setError('')
   }, [error])
 
+  const backToPassword = () => {
+    setCodeNeeded(false)
+    setError('')
+    setFormData(prev => ({ ...prev, password: '', code: '' }))
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
@@ -87,14 +96,21 @@ function Login() {
       return
     }
 
+    if (codeNeeded && !formData.code.trim()) {
+      setError(t('errors.codeRequired'))
+      return
+    }
+
     setLoading(true)
 
     try {
-      const result = await authService.login(formData.username, formData.password)
+      const result = await authService.login(formData.username, formData.password, codeNeeded ? formData.code.trim() : undefined)
 
       if (result.success) {
         // Back to the page that sent the user here, so a deep link survives the login.
         navigate(afterSignInPath(location.state?.from ?? '/dashboard'), { replace: true })
+      } else if (result.twoFactorRequired) {
+        setCodeNeeded(true)
       } else {
         setError(result.message || t('errors.failed'))
       }
@@ -138,17 +154,35 @@ function Login() {
           <div className="login-form-panel">
             <div className="login-form-header">
               <h2>{t('welcome')}</h2>
-              <p>{directory ? t('signInWithDirectory', { directory: directory.name }) : t('signInToContinue')}</p>
+              <p>{codeNeeded ? t('codeText') : directory ? t('signInWithDirectory', { directory: directory.name }) : t('signInToContinue')}</p>
             </div>
 
             <form onSubmit={handleSubmit} className="login-form">
               {error && (
-                <div className="error-message">
+                <div className="error-message" role="alert">
                   <Icon name="error" size={16} />
                   <span>{error}</span>
                 </div>
               )}
 
+              {codeNeeded ? (
+              <div className="form-group">
+                <label htmlFor="code">{t('code')}</label>
+                <input
+                  type="text"
+                  id="code"
+                  name="code"
+                  value={formData.code}
+                  onChange={handleChange}
+                  placeholder="123 456"
+                  disabled={loading}
+                  autoComplete="one-time-code"
+                  maxLength={20}
+                  autoFocus
+                />
+              </div>
+              ) : (
+              <>
               <div className="form-group">
                 <label htmlFor="username">{t('username')}</label>
                 <input
@@ -190,6 +224,9 @@ function Login() {
                 </div>
               </div>
 
+              </>
+              )}
+
               <button
                 type="submit"
                 className="login-button"
@@ -209,7 +246,11 @@ function Login() {
               </button>
             </form>
 
-            {oidcProviders.length > 0 && (
+            {codeNeeded && (
+              <button type="button" className="login-back" onClick={backToPassword}>{t('back')}</button>
+            )}
+
+            {!codeNeeded && oidcProviders.length > 0 && (
               <div className="login-sso">
                 <div className="login-divider"><span>{t('or')}</span></div>
                 {oidcProviders.map(provider => (

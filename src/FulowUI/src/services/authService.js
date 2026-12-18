@@ -21,13 +21,18 @@ class AuthService {
     return deviceId
   }
 
-  async login(username, password) {
+  /** twoFactorCode: a code of the authenticator app or a recovery code, for the second call of an account that needs one. */
+  async login(username, password, twoFactorCode) {
     try {
       const response = await api.post('/account/login', {
         userName: username,
         password: password,
-        deviceId: this.deviceId
+        deviceId: this.deviceId,
+        ...(twoFactorCode ? { twoFactorCode } : {})
       })
+
+      if (response.isSuccess && response.data?.twoFactorRequired)
+        return { success: false, twoFactorRequired: true }
 
       if (response.isSuccess && response.data) {
         const { token, id } = response.data

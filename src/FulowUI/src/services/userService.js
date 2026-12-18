@@ -43,6 +43,11 @@ export const userService = {
     return api.put('/users/user', requestBody)
   },
 
+  /** For a user who lost the authenticator app: turns the second step off and ends the sessions. */
+  resetTwoFactor: async (userId) => {
+    return api.post('/users/user/two-factor/reset', { userId })
+  },
+
   delete: async (userId) => {
     return api.delete('/users/user', { params: { userId } })
   }

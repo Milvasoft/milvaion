@@ -3112,6 +3112,20 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("TwoFactorEnabled")
                     .HasColumnType("boolean");
 
+                b.Property<string>("TwoFactorKeyId")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<long>("TwoFactorLastStep")
+                    .HasColumnType("bigint");
+
+                b.Property<List<string>>("TwoFactorRecoveryCodes")
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("TwoFactorSecret")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
                 b.Property<string>("UserName")
                     .HasColumnType("text");
 

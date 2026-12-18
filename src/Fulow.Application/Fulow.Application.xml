@@ -1502,6 +1502,17 @@
             Token information of the user.
             </summary>
         </member>
+        <member name="P:Fulow.Application.Dtos.AccountDtos.LoginResponseDto.TwoFactorRequired">
+            <summary>
+            The password was right, and a code of the authenticator app is needed too. There is no token yet: send the login
+            again with the code.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AccountDtos.LoginResponseDto.ShouldLogActivity">
+            <summary>
+            Nobody signed in yet when a code is asked for.
+            </summary>
+        </member>
         <member name="P:Fulow.Application.Dtos.AccountDtos.LoginResponseDto.AccessibleMenuItems">
             <summary>
             Accessible menu items of the user.
@@ -8329,6 +8340,11 @@
             Whether the user is locked and cannot sign in.
             </summary>
         </member>
+        <member name="P:Fulow.Application.Dtos.UserDtos.UserDetailDto.TwoFactorEnabled">
+            <summary>
+            Whether the user signs in with a code of an authenticator app too.
+            </summary>
+        </member>
         <member name="P:Fulow.Application.Dtos.UserDtos.UserDetailDto.AuditInfo">
             <summary>
             Information about record audit.
@@ -10507,6 +10523,12 @@
             Password to log in.
             </summary>
         </member>
+        <member name="P:Fulow.Application.Features.Account.Login.LoginCommand.TwoFactorCode">
+            <summary>
+            Code of the authenticator app, or a recovery code. Needed for accounts with two-step sign-in: a login without one
+            answers with <see cref="P:Fulow.Application.Dtos.AccountDtos.LoginResponseDto.TwoFactorRequired"/> and no token.
+            </summary>
+        </member>
         <member name="P:Fulow.Application.Features.Account.Login.LoginCommand.DeviceId">
             <summary>
             Unique Id of the device being logged in. Can be MacAddress or something.
@@ -10517,13 +10539,18 @@
             Handles the login command and performs the necessary operations.
             </summary>
         </member>
-        <member name="M:Fulow.Application.Features.Account.Login.LoginCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.User},Milvasoft.Identity.Abstract.IMilvaUserManager{Fulow.Domain.User,System.Int32},Fulow.Application.Interfaces.IAccountManager,Fulow.Application.Interfaces.IUIService,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer,Fulow.Application.Interfaces.IIdentityProviderRegistry,Fulow.Application.Interfaces.ILdapAuthenticator,Fulow.Application.Interfaces.IExternalIdentityService,System.Lazy{Milvasoft.Identity.Abstract.IMilvaPasswordHasher})">
+        <member name="M:Fulow.Application.Features.Account.Login.LoginCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.User},Milvasoft.Identity.Abstract.IMilvaUserManager{Fulow.Domain.User,System.Int32},Fulow.Application.Interfaces.IAccountManager,Fulow.Application.Interfaces.IUIService,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer,Fulow.Application.Interfaces.IIdentityProviderRegistry,Fulow.Application.Interfaces.ILdapAuthenticator,Fulow.Application.Interfaces.IExternalIdentityService,System.Lazy{Milvasoft.Identity.Abstract.IMilvaPasswordHasher},Fulow.Application.Interfaces.Secrets.ISecretCipher)">
             <summary>
             Handles the login command and performs the necessary operations.
             </summary>
         </member>
         <member name="M:Fulow.Application.Features.Account.Login.LoginCommandHandler.Handle(Fulow.Application.Features.Account.Login.LoginCommand,System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.Login.LoginCommandHandler.CheckTwoFactorAsync(Fulow.Domain.User,System.String,System.Threading.CancellationToken)">
+            <summary>
+            The second step of a local account. Null when the code is right.
+            </summary>
         </member>
         <member name="M:Fulow.Application.Features.Account.Login.LoginCommandHandler.HandleLdapLoginAsync(Fulow.Application.Features.Account.Login.LoginCommand,Fulow.Domain.User,Fulow.Application.Interfaces.ResolvedIdentityProvider,System.Threading.CancellationToken)">
             <summary>
@@ -10698,6 +10725,176 @@
         </member>
         <member name="M:Fulow.Application.Features.Account.RefreshLogin.RefreshLoginCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <inheritdoc cref="T:Fulow.Application.Features.Account.Logout.LogoutCommandValidator"/>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.TwoFactorCodes">
+            <summary>
+            Time-based one-time passwords (RFC 6238: SHA-1, 30 seconds, 6 digits, what every authenticator app supports) and
+            recovery codes.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Account.TwoFactor.TwoFactorCodes.RecoveryCodeCount">
+            <summary>Recovery codes made at once.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.TwoFactorCodes.NewSecret">
+            <summary>A new secret, in base32 as authenticator apps take it.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.TwoFactorCodes.UriFor(System.String,System.String,System.String)">
+            <summary>The address behind the QR code.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.TwoFactorCodes.CodeAt(System.String,System.Int64)">
+            <summary>The code of a secret at a time step.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.TwoFactorCodes.StepOf(System.DateTimeOffset)">
+            <summary>The time step of a moment.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.TwoFactorCodes.FindStep(System.String,System.String,System.Int64,System.DateTimeOffset)">
+            <summary>
+            The step a code belongs to, or null when it is wrong. The steps before and after the current one count too, for
+            clocks that are a little off. A step up to <paramref name="lastStep"/> was used already and does not count again.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.TwoFactorCodes.NewRecoveryCodes">
+            <summary>New recovery codes, written in two groups.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.TwoFactorCodes.HashOf(System.String)">
+            <summary>How a recovery code is stored. The codes are random (60 bits), so a plain hash is enough.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.TwoFactorCodes.Use(Fulow.Domain.User,System.String,Fulow.Application.Interfaces.Secrets.ISecretCipher,System.DateTimeOffset)">
+            <summary>
+            Checks a code of the app or a recovery code, and uses it up on the user: the caller saves
+            <see cref="P:Fulow.Domain.User.TwoFactorLastStep"/> and <see cref="P:Fulow.Domain.User.TwoFactorRecoveryCodes"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.TwoFactorCodes.Encrypt(Fulow.Domain.User,System.String,Fulow.Application.Interfaces.Secrets.ISecretCipher)">
+            <summary>Keeps a new secret on the user, encrypted and bound to the account.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.TwoFactorStatusDto">
+            <summary>State of the two-step sign-in of an account.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Account.TwoFactor.TwoFactorStatusDto.Enabled">
+            <summary>Whether a code is asked at sign-in.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Account.TwoFactor.TwoFactorStatusDto.Available">
+            <summary>Whether it can be turned on: a local account, and an encryption key on the server.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Account.TwoFactor.TwoFactorStatusDto.RecoveryCodesLeft">
+            <summary>Recovery codes not used yet.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.TwoFactorSetupDto">
+            <summary>What an authenticator app needs.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Account.TwoFactor.TwoFactorSetupDto.Secret">
+            <summary>The secret, for typing it into the app.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Account.TwoFactor.TwoFactorSetupDto.Uri">
+            <summary>The address to show as a QR code.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.TwoFactorRecoveryCodesDto">
+            <summary>New recovery codes. They are shown once.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Account.TwoFactor.TwoFactorRecoveryCodesDto.RecoveryCodes">
+            <summary>The codes.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.GetTwoFactorStatusQuery">
+            <summary>State of the caller's two-step sign-in.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.SetupTwoFactorCommand">
+            <summary>Makes a new secret for the caller. Nothing changes at sign-in until it is confirmed with a code.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Account.TwoFactor.SetupTwoFactorCommand.Password">
+            <summary>The caller's password.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.EnableTwoFactorCommand">
+            <summary>Turns the two-step sign-in on, with a code of the app that was just set up.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Account.TwoFactor.EnableTwoFactorCommand.Code">
+            <summary>The code the app shows.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.RenewRecoveryCodesCommand">
+            <summary>Replaces the caller's recovery codes.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Account.TwoFactor.RenewRecoveryCodesCommand.Password">
+            <summary>The caller's password.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Account.TwoFactor.RenewRecoveryCodesCommand.Code">
+            <summary>A code of the app, or a recovery code.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.DisableTwoFactorCommand">
+            <summary>Turns the caller's two-step sign-in off.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Account.TwoFactor.DisableTwoFactorCommand.Password">
+            <summary>The caller's password.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Account.TwoFactor.DisableTwoFactorCommand.Code">
+            <summary>A code of the app, or a recovery code.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.ResetTwoFactorCommand">
+            <summary>Turns off the two-step sign-in of somebody who lost the app and the recovery codes, and ends their sessions.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Account.TwoFactor.ResetTwoFactorCommand.UserId">
+            <summary>Id of the user.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.TwoFactorAccount">
+            <summary>
+            The caller's own account, for the handlers here.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.TwoFactorAccount.Refuse(Fulow.Domain.User,System.String,System.String,Milvasoft.Identity.Abstract.IMilvaUserManager{Fulow.Domain.User,System.Int32},Fulow.Application.Interfaces.Secrets.ISecretCipher)">
+            <summary>The reason the password and code of the caller do not allow the change, or null.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.GetTwoFactorStatusQueryHandler">
+            <summary>Handles <see cref="T:Fulow.Application.Features.Account.TwoFactor.GetTwoFactorStatusQuery"/>.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.GetTwoFactorStatusQueryHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.User},Microsoft.AspNetCore.Http.IHttpContextAccessor,Fulow.Application.Interfaces.Secrets.ISecretCipher)">
+            <summary>Handles <see cref="T:Fulow.Application.Features.Account.TwoFactor.GetTwoFactorStatusQuery"/>.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.GetTwoFactorStatusQueryHandler.Handle(Fulow.Application.Features.Account.TwoFactor.GetTwoFactorStatusQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.SetupTwoFactorCommandHandler">
+            <summary>Handles <see cref="T:Fulow.Application.Features.Account.TwoFactor.SetupTwoFactorCommand"/>.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.SetupTwoFactorCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.User},Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvasoft.Identity.Abstract.IMilvaUserManager{Fulow.Domain.User,System.Int32},Fulow.Application.Interfaces.Secrets.ISecretCipher)">
+            <summary>Handles <see cref="T:Fulow.Application.Features.Account.TwoFactor.SetupTwoFactorCommand"/>.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.SetupTwoFactorCommandHandler.Handle(Fulow.Application.Features.Account.TwoFactor.SetupTwoFactorCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.EnableTwoFactorCommandHandler">
+            <summary>Handles <see cref="T:Fulow.Application.Features.Account.TwoFactor.EnableTwoFactorCommand"/>.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.EnableTwoFactorCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.User},Microsoft.AspNetCore.Http.IHttpContextAccessor,Fulow.Application.Interfaces.Secrets.ISecretCipher)">
+            <summary>Handles <see cref="T:Fulow.Application.Features.Account.TwoFactor.EnableTwoFactorCommand"/>.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.EnableTwoFactorCommandHandler.Handle(Fulow.Application.Features.Account.TwoFactor.EnableTwoFactorCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.RenewRecoveryCodesCommandHandler">
+            <summary>Handles <see cref="T:Fulow.Application.Features.Account.TwoFactor.RenewRecoveryCodesCommand"/>.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.RenewRecoveryCodesCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.User},Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvasoft.Identity.Abstract.IMilvaUserManager{Fulow.Domain.User,System.Int32},Fulow.Application.Interfaces.Secrets.ISecretCipher)">
+            <summary>Handles <see cref="T:Fulow.Application.Features.Account.TwoFactor.RenewRecoveryCodesCommand"/>.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.RenewRecoveryCodesCommandHandler.Handle(Fulow.Application.Features.Account.TwoFactor.RenewRecoveryCodesCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.DisableTwoFactorCommandHandler">
+            <summary>Handles <see cref="T:Fulow.Application.Features.Account.TwoFactor.DisableTwoFactorCommand"/>.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.DisableTwoFactorCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.User},Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvasoft.Identity.Abstract.IMilvaUserManager{Fulow.Domain.User,System.Int32},Fulow.Application.Interfaces.Secrets.ISecretCipher)">
+            <summary>Handles <see cref="T:Fulow.Application.Features.Account.TwoFactor.DisableTwoFactorCommand"/>.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.DisableTwoFactorCommandHandler.Handle(Fulow.Application.Features.Account.TwoFactor.DisableTwoFactorCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Fulow.Application.Features.Account.TwoFactor.ResetTwoFactorCommandHandler">
+            <summary>Handles <see cref="T:Fulow.Application.Features.Account.TwoFactor.ResetTwoFactorCommand"/>.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.ResetTwoFactorCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.User},Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.UserSession},Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.UserSessionHistory},Fulow.Application.Interfaces.IPrivilegeGuard)">
+            <summary>Handles <see cref="T:Fulow.Application.Features.Account.TwoFactor.ResetTwoFactorCommand"/>.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.TwoFactor.ResetTwoFactorCommandHandler.Handle(Fulow.Application.Features.Account.TwoFactor.ResetTwoFactorCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
         </member>
         <member name="T:Fulow.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommand">
             <summary>

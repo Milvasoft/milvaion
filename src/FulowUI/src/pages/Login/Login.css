@@ -270,6 +270,23 @@
   margin-top: auto;
 }
 
+.login-back {
+  align-self: center;
+  margin-top: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.login-back:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
 .login-button:hover:not(:disabled) {
   opacity: 0.9;
   box-shadow: 0 0 0 3px var(--accent-glow);

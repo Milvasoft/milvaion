@@ -58,7 +58,8 @@ public sealed record AuditEvent
     /// </summary>
     public string Category => Activity switch
     {
-        UserActivity.Login or UserActivity.LoginFailed or UserActivity.ApiKeyRejected => "Authentication",
+        UserActivity.Login or UserActivity.LoginFailed or UserActivity.ApiKeyRejected
+            or UserActivity.EnableTwoFactor or UserActivity.DisableTwoFactor or UserActivity.RenewRecoveryCodes or UserActivity.ResetTwoFactor => "Authentication",
         UserActivity.AccessDenied => "Authorization",
         _ => "Configuration"
     };

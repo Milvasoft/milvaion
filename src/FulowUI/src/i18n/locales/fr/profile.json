@@ -45,5 +45,30 @@
     "hint": "L'espace de travail ouvre un workflow sur un seul canevas : édition, exécutions, déclencheurs et versions réunis. L'affichage classique garde séparées les pages de détail, d'édition et d'exécution. Enregistré dans votre compte, donc repris sur vos autres navigateurs.",
     "workspace": "Espace de travail",
     "classic": "Classique"
+  },
+  "twoFactor": {
+    "title": "Connexion en deux étapes",
+    "hint": "Après le mot de passe, la connexion demande un code d'une application d'authentification comme Google Authenticator, Microsoft Authenticator ou 1Password.",
+    "on": "Activée",
+    "off": "Désactivée",
+    "setUp": "Configurer",
+    "unavailable": "Le serveur n'a pas de clé de chiffrement, la connexion en deux étapes ne peut donc pas être activée. Un administrateur définit FulowConfig:Secrets:Database:EncryptionKey.",
+    "continue": "Continuer",
+    "turnOn": "Activer",
+    "turnOff": "Désactiver",
+    "renew": "Nouveaux codes de récupération",
+    "code": "Code de l'application",
+    "codeOrRecovery": "Code de l'application ou code de récupération",
+    "scan": "Scannez le QR code avec votre application d'authentification, ou saisissez-y cette clé. Entrez ensuite le code affiché.",
+    "qr": "QR code pour l'application d'authentification",
+    "codesText": "Conservez ces codes de récupération en lieu sûr. Chacun fonctionne une fois, quand vous n'avez pas l'application. Ils ne seront plus affichés.",
+    "copy": "Copier",
+    "copied": "Copié",
+    "copyFailed": "Copie impossible. Sélectionnez les codes et copiez-les vous-même.",
+    "saved": "Je les ai enregistrés",
+    "failed": "L'opération a échoué. Réessayez.",
+    "codesLeft_one": "{{count}} code de récupération restant",
+    "codesLeft_many": "{{count}} codes de récupération restants",
+    "codesLeft_other": "{{count}} codes de récupération restants"
   }
 }

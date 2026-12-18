@@ -54,6 +54,11 @@ public class UserDetailDto : FulowBaseDto<int>
     public bool IsLocked { get; set; }
 
     /// <summary>
+    /// Whether the user signs in with a code of an authenticator app too.
+    /// </summary>
+    public bool TwoFactorEnabled { get; set; }
+
+    /// <summary>
     /// Information about record audit.
     /// </summary>
     public AuditDto<int> AuditInfo { get; set; }
@@ -74,6 +79,7 @@ public class UserDetailDto : FulowBaseDto<int>
         AllowedNotifications = u.AllowedNotifications,
         Provider = u.Provider,
         IsLocked = u.LockoutEnd > DateTimeOffset.UtcNow,
+        TwoFactorEnabled = u.TwoFactorEnabled,
         AuditInfo = new AuditDto<int>(u)
     };
 }

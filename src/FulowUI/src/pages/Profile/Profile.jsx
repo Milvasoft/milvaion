@@ -5,6 +5,7 @@ import accountService from '../../services/accountService'
 import authService from '../../services/authService'
 import Icon from '../../components/Icon'
 import Modal from '../../components/Modal'
+import TwoFactorCard from './TwoFactorCard'
 import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { reportToTour } from '../../utils/tour'
@@ -299,6 +300,9 @@ function Profile() {
               )}
             </div>
           </section>
+
+          {/* The provider of an external account asks for the second step itself. */}
+          {!isExternal && <TwoFactorCard />}
         </div>
 
         <div className="profile-col">

@@ -11,6 +11,12 @@ public static class MessageKey
     public const string UserNotFound = "User.NotFound";
     public const string RoleNotFound = "Role.NotFound";
     public const string WrongPassword = "WrongPassword";
+    public const string TwoFactorWrongCode = nameof(TwoFactorWrongCode);
+    public const string TwoFactorWrongPassword = nameof(TwoFactorWrongPassword);
+    public const string TwoFactorNotEnabled = nameof(TwoFactorNotEnabled);
+    public const string TwoFactorAlreadyEnabled = nameof(TwoFactorAlreadyEnabled);
+    public const string TwoFactorEncryptionKeyMissing = nameof(TwoFactorEncryptionKeyMissing);
+    public const string TwoFactorSecretUnreadable = nameof(TwoFactorSecretUnreadable);
     public const string ExternalIdentityManaged = nameof(ExternalIdentityManaged);
     public const string ProjectMoveWorkerOfAnotherProject = nameof(ProjectMoveWorkerOfAnotherProject);
     public const string ProjectMoveWorkerNotRegistered = nameof(ProjectMoveWorkerNotRegistered);

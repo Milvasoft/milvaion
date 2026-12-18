@@ -65,6 +65,12 @@
         "passwordMismatch": "Les mots de passe ne correspondent pas",
         "updateFailed": "Échec de la mise à jour de l'utilisateur.",
         "createFailed": "Échec de la création de l'utilisateur."
+      },
+      "twoFactor": {
+        "label": "Connexion en deux étapes",
+        "hint": "Pour un utilisateur qui a perdu l'application d'authentification et les codes de récupération. Il se connecte avec le mot de passe seul et peut la configurer à nouveau.",
+        "reset": "Réinitialiser la connexion en deux étapes",
+        "confirm": "Réinitialiser la connexion en deux étapes de {{name}} ? Ses sessions prennent fin et le mot de passe seul suffit pour se connecter."
       }
     }
   },

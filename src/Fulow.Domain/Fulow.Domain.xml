@@ -3813,6 +3813,27 @@
             signed in for a long time.
             </summary>
         </member>
+        <member name="P:Fulow.Domain.User.TwoFactorSecret">
+            <summary>
+            Secret of the authenticator app, encrypted. Set while <c>TwoFactorEnabled</c> is still false when the setup was not
+            confirmed with a code yet.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.User.TwoFactorKeyId">
+            <summary>
+            Id of the key that encrypted <see cref="P:Fulow.Domain.User.TwoFactorSecret"/>.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.User.TwoFactorRecoveryCodes">
+            <summary>
+            Hashes of the recovery codes that were not used yet.
+            </summary>
+        </member>
+        <member name="P:Fulow.Domain.User.TwoFactorLastStep">
+            <summary>
+            Time step of the last accepted code, so a code works once.
+            </summary>
+        </member>
         <member name="P:Fulow.Domain.User.LastModificationDate">
             <inheritdoc/>
         </member>

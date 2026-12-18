@@ -1595,4 +1595,34 @@
   <data name="RejectAgentProposal" xml:space="preserve">
     <value>バックグラウンドエージェントの提案を却下</value>
   </data>
+  <data name="TwoFactorWrongCode" xml:space="preserve">
+    <value>コードが間違っているか、期限切れか、すでに使用されています。</value>
+  </data>
+  <data name="TwoFactorWrongPassword" xml:space="preserve">
+    <value>パスワードが正しくありません。</value>
+  </data>
+  <data name="TwoFactorNotEnabled" xml:space="preserve">
+    <value>2 段階ログインは有効になっていません。</value>
+  </data>
+  <data name="TwoFactorAlreadyEnabled" xml:space="preserve">
+    <value>2 段階ログインはすでに有効です。</value>
+  </data>
+  <data name="TwoFactorEncryptionKeyMissing" xml:space="preserve">
+    <value>2 段階ログインにはサーバーの暗号化キーが必要です (FulowConfig:Secrets:Database:EncryptionKey)。</value>
+  </data>
+  <data name="TwoFactorSecretUnreadable" xml:space="preserve">
+    <value>サーバーが認証アプリのシークレットを読み取れません。リカバリーコードを使用するか、管理者に 2 段階ログインのリセットを依頼してください。</value>
+  </data>
+  <data name="EnableTwoFactor" xml:space="preserve">
+    <value>2 段階ログインを有効化</value>
+  </data>
+  <data name="DisableTwoFactor" xml:space="preserve">
+    <value>2 段階ログインを無効化</value>
+  </data>
+  <data name="RenewRecoveryCodes" xml:space="preserve">
+    <value>リカバリーコードを更新</value>
+  </data>
+  <data name="ResetTwoFactor" xml:space="preserve">
+    <value>ユーザーの 2 段階ログインをリセット</value>
+  </data>
 </root>

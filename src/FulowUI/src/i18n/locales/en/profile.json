@@ -45,5 +45,29 @@
     "hint": "Workspace opens a workflow on one canvas: editing, runs, triggers and versions together. Classic keeps the detail, builder and run pages apart. Saved to your account, so it follows you to other browsers.",
     "workspace": "Workspace",
     "classic": "Classic"
+  },
+  "twoFactor": {
+    "title": "Two-step sign-in",
+    "hint": "After the password, sign-in asks for a code from an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password.",
+    "on": "On",
+    "off": "Off",
+    "setUp": "Set up",
+    "unavailable": "The server has no encryption key, so two-step sign-in cannot be turned on. An administrator sets FulowConfig:Secrets:Database:EncryptionKey.",
+    "continue": "Continue",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "renew": "New recovery codes",
+    "code": "Code from the app",
+    "codeOrRecovery": "Code from the app, or a recovery code",
+    "scan": "Scan the QR code with your authenticator app, or type this key into it. Then enter the code it shows.",
+    "qr": "QR code for the authenticator app",
+    "codesText": "Keep these recovery codes in a safe place. Each works once, when you do not have the app. They are not shown again.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Could not copy. Select the codes and copy them yourself.",
+    "saved": "I saved them",
+    "failed": "That did not work. Try again.",
+    "codesLeft_one": "{{count}} recovery code left",
+    "codesLeft_other": "{{count}} recovery codes left"
   }
 }

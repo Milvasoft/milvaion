@@ -24,6 +24,10 @@
     "usernameRequired": "Veuillez saisir votre nom d'utilisateur",
     "passwordRequired": "Veuillez saisir votre mot de passe",
     "failed": "Échec de la connexion. Veuillez vérifier vos identifiants.",
-    "unexpected": "Une erreur inattendue s'est produite. Veuillez réessayer."
-  }
+    "unexpected": "Une erreur inattendue s'est produite. Veuillez réessayer.",
+    "codeRequired": "Veuillez entrer le code"
+  },
+  "codeText": "Entrez le code de votre application d'authentification ou un code de récupération",
+  "code": "Code",
+  "back": "Retour"
 }

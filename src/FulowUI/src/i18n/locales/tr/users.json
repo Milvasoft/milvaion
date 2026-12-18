@@ -63,6 +63,12 @@
         "passwordMismatch": "Parolalar eşleşmiyor",
         "updateFailed": "Kullanıcı güncellenemedi.",
         "createFailed": "Kullanıcı oluşturulamadı."
+      },
+      "twoFactor": {
+        "label": "İki adımlı giriş",
+        "hint": "Doğrulama uygulamasını ve kurtarma kodlarını kaybeden kullanıcı için. Kullanıcı yalnızca parolasıyla girer ve isterse yeniden kurar.",
+        "reset": "İki adımlı girişi sıfırla",
+        "confirm": "{{name}} kullanıcısının iki adımlı girişi sıfırlansın mı? Kullanıcının oturumları kapanır ve giriş için parola yeterli olur."
       }
     }
   },

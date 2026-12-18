@@ -16,7 +16,18 @@ export const accountService = {
       oldPassword,
       newPassword
     })
-  }
+  },
+
+  getTwoFactor: async () => api.get('/account/two-factor'),
+
+  /** Makes a secret for an authenticator app; nothing changes until enableTwoFactor gets a code of it. */
+  setupTwoFactor: async (password) => api.post('/account/two-factor/setup', { password }),
+
+  enableTwoFactor: async (code) => api.post('/account/two-factor/enable', { code }),
+
+  renewRecoveryCodes: async (password, code) => api.post('/account/two-factor/recovery-codes', { password, code }),
+
+  disableTwoFactor: async (password, code) => api.post('/account/two-factor/disable', { password, code })
 }
 
 export default accountService

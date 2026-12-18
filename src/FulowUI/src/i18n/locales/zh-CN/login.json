@@ -24,6 +24,10 @@
     "usernameRequired": "请输入用户名",
     "passwordRequired": "请输入密码",
     "failed": "登录失败，请检查您的凭据。",
-    "unexpected": "发生意外错误，请重试。"
-  }
+    "unexpected": "发生意外错误，请重试。",
+    "codeRequired": "请输入验证码"
+  },
+  "codeText": "请输入身份验证器应用中的验证码或恢复码",
+  "code": "验证码",
+  "back": "返回"
 }

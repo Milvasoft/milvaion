@@ -1595,4 +1595,34 @@ Maksimum dosya boyutu:
   <data name="RejectAgentProposal" xml:space="preserve">
     <value>Arka plan ajanının önerisi reddedildi</value>
   </data>
+  <data name="TwoFactorWrongCode" xml:space="preserve">
+    <value>Kod yanlış, süresi dolmuş veya daha önce kullanılmış.</value>
+  </data>
+  <data name="TwoFactorWrongPassword" xml:space="preserve">
+    <value>Parola yanlış.</value>
+  </data>
+  <data name="TwoFactorNotEnabled" xml:space="preserve">
+    <value>İki adımlı giriş açık değil.</value>
+  </data>
+  <data name="TwoFactorAlreadyEnabled" xml:space="preserve">
+    <value>İki adımlı giriş zaten açık.</value>
+  </data>
+  <data name="TwoFactorEncryptionKeyMissing" xml:space="preserve">
+    <value>İki adımlı giriş için sunucuda bir şifreleme anahtarı gerekir (FulowConfig:Secrets:Database:EncryptionKey).</value>
+  </data>
+  <data name="TwoFactorSecretUnreadable" xml:space="preserve">
+    <value>Sunucu, doğrulama uygulamanızın anahtarını okuyamıyor. Bir kurtarma kodu kullanın veya yöneticiden iki adımlı girişi sıfırlamasını isteyin.</value>
+  </data>
+  <data name="EnableTwoFactor" xml:space="preserve">
+    <value>İki adımlı giriş açıldı</value>
+  </data>
+  <data name="DisableTwoFactor" xml:space="preserve">
+    <value>İki adımlı giriş kapatıldı</value>
+  </data>
+  <data name="RenewRecoveryCodes" xml:space="preserve">
+    <value>Kurtarma kodları yenilendi</value>
+  </data>
+  <data name="ResetTwoFactor" xml:space="preserve">
+    <value>Bir kullanıcının iki adımlı girişi sıfırlandı</value>
+  </data>
 </root>

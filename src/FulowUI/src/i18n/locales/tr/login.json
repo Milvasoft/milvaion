@@ -24,6 +24,10 @@
     "usernameRequired": "Lütfen kullanıcı adınızı girin",
     "passwordRequired": "Lütfen parolanızı girin",
     "failed": "Giriş başarısız. Lütfen bilgilerinizi kontrol edin.",
-    "unexpected": "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin."
-  }
+    "unexpected": "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.",
+    "codeRequired": "Lütfen kodu girin"
+  },
+  "codeText": "Doğrulama uygulamanızdaki kodu veya bir kurtarma kodu girin",
+  "code": "Kod",
+  "back": "Geri"
 }

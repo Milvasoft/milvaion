@@ -4,6 +4,7 @@ import { t as translate } from '../../i18n'
 import userService from '../../services/userService'
 import roleService from '../../services/roleService'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
@@ -290,6 +291,28 @@ function UserList() {
     }
   }
 
+  const handleResetTwoFactor = async () => {
+    const confirmed = await showConfirm(
+      t('users.form.twoFactor.confirm', { name: editingUser.userName }),
+      t('users.form.twoFactor.reset'),
+      t('users.form.twoFactor.reset'),
+      t('common:actions.cancel')
+    )
+    if (!confirmed) return
+
+    try {
+      const response = await userService.resetTwoFactor(editingUser.id)
+      if (response?.isSuccess === false) {
+        setFormError(response.messages?.[0]?.message || t('users.form.errors.updateFailed'))
+        return
+      }
+      setEditingUser(prev => ({ ...prev, twoFactorEnabled: false }))
+      reportToTour('two-step sign-in reset')
+    } catch (err) {
+      setFormError(err.response?.data?.messages?.[0]?.message || t('common:errors.generic'))
+    }
+  }
+
   const toggleRole = (roleId) => {
     setFormData(prev => ({
       ...prev,
@@ -504,6 +527,16 @@ function UserList() {
                   disabled={isExternalUser}
                 />
               </div>
+
+              {editingUser?.twoFactorEnabled && (
+                <div className="form-group">
+                  <label><InfoTip text={t('users.form.twoFactor.hint')} /> {t('users.form.twoFactor.label')}</label>
+                  <button type="button" className="btn btn-secondary" data-tour="users.reset-two-factor" onClick={handleResetTwoFactor}>
+                    <Icon name="lock_reset" size={16} />
+                    {t('users.form.twoFactor.reset')}
+                  </button>
+                </div>
+              )}
 
               {(formData.password || !editingUser) && (
                 <div className="form-group">
