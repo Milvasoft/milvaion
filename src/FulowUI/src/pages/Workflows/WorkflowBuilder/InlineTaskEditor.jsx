@@ -60,10 +60,10 @@ function InlineTaskEditor({ step, jobs, workers = [], onChange, onJobResolved, c
       <div className="wfb-field">
         <label><InfoTip text={inline ? t('editor.inlineHint') : t('editor.existingHint')} />{t('editor.runs')}</label>
         <div className="jdf-view" role="tablist" aria-label={t('editor.runs')}>
-          <button type="button" role="tab" aria-selected={!inline} className={!inline ? 'is-on' : ''} onClick={() => inline && onChange(asExistingJob(step))}>
+          <button data-tour="task.existing-job" type="button" role="tab" aria-selected={!inline} className={!inline ? 'is-on' : ''} onClick={() => inline && onChange(asExistingJob(step))}>
             <Icon name="work" size={16} />{t('editor.existingJob')}
           </button>
-          <button type="button" role="tab" aria-selected={inline} className={inline ? 'is-on' : ''} disabled={converting} onClick={() => !inline && makeInline()}>
+          <button data-tour="task.inline" type="button" role="tab" aria-selected={inline} className={inline ? 'is-on' : ''} disabled={converting} onClick={() => !inline && makeInline()}>
             <Icon name="bolt" size={16} />{t('editor.inlineTask')}
           </button>
         </div>
@@ -89,7 +89,7 @@ function InlineTaskEditor({ step, jobs, workers = [], onChange, onJobResolved, c
         <>
           <div className="wfb-field">
             <label>{t('editor.worker')}</label>
-            <Select className="wfb-select" value={task.workerId} onChange={e => onChange(withInlineTask(step, { workerId: e.target.value }))} aria-label={t('editor.worker')}>
+            <Select data-tour="task.worker" className="wfb-select" value={task.workerId} onChange={e => onChange(withInlineTask(step, { workerId: e.target.value }))} aria-label={t('editor.worker')}>
               <option value="">{t('editor.pickWorker')}</option>
               {unknownWorker && <option value={task.workerId}>{t('editor.offlineWorker', { id: task.workerId })}</option>}
               {usable.map(w => <option key={w.workerId} value={w.workerId}>{w.displayName || w.workerId}</option>)}
@@ -99,6 +99,7 @@ function InlineTaskEditor({ step, jobs, workers = [], onChange, onJobResolved, c
           <div className="wfb-field">
             <label>{t('editor.jobType')}</label>
             <Select
+              data-tour="task.job-type"
               className="wfb-select"
               value={task.jobType}
               disabled={!task.workerId}

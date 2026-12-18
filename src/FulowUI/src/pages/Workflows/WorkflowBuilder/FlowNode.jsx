@@ -224,6 +224,7 @@ function FlowNode({ id, data, selected }) {
             <button
               key={action}
               type="button"
+              data-tour={action === 'more' ? 'canvas.step-menu' : undefined}
               className={`wfb-node-toolbar-btn${action === 'delete' ? ' wfb-node-toolbar-btn--danger' : ''}`}
               title={label}
               aria-label={label}

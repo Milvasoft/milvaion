@@ -14,6 +14,7 @@ function AddNextButton({ stepId, handleId, label = null, connected, onAddNext, s
 
   return (
     <button
+      data-tour="canvas.add-next"
       type="button"
       className={`wfb-add-next nodrag nopan${connected ? ' is-connected' : ''}`}
       style={style}

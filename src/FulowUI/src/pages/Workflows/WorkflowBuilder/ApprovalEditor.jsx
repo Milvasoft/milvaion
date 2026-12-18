@@ -23,8 +23,23 @@ const loadChannels = () => (channelsRequest ??= notificationChannelService.getAl
   .then(r => (r?.data?.channels ?? []).map(c => ({ name: c.name, enabled: c.enabled, global: c.projectId == null })))
   .catch(() => []))
 
+// Names of the controls for guided tours (data-tour; see klavoz.map.json).
+const ROLE_TOURS = { name: 'approval.role', add: 'approval.add-role', remove: 'approval.remove-role' }
+const CHANNEL_TOURS = { name: 'approval.channel', add: 'approval.add-channel', remove: 'approval.remove-channel' }
+const FORM_TOURS = {
+  fieldsView: 'approval-form.fields-view',
+  jsonView: 'approval-form.json-view',
+  addField: 'approval-form.add-field',
+  removeField: 'approval-form.remove-field',
+  name: 'approval-form.field-name',
+  type: 'approval-form.field-type',
+  description: 'approval-form.field-description',
+  required: 'approval-form.field-required',
+  json: 'approval-form.json',
+}
+
 /** Names picked from a list, or typed. */
-function NameList({ id, label, names, options, placeholder, onChange, hint }) {
+function NameList({ tours, id, label, names, options, placeholder, onChange, hint }) {
   const { t } = useTranslation('builder')
   const [draft, setDraft] = useState('')
   const listId = `${id}-options`
@@ -44,7 +59,7 @@ function NameList({ id, label, names, options, placeholder, onChange, hint }) {
           {names.map(name => (
             <span key={name} className="wfb-name-chip">
               {name}
-              <button type="button" onClick={() => onChange(names.filter(n => n !== name))} aria-label={t('fields.remove', { name })} title={t('fields.remove', { name })}>
+              <button type="button" data-tour={tours.remove} onClick={() => onChange(names.filter(n => n !== name))} aria-label={t('fields.remove', { name })} title={t('fields.remove', { name })}>
                 <Icon name="close" size={12} />
               </button>
             </span>
@@ -53,6 +68,7 @@ function NameList({ id, label, names, options, placeholder, onChange, hint }) {
       )}
       <div className="wfb-name-add">
         <input
+          data-tour={tours.name}
           data-field-drop="off"
           id={id}
           className="wfb-input"
@@ -66,7 +82,7 @@ function NameList({ id, label, names, options, placeholder, onChange, hint }) {
         <datalist id={listId}>
           {options.filter(o => !names.includes(o.name)).map(o => <option key={o.name} value={o.name}>{o.note}</option>)}
         </datalist>
-        <button type="button" className="wfb-btn-xs" onClick={add} disabled={!draft.trim()}>
+        <button type="button" data-tour={tours.add} className="wfb-btn-xs" onClick={add} disabled={!draft.trim()}>
           <Icon name="add" size={13} /> {t('common:actions.add')}
         </button>
       </div>
@@ -125,6 +141,7 @@ export function ApprovalEditor({ step, onChange, context }) {
       <div className="wfb-field">
         <label><InfoTip text={t('approval.titleHint')} />{t('approval.title')}</label>
         <TemplateInput
+          tour="approval.title"
           value={config.title ?? ''}
           onChange={value => set('title', value)}
           context={context}
@@ -136,6 +153,7 @@ export function ApprovalEditor({ step, onChange, context }) {
       <div className="wfb-field">
         <label>{t('approval.message')}</label>
         <TemplateInput
+          tour="approval.message"
           value={config.message ?? ''}
           onChange={value => set('message', value)}
           context={context}
@@ -145,6 +163,7 @@ export function ApprovalEditor({ step, onChange, context }) {
       </div>
 
       <NameList
+        tours={ROLE_TOURS}
         id={`roles-${step.tempId}`}
         label={t('approval.roles')}
         names={approverRoles}
@@ -155,6 +174,7 @@ export function ApprovalEditor({ step, onChange, context }) {
       />
 
       <NameList
+        tours={CHANNEL_TOURS}
         id={`channels-${step.tempId}`}
         label={t('approval.channels')}
         names={channelNames}
@@ -166,7 +186,7 @@ export function ApprovalEditor({ step, onChange, context }) {
 
       <div className="wfb-field">
         <label className="wfb-check">
-          <input type="checkbox" checked={config.allowLinkDecision === true} onChange={e => set('allowLinkDecision', e.target.checked)} />
+          <input data-tour="approval.allow-links" type="checkbox" checked={config.allowLinkDecision === true} onChange={e => set('allowLinkDecision', e.target.checked)} />
           {t('approval.allowLinks')}
         </label>
         {config.allowLinkDecision === true && (
@@ -180,6 +200,7 @@ export function ApprovalEditor({ step, onChange, context }) {
 
       <div className="wfb-field">
         <InputSchemaEditor
+          tours={FORM_TOURS}
           text={schemaText}
           onChange={changeForm}
           title={t('approval.form')}
@@ -191,11 +212,12 @@ export function ApprovalEditor({ step, onChange, context }) {
 
       <div className="wfb-field">
         <label className="wfb-check">
-          <input type="checkbox" checked={timeout != null} onChange={e => set('timeoutSeconds', e.target.checked ? 172800 : null)} />
+          <input data-tour="approval.time-limit" type="checkbox" checked={timeout != null} onChange={e => set('timeoutSeconds', e.target.checked ? 172800 : null)} />
           {t('timeout.toggle')}
         </label>
         {timeout != null && (
           <input
+            data-tour="approval.time-limit-seconds"
             className="wfb-input"
             type="number"
             min={1}

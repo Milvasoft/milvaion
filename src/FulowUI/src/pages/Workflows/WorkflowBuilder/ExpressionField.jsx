@@ -6,11 +6,11 @@ import { TemplatePreview } from './ExpressionPreview'
 import FieldTextarea from './FieldTextarea'
 import { insertReference, isSingleExpression, appendRule, ruleText } from './expressions'
 
-/** A text that may hold expressions: fields can be put into it, and it is previewed below. */
-export function TemplateInput({ value, onChange, context, rows = 1, placeholder, ariaLabel }) {
+/** A text that may hold expressions: fields can be put into it, and it is previewed below. `tour` names its box for guided tours. */
+export function TemplateInput({ value, onChange, context, rows = 1, placeholder, ariaLabel, tour }) {
   return (
     <>
-      <FieldTextarea value={value} onChange={onChange} insert={insertReference} rows={rows} placeholder={placeholder} aria-label={ariaLabel} />
+      <FieldTextarea data-tour={tour} value={value} onChange={onChange} insert={insertReference} rows={rows} placeholder={placeholder} aria-label={ariaLabel} />
       <TemplatePreview template={value} context={context} />
     </>
   )
@@ -34,7 +34,7 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
 
   if (!open) {
     return (
-      <button type="button" className="wfb-btn-xs wfb-rule-toggle" onClick={() => setOpen(true)}>
+      <button data-tour="expression.add-comparison" type="button" className="wfb-btn-xs wfb-rule-toggle" onClick={() => setOpen(true)}>
         <Icon name="add" size={13} /> {t('rule.add')}
       </button>
     )
@@ -58,10 +58,10 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
   return (
     <div className="wfb-rule">
       <div className="wfb-rule-row">
-        <Select className="wfb-select" value={step.key} onChange={e => setStepKey(e.target.value)} aria-label={t('rule.step')}>
+        <Select data-tour="expression.step" className="wfb-select" value={step.key} onChange={e => setStepKey(e.target.value)} aria-label={t('rule.step')}>
           {steps.map(s => <option key={s.key} value={s.key}>{s.stepName || s.key}</option>)}
         </Select>
-        <Select className="wfb-select" value={kind} onChange={e => changeKind(e.target.value)} aria-label={t('rule.what')}>
+        <Select data-tour="expression.compare" className="wfb-select" value={kind} onChange={e => changeKind(e.target.value)} aria-label={t('rule.what')}>
           <option value="status">{t('rule.status')}</option>
           <option value="field">{t('rule.resultField')}</option>
         </Select>
@@ -71,6 +71,7 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
         {kind === 'field' && (
           <>
             <input
+              data-tour="expression.field"
               data-field-drop="off"
               className="wfb-input"
               value={field}
@@ -84,15 +85,15 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
             </datalist>
           </>
         )}
-        <Select className="wfb-select" value={operator} onChange={e => setOperator(e.target.value)} aria-label={t('rule.operator')}>
+        <Select data-tour="expression.operator" className="wfb-select" value={operator} onChange={e => setOperator(e.target.value)} aria-label={t('rule.operator')}>
           {(kind === 'status' ? operators.slice(0, 2) : operators).map(op => <option key={op} value={op}>{op}</option>)}
         </Select>
         {kind === 'status' ? (
-          <Select className="wfb-select" value={value} onChange={e => setValue(e.target.value)} aria-label={t('common:fields.status')}>
+          <Select data-tour="expression.value" className="wfb-select" value={value} onChange={e => setValue(e.target.value)} aria-label={t('common:fields.status')}>
             {statuses.map(status => <option key={status} value={status}>{status}</option>)}
           </Select>
         ) : (
-          <input data-field-drop="off" className="wfb-input" value={value} onChange={e => setValue(e.target.value)} placeholder={t('rule.valuePlaceholder')} aria-label={t('common:fields.value')} />
+          <input data-tour="expression.value" data-field-drop="off" className="wfb-input" value={value} onChange={e => setValue(e.target.value)} placeholder={t('rule.valuePlaceholder')} aria-label={t('common:fields.value')} />
         )}
       </div>
 
@@ -100,11 +101,11 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
 
       <div className="wfb-input-add">
         {empty
-          ? <button type="button" className="wfb-btn-xs" onClick={() => add('&&')}>{t('common:actions.add')}</button>
+          ? <button data-tour="expression.insert-and" type="button" className="wfb-btn-xs" onClick={() => add('&&')}>{t('common:actions.add')}</button>
           : (
             <>
-              <button type="button" className="wfb-btn-xs" disabled={!extendable} onClick={() => add('&&')}>{t('rule.and')}</button>
-              <button type="button" className="wfb-btn-xs" disabled={!extendable} onClick={() => add('||')}>{t('rule.or')}</button>
+              <button data-tour="expression.insert-and" type="button" className="wfb-btn-xs" disabled={!extendable} onClick={() => add('&&')}>{t('rule.and')}</button>
+              <button data-tour="expression.insert-or" type="button" className="wfb-btn-xs" disabled={!extendable} onClick={() => add('||')}>{t('rule.or')}</button>
             </>
           )}
         <button type="button" className="wfb-btn-xs" onClick={() => setOpen(false)}>{t('common:actions.close')}</button>
@@ -121,13 +122,14 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
  * @param {object[]} steps Steps that can be read, with their keys.
  * @param {(step: object) => object[]} fieldsOf Result fields of a step.
  */
-function ExpressionField({ value, onChange, context, steps, fieldsOf, ariaLabel }) {
+function ExpressionField({ value, onChange, context, steps, fieldsOf, ariaLabel, tour }) {
   const { t } = useTranslation('builder')
   const text = typeof value === 'string' ? value : ''
 
   return (
     <div className="wfb-expression">
       <TemplateInput
+        tour={tour}
         value={text}
         onChange={onChange}
         context={context}

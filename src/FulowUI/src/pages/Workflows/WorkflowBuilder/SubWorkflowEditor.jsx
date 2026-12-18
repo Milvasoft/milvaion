@@ -40,6 +40,7 @@ function ItemsField({ step, config, context, onConfig, onItemSample }) {
         <label>{t('subWorkflow.items')}</label>
         <FieldsContext.Provider value={withoutItem}>
           <TemplateInput
+            tour="subworkflow.items"
             value={items}
             onChange={value => onConfig({ ...config, items: value })}
             context={null}
@@ -53,6 +54,7 @@ function ItemsField({ step, config, context, onConfig, onItemSample }) {
       <div className="wfb-field">
         <label htmlFor={`concurrency-${step.tempId}`}><InfoTip text={t('subWorkflow.concurrencyHint', { max: MAX_CONCURRENCY })} />{t('subWorkflow.concurrency')}</label>
         <input
+          data-tour="subworkflow.concurrency"
           id={`concurrency-${step.tempId}`}
           className="wfb-input"
           type="number"
@@ -116,10 +118,10 @@ function SubWorkflowEditor({ step, workflowId, onChange, context, itemContext = 
         <div className="wfb-field">
           <label><InfoTip text={t('subWorkflow.modeHint')} />{t('subWorkflow.mode')}</label>
           <div className="wfb-segmented" role="radiogroup" aria-label={t('subWorkflow.mode')}>
-            <button type="button" role="radio" aria-checked={inBox} className={inBox ? 'is-active' : ''} onClick={() => !inBox && setMode(true)}>
+            <button data-tour="subworkflow.steps-inside" type="button" role="radio" aria-checked={inBox} className={inBox ? 'is-active' : ''} onClick={() => !inBox && setMode(true)}>
               <Icon name="select_all" size={14} /> {t('subWorkflow.modeBox')}
             </button>
-            <button type="button" role="radio" aria-checked={!inBox} className={!inBox ? 'is-active' : ''} onClick={() => inBox && setMode(false)}>
+            <button data-tour="subworkflow.other-workflow" type="button" role="radio" aria-checked={!inBox} className={!inBox ? 'is-active' : ''} onClick={() => inBox && setMode(false)}>
               <Icon name="account_tree" size={14} /> {t('subWorkflow.modeWorkflow')}
             </button>
           </div>
@@ -130,6 +132,7 @@ function SubWorkflowEditor({ step, workflowId, onChange, context, itemContext = 
       <div className="wfb-field">
         <label htmlFor={`subworkflow-${step.tempId}`}>{t('subWorkflow.workflow')}</label>
         <Select
+          data-tour="subworkflow.workflow"
           id={`subworkflow-${step.tempId}`}
           className="wfb-select"
           value={config.workflowId || ''}
@@ -146,7 +149,7 @@ function SubWorkflowEditor({ step, workflowId, onChange, context, itemContext = 
         {target && !target.isActive && <span className="wfb-hint wfb-hint--problem">{t('subWorkflow.inactive')}</span>}
         {target === null && config.workflowId && <span className="wfb-hint wfb-hint--problem">{t('subWorkflow.unreadable')}</span>}
         {target && (
-          <Link className="wfb-hint" to={`/workflows/${target.id}`} target="_blank" rel="noreferrer">
+          <Link data-tour="subworkflow.open" className="wfb-hint" to={`/workflows/${target.id}`} target="_blank" rel="noreferrer">
             <Icon name="open_in_new" size={12} /> {t('subWorkflow.open', { name: target.name })}
           </Link>
         )}
@@ -157,6 +160,7 @@ function SubWorkflowEditor({ step, workflowId, onChange, context, itemContext = 
         <div className="wfb-field">
           <label htmlFor={`subworkflow-version-${step.tempId}`}><InfoTip text={t('subWorkflow.versionHint')} />{t('subWorkflow.version')}</label>
           <Select
+            data-tour="subworkflow.version"
             id={`subworkflow-version-${step.tempId}`}
             className="wfb-select"
             value={config.version == null ? '' : String(config.version)}

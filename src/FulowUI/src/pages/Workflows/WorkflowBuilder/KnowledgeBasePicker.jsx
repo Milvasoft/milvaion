@@ -19,9 +19,9 @@ const OTHER = '__other__'
 /**
  * The knowledge base of a node or an agent tool, by name: one of the project's bases, or a name
  * typed when there is no list or the base is made later. A base saved by its id, as the API
- * accepts, is shown as that base.
+ * accepts, is shown as that base. `tour` names it for guided tours.
  */
-function KnowledgeBasePicker({ value, onChange, id }) {
+function KnowledgeBasePicker({ value, onChange, id, tour }) {
   const { t } = useTranslation('knowledge')
   const [bases, setBases] = useState([])
   const [another, setAnother] = useState(false)
@@ -38,12 +38,13 @@ function KnowledgeBasePicker({ value, onChange, id }) {
   const typing = another || (!!value && !found)
 
   if (bases.length === 0) {
-    return <input data-field-drop="off" id={id} className="wfb-input" value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={t('picker.placeholder')} aria-label={t('picker.label')} />
+    return <input data-tour={tour} data-field-drop="off" id={id} className="wfb-input" value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={t('picker.placeholder')} aria-label={t('picker.label')} />
   }
 
   return (
     <>
       <Select
+        data-tour={tour}
         id={id}
         className="wfb-select"
         value={typing ? OTHER : found?.name ?? ''}
@@ -62,7 +63,7 @@ function KnowledgeBasePicker({ value, onChange, id }) {
         {bases.map(base => <option key={base.id ?? base.name} value={base.name}>{base.name}</option>)}
         <option value={OTHER}>{t('picker.another')}</option>
       </Select>
-      {typing && <input data-field-drop="off" className="wfb-input" value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={t('picker.placeholder')} aria-label={t('picker.label')} />}
+      {typing && <input data-tour="knowledge-base.typed-name" data-field-drop="off" className="wfb-input" value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={t('picker.placeholder')} aria-label={t('picker.label')} />}
       {typing && value && !found && !value.includes('{{') && <span className="wfb-hint">{t('picker.notFound', { name: value })}</span>}
     </>
   )

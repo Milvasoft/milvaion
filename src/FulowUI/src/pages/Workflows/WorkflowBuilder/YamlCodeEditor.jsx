@@ -69,9 +69,10 @@ const problemGutter = gutter({
 
 /**
  * The YAML of a workflow in CodeMirror, with the lines that have a problem marked. `value` in, `onChange(text)` out, as
- * the app's other code editor; a value set from outside replaces the text only when it differs.
+ * the app's other code editor; a value set from outside replaces the text only when it differs. `tour` names the box
+ * that is typed in for guided tours.
  */
-function YamlCodeEditor({ value, onChange, problems = [], ariaLabel }) {
+function YamlCodeEditor({ value, onChange, problems = [], ariaLabel, tour }) {
   const hostRef = useRef(null)
   const viewRef = useRef(null)
   const onChangeRef = useRef(onChange)
@@ -96,7 +97,7 @@ function YamlCodeEditor({ value, onChange, problems = [], ariaLabel }) {
           appEditorTheme,
           appSyntaxHighlighting,
           problemsField,
-          EditorView.contentAttributes.of(ariaLabel ? { 'aria-label': ariaLabel } : {}),
+          EditorView.contentAttributes.of({ ...(ariaLabel ? { 'aria-label': ariaLabel } : {}), ...(tour ? { 'data-tour': tour } : {}) }),
           EditorView.updateListener.of(update => {
             if (update.docChanged) onChangeRef.current?.(update.state.doc.toString())
           }),
@@ -136,6 +137,7 @@ YamlCodeEditor.propTypes = {
   onChange: PropTypes.func,
   problems: PropTypes.arrayOf(PropTypes.shape({ line: PropTypes.number, message: PropTypes.string })),
   ariaLabel: PropTypes.string,
+  tour: PropTypes.string,
 }
 
 export default YamlCodeEditor

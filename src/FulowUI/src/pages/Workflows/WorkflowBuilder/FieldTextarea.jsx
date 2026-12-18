@@ -78,6 +78,7 @@ function FieldPicker({ anchor, onPick, onClose }) {
       <div className="wfb-palette-search">
         <Icon name="search" size={16} />
         <input
+          data-tour="fields.search"
           autoFocus
           type="text"
           value={query}
@@ -97,6 +98,7 @@ function FieldPicker({ anchor, onPick, onClose }) {
             <button
               type="button"
               role="option"
+              data-tour="fields.option"
               aria-selected={index === highlight}
               className={`wfb-palette-item${index === highlight ? ' is-highlighted' : ''}`}
               onMouseEnter={() => setHighlight(index)}
@@ -173,7 +175,7 @@ function FieldTextarea({ value, onChange, insert, className = 'wfb-textarea', ..
         }}
         spellCheck={false}
       />
-      <button type="button" className="wfb-field-insert" onClick={open} title={t('picker.insertShortcut')} aria-label={rest['aria-label'] ? t('picker.insertInto', { field: rest['aria-label'] }) : t('picker.insertIntoText')}>
+      <button data-tour="fields.insert" type="button" className="wfb-field-insert" onClick={open} title={t('picker.insertShortcut')} aria-label={rest['aria-label'] ? t('picker.insertInto', { field: rest['aria-label'] }) : t('picker.insertIntoText')}>
         <Icon name="data_object" size={14} />
       </button>
 

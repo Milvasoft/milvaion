@@ -62,24 +62,24 @@ function RuleRow({ rule, groups, onChange, onRemove }) {
 
   return (
     <div className="wfb-cond-rule">
-      <Select className="wfb-select wfb-cond-field" value={optionId(rule.field)} onChange={e => pickField(e.target.value)} aria-label={t('cond.field')}>
+      <Select data-tour="condition.field" className="wfb-select wfb-cond-field" value={optionId(rule.field)} onChange={e => pickField(e.target.value)} aria-label={t('cond.field')}>
         <option value="">{t('cond.pickField')}</option>
         {rule.field && !all.some(o => optionId(o) === optionId(rule.field)) && <option value={optionId(rule.field)}>{rule.field.label ?? rule.field.ref}</option>}
         {/* The labels name their step; the list is searched when it is long. */}
         {all.map(o => <option key={optionId(o)} value={optionId(o)} data-icon={o.status ? 'flag' : o.count ? 'tag' : 'data_object'}>{o.label}</option>)}
       </Select>
-      <Select className="wfb-select wfb-cond-op" value={rule.operator} onChange={e => onChange({ ...rule, operator: e.target.value })} aria-label={t('cond.operator')}>
+      <Select data-tour="condition.operator" className="wfb-select wfb-cond-op" value={rule.operator} onChange={e => onChange({ ...rule, operator: e.target.value })} aria-label={t('cond.operator')}>
         {operators.map(o => <option key={o.id} value={o.id}>{t(`cond.ops.${o.id}`)}</option>)}
       </Select>
       {operator.value && (field?.status ? (
-        <Select className="wfb-select wfb-cond-value" value={rule.value} onChange={e => onChange({ ...rule, value: e.target.value })} aria-label={t('cond.value')}>
+        <Select data-tour="condition.value" className="wfb-select wfb-cond-value" value={rule.value} onChange={e => onChange({ ...rule, value: e.target.value })} aria-label={t('cond.value')}>
           {STATUSES.map(s => <option key={s} value={s}>{t(`cond.statuses.${s}`)}</option>)}
         </Select>
       ) : (
-        <input data-field-drop="off" className="wfb-input wfb-cond-value" value={rule.value ?? ''} onChange={e => onChange({ ...rule, value: e.target.value })} placeholder={t('cond.valuePlaceholder')} aria-label={t('cond.value')} />
+        <input data-tour="condition.value" data-field-drop="off" className="wfb-input wfb-cond-value" value={rule.value ?? ''} onChange={e => onChange({ ...rule, value: e.target.value })} placeholder={t('cond.valuePlaceholder')} aria-label={t('cond.value')} />
       ))}
       {problem && <span className="wfb-cond-problem" role="alert">{t(`cond.problems.${problem}`)}</span>}
-      <button type="button" className="wfb-cond-remove" onClick={onRemove} title={t('cond.remove')} aria-label={t('cond.remove')}>
+      <button data-tour="condition.remove-rule" type="button" className="wfb-cond-remove" onClick={onRemove} title={t('cond.remove')} aria-label={t('cond.remove')}>
         <Icon name="close" size={16} />
       </button>
     </div>
@@ -107,23 +107,23 @@ function ConditionBuilder({ config, onChange, context, steps, fieldsOf }) {
   return (
     <div className="wfb-cond">
       <div className="jdf-view wfb-cond-mode" role="tablist" aria-label={t('panel.expression')}>
-        <button type="button" role="tab" aria-selected={mode === 'rules'} className={mode === 'rules' ? 'is-on' : ''} onClick={() => setMode('rules')}>
+        <button data-tour="condition.rules" type="button" role="tab" aria-selected={mode === 'rules'} className={mode === 'rules' ? 'is-on' : ''} onClick={() => setMode('rules')}>
           <Icon name="checklist" size={16} />{t('cond.rulesMode')}
         </button>
-        <button type="button" role="tab" aria-selected={mode === 'expression'} className={mode === 'expression' ? 'is-on' : ''} onClick={() => setMode('expression')}>
+        <button data-tour="condition.expression" type="button" role="tab" aria-selected={mode === 'expression'} className={mode === 'expression' ? 'is-on' : ''} onClick={() => setMode('expression')}>
           <Icon name="data_object" size={16} />{t('cond.expressionMode')}
         </button>
       </div>
 
       {mode === 'expression' ? (
-        <ExpressionField value={expression} onChange={next => onChange({ ...config, expression: next })} context={context} steps={steps} fieldsOf={fieldsOf} ariaLabel={t('panel.conditionExpression')} />
+        <ExpressionField tour="condition.expression-text" value={expression} onChange={next => onChange({ ...config, expression: next })} context={context} steps={steps} fieldsOf={fieldsOf} ariaLabel={t('panel.conditionExpression')} />
       ) : (
         <>
           {handWritten && <span className="wfb-data-note">{t('cond.replacesExpression')}</span>}
 
           <div className="wfb-cond-join">
             <span>{t('cond.trueWhen')}</span>
-            <Select className="wfb-select" value={rules.join} onChange={e => setRules({ ...rules, items, join: e.target.value })} aria-label={t('cond.join')}>
+            <Select data-tour="condition.join" className="wfb-select" value={rules.join} onChange={e => setRules({ ...rules, items, join: e.target.value })} aria-label={t('cond.join')}>
               <option value="and">{t('cond.all')}</option>
               <option value="or">{t('cond.any')}</option>
             </Select>
@@ -133,7 +133,7 @@ function ConditionBuilder({ config, onChange, context, steps, fieldsOf }) {
             <RuleRow key={index} rule={rule} groups={groups} onChange={next => setItem(index, next)} onRemove={() => removeItem(index)} />
           ))}
 
-          <button type="button" className="wfb-btn-xs wfb-cond-add" onClick={() => setRules({ ...rules, items: [...items, newRule()] })}>
+          <button data-tour="condition.add-rule" type="button" className="wfb-btn-xs wfb-cond-add" onClick={() => setRules({ ...rules, items: [...items, newRule()] })}>
             <Icon name="add" size={13} /> {t('cond.addRule')}
           </button>
 

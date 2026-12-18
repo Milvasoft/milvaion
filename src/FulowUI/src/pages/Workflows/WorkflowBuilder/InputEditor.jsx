@@ -13,6 +13,11 @@ import FileField from '../../../components/JobDataForm/FileField'
 import { isFileRef } from '../../../utils/fileRefs'
 import { allowFieldDrop, readFieldDrop, fieldExpression, fieldName, insertIntoJson } from './expressions'
 
+// Names of the fields for guided tours (data-tour; see klavoz.map.json).
+const NAME_TOUR = 'step-input.field-name'
+const VALUE_TOUR = 'step-input.field-value'
+const JSON_TOUR = 'step-input.json'
+
 /** A value that is not a text, edited as JSON. Half-typed JSON stays here until it parses. */
 function JsonValueInput({ name, value, context, onChange }) {
   const { t } = useTranslation('builder')
@@ -52,6 +57,7 @@ function JsonValueInput({ name, value, context, onChange }) {
   return (
     <>
       <FieldTextarea
+        data-tour={VALUE_TOUR}
         value={json}
         onChange={change}
         insert={insertIntoJson}
@@ -103,17 +109,18 @@ function InputRow({ name, value, taken, context, fileHint, onRename, onChange, o
     <div className="wfb-input-row">
       <div className="wfb-input-row-head">
         <DraftInput
+          data-tour={NAME_TOUR}
           value={name}
           aria-label={t('fields.name')}
           check={next => !next ? t('fields.nameNeeded') : taken.includes(next) ? t('fields.nameTaken') : null}
           onCommit={onRename}
         />
-        <Select className="wfb-select" value={kind} onChange={e => changeKind(e.target.value)} aria-label={t('input.kindOf', { name })}>
+        <Select data-tour="step-input.field-kind" className="wfb-select" value={kind} onChange={e => changeKind(e.target.value)} aria-label={t('input.kindOf', { name })}>
           {fileHint && <option value="file">{t('input.file')}</option>}
           <option value="text">{t('input.text')}</option>
           <option value="json">JSON</option>
         </Select>
-        <button type="button" className="wfb-connection-remove" onClick={onRemove} title={t('fields.remove', { name })} aria-label={t('fields.remove', { name })}>
+        <button data-tour="step-input.remove-field" type="button" className="wfb-connection-remove" onClick={onRemove} title={t('fields.remove', { name })} aria-label={t('fields.remove', { name })}>
           <Icon name="close" size={14} />
         </button>
       </div>
@@ -121,7 +128,7 @@ function InputRow({ name, value, taken, context, fileHint, onRename, onChange, o
       {kind === 'file'
         ? <FileField value={isFileRef(value) ? value : undefined} onChange={ref => onChange(ref ?? '')} hint={fileHint} ariaLabel={t('input.valueOf', { name })} />
         : isText
-        ? <TemplateInput value={value} onChange={onChange} context={context} ariaLabel={t('input.valueOf', { name })} />
+        ? <TemplateInput tour={VALUE_TOUR} value={value} onChange={onChange} context={context} ariaLabel={t('input.valueOf', { name })} />
         : <JsonValueInput name={name} value={value} context={context} onChange={onChange} />}
     </div>
   )
@@ -170,13 +177,14 @@ function FieldRows({ value, context, schemaFields, onChange, emptyNote }) {
       )}
 
       <div className="wfb-input-add">
-        <button type="button" className="wfb-btn-xs" onClick={() => add('field', '')}>
+        <button data-tour="step-input.add-field" type="button" className="wfb-btn-xs" onClick={() => add('field', '')}>
           <Icon name="add" size={13} /> {t('fields.add')}
         </button>
         {missing.map(f => (
           <button
             key={f.name}
             type="button"
+            data-tour="step-input.add-known-field"
             className="wfb-btn-xs"
             onClick={() => add(f.name, '')}
             title={f.description || t('input.typeField', { type: f.type })}
@@ -214,6 +222,7 @@ function InputEditor({ text, onChange, context, schemaFields = [], emptyNote, ti
         <div className="wfb-data-views wfb-data-views--inline" role="group" aria-label={t('input.editorLabel')}>
           <button
             type="button"
+            data-tour="step-input.fields-view"
             className={showing === 'fields' ? 'is-active' : ''}
             aria-pressed={showing === 'fields'}
             disabled={!!parsed.error}
@@ -223,6 +232,7 @@ function InputEditor({ text, onChange, context, schemaFields = [], emptyNote, ti
           </button>
           <button
             type="button"
+            data-tour="step-input.json-view"
             className={showing === 'json' ? 'is-active' : ''}
             aria-pressed={showing === 'json'}
             onClick={() => setMode('json')}
@@ -237,6 +247,7 @@ function InputEditor({ text, onChange, context, schemaFields = [], emptyNote, ti
         : (
           <>
             <FieldTextarea
+              data-tour={JSON_TOUR}
               value={text}
               onChange={onChange}
               insert={insertIntoJson}

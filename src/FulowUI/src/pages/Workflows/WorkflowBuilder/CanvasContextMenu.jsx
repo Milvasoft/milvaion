@@ -4,6 +4,28 @@ import Icon from '../../../components/Icon'
 
 const WIDTH = 256
 
+// Names for guided tours (data-tour; see klavoz.map.json), by the key of an item.
+const TOURS = {
+  edit: 'canvas-menu.edit',
+  addNext: 'canvas-menu.add-next',
+  duplicate: 'canvas-menu.duplicate',
+  copy: 'canvas-menu.copy',
+  copyReference: 'canvas-menu.copy-reference',
+  toggleDisabled: 'canvas-menu.turn-off',
+  promote: 'canvas-menu.promote-job',
+  inline: 'canvas-menu.make-inline',
+  wrap: 'canvas-menu.wrap-try',
+  moveOut: 'canvas-menu.move-out',
+  unpin: 'canvas-menu.unpin',
+  delete: 'canvas-menu.delete',
+  addStep: 'canvas-menu.add-step',
+  paste: 'canvas-menu.paste',
+  note: 'canvas-menu.add-note',
+  arrange: 'canvas-menu.auto-layout',
+  fit: 'canvas-menu.fit-view',
+  selectAll: 'canvas-menu.select-all',
+}
+
 /**
  * The menu a right click opens on the canvas, on a step or on a connection.
  *
@@ -93,6 +115,7 @@ function CanvasContextMenu({ anchor, title, items, onClose }) {
             key={item.key}
             type="button"
             role="menuitem"
+            data-tour={TOURS[item.key]}
             disabled={item.disabled}
             className={`wfb-context-menu-item${item.danger ? ' wfb-context-menu-item--danger' : ''}${actions[active] === item ? ' is-active' : ''}`}
             onMouseEnter={() => setActive(actions.indexOf(item))}

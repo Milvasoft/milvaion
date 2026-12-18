@@ -128,14 +128,14 @@ function YamlView({ doc, jobs, onApply, onJobResolved, newTempId, flushRef }) {
           <Icon name={problems.length > 0 ? 'error' : 'check_circle'} size={15} />
           {problems.length > 0 ? t('yaml.problems', { count: problems.length }) : t('yaml.inSync')}
         </span>
-        <button type="button" className="wfb-toolbar-btn" onClick={copy} title={t('yaml.copy')}>
+        <button data-tour="yaml.copy" type="button" className="wfb-toolbar-btn" onClick={copy} title={t('yaml.copy')}>
           <Icon name="content_copy" size={15} /> {t('yaml.copy')}
         </button>
       </div>
 
       <div className="wfb-yaml-editor">
-        <Suspense fallback={<textarea className="code-editor-fallback" value={text} onChange={e => setText(e.target.value)} spellCheck={false} aria-label={t('yaml.title')} />}>
-          <YamlCodeEditor value={text} onChange={setText} problems={problems} ariaLabel={t('yaml.title')} />
+        <Suspense fallback={<textarea data-tour="yaml.editor" className="code-editor-fallback" value={text} onChange={e => setText(e.target.value)} spellCheck={false} aria-label={t('yaml.title')} />}>
+          <YamlCodeEditor tour="yaml.editor" value={text} onChange={setText} problems={problems} ariaLabel={t('yaml.title')} />
         </Suspense>
       </div>
 

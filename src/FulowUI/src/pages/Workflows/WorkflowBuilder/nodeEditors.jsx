@@ -7,6 +7,9 @@ import ExpressionField, { TemplateInput } from './ExpressionField'
 import { MAX_EVENT_WAIT_SECONDS, isValidKey, switchCases } from './workflowDoc'
 import { formatSpan } from '../workflowEvents'
 
+// The name of a case, for guided tours (data-tour; see klavoz.map.json).
+const CASE_TOUR = 'switch.case-name'
+
 /** The cases of a Switch, tried from top to bottom. */
 export function SwitchEditor({ step, onChange, context, steps, fieldsOf }) {
   const { t } = useTranslation('builder')
@@ -45,22 +48,24 @@ export function SwitchEditor({ step, onChange, context, steps, fieldsOf }) {
           <div className="wfb-input-row-head">
             <span className="wfb-switch-kind">{t(index === 0 ? 'switch.if' : 'switch.elseIf')}</span>
             <DraftInput
+              data-tour={CASE_TOUR}
               value={item?.port ?? ''}
               aria-label={t('switch.portOf', { n: index + 1 })}
               check={checkPort(index)}
               onCommit={port => write(cases.map((c, i) => i === index ? { ...c, port } : c))}
             />
-            <button type="button" className="wfb-connection-remove" disabled={index === 0} onClick={() => move(index, -1)} title={t('switch.earlier')} aria-label={t('switch.earlier')}>
+            <button data-tour="switch.move-up" type="button" className="wfb-connection-remove" disabled={index === 0} onClick={() => move(index, -1)} title={t('switch.earlier')} aria-label={t('switch.earlier')}>
               <Icon name="arrow_upward" size={14} />
             </button>
-            <button type="button" className="wfb-connection-remove" disabled={index === cases.length - 1} onClick={() => move(index, 1)} title={t('switch.later')} aria-label={t('switch.later')}>
+            <button data-tour="switch.move-down" type="button" className="wfb-connection-remove" disabled={index === cases.length - 1} onClick={() => move(index, 1)} title={t('switch.later')} aria-label={t('switch.later')}>
               <Icon name="arrow_downward" size={14} />
             </button>
-            <button type="button" className="wfb-connection-remove" onClick={() => write(cases.filter((_, i) => i !== index))} title={t('switch.remove')} aria-label={t('switch.remove')}>
+            <button data-tour="switch.remove-case" type="button" className="wfb-connection-remove" onClick={() => write(cases.filter((_, i) => i !== index))} title={t('switch.remove')} aria-label={t('switch.remove')}>
               <Icon name="close" size={14} />
             </button>
           </div>
           <ExpressionField
+            tour="switch.case-expression"
             value={item?.expression}
             onChange={expression => write(cases.map((c, i) => i === index ? { ...c, expression } : c))}
             context={context}
@@ -77,7 +82,7 @@ export function SwitchEditor({ step, onChange, context, steps, fieldsOf }) {
       </div>
 
       <div className="wfb-input-add">
-        <button type="button" className="wfb-btn-xs" onClick={addCase}>
+        <button data-tour="switch.add-case" type="button" className="wfb-btn-xs" onClick={addCase}>
           <Icon name="add" size={13} /> {t('switch.add')}
         </button>
       </div>
@@ -100,7 +105,7 @@ export function MergeEditor({ step, onChange, incoming }) {
   return (
     <div className="wfb-field">
       <label><InfoTip text={mode === 'all' ? t('merge.allHint') : t('merge.othersRun')} />{t('merge.goOnAfter')}</label>
-      <Select className="wfb-select" value={mode} onChange={e => setMode(e.target.value)} aria-label={t('merge.mode')}>
+      <Select data-tour="merge.mode" className="wfb-select" value={mode} onChange={e => setMode(e.target.value)} aria-label={t('merge.mode')}>
         <option value="all">{t('merge.all')}</option>
         <option value="any">{t('merge.any')}</option>
         <option value="count">{t('merge.count')}</option>
@@ -108,6 +113,7 @@ export function MergeEditor({ step, onChange, incoming }) {
 
       {mode === 'count' && (
         <input
+          data-tour="merge.count"
           className="wfb-input"
           type="number"
           min={1}
@@ -146,13 +152,14 @@ export function DelayEditor({ step, onChange, context }) {
   return (
     <div className="wfb-field">
       <label><InfoTip text={kind === 'seconds' ? t('delay.secondsHint') : t('delay.dateHint')} />{t('delay.wait')}</label>
-      <Select className="wfb-select" value={kind} onChange={e => setKind(e.target.value)} aria-label={t('delay.kind')}>
+      <Select data-tour="delay.kind" className="wfb-select" value={kind} onChange={e => setKind(e.target.value)} aria-label={t('delay.kind')}>
         <option value="seconds">{t('delay.forSeconds')}</option>
         <option value="until">{t('delay.untilDate')}</option>
       </Select>
 
       {kind === 'seconds' ? (
         <TemplateInput
+          tour="delay.seconds"
           value={config.seconds == null ? '' : String(config.seconds)}
           onChange={setSeconds}
           context={context}
@@ -161,6 +168,7 @@ export function DelayEditor({ step, onChange, context }) {
         />
       ) : (
         <TemplateInput
+          tour="delay.until"
           value={String(config.until)}
           onChange={until => onChange({ ...config, until })}
           context={context}
@@ -192,6 +200,7 @@ export function WaitForEventEditor({ step, onChange, context }) {
       <div className="wfb-field">
         <label htmlFor={`event-${step.tempId}`}><InfoTip text={<Trans t={t} i18nKey="event.nameHint" components={{ endpoint: <code>POST /api/v1/workflows/events</code> }} />} />{t('event.name')}</label>
         <input
+          data-tour="event.name"
           data-field-drop="off"
           id={`event-${step.tempId}`}
           className="wfb-input"
@@ -205,6 +214,7 @@ export function WaitForEventEditor({ step, onChange, context }) {
       <div className="wfb-field">
         <label><InfoTip text={t('event.correlationHint')} />{t('event.correlation')}</label>
         <TemplateInput
+          tour="event.correlation"
           value={config.correlation ?? ''}
           onChange={value => set('correlation', value)}
           context={context}
@@ -215,11 +225,12 @@ export function WaitForEventEditor({ step, onChange, context }) {
 
       <div className="wfb-field">
         <label className="wfb-check">
-          <input type="checkbox" checked={timeout != null} onChange={e => set('timeoutSeconds', e.target.checked ? 86400 : null)} />
+          <input data-tour="event.time-limit" type="checkbox" checked={timeout != null} onChange={e => set('timeoutSeconds', e.target.checked ? 86400 : null)} />
           {t('timeout.toggle')}
         </label>
         {timeout != null && (
           <input
+            data-tour="event.time-limit-seconds"
             className="wfb-input"
             type="number"
             min={1}
@@ -261,27 +272,27 @@ export function PolicyEditor({ policy, onChange }) {
   return (
     <div className="wfb-field">
       <label className="wfb-check">
-        <input type="checkbox" checked={!!policy} onChange={e => onChange(e.target.checked ? newPolicy : null)} />
+        <input data-tour="policy.retries" type="checkbox" checked={!!policy} onChange={e => onChange(e.target.checked ? newPolicy : null)} />
         <InfoTip text={policy ? t('policy.hintOn') : t('policy.hintOff')} />
         {t('policy.toggle')}
       </label>
 
       {policy && (
         <div className="wfb-policy">
-          <label>{t('policy.attempts')}<input {...number('maxAttempts')} min={1} max={100} /></label>
+          <label>{t('policy.attempts')}<input data-tour="policy.attempts" {...number('maxAttempts')} min={1} max={100} /></label>
           <label>
             {t('policy.waitBetween')}
-            <Select className="wfb-select" value={policy.backoff ?? 'fixed'} onChange={e => set('backoff', e.target.value)}>
+            <Select data-tour="policy.backoff" className="wfb-select" value={policy.backoff ?? 'fixed'} onChange={e => set('backoff', e.target.value)}>
               <option value="fixed">{t('policy.fixed')}</option>
               <option value="exponential">{t('policy.exponential')}</option>
             </Select>
           </label>
-          <label>{t('policy.firstWait')}<input {...number('backoffSeconds')} min={0} /></label>
-          <label>{t('policy.longestWait')}<input {...number('maxBackoffSeconds', true)} min={1} placeholder={t('policy.longestWaitPlaceholder')} /></label>
-          <label>{t('policy.timeLimit')}<input {...number('timeoutSeconds', true)} min={1} placeholder={t('policy.timeLimitPlaceholder')} /></label>
+          <label>{t('policy.firstWait')}<input data-tour="policy.first-wait" {...number('backoffSeconds')} min={0} /></label>
+          <label>{t('policy.longestWait')}<input data-tour="policy.longest-wait" {...number('maxBackoffSeconds', true)} min={1} placeholder={t('policy.longestWaitPlaceholder')} /></label>
+          <label>{t('policy.timeLimit')}<input data-tour="policy.time-limit" {...number('timeoutSeconds', true)} min={1} placeholder={t('policy.timeLimitPlaceholder')} /></label>
           <label>
             {t('policy.retryOn')}
-            <Select className="wfb-select" value={policy.retryOn ?? 'any'} onChange={e => set('retryOn', e.target.value)}>
+            <Select data-tour="policy.retry-on" className="wfb-select" value={policy.retryOn ?? 'any'} onChange={e => set('retryOn', e.target.value)}>
               <option value="any">{t('policy.any')}</option>
               <option value="transient">{t('policy.transient')}</option>
             </Select>

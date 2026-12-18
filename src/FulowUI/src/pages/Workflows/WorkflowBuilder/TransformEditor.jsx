@@ -10,7 +10,7 @@ import {
 } from './transform'
 
 /** A list of rows with an add button, for the conditions, fields and aggregations of a simple mode. */
-function Rows({ items, onChange, blank, render, addLabel }) {
+function Rows({ items, onChange, blank, render, addLabel, addTour }) {
   const { t } = useTranslation('transform')
   const list = Array.isArray(items) ? items : []
   const set = (index, changes) => onChange(list.map((item, i) => i === index ? { ...item, ...changes } : item))
@@ -21,14 +21,14 @@ function Rows({ items, onChange, blank, render, addLabel }) {
         <div key={index} className="wfb-input-row">
           <div className="wfb-input-row-head">
             {render(item, changes => set(index, changes), index)}
-            <button type="button" className="wfb-connection-remove" onClick={() => onChange(list.filter((_, i) => i !== index))} title={t('editor.remove')} aria-label={t('editor.remove')}>
+            <button data-tour="transform.remove-row" type="button" className="wfb-connection-remove" onClick={() => onChange(list.filter((_, i) => i !== index))} title={t('editor.remove')} aria-label={t('editor.remove')}>
               <Icon name="close" size={14} />
             </button>
           </div>
         </div>
       ))}
       <div className="wfb-input-add">
-        <button type="button" className="wfb-btn-xs" disabled={list.length >= MAX_ITEMS} onClick={() => onChange([...list, blank()])}>
+        <button type="button" data-tour={addTour} className="wfb-btn-xs" disabled={list.length >= MAX_ITEMS} onClick={() => onChange([...list, blank()])}>
           <Icon name="add" size={13} /> {addLabel}
         </button>
       </div>
@@ -37,8 +37,8 @@ function Rows({ items, onChange, blank, render, addLabel }) {
 }
 
 /** A plain text input that writes on every change; `drop` says how it takes a dragged field (see FieldDropZone). */
-const TextInput = ({ value, onChange, placeholder, label, drop = 'off' }) => (
-  <input data-field-drop={drop} className="wfb-input" value={value ?? ''} placeholder={placeholder} aria-label={label} onChange={e => onChange(e.target.value)} />
+const TextInput = ({ value, onChange, placeholder, label, drop = 'off', tour }) => (
+  <input data-tour={tour} data-field-drop={drop} className="wfb-input" value={value ?? ''} placeholder={placeholder} aria-label={label} onChange={e => onChange(e.target.value)} />
 )
 
 /** Parses a typed filter value: JSON when it parses (numbers, true, null), else the text itself. */
@@ -78,7 +78,7 @@ function TransformEditor({ step, onChange, context }) {
     <>
       <div className="wfb-field">
         <label><InfoTip text={t(`modeHints.${mode}`)} />{t('editor.mode')}</label>
-        <Select className="wfb-select" value={mode} onChange={e => { setPreview(null); onChange(switchMode(config, e.target.value)) }} aria-label={t('editor.mode')}>
+        <Select data-tour="transform.mode" className="wfb-select" value={mode} onChange={e => { setPreview(null); onChange(switchMode(config, e.target.value)) }} aria-label={t('editor.mode')}>
           {['jsonata', 'filter', 'map', 'aggregate'].map(m => <option key={m} value={m}>{t(`modes.${m}`)}</option>)}
         </Select>
       </div>
@@ -87,6 +87,7 @@ function TransformEditor({ step, onChange, context }) {
         <div className="wfb-field">
           <label><InfoTip text={t('editor.expressionHint')} />{t('editor.expression')}</label>
           <textarea
+            data-tour="transform.expression"
             data-field-drop="path"
             className="wfb-input wfb-code-input"
             rows={8}
@@ -102,14 +103,14 @@ function TransformEditor({ step, onChange, context }) {
       {mode !== 'jsonata' && (
         <div className="wfb-field">
           <label><InfoTip text={t('editor.sourceHint')} />{t('editor.source')}</label>
-          <TextInput value={config.source} onChange={source => set({ source })} placeholder="steps.load.result.items" label={t('editor.source')} drop="path" />
+          <TextInput tour="transform.source" value={config.source} onChange={source => set({ source })} placeholder="steps.load.result.items" label={t('editor.source')} drop="path" />
         </div>
       )}
 
       {mode === 'filter' && (
         <div className="wfb-field">
           <label>{t('editor.conditions')}</label>
-          <Select className="wfb-select" value={config.match === 'any' ? 'any' : 'all'} onChange={e => set({ match: e.target.value })} aria-label={t('editor.match')}>
+          <Select data-tour="transform.match" className="wfb-select" value={config.match === 'any' ? 'any' : 'all'} onChange={e => set({ match: e.target.value })} aria-label={t('editor.match')}>
             <option value="all">{t('editor.matchAll')}</option>
             <option value="any">{t('editor.matchAny')}</option>
           </Select>
@@ -118,14 +119,16 @@ function TransformEditor({ step, onChange, context }) {
             onChange={conditions => set({ conditions })}
             blank={() => ({ field: '', operator: 'eq', value: '' })}
             addLabel={t('editor.addCondition')}
+            addTour="transform.add-condition"
             render={(item, change, index) => (
               <>
-                <TextInput value={item.field} onChange={field => change({ field })} placeholder="status" label={t('editor.fieldOf', { n: index + 1 })} />
-                <Select className="wfb-select" value={item.operator ?? 'eq'} onChange={e => change({ operator: e.target.value })} aria-label={t('editor.operatorOf', { n: index + 1 })}>
+                <TextInput tour="transform.condition-field" value={item.field} onChange={field => change({ field })} placeholder="status" label={t('editor.fieldOf', { n: index + 1 })} />
+                <Select data-tour="transform.condition-operator" className="wfb-select" value={item.operator ?? 'eq'} onChange={e => change({ operator: e.target.value })} aria-label={t('editor.operatorOf', { n: index + 1 })}>
                   {FILTER_OPERATORS.map(op => <option key={op} value={op}>{t(`operators.${op}`)}</option>)}
                 </Select>
                 {!VALUELESS_OPERATORS.includes(item.operator) && (
                   <TextInput
+                    tour="transform.condition-value"
                     value={typeof item.value === 'string' ? item.value : JSON.stringify(item.value ?? '')}
                     onChange={text => change({ value: typedValue(text) })}
                     placeholder="active"
@@ -146,10 +149,11 @@ function TransformEditor({ step, onChange, context }) {
             onChange={fields => set({ fields })}
             blank={() => ({ name: '', path: '' })}
             addLabel={t('editor.addField')}
+            addTour="transform.add-field"
             render={(item, change, index) => (
               <>
-                <TextInput value={item.name} onChange={name => change({ name })} placeholder="id" label={t('editor.nameOf', { n: index + 1 })} />
-                <TextInput value={item.path} onChange={path => change({ path })} placeholder="customer.id" label={t('editor.pathOf', { n: index + 1 })} />
+                <TextInput tour="transform.field-name" value={item.name} onChange={name => change({ name })} placeholder="id" label={t('editor.nameOf', { n: index + 1 })} />
+                <TextInput tour="transform.field-path" value={item.path} onChange={path => change({ path })} placeholder="customer.id" label={t('editor.pathOf', { n: index + 1 })} />
               </>
             )}
           />
@@ -159,21 +163,22 @@ function TransformEditor({ step, onChange, context }) {
       {mode === 'aggregate' && (
         <div className="wfb-field">
           <label>{t('editor.groupBy')}</label>
-          <TextInput value={config.groupBy} onChange={groupBy => set({ groupBy })} placeholder="country" label={t('editor.groupBy')} />
+          <TextInput tour="transform.group-by" value={config.groupBy} onChange={groupBy => set({ groupBy })} placeholder="country" label={t('editor.groupBy')} />
           <label>{t('editor.aggregations')}</label>
           <Rows
             items={config.aggregations}
             onChange={aggregations => set({ aggregations })}
             blank={() => ({ name: '', function: 'sum', field: '' })}
             addLabel={t('editor.addAggregation')}
+            addTour="transform.add-aggregation"
             render={(item, change, index) => (
               <>
-                <TextInput value={item.name} onChange={name => change({ name })} placeholder="total" label={t('editor.nameOf', { n: index + 1 })} />
-                <Select className="wfb-select" value={item.function ?? 'count'} onChange={e => change({ function: e.target.value })} aria-label={t('editor.functionOf', { n: index + 1 })}>
+                <TextInput tour="transform.aggregation-name" value={item.name} onChange={name => change({ name })} placeholder="total" label={t('editor.nameOf', { n: index + 1 })} />
+                <Select data-tour="transform.aggregation-function" className="wfb-select" value={item.function ?? 'count'} onChange={e => change({ function: e.target.value })} aria-label={t('editor.functionOf', { n: index + 1 })}>
                   {AGGREGATE_FUNCTIONS.map(fn => <option key={fn} value={fn}>{t(`functions.${fn}`)}</option>)}
                 </Select>
                 {(item.function ?? 'count') !== 'count' && (
-                  <TextInput value={item.field} onChange={field => change({ field })} placeholder="amount" label={t('editor.fieldOf', { n: index + 1 })} />
+                  <TextInput tour="transform.aggregation-field" value={item.field} onChange={field => change({ field })} placeholder="amount" label={t('editor.fieldOf', { n: index + 1 })} />
                 )}
               </>
             )}
@@ -183,7 +188,7 @@ function TransformEditor({ step, onChange, context }) {
 
       <div className="wfb-field">
         <div className="wfb-input-add">
-          <button type="button" className="wfb-btn-xs" disabled={!!problem || preview?.state === 'loading'} onClick={test}>
+          <button data-tour="transform.test" type="button" className="wfb-btn-xs" disabled={!!problem || preview?.state === 'loading'} onClick={test}>
             <Icon name="play_arrow" size={13} /> {t('editor.test')}
           </button>
         </div>

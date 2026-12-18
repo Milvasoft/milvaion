@@ -56,7 +56,7 @@ function McpAddress({ url, servers, onChange }) {
   if (servers.length === 0) {
     return (
       <>
-        <input data-field-drop="off" className="wfb-input" value={url ?? ''} onChange={e => onChange(e.target.value)} placeholder="https://mcp.example.com" aria-label={t('agent.mcpAddress')} />
+        <input data-tour="agent.mcp-address" data-field-drop="off" className="wfb-input" value={url ?? ''} onChange={e => onChange(e.target.value)} placeholder="https://mcp.example.com" aria-label={t('agent.mcpAddress')} />
         <span className="wfb-hint">
           {t('agent.mcpAddressHint', { setting: 'FulowConfig:Agents:AllowedMcpServers', example: '{{secret:crm}}' })}
         </span>
@@ -67,6 +67,7 @@ function McpAddress({ url, servers, onChange }) {
   return (
     <>
       <Select
+        data-tour="agent.mcp-server"
         className="wfb-select"
         value={typing ? OTHER : url ?? ''}
         onChange={e => {
@@ -84,7 +85,7 @@ function McpAddress({ url, servers, onChange }) {
         {servers.map(s => <option key={s} value={s}>{s}</option>)}
         <option value={OTHER}>{t('agent.anotherAddress')}</option>
       </Select>
-      {typing && <input data-field-drop="off" className="wfb-input" value={url ?? ''} onChange={e => onChange(e.target.value)} placeholder="https://mcp.example.com" aria-label={t('agent.mcpAddress')} />}
+      {typing && <input data-tour="agent.mcp-address" data-field-drop="off" className="wfb-input" value={url ?? ''} onChange={e => onChange(e.target.value)} placeholder="https://mcp.example.com" aria-label={t('agent.mcpAddress')} />}
       <span className="wfb-hint">
         {typing && !servers.includes(url ?? '')
           ? t('agent.notAllowed', { setting: 'FulowConfig:Agents:AllowedMcpServers' })
@@ -107,7 +108,7 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
       <div className="wfb-agent-tool-head">
         <Icon name={kindIcon[tool.kind] ?? 'build'} size={15} />
         <span>{kindKey[tool.kind] ? t(`agent.kinds.${kindKey[tool.kind]}`) : tool.kind}</span>
-        <button type="button" className="wfb-connection-remove" onClick={onRemove} title={t('agent.removeTool')} aria-label={t('agent.removeToolNamed', { name: tool.name })}>
+        <button data-tour="agent.remove-tool" type="button" className="wfb-connection-remove" onClick={onRemove} title={t('agent.removeTool')} aria-label={t('agent.removeToolNamed', { name: tool.name })}>
           <Icon name="close" size={14} />
         </button>
       </div>
@@ -123,6 +124,7 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
 
       {tool.kind === 'Workflow' && (
         <Select
+          data-tour="agent.tool-workflow"
           className="wfb-select"
           value={tool.id || ''}
           onChange={e => {
@@ -140,6 +142,7 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
         <>
           <McpAddress url={tool.url} servers={mcpServers} onChange={url => set('url', url)} />
           <input
+            data-tour="agent.mcp-tools"
             data-field-drop="off"
             className="wfb-input"
             value={toolsText}
@@ -151,6 +154,7 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
             aria-label={t('agent.mcpTools')}
           />
           <textarea
+            data-tour="agent.mcp-headers"
             className="wfb-input wfb-agent-headers"
             rows={2}
             value={headers}
@@ -166,16 +170,16 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
       )}
 
       {tool.kind === 'KnowledgeBase' && (
-        <KnowledgeBasePicker value={tool.knowledgeBase} onChange={knowledgeBase => set('knowledgeBase', knowledgeBase)} />
+        <KnowledgeBasePicker tour="agent.tool-knowledge-base" value={tool.knowledgeBase} onChange={knowledgeBase => set('knowledgeBase', knowledgeBase)} />
       )}
 
       <div className="wfb-agent-tool-row">
         <label>
           {t('common:fields.name')}
-          <input data-field-drop="off" className="wfb-input" value={tool.name ?? ''} onChange={e => set('name', e.target.value)} maxLength={64} aria-label={t('agent.toolName')} />
+          <input data-tour="agent.tool-name" data-field-drop="off" className="wfb-input" value={tool.name ?? ''} onChange={e => set('name', e.target.value)} maxLength={64} aria-label={t('agent.toolName')} />
         </label>
         <label className="wfb-check">
-          <input type="checkbox" checked={waits} onChange={e => onDecision(names, e.target.checked)} disabled={names.length === 0} />
+          <input data-tour="agent.tool-ask-before" type="checkbox" checked={waits} onChange={e => onDecision(names, e.target.checked)} disabled={names.length === 0} />
           {t('agent.askBefore')}
         </label>
       </div>
@@ -184,6 +188,7 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
           <label className="wfb-agent-tool-field">
             <span><InfoTip text={t('agent.knowledge.descriptionHint')} />{t('agent.toolDescription')}</span>
             <input
+              data-tour="agent.tool-description"
               data-field-drop="off"
               className="wfb-input"
               value={tool.description ?? ''}
@@ -195,6 +200,7 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
           <label className="wfb-agent-tool-field">
             <span><InfoTip text={t('agent.knowledge.topKHint', { min: KNOWLEDGE_TOP_K.range[0], max: KNOWLEDGE_TOP_K.range[1] })} />{t('agent.knowledge.topK')}</span>
             <input
+              data-tour="agent.tool-top-k"
               className="wfb-input"
               type="number"
               min={KNOWLEDGE_TOP_K.range[0]}
@@ -210,6 +216,7 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
       )}
       {tool.kind !== 'Mcp' && tool.kind !== 'KnowledgeBase' && (
         <input
+          data-tour="agent.tool-description"
           data-field-drop="off"
           className="wfb-input"
           value={tool.description ?? ''}
@@ -312,7 +319,7 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
     <>
       <div className="wfb-field">
         <label htmlFor={`agent-connection-${step.tempId}`}>{t('agent.connection')}</label>
-        <Select id={`agent-connection-${step.tempId}`} className="wfb-select" value={config.connection ?? ''} onChange={e => set('connection', e.target.value)} aria-label={t('agent.connection')}>
+        <Select data-tour="agent.connection" id={`agent-connection-${step.tempId}`} className="wfb-select" value={config.connection ?? ''} onChange={e => set('connection', e.target.value)} aria-label={t('agent.connection')}>
           <option value="">{t('agent.selectConnection')}</option>
           {config.connection && !connection && <option value={config.connection}>{t('agent.notFoundOption', { name: config.connection })}</option>}
           {connections.map(c => <option key={c.id} value={c.name}>{c.isEnabled ? c.name : t('agent.disabledOption', { name: c.name })}</option>)}
@@ -323,7 +330,7 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
 
       <div className="wfb-field">
         <label htmlFor={`agent-model-${step.tempId}`}>{t('agent.model')}</label>
-        <Select id={`agent-model-${step.tempId}`} className="wfb-select" value={config.model ?? ''} onChange={e => set('model', e.target.value)} aria-label={t('agent.model')}>
+        <Select data-tour="agent.model" id={`agent-model-${step.tempId}`} className="wfb-select" value={config.model ?? ''} onChange={e => set('model', e.target.value)} aria-label={t('agent.model')}>
           <option value="">{connection?.defaultModel ? t('agent.defaultModelNamed', { model: connection.defaultModel }) : t('agent.defaultModel')}</option>
           {config.model && !models.includes(config.model) && <option value={config.model}>{config.model}</option>}
           {models.map(m => <option key={m} value={m}>{m}</option>)}
@@ -333,6 +340,7 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
       <div className="wfb-field">
         <label htmlFor={`agent-instructions-${step.tempId}`}><InfoTip text={t('agent.instructionsHint')} />{t('agent.instructions')}</label>
         <textarea
+          data-tour="agent.instructions"
           data-field-drop="off"
           id={`agent-instructions-${step.tempId}`}
           className="wfb-input wfb-agent-instructions"
@@ -372,21 +380,21 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
           />
         ))}
         <div className="wfb-input-add">
-          <button type="button" className="wfb-btn-xs" onClick={() => addTool('Job')}><Icon name="add" size={13} /> {t('agent.kinds.job')}</button>
-          <button type="button" className="wfb-btn-xs" onClick={() => addTool('Workflow')}><Icon name="add" size={13} /> {t('agent.kinds.workflow')}</button>
-          <button type="button" className="wfb-btn-xs" onClick={() => addTool('Mcp')}><Icon name="add" size={13} /> {t('agent.kinds.mcp')}</button>
-          <button type="button" className="wfb-btn-xs" onClick={() => addTool('KnowledgeBase')}><Icon name="add" size={13} /> {t('agent.kinds.knowledgeBase')}</button>
+          <button data-tour="agent.add-job" type="button" className="wfb-btn-xs" onClick={() => addTool('Job')}><Icon name="add" size={13} /> {t('agent.kinds.job')}</button>
+          <button data-tour="agent.add-workflow" type="button" className="wfb-btn-xs" onClick={() => addTool('Workflow')}><Icon name="add" size={13} /> {t('agent.kinds.workflow')}</button>
+          <button data-tour="agent.add-mcp" type="button" className="wfb-btn-xs" onClick={() => addTool('Mcp')}><Icon name="add" size={13} /> {t('agent.kinds.mcp')}</button>
+          <button data-tour="agent.add-knowledge-base" type="button" className="wfb-btn-xs" onClick={() => addTool('KnowledgeBase')}><Icon name="add" size={13} /> {t('agent.kinds.knowledgeBase')}</button>
         </div>
       </div>
 
       <div className="wfb-field">
         <label><InfoTip text={t('agent.decisionsHint')} />{t('agent.decisions')}</label>
         <label className="wfb-check">
-          <input type="radio" name={`approve-${step.tempId}`} checked={everyCall} onChange={() => { const next = { ...config }; delete next.approveTools; setConfig(next) }} />
+          <input data-tour="agent.approve-every-call" type="radio" name={`approve-${step.tempId}`} checked={everyCall} onChange={() => { const next = { ...config }; delete next.approveTools; setConfig(next) }} />
           {t('agent.everyCall')}
         </label>
         <label className="wfb-check">
-          <input type="radio" name={`approve-${step.tempId}`} checked={!everyCall} onChange={() => setConfig({ ...config, approveTools: tools.flatMap(toolNames) })} />
+          <input data-tour="agent.approve-marked-calls" type="radio" name={`approve-${step.tempId}`} checked={!everyCall} onChange={() => setConfig({ ...config, approveTools: tools.flatMap(toolNames) })} />
           {t('agent.markedCalls', { option: t('agent.askBefore') })}
         </label>
         {!everyCall && (config.approveTools?.length ?? 0) === 0 && <span className="wfb-hint">{t('agent.noCallWaits')}</span>}
@@ -394,7 +402,7 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
 
       <div className="wfb-field">
         <label className="wfb-check">
-          <input type="checkbox" checked={!!memory} onChange={e => toggleMemory(e.target.checked)} />
+          <input data-tour="agent.memory" type="checkbox" checked={!!memory} onChange={e => toggleMemory(e.target.checked)} />
           <InfoTip text={t('agent.memory.toggleHint')} />
           {t('agent.memory.toggle')}
         </label>
@@ -403,6 +411,7 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
             <label>
               <span><InfoTip text={t('agent.memory.keyFieldHint')} />{t('agent.memory.keyField')}</span>
               <input
+                data-tour="agent.memory-key"
                 data-field-drop="off"
                 className="wfb-input"
                 value={memory.keyField ?? ''}
@@ -413,10 +422,11 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
                 aria-label={t('agent.memory.keyField')}
               />
             </label>
-            {[['maxMessages', 'agent.memory.maxMessages', 'agent.memory.maxMessagesHint'], ['ttlDays', 'agent.memory.ttlDays', 'agent.memory.ttlDaysHint']].map(([field, label, hint]) => (
+            {[['maxMessages', 'agent.memory.maxMessages', 'agent.memory.maxMessagesHint', 'agent.memory-messages'], ['ttlDays', 'agent.memory.ttlDays', 'agent.memory.ttlDaysHint', 'agent.memory-days']].map(([field, label, hint, tour]) => (
               <label key={field}>
                 <span><InfoTip text={t(hint, { min: MEMORY_LIMITS[field][0], max: MEMORY_LIMITS[field][1] })} />{t(label)}</span>
                 <input
+                  data-tour={tour}
                   className="wfb-input"
                   type="number"
                   min={MEMORY_LIMITS[field][0]}
@@ -435,10 +445,11 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
       <div className="wfb-field">
         <label><InfoTip text={t('agent.limitsHint')} />{t('agent.limits')}</label>
         <div className="wfb-policy">
-          {[['maxTurns', 10], ['maxTokens', 100000], ['maxOutputTokens', 4096]].map(([field, fallback]) => (
+          {[['maxTurns', 10, 'agent.max-turns'], ['maxTokens', 100000, 'agent.max-tokens'], ['maxOutputTokens', 4096, 'agent.max-output-tokens']].map(([field, fallback, tour]) => (
             <label key={field}>
               {t(`agent.limitLabels.${field}`)}
               <input
+                data-tour={tour}
                 className="wfb-input"
                 type="number"
                 min={LIMITS[field][0]}

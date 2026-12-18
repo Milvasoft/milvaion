@@ -21,7 +21,7 @@ function StepConnections({ step, steps, edges, onSelectEdge, onDeleteEdge }) {
 
       {rows.map(({ edge, icon, name }) => (
         <div key={edge.id} className="wfb-connection">
-          <button type="button" className="wfb-connection-name" onClick={() => onSelectEdge(edge.id)} title={t('connection.edit')}>
+          <button data-tour="step.connection" type="button" className="wfb-connection-name" onClick={() => onSelectEdge(edge.id)} title={t('connection.edit')}>
             <Icon name={icon} size={14} />
             <span>{name}</span>
             {(edge.label || edge.sourceHandle) && <em>{edge.label || edge.sourceHandle}</em>}

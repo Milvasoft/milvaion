@@ -26,7 +26,7 @@ function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose, onBack = nu
       <div className="wfb-config-header">
         {/* Opened from a step's list of connections: back to that step. */}
         {onBack && (
-          <button type="button" className="wfb-config-back" onClick={onBack} title={t('connection.backTo', { name: backLabel })} aria-label={t('connection.backTo', { name: backLabel })}>
+          <button data-tour="connection.back" type="button" className="wfb-config-back" onClick={onBack} title={t('connection.backTo', { name: backLabel })} aria-label={t('connection.backTo', { name: backLabel })}>
             <Icon name="arrow_back" size={18} />
           </button>
         )}
@@ -39,7 +39,7 @@ function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose, onBack = nu
       <div className="wfb-config-body">
         <div className="wfb-field">
           <label>{t('connection.from')}</label>
-          <Select className="wfb-select" value={edge.source} onChange={e => setSource(e.target.value)}>
+          <Select data-tour="connection.from" className="wfb-select" value={edge.source} onChange={e => setSource(e.target.value)}>
             {steps.filter(s => s.tempId !== edge.target).map(s => (
               <option key={s.tempId} value={s.tempId}>{nameOf(s)}</option>
             ))}
@@ -50,6 +50,7 @@ function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose, onBack = nu
           <div className="wfb-field">
             <label>{t('connection.port')}</label>
             <Select
+              data-tour="connection.port"
               className="wfb-select"
               value={drawnPort(source, edge.sourceHandle)}
               onChange={e => onChange({ ...edge, sourceHandle: storedPort(source, e.target.value) })}
@@ -65,7 +66,7 @@ function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose, onBack = nu
 
         <div className="wfb-field">
           <label>{t('connection.to')}</label>
-          <Select className="wfb-select" value={edge.target} onChange={e => setTarget(e.target.value)}>
+          <Select data-tour="connection.to" className="wfb-select" value={edge.target} onChange={e => setTarget(e.target.value)}>
             {steps.filter(s => s.tempId !== edge.source).map(s => (
               <option key={s.tempId} value={s.tempId}>{nameOf(s)}</option>
             ))}
@@ -75,6 +76,7 @@ function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose, onBack = nu
         <div className="wfb-field">
           <label>{t('connection.label')}</label>
           <input
+            data-tour="connection.label"
             className="wfb-input"
             value={edge.label}
             onChange={e => onChange({ ...edge, label: e.target.value })}
@@ -82,7 +84,7 @@ function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose, onBack = nu
           />
         </div>
 
-        <button type="button" className="wfb-connection-delete" onClick={() => onDelete(edge.id)}>
+        <button data-tour="connection.delete" type="button" className="wfb-connection-delete" onClick={() => onDelete(edge.id)}>
           <Icon name="delete" size={15} /> {t('connection.delete')}
         </button>
       </div>

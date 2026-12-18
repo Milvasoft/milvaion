@@ -7,13 +7,27 @@ import {
   FIELD_TYPES, addField, isFieldSchema, parseSchema, removeField, renameField, schemaFields, setKeyword, setRequired,
 } from './inputSchema'
 
-function FieldRow({ field, taken, onChange }) {
+// Names of the controls for guided tours (data-tour; see klavoz.map.json): those of the workflow's own input.
+const INPUT_TOURS = {
+  fieldsView: 'input-schema.fields-view',
+  jsonView: 'input-schema.json-view',
+  addField: 'input-schema.add-field',
+  removeField: 'input-schema.remove-field',
+  name: 'input-schema.field-name',
+  type: 'input-schema.field-type',
+  description: 'input-schema.field-description',
+  required: 'input-schema.field-required',
+  json: 'input-schema.json',
+}
+
+function FieldRow({ field, taken, onChange, tours }) {
   const { t } = useTranslation('builder')
   const { name, type, description, required } = field
 
   return (
     <div className="wfb-schema-row">
       <DraftInput
+        data-tour={tours.name}
         data-field-drop="off"
         value={name}
         aria-label={t('fields.name')}
@@ -21,6 +35,7 @@ function FieldRow({ field, taken, onChange }) {
         onCommit={next => onChange(schema => renameField(schema, name, next))}
       />
       <Select
+        data-tour={tours.type}
         className="wfb-select"
         value={type}
         onChange={e => onChange(schema => setKeyword(schema, name, 'type', e.target.value))}
@@ -30,6 +45,7 @@ function FieldRow({ field, taken, onChange }) {
         {FIELD_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
       </Select>
       <input
+        data-tour={tours.description}
         data-field-drop="off"
         className="wfb-input"
         value={description}
@@ -39,6 +55,7 @@ function FieldRow({ field, taken, onChange }) {
       />
       <label className="wfb-schema-required">
         <input
+          data-tour={tours.required}
           type="checkbox"
           checked={required}
           onChange={e => onChange(schema => setRequired(schema, name, e.target.checked))}
@@ -48,6 +65,7 @@ function FieldRow({ field, taken, onChange }) {
       </label>
       <button
         type="button"
+        data-tour={tours.removeField}
         className="wfb-connection-remove"
         onClick={() => onChange(schema => removeField(schema, name))}
         title={t('fields.remove', { name })}
@@ -65,8 +83,9 @@ function FieldRow({ field, taken, onChange }) {
  * @param {string} text The schema as JSON text; empty for none.
  * @param {(text: string, mergeKey?: string) => void} onChange `mergeKey` is given while typing.
  * @param {string} title Heading; the editor also edits other schemas, such as an approval's form.
+ * @param {object} tours Names for guided tours; another schema on the same screen has its own.
  */
-function InputSchemaEditor({ text, onChange, title: titleProp, hint: hintProp, emptyNote: emptyNoteProp }) {
+function InputSchemaEditor({ text, onChange, title: titleProp, hint: hintProp, emptyNote: emptyNoteProp, tours = INPUT_TOURS }) {
   const { t } = useTranslation('builder')
   const title = titleProp ?? t('schema.title')
   const hint = hintProp ?? t('schema.hint')
@@ -89,10 +108,10 @@ function InputSchemaEditor({ text, onChange, title: titleProp, hint: hintProp, e
       <div className="wfb-schema-header">
         <span className="wfb-schema-title" title={hint}>{title}</span>
         <div className="wfb-data-views wfb-data-views--inline" role="group" aria-label={t('schema.editorLabel', { title })}>
-          <button type="button" className={showing === 'fields' ? 'is-active' : ''} aria-pressed={showing === 'fields'} disabled={!asFields} onClick={() => setMode('fields')}>
+          <button type="button" data-tour={tours.fieldsView} className={showing === 'fields' ? 'is-active' : ''} aria-pressed={showing === 'fields'} disabled={!asFields} onClick={() => setMode('fields')}>
             {t('fields.fields')}
           </button>
-          <button type="button" className={showing === 'json' ? 'is-active' : ''} aria-pressed={showing === 'json'} onClick={() => setMode('json')}>
+          <button type="button" data-tour={tours.jsonView} className={showing === 'json' ? 'is-active' : ''} aria-pressed={showing === 'json'} onClick={() => setMode('json')}>
             JSON
           </button>
         </div>
@@ -106,10 +125,11 @@ function InputSchemaEditor({ text, onChange, title: titleProp, hint: hintProp, e
               field={field}
               taken={fields.filter(f => f !== field).map(f => f.name)}
               onChange={change}
+              tours={tours}
             />
           ))}
           <div className="wfb-input-add">
-            <button type="button" className="wfb-btn-xs" onClick={() => change(addField)}>
+            <button type="button" data-tour={tours.addField} className="wfb-btn-xs" onClick={() => change(addField)}>
               <Icon name="add" size={13} /> {t('fields.add')}
             </button>
             {fields.length === 0 && <span className="wfb-data-note">{emptyNote}</span>}
@@ -118,6 +138,7 @@ function InputSchemaEditor({ text, onChange, title: titleProp, hint: hintProp, e
       ) : (
         <>
           <textarea
+            data-tour={tours.json}
             data-field-drop="off"
             className="wfb-textarea wfb-schema-json"
             rows={Math.min(12, Math.max(4, text.split('\n').length))}
