@@ -63,8 +63,8 @@ async function load() {
       muted: 'var(--text-secondary)',
       border: 'var(--border-color)',
       font: 'inherit',
-      // Above the app's dialogs (10000): a step can point inside one.
-      zIndex: 10050,
+      // Above the app's dialogs (10000) and its open lists and pickers (10200): a step can point inside any of them.
+      zIndex: 10300,
     },
   })
   requirements.forEach((list, key) => klavoz.setRequirements(key, list))
