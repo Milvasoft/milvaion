@@ -553,7 +553,7 @@ workers:
     workerId: http-worker
     image:
       repository: milvasoft/fulow-http-worker
-      tag: "2.8.0"
+      tag: "2.9.0"
     config:
       HttpWorker:
         Security:

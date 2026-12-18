@@ -200,7 +200,7 @@ services:
       start_period: 30s
 
   api:
-    image: milvasoft/fulow-api:${FULOW_VERSION:-2.10.0}
+    image: milvasoft/fulow-api:${FULOW_VERSION:-2.11.0}
     entrypoint: ["sh", "-c", "set -a; . /run/fulow/api.env; set +a; exec dotnet Fulow.Api.dll"]
     environment:
       ASPNETCORE_ENVIRONMENT: Production
@@ -237,7 +237,7 @@ services:
 
   http-worker:
     <<: *worker
-    image: milvasoft/fulow-http-worker:${FULOW_WORKER_VERSION:-2.8.0}
+    image: milvasoft/fulow-http-worker:${FULOW_HTTP_WORKER_VERSION:-2.9.0}
     entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet HttpWorker.dll"]
 
   sql-worker:
