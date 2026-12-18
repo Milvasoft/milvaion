@@ -1,3 +1,4 @@
+using Milvasoft.Fulow.Sdk.Domain.Enums;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -48,7 +49,13 @@ public static class WorkflowTemplateGallery
         {
             using var stream = assembly.GetManifestResourceStream(resource);
 
-            return JsonSerializer.Deserialize<WorkflowGalleryTemplate>(stream, JsonSerializerOptions.Web);
+            var template = JsonSerializer.Deserialize<WorkflowGalleryTemplate>(stream, JsonSerializerOptions.Web);
+
+            // The files name the node types for whoever reads them. The API takes and returns them as numbers.
+            foreach (var step in template.Workflow["steps"]!.AsArray())
+                step!["nodeType"] = (int)Enum.Parse<WorkflowNodeType>(step["nodeType"]!.GetValue<string>());
+
+            return template;
         }
     }
 }

@@ -5,7 +5,6 @@ using Fulow.Application.Workflows;
 using Fulow.Domain.Enums;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 
 namespace Fulow.UnitTests.ApplicationTests.Workflows;
 
@@ -15,7 +14,8 @@ namespace Fulow.UnitTests.ApplicationTests.Workflows;
 [Trait("Workflow Unit Tests", "Templates of the gallery are valid.")]
 public class WorkflowTemplateGalleryTests
 {
-    private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+    // As the API reads a request: enums are numbers.
+    private static readonly JsonSerializerOptions _options = JsonSerializerOptions.Web;
 
     public static TheoryData<string> Ids() => [.. WorkflowTemplateGallery.All.Select(t => t.Id)];
 

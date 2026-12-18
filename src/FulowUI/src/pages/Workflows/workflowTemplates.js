@@ -1,6 +1,7 @@
 /**
  * What the template gallery does with the templates of `GET /workflows/templates`. No React in here.
  */
+import { NODE_TYPE } from './WorkflowBuilder/workflowDoc'
 
 /** The order categories are listed in; one the panel does not know comes last. */
 export const CATEGORIES = ['building-blocks', 'monitoring', 'data', 'forms', 'apps', 'ai', 'development']
@@ -46,7 +47,7 @@ export function workflowOf(template, { name, description, workers, connections, 
 
     if (app) app.connection = (connections ?? []).find(c => c.connectorKey === app.connection && c.isEnabled !== false)?.name ?? app.connection
 
-    if (step.nodeType === 'Agent') {
+    if (step.nodeType === NODE_TYPE.agent) {
       const ai = (aiConnections ?? []).find(c => c.isEnabled !== false)
 
       if (ai) step.config.connection = ai.name

@@ -24,8 +24,8 @@ describe('workflowOf', () => {
       description: 'Text',
       isActive: true,
       steps: [
-        { nodeType: 'Task', config: { inline: { workerId: 'http-worker-01', jobType: 'HttpRequestSenderJob' } }, input: { connector: { connection: 'slack', action: 'sendMessage' } } },
-        { nodeType: 'Agent', config: { connection: 'default' } },
+        { nodeType: 0, config: { inline: { workerId: 'http-worker-01', jobType: 'HttpRequestSenderJob' } }, input: { connector: { connection: 'slack', action: 'sendMessage' } } },
+        { nodeType: 9, config: { connection: 'default' } },
       ],
       edges: [],
     },
