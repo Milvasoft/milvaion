@@ -85,14 +85,16 @@ public class AssistantTourService(FulowDbContext db,
 
         var step = AssistantTour.Read(completion.Text, ids);
 
-        // An answer that is not the JSON asked for is asked once more: it is usually a one-off slip.
+        // An answer that is not the JSON asked for is asked once more: it is usually a one-off slip. An empty one is not: the
+        // map filled a context window smaller than the model's profile says (Ollama sets its own), so it gets the short map.
         if (step == null)
         {
             logger.LogWarning("Tour {Tour} ({Mode}): unreadable answer, asking again: {Answer}", request.TourId, mode, completion.Text?.Length > 300 ? completion.Text[..300] : completion.Text);
 
             try
             {
-                var again = await client.CompleteAsync(connection, completionRequest, new AiCallContext { Operation = "assistant-tour", UserName = httpContextAccessor.HttpContext?.User?.Identity?.Name, TimeoutSeconds = 60 }, cancellationToken);
+                var retry = string.IsNullOrWhiteSpace(completion.Text) ? completionRequest with { SystemPrompt = AssistantTour.InstructionsFor(request.Goal, 0) } : completionRequest;
+                var again = await client.CompleteAsync(connection, retry, new AiCallContext { Operation = "assistant-tour", UserName = httpContextAccessor.HttpContext?.User?.Identity?.Name, TimeoutSeconds = 60 }, cancellationToken);
 
                 completion = new AiCompletion
                 {

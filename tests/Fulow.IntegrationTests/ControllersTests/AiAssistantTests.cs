@@ -96,6 +96,34 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         await base.DisposeAsync();
     }
 
+    #region Tour
+
+    [Fact]
+    public async Task TourStep_ShouldAskAgainWithTheShortMap_WhenTheAnswerIsEmpty()
+    {
+        // The profile says the map fits; the server behind the connection reads less, so its first answer has no room.
+        await GetDbContext().AiConnections.Where(c => c.Id == _connectionId).ExecuteUpdateAsync(s => s.SetProperty(c => c.ContextWindow, 200_000));
+
+        var ada = await _factory.CreateClient().LoginAsync("ada");
+        var seen = Script(_ => Text(string.Empty), _ => Text("""{"target":"e1","text":"Click Job.","waitFor":"click","done":false}"""));
+
+        var response = await ada.PostAsJsonAsync($"{_url}/tour/next", new
+        {
+            tourId = Guid.NewGuid(),
+            goal = "How do I give an agent a job?",
+            model = _connectionId,
+            screen = new { route = "/workflows/new/builder", elements = new[] { new { id = "e1", role = "button", label = "Job", tour = "agent.add-job" } } }
+        });
+
+        (await Json(response)).GetProperty("data").GetProperty("target").GetString().Should().Be("e1");
+        seen.Should().HaveCount(2);
+        seen[0].SystemPrompt.Should().Be(AssistantTour.Instructions);
+        seen[1].SystemPrompt.Length.Should().BeLessThan(AssistantTour.Instructions.Length / 2);
+        seen[1].SystemPrompt.Should().Contain("agent.add-job");
+    }
+
+    #endregion
+
     #region Reading
 
     [Fact]
