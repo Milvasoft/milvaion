@@ -76,14 +76,17 @@ public class SessionTokenStorageTests(CustomWebApplicationFactory factory, ITest
 
         // Signed in before going back: a sign-in reads columns of Users that the old schema does not have.
         var token = await LoginAsync();
+        var signedIn = await ReadSessionAsync();
 
         await migrator.MigrateAsync(beforeFix);
 
         try
         {
-            await dbContext.Database.ExecuteSqlInterpolatedAsync($"""
-                UPDATE "UserSessions" SET "AccessToken" = {token.AccessToken}, "RefreshToken" = {token.RefreshToken}
-                """);
+            // Going back signs everybody out, because a hash cannot be turned back into a token.
+            signedIn.Id = default;
+            signedIn.AccessToken = token.AccessToken;
+            signedIn.RefreshToken = token.RefreshToken;
+            dbContext.UserSessions.Add(signedIn);
 
             // Only the columns that exist at this old schema: a full User row would read columns later migrations add.
             var root = await dbContext.Users.AsNoTracking().Where(u => u.UserName == "rootuser").Select(u => new { u.Id, u.UserName }).SingleAsync();
