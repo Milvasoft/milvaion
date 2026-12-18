@@ -74,12 +74,13 @@ public class SessionTokenStorageTests(CustomWebApplicationFactory factory, ITest
         var migrations = dbContext.Database.GetMigrations().ToList();
         var beforeFix = migrations[migrations.IndexOf(ClearSessionHistoryTokens.MigrationId) - 1];
 
+        // Signed in before going back: a sign-in reads columns of Users that the old schema does not have.
+        var token = await LoginAsync();
+
         await migrator.MigrateAsync(beforeFix);
 
         try
         {
-            var token = await LoginAsync();
-
             await dbContext.Database.ExecuteSqlInterpolatedAsync($"""
                 UPDATE "UserSessions" SET "AccessToken" = {token.AccessToken}, "RefreshToken" = {token.RefreshToken}
                 """);

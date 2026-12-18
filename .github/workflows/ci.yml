@@ -201,6 +201,46 @@ jobs:
       - name: Build
         run: npm run build
 
+  # A browser against a new Fulow: the first-run setup, a template that runs, a new user, two-step sign-in.
+  e2e:
+    name: Browser Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Build the API image
+        run: docker build -f src/Fulow.Api/Dockerfile -t milvasoft/fulow-api:e2e .
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: tests/e2e/package-lock.json
+
+      - name: Install dependencies
+        working-directory: tests/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run
+        working-directory: tests/e2e
+        run: npm test
+
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: browser-test-report
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+          retention-days: 7
+
   code-coverage:
     name: Code Coverage
     runs-on: ubuntu-latest
