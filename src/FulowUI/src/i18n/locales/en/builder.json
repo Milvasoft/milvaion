@@ -64,7 +64,8 @@
   },
   "addNext": {
     "next": "Add the next step",
-    "onPort": "Add a step on {{port}}"
+    "onPort": "Add a step on {{port}}",
+    "onFailure": "Add a step for when it fails"
   },
   "step": {
     "unnamed": "Unnamed step"
@@ -88,7 +89,8 @@
     "backTo": "Back to {{name}}"
   },
   "ports": {
-    "missing": "This port does not exist any more"
+    "missing": "This port does not exist any more",
+    "onFailure": "if it fails"
   },
   "note": {
     "label": "Note",

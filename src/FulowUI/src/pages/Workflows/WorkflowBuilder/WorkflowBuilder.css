@@ -986,6 +986,7 @@
 
 .react-flow__handle.wfb-handle--true  { background-color: #22c55e; }
 .react-flow__handle.wfb-handle--false { background-color: #ef4444; }
+.react-flow__handle.wfb-handle--idle  { background-color: var(--text-muted); }
 
 .react-flow__handle.wfb-handle--true:hover {
   box-shadow: 0 0 0 4px #22c55e40;

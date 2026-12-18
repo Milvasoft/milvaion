@@ -64,7 +64,8 @@
   },
   "addNext": {
     "next": "次のステップを追加",
-    "onPort": "{{port}} にステップを追加"
+    "onPort": "{{port}} にステップを追加",
+    "onFailure": "失敗した場合のステップを追加"
   },
   "step": {
     "unnamed": "名前のないステップ"
@@ -88,7 +89,8 @@
     "backTo": "{{name}} に戻る"
   },
   "ports": {
-    "missing": "このポートはもう存在しません"
+    "missing": "このポートはもう存在しません",
+    "onFailure": "失敗した場合"
   },
   "note": {
     "label": "メモ",

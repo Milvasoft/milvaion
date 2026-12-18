@@ -64,7 +64,8 @@
   },
   "addNext": {
     "next": "Sonraki adımı ekle",
-    "onPort": "{{port}} çıkışına adım ekle"
+    "onPort": "{{port}} çıkışına adım ekle",
+    "onFailure": "Hata olursa çalışacak adımı ekle"
   },
   "step": {
     "unnamed": "Adsız adım"
@@ -88,7 +89,8 @@
     "backTo": "{{name}} adımına dön"
   },
   "ports": {
-    "missing": "Bu port artık mevcut değil"
+    "missing": "Bu port artık mevcut değil",
+    "onFailure": "hata olursa"
   },
   "note": {
     "label": "Not",

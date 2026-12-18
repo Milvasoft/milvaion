@@ -64,7 +64,8 @@
   },
   "addNext": {
     "next": "添加下一个步骤",
-    "onPort": "在 {{port}} 上添加步骤"
+    "onPort": "在 {{port}} 上添加步骤",
+    "onFailure": "添加失败时执行的步骤"
   },
   "step": {
     "unnamed": "未命名步骤"
@@ -88,7 +89,8 @@
     "backTo": "返回 {{name}}"
   },
   "ports": {
-    "missing": "此端口已不存在"
+    "missing": "此端口已不存在",
+    "onFailure": "失败时"
   },
   "note": {
     "label": "便签",

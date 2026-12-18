@@ -57,7 +57,7 @@ function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose, onBack = nu
             >
               {ports.map(port => (
                 <option key={port.id} value={port.id}>
-                  {port.id === 'any' ? t('connection.anyOutcome') : port.valid ? port.id : t('connection.missingPort', { port: port.id })}
+                  {port.id === 'any' ? t('connection.anyOutcome') : port.valid ? (port.id === 'error' ? t('ports.onFailure') : port.id) : t('connection.missingPort', { port: port.id })}
                 </option>
               ))}
             </Select>

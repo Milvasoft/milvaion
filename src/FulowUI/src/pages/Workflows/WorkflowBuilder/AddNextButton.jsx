@@ -5,12 +5,12 @@ import Icon from '../../../components/Icon'
  * The plus beside a node output: adds the next step already connected to that output.
  * Always visible while nothing is connected there, otherwise only on hover.
  */
-function AddNextButton({ stepId, handleId, label = null, connected, onAddNext, style }) {
+function AddNextButton({ stepId, handleId, label = null, onFailure = false, connected, onAddNext, style }) {
   const { t } = useTranslation('builder')
 
   if (!onAddNext) return null
 
-  const title = label ? t('addNext.onPort', { port: label }) : t('addNext.next')
+  const title = onFailure ? t('addNext.onFailure') : label ? t('addNext.onPort', { port: label }) : t('addNext.next')
 
   return (
     <button
