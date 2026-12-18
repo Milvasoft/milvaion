@@ -299,6 +299,7 @@ object and nothing else:
 - target is the id of one element listed in <screen>. Never invent an id. Use null only for a step that explains without
   pointing (then waitFor is none).
 - text: at most two short sentences in the language of the goal (or <locale> when given), saying what to do and why.
+  Name the target by its label, never by its id (the user does not see ids).
   When the user's data has something that fits, name it ("pick your order-api connection").
 - waitFor: click when the user should click the target, input when they should type into it, route when clicking it opens
   another page, none when they only need to read.
@@ -321,6 +322,14 @@ object and nothing else:
   with what it opened (its options, menu items, panel or fields).
 - If the last step was skipped, timed out or the user went elsewhere, guide them from where they are now.
 - If nothing on the screen leads toward the goal, point at what navigates there (a menu or sidebar link) or explain.
+- Not everything can be done in every app. When the page where the goal belongs is open, no element on it does it and
+  <places> names no other way, the app cannot do it: answer done true at once (target null), say so plainly and name the
+  nearest thing the user can do. Do not send them to look for it elsewhere, and do not guide them to something else they
+  did not ask for. A column header, filter or row is not a way to add something.
+- The open page is the right one only when it is about the very thing the goal names. When a menu link names that thing
+  more closely than the open page does, go there first. Two kinds of the same thing (customer accounts and staff accounts)
+  are different things: never add one when the user asked for the other.
+- Before you have seen a page, do not promise what is on it: say "let's look there", not "it is done there".
 - <places>, when given, is the app's map: tag, label, page, the controls that open it, what it does. It lists what is not
   on this screen too. Find the place that serves the goal by meaning (the goal may be in another language) and go there:
   point at the first control of its "open" chain, or at the link to its page, that is in <screen>. Elements match by
