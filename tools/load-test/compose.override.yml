@@ -1,0 +1,11 @@
+# Settings of the measurement, over deploy/compose/all-in-one.yml.
+services:
+  http-worker:
+    environment:
+      Worker__MaxParallelJobs: "64"
+      JobConsumers__HttpRequestSenderJob__MaxParallelJobs: "64"
+      HttpWorker__Security__BlockPrivateNetworks: "false"
+  # What the jobs call: answers at once, so that the numbers are Fulow's own.
+  target:
+    image: nginx:1.29-alpine
+    command: ["sh", "-c", "printf 'server { listen 80; access_log off; location / { return 200 ok; } }' > /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'"]

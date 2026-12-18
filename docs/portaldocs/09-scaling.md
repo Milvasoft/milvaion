@@ -222,18 +222,33 @@ For high availability, use RabbitMQ clustering with quorum queues.
 
 ### Reference Numbers
 
-Tested on: 4 vCPU, 8 GB RAM, PostgreSQL / Redis / RabbitMQ on same machine
+5000 one-time HTTP jobs, all due at the same second, with Redis and RabbitMQ. Each row is the range of two runs:
 
-| Scenario            | Jobs/sec | Workers | Concurrency |
-| ------------------- | -------- | ------- | ----------- |
-| Simple logging job  | 500      | 1       | 50          |
-| API call (100 ms)   | 100      | 1       | 10          |
-| Database insert     | 200      | 1       | 20          |
-| Email send (500 ms) | 20       | 1       | 10          |
+| API instances | Workers | Throughput | All done after | Wait until the start, p50 |
+| ------------- | ------- | ---------- | -------------- | ------------------------- |
+| 1             | 1       | 249-250 jobs/s | 20.3-20.8 s | 10.2-10.7 s |
+| 1             | 2       | 219-240 jobs/s | 21.4-23.2 s | 11.0-11.9 s |
+| 2             | 1       | 375-392 jobs/s | 13.0-13.9 s | 6.7-6.9 s |
+| 2             | 2       | 331-369 jobs/s | 14.4-15.2 s | 6.8-7.3 s |
+| 3             | 3       | 370-386 jobs/s | 13.0-13.7 s | 6.7-7.0 s |
 
-**Scaling linearly with workers:**
+What this says for short jobs:
 
-* 10 workers × 20 jobs/sec = 200 jobs/sec
+* **Handing out jobs was the limit, not running them.** The last job ended 0.3 to 3.3 seconds after the last one was
+  handed out, so a second worker added nothing.
+* **A second API instance gave about half more throughput.** A third gave nothing more here. PostgreSQL, Redis, RabbitMQ, all
+  API instances and all workers shared one machine, so these runs do not tell whether the software or the machine
+  stopped it.
+* **Long jobs are different.** A job that takes seconds keeps its slot that long, and there the number of workers and
+  `MaxParallelJobs` decide. Use the formula at the top of this page.
+
+Method: one Windows 11 PC with 16 logical processors and Docker Desktop (15.6 GB of memory), shared with other
+containers; a new, empty stack for every run; workers with 64 parallel jobs; each job a GET of an nginx container that
+answers at once. Every job completed exactly once in all ten runs. To measure your own machine:
+
+```bash
+node tools/load-test/run.mjs
+```
 
 ### Bottleneck Identification
 
@@ -385,8 +400,8 @@ has sent its lines. Before these changes the same load reached 45 to 57 jobs/s, 
 RabbitMQ: every job waited for one round trip per job ahead of it to flush its logs. Which of the changes contributed
 how much was not measured separately.
 
-More API and worker instances should raise the numbers until the database becomes the limit; that was not measured
-here.
+Several API and worker instances were measured for Redis and RabbitMQ only: see [Reference Numbers](#reference-numbers).
+That load is five times larger, so do not compare the two tables with each other.
 
 ---
 
