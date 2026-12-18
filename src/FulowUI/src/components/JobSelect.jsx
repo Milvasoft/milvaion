@@ -26,8 +26,9 @@ const _pageSize = 50
  * @param {(jobId: string, job: object|null) => void} onChange
  * @param {object[]} knownJobs Jobs the caller already has, used to label the current value.
  * @param {boolean} disabled
+ * @param {string} data-tour Name a guided tour knows the control by; the jobs in the open list get `<name>.option`.
  */
-function JobSelect({ value, onChange, knownJobs = [], disabled = false, placeholder }) {
+function JobSelect({ value, onChange, knownJobs = [], disabled = false, placeholder, 'data-tour': dataTour }) {
   const { t } = useTranslation('components')
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -178,6 +179,9 @@ function JobSelect({ value, onChange, knownJobs = [], disabled = false, placehol
         className={'mv-jobselect-control' + (value ? '' : ' is-empty')}
         onClick={() => !disabled && setOpen(o => !o)}
         disabled={disabled}
+        data-tour={dataTour}
+        aria-haspopup="listbox"
+        aria-expanded={open}
       >
         <span className="mv-jobselect-label">{label}</span>
 
@@ -199,11 +203,12 @@ function JobSelect({ value, onChange, knownJobs = [], disabled = false, placehol
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder={t('jobSelect.search')}
+              aria-label={t('jobSelect.search')}
               autoFocus
             />
           </div>
 
-          <div className="mv-jobselect-results" ref={resultsRef}>
+          <div className="mv-jobselect-results" ref={resultsRef} role="listbox">
             {loading && <div className="mv-jobselect-hint">{t('jobSelect.searching')}</div>}
 
             {!loading && results.length === 0 && (
@@ -216,6 +221,9 @@ function JobSelect({ value, onChange, knownJobs = [], disabled = false, placehol
               <button
                 type="button"
                 key={job.id}
+                role="option"
+                aria-selected={job.id === value}
+                data-tour={dataTour ? `${dataTour}.option` : undefined}
                 className={'mv-jobselect-option' + (job.id === value ? ' is-selected' : '')}
                 onClick={() => select(job)}
               >

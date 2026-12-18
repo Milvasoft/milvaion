@@ -74,6 +74,7 @@ function InlineTaskEditor({ step, jobs, workers = [], onChange, onJobResolved, c
         <div className="wfb-field">
           <label>{t('builder:panel.job')}</label>
           <JobSelect
+            data-tour="task.job"
             value={step.jobId || ''}
             knownJobs={jobs}
             onChange={(jobId, job) => {

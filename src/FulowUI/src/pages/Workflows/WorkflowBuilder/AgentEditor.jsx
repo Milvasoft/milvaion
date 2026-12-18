@@ -115,6 +115,7 @@ function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onCha
 
       {tool.kind === 'Job' && (
         <JobSelect
+          data-tour="agent.tool-job"
           value={tool.id || ''}
           knownJobs={jobs}
           onChange={(id, job) => onChange({ ...tool, id, name: tool.name || toolNameFrom(job?.displayName) })}
