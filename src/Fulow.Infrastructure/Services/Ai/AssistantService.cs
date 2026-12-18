@@ -658,6 +658,28 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
     }
 
     /// <summary>
+    /// The pre-layer gave nothing for a message: its answer stays in the language of the messages before it.
+    /// </summary>
+    private static async Task KeepLanguageAsync(Run run, AiConversationMessage message, CancellationToken cancellationToken)
+    {
+        var earlier = await run.Db.AiConversationMessages.AsNoTracking()
+                                  .Where(m => m.ConversationId == run.Conversation.Id && m.Sequence < message.Sequence && m.Role == AiConversationRole.User && m.Understood != null)
+                                  .OrderByDescending(m => m.Sequence)
+                                  .Select(m => m.Understood)
+                                  .FirstOrDefaultAsync(cancellationToken);
+
+        if (AssistantRefiner.LanguageOf(earlier) is { } language)
+            await KeepUnderstoodAsync(run, message, AssistantRefiner.AnswerIn(language), cancellationToken);
+    }
+
+    private static async Task KeepUnderstoodAsync(Run run, AiConversationMessage message, string understood, CancellationToken cancellationToken)
+    {
+        message.Understood = understood.Length > 2000 ? understood[..2000] : understood;
+
+        await run.Db.AiConversationMessages.Where(m => m.Id == message.Id).ExecuteUpdateAsync(s => s.SetProperty(m => m.Understood, message.Understood), cancellationToken);
+    }
+
+    /// <summary>
     /// The pre-layer: writes the user's message out with the end of the conversation, loads the tools it names and keeps the
     /// result with the message. Whatever goes wrong, the message goes on as it was written.
     /// </summary>
@@ -690,23 +712,26 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         {
             _logger.Warning(ex, "The assistant could not refine a message of conversation {Conversation}; it goes on as written", run.Conversation.Id);
 
+            await KeepLanguageAsync(run, message, cancellationToken);
+
             return null;
         }
 
         await CountTokensAsync(run, request, completion, completion.Text?.Length ?? 0);
 
         if (AssistantRefiner.Read(completion.Text) is not { } refinement)
+        {
+            await KeepLanguageAsync(run, message, cancellationToken);
+
             return null;
+        }
 
         if (refinement.Asks)
             return refinement;
 
         if (refinement.Task != null)
         {
-            var understood = masking.Mask(AssistantRefiner.Understood(refinement));
-
-            message.Understood = understood.Length > 2000 ? understood[..2000] : understood;
-            await run.Db.AiConversationMessages.Where(m => m.Id == message.Id).ExecuteUpdateAsync(s => s.SetProperty(m => m.Understood, message.Understood), cancellationToken);
+            await KeepUnderstoodAsync(run, message, masking.Mask(AssistantRefiner.Understood(refinement)), cancellationToken);
             await run.Events.WriteAsync(new AssistantEventDto { Type = "refined", Text = refinement.Task, Reason = refinement.Intent }, cancellationToken);
         }
 

@@ -21,9 +21,11 @@ The assistant works with cloud models and with models on your own servers (Ollam
 
 **Test** on the connections page shows which way of calling tools works with the model. A model that calls the test tool neither way will not work well with the assistant.
 
+A model on your own server has no price, and a [budget](./35-ai-worker.md#budgets) that stops spending refuses a connection without prices. Set both prices of such a connection to 0 to use it next to a budget like that.
+
 A typical split: the conversation on a large cloud model, the quick steps on a small local one. In a closed network, everything local: a 30B-class model or larger for conversations, a small one for the quick steps.
 
-Changes always ask for confirmation, whatever the model. The scenarios in `tests/agent-evals` replay recorded answers in CI; to try a model, record its answers to the same messages and replay them (see the README there).
+Changes ask for confirmation as the [approval mode](./36-ai-assistant.md#approval-mode) says, whatever the model. The scenarios in `tests/agent-evals` replay recorded answers in CI; to try a model, record its answers to the same messages and replay them (see the README there).
 
 ## Testing a Model
 

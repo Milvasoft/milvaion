@@ -1000,7 +1000,7 @@
         </member>
         <member name="F:Fulow.Infrastructure.BackgroundServices.WorkerAutoDiscoveryService._pendingDisconnects">
             <summary>
-            Dead instances waiting for a replacement before they are reported, by instance id.
+            Dead instances waiting for their worker to come back before they are reported, by instance id.
             </summary>
         </member>
         <member name="T:Fulow.Infrastructure.BackgroundServices.WorkerAutoDiscoveryService.PendingDisconnect">
@@ -1016,14 +1016,14 @@
         <member name="M:Fulow.Infrastructure.BackgroundServices.WorkerAutoDiscoveryService.FlushPendingDisconnects(System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Models.CachedWorker},System.DateTime)">
             <summary>
             Reports the dead instances whose worker did not come back within <see cref="F:Fulow.Application.Utils.Scheduling.RestartAlertRules.DisconnectGrace"/>,
-            and drops, without an alert, those whose worker is running again under a new instance (a restart).
+            and drops, without an alert, those whose worker is running again: a restart, or heartbeats that were held up.
             </summary>
         </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.WorkerAutoDiscoveryService.CleanupZombieWorkersAsync(System.Threading.CancellationToken)">
             <summary>
             Background task that detects dead worker instances (no heartbeat) and cleans up their consumer counts.
             Runs every 30 seconds to detect workers that haven't sent heartbeat for 60+ seconds. A dead instance is reported only
-            if its worker has not come back under a new instance within <see cref="F:Fulow.Application.Utils.Scheduling.RestartAlertRules.DisconnectGrace"/>.
+            if its worker has not come back within <see cref="F:Fulow.Application.Utils.Scheduling.RestartAlertRules.DisconnectGrace"/>.
             </summary>
         </member>
         <member name="T:Fulow.Infrastructure.BackgroundServices.WorkflowAgentService">
@@ -2752,6 +2752,11 @@
         </member>
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.ToolsFor(Fulow.Infrastructure.Services.Ai.AssistantService.Run)">
             <summary>The tools of a model call: all of them, or the core set, what the conversation loaded and find_tools.</summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.KeepLanguageAsync(Fulow.Infrastructure.Services.Ai.AssistantService.Run,Fulow.Domain.AiConversationMessage,System.Threading.CancellationToken)">
+            <summary>
+            The pre-layer gave nothing for a message: its answer stays in the language of the messages before it.
+            </summary>
         </member>
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.RefineAsync(Fulow.Infrastructure.Services.Ai.AssistantService.Run,Fulow.Domain.AiConversationMessage,System.Threading.CancellationToken)">
             <summary>

@@ -59,6 +59,12 @@ Describe what you need ("Create a job that calls this URL every Monday at nine, 
 
 **Fix with AI** on a failed run opens the assistant with the workflow editor attached. The assistant then reads what the editor holds and proposes its changes to the editor with `propose_draft`: the editor shows the draft as a diff, and you accept or discard it from the card in the conversation. Nothing is saved until you save in the editor. See [Drafting with AI](59-ai-drafting.md).
 
+## Guided Tours
+
+To learn how something is done instead of having it done, write what you want to do ("How do I create a workflow with a webhook?") and press **Show me on the screen, step by step** instead of sending. The assistant marks the next control on the page and says what to do with it. You do the step yourself; it then reads the screen again and shows the next one, until the goal is reached. A tour clicks nothing and saves nothing for you. Close it at any time.
+
+A tour sends the AI connection what is on the screen: the page, the names of its controls, open dialogs and messages, and whether a field is filled in or empty, not what is in it. Each step is one short model call, shown on **AI usage** as `assistant-tour`. Guided tours are new and work best on the workflow pages; check a step that does not match what you see.
+
 ## What Is Sent
 
 Your messages and the results of the tools it uses go to the AI connection you choose. Known secret values are replaced by their names first, as in [failure analysis](./35-ai-worker.md#failure-analysis), and long results are cut. Answers are shown as plain text: they load nothing and run nothing.
@@ -67,7 +73,7 @@ Your messages and the results of the tools it uses go to the AI connection you c
 
 Conversations are stored per user and project. Nobody else can read, continue or delete yours. Deleting one removes everything in it; usage records stay. They are deleted with the user account.
 
-The assistant keeps working when you close the panel, go to another page or close the tab. The server finishes the answer and stores it in the conversation. When you open the panel again, it opens the conversation you left; while the assistant is still working on it, the panel shows that and adds each step as it is stored. Only **Stop** ends the work. A restart of the server also ends it.
+The assistant keeps working when you close the panel, go to another page or close the tab. The server finishes the answer and stores it in the conversation. When you open the panel again, it opens the conversation you left; while the assistant is still working on it, the panel shows that and adds each step as it is stored. Only **Stop** ends the work. A restart of the server also ends it: the panel then says that the answer was interrupted and offers **Send again**.
 
 ### Tools
 
@@ -81,7 +87,7 @@ Every model call counts as usage and is subject to [budgets](./35-ai-worker.md#b
 
 ### Understanding the Request
 
-Before the assistant starts, a short model call reads your message with the end of the conversation and the page you are on, and writes the request out in full ("why did it fail?" becomes "find out why nightly-sync failed last night"). It is shown under your message as **Understood**, folded; the assistant gets both, and your words win where they differ. The tools it names are loaded at once. When going on without an answer would change or build the wrong thing (which of two jobs, delete or only pause), it asks one question with up to three answers to click instead, and the assistant waits for your answer. It calls no tool and changes nothing. Its cost appears on **AI usage** as `assistant-refine`; turn it off with `RefineRequests`.
+Before the assistant starts, a short model call reads your message with the end of the conversation and the page you are on, and writes the request out in full ("why did it fail?" becomes "find out why nightly-sync failed last night"). It is shown under your message as **Understood**, folded; the assistant gets both, and your words win where they differ. The tools it names are loaded at once. When going on without an answer would change or build the wrong thing (which of two jobs, delete or only pause), it asks one question with up to three answers to click instead, and the assistant waits for your answer. The same call names the language you write in, and the assistant answers in it; ask for another language and it keeps to that one. It calls no tool and changes nothing. Its cost appears on **AI usage** as `assistant-refine`; turn it off with `RefineRequests`.
 
 ## Tables and Charts
 

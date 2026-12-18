@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Fulow.Application.Features.Ai.Assistant;
 
@@ -8,7 +9,7 @@ namespace Fulow.Application.Features.Ai.Assistant;
 /// writes it out in full, or finds the one question without which the assistant would do the wrong thing. It calls no tool
 /// and changes nothing; whatever it cannot read is ignored and the message goes on as it was written.
 /// </summary>
-public static class AssistantRefiner
+public static partial class AssistantRefiner
 {
     /// <summary>The first line of the instructions; lets a test tell a refining call from the others.</summary>
     public const string Marker = "You prepare requests for the Fulow assistant.";
@@ -32,9 +33,12 @@ public static class AssistantRefiner
         and their runs, apps, approvals, AI connections, secrets, settings. Read the user's new message together with the
         end of the conversation and the page they are on, and answer with one JSON object and nothing else:
 
-        {"intent":"question|action|build|diagnose|navigate|smalltalk","task":"...","risk":"read|write|destructive","toolGroups":["..."],"question":null,"options":[]}
+        {"language":"...","intent":"question|action|build|diagnose|navigate|smalltalk","task":"...","risk":"read|write|destructive","toolGroups":["..."],"question":null,"options":[]}
 
-        - task: the request written out in full, in the user's language, resolving "it", "this job", "do the same" and short
+        - language: the English name of the language the user writes in, such as English, Turkish or Japanese. Decide it from
+          the user's own messages, not from the assistant's answers or the page; when the new message is too short to tell,
+          take the one of the user's earlier messages. If the user asks for answers in another language, name that one.
+        - task: the request written out in full, in that language, resolving "it", "this job", "do the same" and short
           answers from the conversation and the page. Keep every name, number and condition the user gave; add none.
         - toolGroups: up to 4 words naming what will be needed, from: jobs, occurrences, failures, workers, workflows, runs,
           logs, apps, approvals, reports, ai, secrets, settings, users, kv, calendars, notifications, import, git, docs, memory.
@@ -45,7 +49,7 @@ public static class AssistantRefiner
         """;
 
     /// <summary>What the refiner understood.</summary>
-    public sealed record Refinement(string Intent, string Task, string Risk, IReadOnlyList<string> ToolGroups, string Question, IReadOnlyList<string> Options)
+    public sealed record Refinement(string Intent, string Task, string Risk, IReadOnlyList<string> ToolGroups, string Question, IReadOnlyList<string> Options, string Language = null)
     {
         /// <summary>The user is asked before the assistant goes on.</summary>
         public bool Asks => !string.IsNullOrWhiteSpace(Question) && Options.Count >= 2;
@@ -106,7 +110,7 @@ public static class AssistantRefiner
             if (task == null && string.IsNullOrWhiteSpace(question))
                 return null;
 
-            return new Refinement(intent, task, risk, groups, string.IsNullOrWhiteSpace(question) ? null : AssistantCompaction.Cut(question.Trim(), 300), options);
+            return new Refinement(intent, task, risk, groups, string.IsNullOrWhiteSpace(question) ? null : AssistantCompaction.Cut(question.Trim(), 300), options, CleanLanguage(Text(root, "language")));
         }
         catch (JsonException)
         {
@@ -116,7 +120,25 @@ public static class AssistantRefiner
 
     /// <summary>The block the main model gets after the user's message.</summary>
     public static string Understood(Refinement refinement)
-        => $"<understood-request intent=\"{refinement.Intent ?? "unknown"}\" risk=\"{refinement.Risk ?? "unknown"}\">{refinement.Task}</understood-request>\n(Written out by a pre-layer from the message above; the message is what the user wrote and wins where they differ.)";
+        => $"<understood-request intent=\"{refinement.Intent ?? "unknown"}\" risk=\"{refinement.Risk ?? "unknown"}\">{refinement.Task}</understood-request>\n(Written out by a pre-layer from the message above; the message is what the user wrote and wins where they differ.){(refinement.Language == null ? string.Empty : $"\n{AnswerIn(refinement.Language)}")}";
+
+    /// <summary>
+    /// The line that names the language of the answer. It stands next to the message: small models lose the same rule among
+    /// long English instructions and tool results.
+    /// </summary>
+    public static string AnswerIn(string language) => $"Answer in {language}.";
+
+    /// <summary>The language named by <see cref="AnswerIn"/> in what was kept with a message, or null.</summary>
+    public static string LanguageOf(string understood)
+        => understood != null && AnswerLine().Match(understood) is { Success: true } match ? match.Groups[1].Value : null;
+
+    /// <summary>A language name as the model gave it; null when it is not one or two plain words.</summary>
+    private static string CleanLanguage(string language)
+        => language?.Trim() is { } name && LanguageName().IsMatch(name) ? name : null;
+
+    [GeneratedRegex(@"^\p{L}{2,20}( \p{L}{2,20})?$")] private static partial Regex LanguageName();
+
+    [GeneratedRegex(@"(?:^|\n)Answer in (\p{L}{2,20}(?: \p{L}{2,20})?)\.$")] private static partial Regex AnswerLine();
 
     private static string Text(JsonElement root, string name)
         => root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
