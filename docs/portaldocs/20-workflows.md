@@ -1059,7 +1059,7 @@ The published version is the workflow's `version`. The draft is in the `draft` f
 | **Result size** | Step results are stored in PostgreSQL as JSON. Node outputs and inputs over 256 KB go to the [payload store](#large-outputs); results of Task steps stay in their occurrence. Very large results (> a few MB) may impact performance. |
 | **Nesting** | Runs started by SubWorkflow, ForEach and Agent steps can be nested 5 deep. A ForEach takes at most 1000 items. |
 | **Test runs** | A test of one step reuses earlier results of Task steps only; other nodes before it run again, unless their output is pinned. |
-| **Boxes** | The steps inside a ForEach or TryCatch box run jobs (no inline or app steps yet) and read only `input` and each other. The CLI does not know the new node types and `body` yet: a workflow with boxes is edited in the builder or its YAML view. |
+| **Boxes** | The steps inside a ForEach or TryCatch box run jobs (no inline or app steps yet) and read only `input` and each other. In the CLI's YAML the steps of a box go under its `body`. |
 | **App triggers** | A connector trigger starts at most 50 runs per check; connections whose token the worker fetches (client credentials, refresh token) cannot be polled. |
 
 ---

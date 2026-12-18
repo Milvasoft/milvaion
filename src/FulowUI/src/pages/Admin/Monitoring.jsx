@@ -225,7 +225,7 @@ function Monitoring() {
       setBreaker(data)
       setSeries(current => ({
         ...current,
-        success: pushSample(current.success, data.successRatePercentage ?? null),
+        success: pushSample(current.success, data.totalOperations ? data.successRatePercentage : null),
       }))
       setLastRefresh(new Date())
     } catch (err) {
@@ -398,8 +398,9 @@ function Monitoring() {
         />
         <Signal
           label={t('signals.redisSuccess')}
-          value={formatNumber(breaker?.successRatePercentage ?? 0, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-          unit="%"
+          // The API reports 0% while nothing was measured yet, which reads as an outage.
+          value={breaker?.totalOperations ? formatNumber(breaker.successRatePercentage, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '–'}
+          unit={breaker?.totalOperations ? '%' : undefined}
           tone={healthOf(breaker?.healthStatus).tone === 'success' ? 'success' : healthOf(breaker?.healthStatus).tone}
           history={series.success}
           hint={t('signals.redisSuccessHint')}
