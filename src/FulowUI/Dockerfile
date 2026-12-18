@@ -11,8 +11,6 @@ FROM node:20-alpine AS build
 WORKDIR /app
 
 COPY ["src/FulowUI/package.json", "src/FulowUI/package-lock.json", "./"]
-# Klavoz (the guided tour), until it is on npm
-COPY ["src/FulowUI/vendor/", "./vendor/"]
 RUN npm ci --silent
 
 COPY ["src/FulowUI/", "./"]
