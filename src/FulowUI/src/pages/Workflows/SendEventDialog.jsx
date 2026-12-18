@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 import workflowService from '../../services/workflowService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { eventRequest } from './workflowEvents'
 import ModalPortal from '../../components/ModalPortal'
 
@@ -33,6 +34,7 @@ function SendEventDialog({ stepRun, onClose, onSent }) {
     try {
       const result = await workflowService.sendEvent(request.body)
 
+      reportToTour('event sent')
       onSent(result?.data ?? 0)
     } catch (err) {
       setError(getApiErrorMessage(err, t('sendEvent.failed')))
@@ -43,12 +45,12 @@ function SendEventDialog({ stepRun, onClose, onSent }) {
   return (
     <ModalPortal>
     <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) onClose() }}>
-      <div className="modal-content wfr-rerun" role="dialog" aria-label={t('sendEvent.title')}>
+      <div className="modal-content wfr-rerun" role="dialog" aria-modal="true" aria-label={t('sendEvent.title')}>
         <div className="modal-header">
           <h2><Icon name="send" size={22} /> {t('sendEvent.title')}</h2>
           <button className="modal-close-btn" onClick={onClose} disabled={busy} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
         </div>
-        <div className="modal-body">
+        <div className="modal-body" data-tour-scope="runs.event-form">
           <p className="wfr-rerun-text">
             {t('sendEvent.intro')}
           </p>
@@ -84,7 +86,7 @@ function SendEventDialog({ stepRun, onClose, onSent }) {
         </div>
         <div className="modal-footer">
           <button className="wfd-btn" onClick={onClose} disabled={busy}>{t('common:actions.cancel')}</button>
-          <button className="wfd-btn wfd-btn-primary" onClick={submit} disabled={busy || !!request.error}>
+          <button className="wfd-btn wfd-btn-primary" data-tour="runs.event-submit" onClick={submit} disabled={busy || !!request.error}>
             <Icon name="send" size={16} /> {busy ? t('sendEvent.sending') : t('sendEvent.send')}
           </button>
         </div>

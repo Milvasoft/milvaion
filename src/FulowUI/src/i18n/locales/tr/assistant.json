@@ -96,11 +96,7 @@
     "next": "Devam",
     "retry": "Tekrar dene",
     "finish": "Tamam",
-    "timeout": "Bir süredir hareket yok. Ekrana yeniden bakayım mı?",
-    "mode": "Tur modu",
-    "modeHint": "Etiketli: yalnızca tur için işaretli elemanlar. Etiketsiz: görünen her kontrol.",
-    "tagged": "Etiketli",
-    "untagged": "Etiketsiz"
+    "timeout": "Bir süredir hareket yok. Ekrana yeniden bakayım mı?"
   },
   "interrupted": "Yanıt yarıda kaldı, örneğin sunucu yeniden başlatıldı.",
   "sendAgain": "Yeniden gönder"

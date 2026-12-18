@@ -106,10 +106,10 @@ function AgentRunPanel({ stepRun, onDecided }) {
                 {item.decide && (
                   canDecide ? (
                     <div className="agt-decide">
-                      <button type="button" className="dtl-btn dtl-btn--success dtl-btn--sm" disabled={!!busy} onClick={() => decide(item.index, true)}>
+                      <button type="button" className="dtl-btn dtl-btn--success dtl-btn--sm" disabled={!!busy} data-tour="runs.approve-tool" onClick={() => decide(item.index, true)}>
                         <Icon name="check" size={14} /> {busy === `${item.index}:true` ? t('agents.panel.approving') : t('agents.panel.approveCall')}
                       </button>
-                      <button type="button" className="dtl-btn dtl-btn--danger dtl-btn--sm" disabled={!!busy} onClick={() => decide(item.index, false)}>
+                      <button type="button" className="dtl-btn dtl-btn--danger dtl-btn--sm" disabled={!!busy} data-tour="runs.refuse-tool" onClick={() => decide(item.index, false)}>
                         <Icon name="block" size={14} /> {busy === `${item.index}:false` ? t('agents.panel.refusing') : t('agents.panel.refuse')}
                       </button>
                       <span className="agt-meta">{t('agents.panel.refusedNote')}</span>

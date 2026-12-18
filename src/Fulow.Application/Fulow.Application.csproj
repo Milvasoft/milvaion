@@ -33,6 +33,8 @@
 		<EmbeddedResource Include="..\..\docs\portaldocs\*.md" LogicalName="Fulow.Docs.%(Filename)%(Extension)" />
 		<EmbeddedResource Include="..\..\skills\fulow\*.md" Exclude="..\..\skills\fulow\README.md" LogicalName="Fulow.Skill.%(Filename)%(Extension)" />
 		<EmbeddedResource Include="..\..\skills\fulow\references\*.md" LogicalName="Fulow.Skill.references.%(Filename)%(Extension)" />
+		<!-- What a guided tour's model is told, with the dashboard's map. Written by "npm run klavoz:sync" in FulowUI. -->
+		<EmbeddedResource Include="Features\Ai\Assistant\tour-instructions.txt" LogicalName="Fulow.Tour.instructions.txt" />
 	</ItemGroup>
 
 	<ItemGroup>

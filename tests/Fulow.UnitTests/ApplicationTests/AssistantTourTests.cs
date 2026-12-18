@@ -52,8 +52,7 @@ public class AssistantTourTests
         var request = new AssistantTourNextRequest
         {
             Goal = "how do I create a workflow?",
-            Route = "/workflows",
-            Title = "Workflows",
+            Screen = new() { Route = "/workflows", Title = "The \"Workflows\" page" },
             Steps = [new() { Target = "Workflows", Text = "Open Workflows.", Outcome = "done" }]
         };
 
@@ -61,17 +60,42 @@ public class AssistantTourTests
         var input = AssistantTour.Input(request, elements, "app connections (name: app): order-api: http");
 
         elements.Should().ContainSingle().Which.Should().Be("e1 | link | New workflow | tour=workflows.new");
-        input.Should().Contain("<goal>how do I create a workflow?</goal>").And.Contain("route=\"/workflows\"").And.Contain("1. Open Workflows. [target: Workflows; user: done]").And.Contain("order-api");
+        input.Should().Contain("<goal>how do I create a workflow?</goal>").And.Contain("<screen route=\"/workflows\" title=\"The 'Workflows' page\">").And.Contain("1. Open Workflows. [target: Workflows; user: done]").And.Contain("order-api");
     }
 
     [Fact]
     public void Input_ShouldListWhatStillStopsSaving()
     {
-        var request = new AssistantTourNextRequest { Goal = "create a workflow", Route = "/workflows/new/builder", Unmet = ["Workflow name is required.", " "] };
+        var request = new AssistantTourNextRequest { Goal = "create a workflow", Screen = new() { Route = "/workflows/new/builder", Unmet = ["Workflow name is required.", " "] } };
 
         var input = AssistantTour.Input(request, [], "");
 
         input.Should().Contain("<unmet>\n- Workflow name is required.\n</unmet>".ReplaceLineEndings());
-        AssistantTour.Instructions.Should().Contain("never").And.Contain("BLOCKING dialog");
     }
+
+    [Fact]
+    public void Instructions_ShouldHoldKlavozsRulesAndTheMapOfTheDashboard()
+        => AssistantTour.Instructions.Should().StartWith(AssistantTour.Marker)
+                                              .And.Contain("BLOCKING dialog")
+                                              .And.Contain("<app name=\"Fulow\">")
+                                              .And.Contain("<places>")
+                                              .And.Contain("settings.secrets | Secrets");
+
+    [Fact]
+    public void InstructionsFor_ShouldShortenTheMapForASmallContextWindow()
+    {
+        var shorter = AssistantTour.InstructionsFor("How do I add a calendar?", 8_000);
+
+        shorter.Length.Should().BeLessThan(AssistantTour.Instructions.Length / 2);
+        shorter.Should().StartWith(AssistantTour.Marker)
+               .And.Contain("\nnav.calendars | Calendars")
+               .And.Contain("\ncalendars.new | Create Calendar")
+               .And.NotContain("\ngit-sync.disconnect |")
+               .And.Contain("</places>");
+        AssistantTour.InstructionsFor("How do I add a calendar?", 200_000).Should().Be(AssistantTour.Instructions);
+    }
+
+    [Fact]
+    public void Read_ShouldFindTheStepAfterASentenceWithBraces()
+        => AssistantTour.Read("""Use {curly} first. {"target":"e1","text":"Click it.","waitFor":"click","done":false}""", _ids).Target.Should().Be("e1");
 }

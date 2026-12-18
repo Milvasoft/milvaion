@@ -8,6 +8,7 @@ import { SkeletonCard } from '../../components/Skeleton'
 import { connectorService } from '../../services/connectorService'
 import { issueTrackerService } from '../../services/issueTrackerService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { userCan } from '../../utils/permissions'
 import { SettingsActions } from './SettingsHubParts'
 import './Settings.css'
@@ -79,6 +80,7 @@ function JiraSettings() {
 
       setSaved(next)
       setForm(next)
+      reportToTour('jira settings saved')
       setResult(next.isEnabled ? t('failed.jira.savedOn') : t('failed.jira.savedOff'))
     } catch (err) {
       setError(getApiErrorMessage(err, t('failed.jira.saveFailed')))
@@ -89,7 +91,7 @@ function JiraSettings() {
 
   if (!form) {
     return error
-      ? <div className="settings-result settings-result--error"><Icon name="error" size={18} /><span>{error}</span></div>
+      ? <div className="settings-result settings-result--error" role="alert"><Icon name="error" size={18} /><span>{error}</span></div>
       : <SkeletonCard lines={5} />
   }
 
@@ -97,13 +99,13 @@ function JiraSettings() {
   const webhookUrl = form.webhookPath ? `${window.location.origin}${form.webhookPath}` : ''
 
   return (
-    <form id="jira-settings-form" className="settings-hub-cards" onSubmit={save}>
+    <form id="jira-settings-form" data-tour-scope="jira.form" className="settings-hub-cards" onSubmit={save}>
       {canEdit && (
         <SettingsActions>
           <button type="button" className="ds-btn-secondary" onClick={() => { setForm(saved); setError(null); setResult(null) }} disabled={!dirty || saving}>
             {t('common:actions.cancel')}
           </button>
-          <button type="submit" form="jira-settings-form" className="ds-btn-primary" disabled={!dirty || saving}>
+          <button type="submit" form="jira-settings-form" data-tour="jira.save" className="ds-btn-primary" disabled={!dirty || saving}>
             {saving ? <><Icon name="progress_activity" size={18} className="settings-spin" /> {t('common:state.saving')}</> : t('common:actions.saveChanges')}
           </button>
         </SettingsActions>
@@ -115,7 +117,7 @@ function JiraSettings() {
             <h3>{t('failed.jira.enabled')}</h3>
             <p>{t('failed.jira.intro')}</p>
           </div>
-          <label className="settings-switch" title={form.isEnabled ? t('common:values.on') : t('common:values.off')}>
+          <label className="settings-switch" data-tour="jira.enable" title={form.isEnabled ? t('common:values.on') : t('common:values.off')}>
             <input type="checkbox" role="switch" checked={!!form.isEnabled} onChange={e => set({ isEnabled: e.target.checked })} disabled={busy}
               aria-label={t('failed.jira.enabled')} />
             <span className="settings-switch-track" />
@@ -193,7 +195,7 @@ function JiraSettings() {
               <div className="jira-inline">
                 <input className="form-input" value={sampleIssue} placeholder={t('failed.jira.sampleIssue')} aria-label={t('failed.jira.sampleIssue')}
                   onChange={e => setSampleIssue(e.target.value)} />
-                <button type="button" className="ds-btn-secondary" onClick={loadTransitions} disabled={!sampleIssue.trim() || !saved?.isEnabled}
+                <button type="button" className="ds-btn-secondary" data-tour="jira.find-transitions" onClick={loadTransitions} disabled={!sampleIssue.trim() || !saved?.isEnabled}
                   title={!saved?.isEnabled ? t('failed.jira.saveFirst') : undefined}>
                   {t('failed.jira.findTransitions')}
                 </button>
@@ -218,14 +220,14 @@ function JiraSettings() {
       {!canEdit && <p className="settings-hint">{t('failed.jira.readOnly')}</p>}
 
       {error && (
-        <div className="settings-result settings-result--error">
+        <div className="settings-result settings-result--error" role="alert">
           <Icon name="error" size={18} />
           <span>{error}</span>
         </div>
       )}
 
       {result && !error && (
-        <div className="settings-result settings-result--success">
+        <div className="settings-result settings-result--success" role="status">
           <Icon name="check_circle" size={18} />
           <span>{result}</span>
         </div>

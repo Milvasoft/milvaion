@@ -31,6 +31,7 @@ import { nextRun } from './workflowListStats'
 import { jobsOfSteps, newestRun, parseVersions, rateTone, slowestStep, successOf } from './workflowView'
 import { RelativeTime, RunStatusBadge, StatTile } from './WorkflowViewParts'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import './WorkflowDetail.css'
 import './WorkflowView.css'
 import { SkeletonDetail } from '../../components/Skeleton'
@@ -38,6 +39,15 @@ import { SkeletonDetail } from '../../components/Skeleton'
 const FAILURE_STRATEGIES = { 0: 'stopOnFirstFailure', 1: 'continueOnFailure' }
 const OVERLAP_POLICIES = ['overlapAllow', 'overlapSkip', 'overlapQueue']
 const TABS = ['overview', 'runs', 'triggers', 'steps', 'versions', 'settings']
+// The tabs' names for guided tours; the workspace gives the same ones to the same places.
+const TAB_TOURS = {
+  overview: 'workflow.overview',
+  runs: 'workflow.runs',
+  triggers: 'workflow.triggers',
+  steps: 'workflow.steps',
+  versions: 'workflow.versions',
+  settings: 'workflow.settings',
+}
 const REFRESH_SECONDS = 15
 const OVERVIEW_RUNS = 6
 const OVERVIEW_VERSIONS = 3
@@ -234,6 +244,7 @@ function WorkflowDetail() {
 
     try {
       await workflowService.restore(id, version)
+      reportToTour('workflow version restored')
       navigate(`/workflows/${id}/builder`)
     } catch (err) {
       await showError(getApiErrorMessage(err, t('detail.restore.failed')))
@@ -259,6 +270,7 @@ function WorkflowDetail() {
         return
       }
 
+      reportToTour('workflow deleted')
       await showSuccess(t('delete.done'))
       navigate('/workflows')
     } catch (err) {
@@ -407,13 +419,13 @@ function WorkflowDetail() {
             lastRefreshTime={lastRefreshTime}
             intervalSeconds={REFRESH_SECONDS}
           />
-          <Link to={`/workflows/${id}/builder`} className="dtl-btn dtl-btn--secondary">
+          <Link to={`/workflows/${id}/builder`} className="dtl-btn dtl-btn--secondary" data-tour="workflow.editor">
             <Icon name="edit" size={18} /> {tv('detail.openEditor')}
           </Link>
-          <button className="dtl-btn dtl-btn--primary" onClick={handleTrigger} disabled={!workflow.isActive}>
+          <button className="dtl-btn dtl-btn--primary" data-tour="workflow.run" onClick={handleTrigger} disabled={!workflow.isActive}>
             <Icon name="play_arrow" size={18} /> {t('detail.runWorkflow')}
           </button>
-          <button className="dtl-btn dtl-btn--danger wv-icon-btn dh-icon-btn" onClick={handleDelete} title={t('common:actions.delete')} aria-label={t('common:actions.delete')}>
+          <button className="dtl-btn dtl-btn--danger wv-icon-btn dh-icon-btn" data-tour="workflow.delete" onClick={handleDelete} title={t('common:actions.delete')} aria-label={t('common:actions.delete')}>
             <Icon name="delete" size={18} />
           </button>
           <AuditInfoCard auditInfo={workflow.auditInfo} />
@@ -481,7 +493,7 @@ function WorkflowDetail() {
       {/* Tabs */}
       <div className="wv-tabs" role="tablist">
         {TABS.map(key => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>
+          <button key={key} type="button" role="tab" data-tour={TAB_TOURS[key]} aria-selected={tab === key} className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>
             {tv(`detail.tabs.${key}`)}
             {tabCount[key] > 0 && <span className="wv-n">{formatNumber(tabCount[key])}</span>}
           </button>

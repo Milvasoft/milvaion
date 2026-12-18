@@ -6,6 +6,7 @@ import Select from '../../components/Select'
 import api from '../../services/api'
 import projectService, { inProject } from '../../services/projectService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { formatNumber } from '../../i18n/format'
 import { FormError, FormModal } from './projectUi'
 import { listOf, messageOf } from './projectFormat'
@@ -103,7 +104,10 @@ function ProjectMoveModal({ projects, onClose, onMoved }) {
   const move = async () => {
     const response = await call(projectService.move)
 
-    if (response?.isSuccess !== false && response?.data?.moved) setDone(response.data)
+    if (response?.isSuccess !== false && response?.data?.moved) {
+      reportToTour('jobs and workflows moved')
+      setDone(response.data)
+    }
   }
 
   const nothingChosen = chosenJobs.size === 0 && chosenWorkflows.size === 0
@@ -135,11 +139,12 @@ function ProjectMoveModal({ projects, onClose, onMoved }) {
       title={t('move.title')}
       onClose={onClose}
       wide
+      scope="projects.move-form"
       footer={(
         <>
           <button className="btn-cancel" onClick={onClose}>{t('common:actions.cancel')}</button>
-          <button className="btn-cancel" onClick={() => call(projectService.planMove)} disabled={busy || nothingChosen || !target}>{t('move.check')}</button>
-          <button className="btn-submit" onClick={move} disabled={busy || !plan?.canMove}>{busy ? t('move.working') : t('move.move')}</button>
+          <button className="btn-cancel" onClick={() => call(projectService.planMove)} data-tour="projects.move-check" disabled={busy || nothingChosen || !target}>{t('move.check')}</button>
+          <button className="btn-submit" onClick={move} data-tour="projects.move-run" disabled={busy || !plan?.canMove}>{busy ? t('move.working') : t('move.move')}</button>
         </>
       )}
     >

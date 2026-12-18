@@ -8,6 +8,7 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import Pagination from '../../components/Pagination'
 import TableActions, { ActionButton } from '../../components/TableActions'
@@ -213,6 +214,7 @@ function UserList() {
         await showError(message)
         return
       }
+      reportToTour('user deleted')
       await loadUsers(true)
       await showSuccess(t('users.delete.success'))
     } catch (err) {
@@ -257,6 +259,7 @@ function UserList() {
         }
         setShowFormModal(false)
         setFormLoading(false)
+        reportToTour('user saved')
         loadUsers(true)
         await showSuccess(t('users.form.updated'))
       } else {
@@ -276,6 +279,7 @@ function UserList() {
         }
         setShowFormModal(false)
         setFormLoading(false)
+        reportToTour('user saved')
         loadUsers(true)
         await showSuccess(t('users.form.created'))
       }
@@ -325,7 +329,7 @@ function UserList() {
       <Modal {...modalProps} />
 
       <PageHeader icon="group" title={t('users.title')} count={totalCount}>
-        <button className="create-btn" onClick={handleCreate}>
+        <button className="create-btn" onClick={handleCreate} data-tour="users.new">
           <Icon name="person_add" size={18} />
           <span>{t('users.create')}</span>
         </button>
@@ -402,7 +406,7 @@ function UserList() {
       {/* Create/Edit Modal */}
       {showFormModal && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowFormModal(false) }}>
-          <div className="form-modal">
+          <div className="form-modal" role="dialog" aria-modal="true" aria-label={editingUser ? t('users.form.editTitle') : t('users.form.createTitle')}>
             <div className="form-modal-header">
               <h2>{editingUser ? t('users.form.editTitle') : t('users.form.createTitle')}</h2>
               <button className="modal-close-btn" onClick={() => setShowFormModal(false)} aria-label={t('common:actions.close')}>
@@ -410,8 +414,8 @@ function UserList() {
               </button>
             </div>
 
-            <div className="form-modal-body">
-              {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="users.form">
+              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               {isExternalUser && (
                 <div className="form-error" style={{ background: 'transparent', color: 'var(--text-muted, #888)' }}>
@@ -582,7 +586,7 @@ function UserList() {
 
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={() => setShowFormModal(false)}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleFormSubmit} disabled={formLoading}>
+              <button className="btn-submit" onClick={handleFormSubmit} data-tour="users.save" disabled={formLoading}>
                 {formLoading ? t('common:state.saving') : (editingUser ? t('users.form.update') : t('users.create'))}
               </button>
             </div>

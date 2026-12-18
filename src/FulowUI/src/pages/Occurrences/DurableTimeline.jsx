@@ -6,6 +6,7 @@ import workflowService from '../../services/workflowService'
 import Icon from '../../components/Icon'
 import InfoTip from '../../components/InfoTip'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { formatDateTimeIntl } from '../../i18n/format'
 import { formatSpan } from '../Workflows/workflowEvents'
 import { KIND, checkpointState, eventPayloadProblem, pendingWait } from './durableHelpers'
@@ -76,6 +77,7 @@ function DurableTimeline({ occurrenceId, status, onChanged }) {
         return
       }
 
+      reportToTour('event sent')
       setSentNote(response?.messages?.[0]?.message || t('durable.send.sent'))
       setPanel(null)
       await load()
@@ -120,7 +122,7 @@ function DurableTimeline({ occurrenceId, status, onChanged }) {
           <Icon name={wait ? 'notifications_paused' : 'bedtime'} size={18} />
           <span>{waitText()}</span>
           {wait && (
-            <button type="button" className="dtl-btn dtl-btn--primary ov-sm" onClick={openPanel}>
+            <button type="button" className="dtl-btn dtl-btn--primary ov-sm" data-tour="executions.send-event" onClick={openPanel}>
               <Icon name="send" size={15} />{t('durable.send.button')}
             </button>
           )}
@@ -175,8 +177,8 @@ function DurableTimeline({ occurrenceId, status, onChanged }) {
               </button>
             </div>
 
-            <div className="form-modal-body">
-              {panelError && <div className="form-error"><Icon name="error" size={16} /><span>{panelError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="executions.event-form">
+              {panelError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{panelError}</span></div>}
 
               <div className="form-group">
                 <label htmlFor="durEventName"><InfoTip text={t('durable.send.nameHint')} />{t('durable.send.name')} *</label>
@@ -204,7 +206,7 @@ function DurableTimeline({ occurrenceId, status, onChanged }) {
 
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={closePanel} disabled={sending}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={send} disabled={sending}>
+              <button className="btn-submit" data-tour="executions.event-submit" onClick={send} disabled={sending}>
                 {sending ? t('durable.send.sending') : t('durable.send.button')}
               </button>
             </div>

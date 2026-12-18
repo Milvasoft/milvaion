@@ -208,10 +208,10 @@ function WorkerList() {
       actions={<>
         {showAllToggle && (
           <div className="worker-scope-toggle" role="group" aria-label={t('workers:scope.label')}>
-            <button type="button" className={!allProjects ? 'is-active' : ''} aria-pressed={!allProjects} onClick={() => setScope(false)}>
+            <button type="button" className={!allProjects ? 'is-active' : ''} aria-pressed={!allProjects} data-tour="workers.this-project" onClick={() => setScope(false)}>
               {projects.current?.name ?? t('workers:scope.thisProject')}
             </button>
-            <button type="button" className={allProjects ? 'is-active' : ''} aria-pressed={allProjects} onClick={() => setScope(true)}>
+            <button type="button" className={allProjects ? 'is-active' : ''} aria-pressed={allProjects} data-tour="workers.all-projects" onClick={() => setScope(true)}>
               {t('workers:scope.allProjects')}
             </button>
           </div>
@@ -384,7 +384,7 @@ function WorkerList() {
                     <tr key={worker.workerId} className="mv-table-row is-clickable" onClick={() => navigate(workerPath(worker.workerId))}>
                       <td>
                         <StatusDot health={health} />
-                        <Link to={workerPath(worker.workerId)} className="wk-row-link" onClick={e => e.stopPropagation()}>{worker.workerId}</Link>
+                        <Link to={workerPath(worker.workerId)} className="wk-row-link" data-tour="workers.open" onClick={e => e.stopPropagation()}>{worker.workerId}</Link>
                         <span className="mv-table-muted">{[worker.version, t('list.jobTypes', { count: worker.jobNames?.length ?? 0 })].filter(Boolean).join(' · ')}</span>
                       </td>
                       <td className="mv-col-tight"><HealthBadge health={health} /></td>
@@ -482,7 +482,7 @@ function WorkerCard({ worker, health }) {
   ].filter(Boolean).join(' · ')
 
   return (
-    <Link to={workerPath(worker.workerId)} className={`wk-card${tone}`}>
+    <Link to={workerPath(worker.workerId)} className={`wk-card${tone}`} data-tour="workers.open">
       <StatusDot health={health} corner />
       <div className="wk-card-h">
         <span className="wk-card-ico"><Icon name={isExternal ? 'cloud_sync' : 'dns'} size={18} /></span>

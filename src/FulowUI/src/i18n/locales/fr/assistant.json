@@ -96,11 +96,7 @@
     "next": "Suivant",
     "retry": "Réessayer",
     "finish": "Terminé",
-    "timeout": "Rien ne bouge depuis un moment. Je relis l'écran ?",
-    "mode": "Mode de visite",
-    "modeHint": "Balisé : seuls les éléments marqués pour la visite. Non balisé : tous les contrôles visibles.",
-    "tagged": "Balisé",
-    "untagged": "Non balisé"
+    "timeout": "Rien ne bouge depuis un moment. Je relis l'écran ?"
   },
   "interrupted": "La réponse a été interrompue, par exemple par un redémarrage du serveur.",
   "sendAgain": "Renvoyer"

@@ -9,6 +9,7 @@ import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { PageHeader } from '../Settings/SettingsHubParts'
 import { formatCost, formatNumber } from './aiUsageFormat'
@@ -85,6 +86,7 @@ function AiBudgetList() {
         await showError(response.messages?.[0]?.message || t('budgets.errors.delete'))
         return
       }
+      reportToTour('ai budget deleted')
       await load()
       await showSuccess(t('budgets.toast.deleted'))
     } catch (err) {
@@ -122,6 +124,7 @@ function AiBudgetList() {
         return
       }
 
+      reportToTour('ai budget saved')
       setShowFormModal(false)
       load()
       await showSuccess(editing ? t('budgets.toast.updated') : t('budgets.toast.created'))
@@ -145,7 +148,7 @@ function AiBudgetList() {
       <Modal {...modalProps} />
 
       <PageHeader icon="savings" title={t('budgets.title')} count={budgets.length}>
-        <button className="create-btn" onClick={() => openForm(null)}>
+        <button className="create-btn" data-tour="ai-budgets.new" onClick={() => openForm(null)}>
           <Icon name="add" size={18} />
           <span>{t('budgets.create')}</span>
         </button>
@@ -192,7 +195,7 @@ function AiBudgetList() {
 
       {showFormModal && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowFormModal(false) }}>
-          <div className="form-modal">
+          <div className="form-modal" role="dialog" aria-modal="true" aria-label={editing ? t('budgets.form.editTitle') : t('budgets.form.createTitle')}>
             <div className="form-modal-header">
               <h2>{editing ? t('budgets.form.editTitle') : t('budgets.form.createTitle')}</h2>
               <button className="modal-close-btn" onClick={() => setShowFormModal(false)} aria-label={t('common:actions.close')}>
@@ -200,8 +203,8 @@ function AiBudgetList() {
               </button>
             </div>
 
-            <div className="form-modal-body">
-              {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="ai-budgets.form">
+              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="form-group">
                 <label htmlFor="budgetName">{t('common:fields.name')} *</label>
@@ -246,7 +249,7 @@ function AiBudgetList() {
 
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={() => setShowFormModal(false)}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleSubmit} disabled={formLoading}>
+              <button className="btn-submit" data-tour="ai-budgets.save" onClick={handleSubmit} disabled={formLoading}>
                 {formLoading ? t('common:state.saving') : (editing ? t('budgets.update') : t('budgets.create'))}
               </button>
             </div>

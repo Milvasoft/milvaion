@@ -4,6 +4,7 @@ import metricReportService from '../../services/metricReportService'
 import ReportEmptyData, { isReportEmpty } from '../../components/ReportEmptyData'
 import DetailHeader, { DetailBadge } from '../../components/DetailHeader'
 import Icon from '../../components/Icon'
+import { reportToTour } from '../../utils/tour'
 import Modal from '../../components/Modal'
 import Select from '../../components/Select'
 import AiSummary from '../../components/AiSummary'
@@ -72,6 +73,7 @@ export default function ReportShell({ metricType, icon, tone = 'accent', descrip
     try {
       setDeleting(true)
       await metricReportService.deleteReport(report.id)
+      reportToTour('report deleted')
       const remaining = reports.filter(r => r.id !== report.id)
       setReports(remaining)
       setSelectedId(remaining[0]?.id ?? null)
@@ -104,7 +106,7 @@ export default function ReportShell({ metricType, icon, tone = 'accent', descrip
         <Icon name="refresh" size={18} />
       </button>
       {report && (
-        <button type="button" className="rp-icon-btn is-danger dh-icon-btn" onClick={handleDelete} disabled={deleting} title={t('common:actions.delete')} aria-label={t('common:actions.delete')}>
+        <button type="button" className="rp-icon-btn is-danger dh-icon-btn" data-tour="reports.delete" onClick={handleDelete} disabled={deleting} title={t('common:actions.delete')} aria-label={t('common:actions.delete')}>
           <Icon name="delete" size={18} />
         </button>
       )}

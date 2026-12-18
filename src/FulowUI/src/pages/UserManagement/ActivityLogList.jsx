@@ -8,6 +8,7 @@ import Select from '../../components/Select'
 import JsonView from '../../components/JsonView'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { userCan } from '../../utils/permissions'
 import Pagination from '../../components/Pagination'
 import { TableFooter, TimeCell } from '../../components/TableParts'
@@ -170,6 +171,7 @@ function ActivityLogList() {
     setChain({ running: true })
     try {
       const response = await activityLogService.verifyChain()
+      reportToTour('chain checked')
       setChain(response?.data || response)
     } catch (err) {
       setChain({ failed: getApiErrorMessage(err, ta('chain.failed')) })
@@ -190,18 +192,18 @@ function ActivityLogList() {
 
   const chainBanner = () => {
     if (!chain) return null
-    if (chain.running) return <div className="activity-chain is-running"><Icon name="sync" size={18} /><span>{ta('chain.running')}</span></div>
-    if (chain.failed) return <div className="activity-chain is-broken"><Icon name="error" size={18} /><span>{chain.failed}</span></div>
+    if (chain.running) return <div className="activity-chain is-running" role="status"><Icon name="sync" size={18} /><span>{ta('chain.running')}</span></div>
+    if (chain.failed) return <div className="activity-chain is-broken" role="alert"><Icon name="error" size={18} /><span>{chain.failed}</span></div>
     if (chain.valid) {
       return (
-        <div className="activity-chain is-valid">
+        <div className="activity-chain is-valid" role="status">
           <Icon name="verified" size={18} />
           <span>{ta('chain.valid', { count: chain.checkedRows, first: chain.firstChainIndex ?? 0, last: chain.lastChainIndex ?? 0 })}{chain.unsealedRows > 0 ? ` ${ta('chain.unsealed', { count: chain.unsealedRows })}` : ''}</span>
         </div>
       )
     }
     return (
-      <div className="activity-chain is-broken">
+      <div className="activity-chain is-broken" role="alert">
         <Icon name="gpp_bad" size={18} />
         <span>{ta('chain.broken', { index: chain.brokenAtChainIndex, id: chain.brokenRowId })} {chain.problem}</span>
       </div>
@@ -217,7 +219,7 @@ function ActivityLogList() {
     <div className="page activity-log-list">
       <PageHeader icon="history" title={t('activity.title')} count={totalCount}>
         {canVerify && (
-          <button className="create-btn activity-verify-btn" onClick={verifyChain} disabled={chain?.running}>
+          <button className="create-btn activity-verify-btn" data-tour="activity-logs.verify" onClick={verifyChain} disabled={chain?.running}>
             <Icon name={chain?.running ? 'sync' : 'verified_user'} size={18} />
             <span>{ta('chain.verify')}</span>
           </button>

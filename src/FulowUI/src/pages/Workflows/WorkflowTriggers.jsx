@@ -13,6 +13,7 @@ import TableActions, { ActionButton } from '../../components/TableActions'
 import { formatDate } from '../../utils/dateUtils'
 import { copyText } from '../../utils/clipboard'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { WEBHOOK_PRESETS, curlExample, presetFormOf, triggerPayload, webhookUrl } from './webhookTrigger'
 import { CALLED_KINDS, TRIGGER_KINDS, defaultEventForm, eventConfigFromForm, eventFormFromTrigger, eventTriggerPayload, isScheduledKind, kindIcon, triggerSource, triggerState } from './eventTriggers'
 import EventTriggerFields from './EventTriggerFields'
@@ -53,7 +54,7 @@ function TokenDialog({ token, onClose }) {
   return (
     <ModalPortal>
     <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="modal-content wft-token" role="dialog" aria-label={heading}>
+      <div className="modal-content wft-token" role="dialog" aria-modal="true" aria-label={heading}>
         <div className="modal-header">
           <h2><Icon name={page ? kindIcon(token.kind) : 'key'} size={22} /> {heading}</h2>
           <button className="modal-close-btn" onClick={onClose} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
@@ -62,7 +63,7 @@ function TokenDialog({ token, onClose }) {
           <p className="wft-warning"><Icon name="warning" size={16} /> {page ? t('triggers.page.warning') : t('triggers.warning')}</p>
           <div className="wft-copy">
             <code>{url}</code>
-            <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => copy('url', url)}>
+            <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" data-tour="triggers.copy-address" onClick={() => copy('url', url)}>
               <Icon name={copied === 'url' ? 'check' : 'content_copy'} size={14} /> {copied === 'url' ? t('common:actions.copied') : t('common:actions.copy')}
             </button>
           </div>
@@ -109,7 +110,7 @@ function TestDialog({ test, onClose }) {
   return (
     <ModalPortal>
     <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="modal-content wft-form wft-test" role="dialog" aria-label={t('triggers.testTitle', { name: test.name })}>
+      <div className="modal-content wft-form wft-test" role="dialog" aria-modal="true" aria-label={t('triggers.testTitle', { name: test.name })}>
         <div className="modal-header">
           <h2><Icon name="science" size={22} /> {t('triggers.testTitle', { name: test.name })}</h2>
           <button className="modal-close-btn" onClick={onClose} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
@@ -341,6 +342,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
       const saveKind = { Webhook: saveWebhook, Endpoint: saveEndpoint }[form.kind] ?? (isPageKind(form.kind) ? savePage : saveEvent)
 
       if (await saveKind()) {
+        reportToTour('trigger saved')
         setForm(null)
         await load()
       }
@@ -409,6 +411,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
 
     try {
       await workflowService.deleteTrigger(trigger.id)
+      reportToTour('trigger deleted')
       await load()
     } catch (err) {
       showError(getApiErrorMessage(err, t('triggers.deleteFailed')))
@@ -426,7 +429,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
         <div className="wft-head-actions">
           {triggers?.some(trigger => trigger.kind === 'Endpoint') && (
             <>
-              <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={downloadOpenApi} title={t('triggers.endpoint.openApiHint')}><Icon name="download" size={16} /> {t('triggers.endpoint.downloadOpenApi')}</button>
+              <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" data-tour="triggers.download-openapi" onClick={downloadOpenApi} title={t('triggers.endpoint.openApiHint')}><Icon name="download" size={16} /> {t('triggers.endpoint.downloadOpenApi')}</button>
               <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={copyOpenApiLink} title={t('triggers.endpoint.openApiHint')}><Icon name={openApiCopied ? 'check' : 'link'} size={16} /> {openApiCopied ? t('common:actions.copied') : t('triggers.endpoint.copyOpenApiLink')}</button>
             </>
           )}
@@ -485,12 +488,12 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
                     <td><TriggerState trigger={trigger} /></td>
                     <td className="mv-table-actions">
                       <TableActions>
-                        <ActionButton icon={trigger.isEnabled ? 'pause' : 'play_arrow'} title={trigger.isEnabled ? t('common:actions.disable') : t('common:actions.enable')} onClick={() => setEnabled(trigger, !trigger.isEnabled)} />
-                        {address && <ActionButton icon="autorenew" title={t('triggers.newAddress')} onClick={() => rotate(trigger)} />}
+                        <ActionButton icon={trigger.isEnabled ? 'pause' : 'play_arrow'} data-tour="triggers.enable" title={trigger.isEnabled ? t('common:actions.disable') : t('common:actions.enable')} onClick={() => setEnabled(trigger, !trigger.isEnabled)} />
+                        {address && <ActionButton icon="autorenew" data-tour="triggers.new-address" title={t('triggers.newAddress')} onClick={() => rotate(trigger)} />}
                         {!called && <ActionButton icon="science" title={t('triggers.test')} onClick={() => testSaved(trigger)} />}
                         {!called && <ActionButton icon="restart_alt" title={t('triggers.reset')} onClick={() => resetState(trigger)} />}
-                        <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => open(trigger)} />
-                        <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => remove(trigger)} />
+                        <ActionButton intent="edit" icon="edit" data-tour="triggers.edit" title={t('common:actions.edit')} onClick={() => open(trigger)} />
+                        <ActionButton intent="danger" icon="delete" data-tour="triggers.delete" title={t('common:actions.delete')} onClick={() => remove(trigger)} />
                       </TableActions>
                     </td>
                   </tr>
@@ -505,7 +508,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
       {form && (
         <ModalPortal>
         <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) setForm(null) }}>
-          <div className="modal-content wft-form" role="dialog" aria-label={title}>
+          <div className="modal-content wft-form" role="dialog" aria-modal="true" data-tour-scope="triggers.form" aria-label={title}>
             <div className="modal-header">
               <h2><Icon name={kindIcon(form.kind)} size={22} /> {title}</h2>
               <button className="modal-close-btn" onClick={() => setForm(null)} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
@@ -579,7 +582,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
             </div>
             <div className="modal-footer">
               {!isCalled(form.kind) && (
-                <button className="wfd-btn wft-test-btn" onClick={testForm} disabled={busy}><Icon name="science" size={16} /> {t('triggers.test')}</button>
+                <button className="wfd-btn wft-test-btn" data-tour="triggers.test" onClick={testForm} disabled={busy}><Icon name="science" size={16} /> {t('triggers.test')}</button>
               )}
               <button className="wfd-btn" onClick={() => setForm(null)} disabled={busy}>{t('common:actions.cancel')}</button>
               <button className="wfd-btn wfd-btn-primary" data-tour="triggers.save" onClick={save} disabled={busy}>{busy ? t('common:state.saving') : editing ? t('common:actions.save') : t('common:actions.add')}</button>

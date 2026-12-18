@@ -86,7 +86,7 @@ function SettingsHub() {
               <ul>
                 {group.sections.map(section => (
                   <li key={section.id}>
-                    <NavLink to={settingsPath(section.id)} className={({ isActive }) => 'settings-hub-link' + (isActive ? ' is-active' : '')}>
+                    <NavLink to={settingsPath(section.id)} className={({ isActive }) => 'settings-hub-link' + (isActive ? ' is-active' : '')} data-tour={section.tour}>
                       <Icon name={section.icon} size={20} />
                       <span>{section.label}</span>
                     </NavLink>

@@ -10,6 +10,7 @@ import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { userCan } from '../../utils/permissions'
 import { formatNumber } from '../../i18n/format'
 import TableActions, { ActionButton } from '../../components/TableActions'
@@ -113,6 +114,7 @@ function KnowledgeBaseList() {
         await showError(response.messages?.[0]?.message || t('errors.delete'))
         return
       }
+      reportToTour('knowledge base deleted')
       if (openId === base.id) setOpenId(null)
       await load()
       await showSuccess(t('toast.deleted'))
@@ -143,6 +145,7 @@ function KnowledgeBaseList() {
         return
       }
 
+      reportToTour('knowledge base saved')
       setShowFormModal(false)
       load()
       await showSuccess(editing ? t('toast.updated') : t('toast.created'))
@@ -164,7 +167,7 @@ function KnowledgeBaseList() {
   const renderForm = () => {
     return (
       <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowFormModal(false) }}>
-        <div className="form-modal knowledge-base-form-modal">
+        <div className="form-modal knowledge-base-form-modal" role="dialog" aria-modal="true" aria-label={editing ? t('form.editTitle') : t('form.createTitle')}>
           <div className="form-modal-header">
             <h2>{editing ? t('form.editTitle') : t('form.createTitle')}</h2>
             <button className="modal-close-btn" onClick={() => setShowFormModal(false)} aria-label={t('common:actions.close')}>
@@ -172,8 +175,8 @@ function KnowledgeBaseList() {
             </button>
           </div>
 
-          <div className="form-modal-body">
-            {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+          <div className="form-modal-body" data-tour-scope="kb.form">
+            {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
             <div className="form-group">
               <label htmlFor="kbName"><InfoTip text={editing ? t('form.nameHintEdit') : t('form.nameHint')} />{t('common:fields.name')} {!editing && '*'}</label>
@@ -227,7 +230,7 @@ function KnowledgeBaseList() {
 
           <div className="form-modal-footer">
             <button className="btn-cancel" onClick={() => setShowFormModal(false)}>{t('common:actions.cancel')}</button>
-            <button className="btn-submit" onClick={handleSubmit} disabled={formLoading}>
+            <button className="btn-submit" data-tour="kb.save" onClick={handleSubmit} disabled={formLoading}>
               {formLoading ? t('common:state.saving') : (editing ? t('update') : t('create'))}
             </button>
           </div>
@@ -264,7 +267,7 @@ function KnowledgeBaseList() {
 
       <PageHeader icon="menu_book" title={t('title')} count={bases.length}>
         {canCreate && (
-          <button className="create-btn" onClick={() => openForm(null)}>
+          <button className="create-btn" data-tour="kb.new" onClick={() => openForm(null)}>
             <Icon name="add" size={18} />
             <span>{t('create')}</span>
           </button>
@@ -312,7 +315,7 @@ function KnowledgeBaseList() {
                     </td>
                     <td className="mv-table-actions">
                       <TableActions>
-                        <ActionButton intent="primary" icon="folder_open" title={t('open')} onClick={() => setOpenId(base.id)} />
+                        <ActionButton intent="primary" icon="folder_open" title={t('open')} data-tour="kb.open" onClick={() => setOpenId(base.id)} />
                         {canUpdate && <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => openForm(base)} />}
                         {canDelete && <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => handleDelete(base)} />}
                       </TableActions>

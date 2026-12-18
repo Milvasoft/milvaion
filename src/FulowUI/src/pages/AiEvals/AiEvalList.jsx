@@ -10,6 +10,7 @@ import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { formatDateTimeIntl } from '../../i18n/format'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { METRICS, JUDGE } from './metrics'
@@ -104,6 +105,7 @@ function AiEvalList() {
         await showError(response.messages?.[0]?.message || t('evals.errors.delete'))
         return
       }
+      reportToTour('eval dataset deleted')
       await load()
       await showSuccess(t('evals.toast.deleted'))
     } catch (err) {
@@ -138,6 +140,7 @@ function AiEvalList() {
         return
       }
 
+      reportToTour('eval dataset saved')
       setShowForm(false)
       load()
       await showSuccess(editingId ? t('evals.toast.updated') : t('evals.toast.created'))
@@ -160,7 +163,7 @@ function AiEvalList() {
         title={t('evals.title')}
         meta={<span>{t('evals.datasetCount', { count: datasets.length })}</span>}
         actions={
-          <button className="dtl-btn dtl-btn--primary" onClick={() => openForm(null)}>
+          <button className="dtl-btn dtl-btn--primary" data-tour="ai-evals.new" onClick={() => openForm(null)}>
             <Icon name="add" size={18} />
             {t('evals.createDataset')}
           </button>
@@ -205,14 +208,14 @@ function AiEvalList() {
 
       {showForm && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowForm(false) }}>
-          <div className="form-modal">
+          <div className="form-modal" role="dialog" aria-modal="true" aria-label={editingId ? t('evals.form.editTitle') : t('evals.form.createTitle')}>
             <div className="form-modal-header">
               <h2>{editingId ? t('evals.form.editTitle') : t('evals.form.createTitle')}</h2>
               <button className="modal-close-btn" onClick={() => setShowForm(false)} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
             </div>
 
-            <div className="form-modal-body">
-              {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="ai-evals.form">
+              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="form-group">
                 <label htmlFor="evalName">{t('common:fields.name')} *</label>
@@ -234,7 +237,7 @@ function AiEvalList() {
                   <label>{t('evals.form.expected')}<textarea className="form-input" rows={2} value={item.expected} onChange={(e) => setItem('cases', i, 'expected', e.target.value)} /></label>
                 </div>
               ))}
-              <button className="btn-cancel" onClick={() => addItem('cases', emptyCase())}>{t('evals.form.addCase')}</button>
+              <button className="btn-cancel" data-tour="ai-evals.add-case" onClick={() => addItem('cases', emptyCase())}>{t('evals.form.addCase')}</button>
 
               <h3><InfoTip text={t('evals.form.metricsHint')} />{t('evals.form.metrics')}</h3>
               {form.metrics.map((metric, i) => {
@@ -279,12 +282,12 @@ function AiEvalList() {
                   </div>
                 )
               })}
-              <button className="btn-cancel" onClick={() => addItem('metrics', emptyMetric())}>{t('evals.form.addMetric')}</button>
+              <button className="btn-cancel" data-tour="ai-evals.add-metric" onClick={() => addItem('metrics', emptyMetric())}>{t('evals.form.addMetric')}</button>
             </div>
 
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={() => setShowForm(false)}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleSubmit} disabled={saving}>{saving ? t('common:state.saving') : t('evals.form.save')}</button>
+              <button className="btn-submit" data-tour="ai-evals.save" onClick={handleSubmit} disabled={saving}>{saving ? t('common:state.saving') : t('evals.form.save')}</button>
             </div>
           </div>
         </div>

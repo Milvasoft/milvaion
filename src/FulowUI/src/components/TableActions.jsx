@@ -22,6 +22,7 @@ import Icon from './Icon'
  * @param {string} title Tooltip and accessible name. Required - these buttons are icon only.
  * @param {string} [label] Optional visible text next to the icon.
  * @param {string} [to] Route to link to, instead of an onClick.
+ * @param {string} ['data-tour'] The action's name for guided tours; one fixed name for every row.
  * @param {boolean} [spinning] Turn the icon while the action is in flight.
  *   Row actions here can take real time - deleting a job removes every occurrence and log
  *   line it produced - and an icon button gives no other sign that anything is happening.
@@ -36,6 +37,7 @@ export function ActionButton({
   onClick = null,
   disabled = false,
   spinning = false,
+  'data-tour': dataTour,
 }) {
   const className = `mv-action-btn intent-${intent}` + (disabled ? ' is-disabled' : '')
 
@@ -60,7 +62,7 @@ export function ActionButton({
 
   if (to && !disabled) {
     return (
-      <Link to={to} className={className} title={title} aria-label={title} onClick={stop}>
+      <Link to={to} className={className} title={title} aria-label={title} onClick={stop} data-tour={dataTour}>
         {content}
       </Link>
     )
@@ -74,6 +76,7 @@ export function ActionButton({
       aria-label={title}
       onClick={stop}
       disabled={disabled}
+      data-tour={dataTour}
     >
       {content}
     </button>

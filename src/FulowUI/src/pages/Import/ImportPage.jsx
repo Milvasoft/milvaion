@@ -6,6 +6,7 @@ import Icon from '../../components/Icon'
 import Select from '../../components/Select'
 import importService from '../../services/importService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { userCan } from '../../utils/permissions'
 import { formatDate } from '../../utils/dateUtils'
 import { PageHeader } from '../Settings/SettingsHubParts'
@@ -103,6 +104,7 @@ function ImportPage() {
     try {
       const response = await importService.apply(importRequest(state, selectedKeys(state.plan, state.selection)))
 
+      reportToTour('import applied')
       update({ report: response?.data, step: 'report' })
       loadHistory()
     } catch (err) {
@@ -183,7 +185,7 @@ function ImportPage() {
 
       {error && <div className="import-error" role="alert"><Icon name="error" size={18} />{error}</div>}
 
-      <div className="import-card">
+      <div className="import-card" data-tour-scope="import.form">
         {state.step === 'source' && <SourceStep state={state} update={update} />}
         {state.step === 'files' && <FilesStep state={state} update={update} source={source} paste={paste} setPaste={setPaste} readFiles={readFiles} problem={problem} />}
         {state.step === 'plan' && <PlanStep plan={state.plan} expanded={expanded} setExpanded={setExpanded} downloadFiles={downloadFiles} busy={busy} />}
@@ -198,9 +200,9 @@ function ImportPage() {
           )}
           <span className="import-footer-spacer" />
           {state.step === 'report' ? (
-            <button type="button" className="import-btn" onClick={restart}><Icon name="restart_alt" size={18} />{t('nav.importMore')}</button>
+            <button type="button" className="import-btn" data-tour="import.restart" onClick={restart}><Icon name="restart_alt" size={18} />{t('nav.importMore')}</button>
           ) : (
-            <button type="button" className="import-btn" onClick={next} disabled={busy || !canContinue(state) || (state.step === 'select' && !canApply)}>
+            <button type="button" className="import-btn" data-tour="import.next" onClick={next} disabled={busy || !canContinue(state) || (state.step === 'select' && !canApply)}>
               {busy && <span className="import-spinner" aria-hidden="true" />}
               {state.step === 'files' ? t('nav.readFiles') : state.step === 'select' ? t('nav.apply') : t('nav.continue')}
               {!busy && <Icon name={state.step === 'select' ? 'done_all' : 'arrow_forward'} size={18} />}
@@ -287,6 +289,7 @@ function FilesStep({ state, update, source, paste, setPaste, readFiles, problem 
       <p className="import-hint">{source?.hint} {t('files.safety')}</p>
 
       <label
+        data-tour="import.upload"
         className={'import-drop' + (dragging ? ' is-dragging' : '')}
         onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
         onDragLeave={() => setDragging(false)}
@@ -299,7 +302,7 @@ function FilesStep({ state, update, source, paste, setPaste, readFiles, problem 
 
       <div className="import-paste">
         <textarea className="form-input" rows={6} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={t('files.paste')} spellCheck={false} aria-label={t('files.pasteAria')} />
-        <button type="button" className="import-btn is-secondary" disabled={!paste.trim()} onClick={() => { update({ files: withFile(state.files, pastedFile(paste, state.source)) }); setPaste('') }}>
+        <button type="button" className="import-btn is-secondary" data-tour="import.add-paste" disabled={!paste.trim()} onClick={() => { update({ files: withFile(state.files, pastedFile(paste, state.source)) }); setPaste('') }}>
           <Icon name="add" size={18} />{t('files.addPaste')}
         </button>
       </div>
@@ -319,7 +322,7 @@ function FilesStep({ state, update, source, paste, setPaste, readFiles, problem 
         </ul>
       )}
 
-      {problem && <div className="import-error">{problem}</div>}
+      {problem && <div className="import-error" role="alert">{problem}</div>}
     </>
   )
 }
@@ -410,7 +413,7 @@ function PlanStep({ plan, expanded, setExpanded, downloadFiles, busy }) {
           <ul className="import-generated">
             {plan.files.map(file => <li key={file.path}><code>{file.path}</code><span className="import-muted">{file.description}</span></li>)}
           </ul>
-          <button type="button" className="import-btn is-secondary" onClick={downloadFiles} disabled={busy}><Icon name="download" size={18} />{t('plan.download')}</button>
+          <button type="button" className="import-btn is-secondary" data-tour="import.download" onClick={downloadFiles} disabled={busy}><Icon name="download" size={18} />{t('plan.download')}</button>
         </section>
       )}
 
@@ -518,7 +521,7 @@ function SelectStep({ plan, selection, setSelection, canApply }) {
         {summary.missingSecrets.length > 0 && ` ${t('select.secrets', { names: summary.missingSecrets.join(', ') })}`}
       </p>
 
-      {!canApply && <div className="import-error">{t('permission.apply')}</div>}
+      {!canApply && <div className="import-error" role="alert">{t('permission.apply')}</div>}
     </>
   )
 }

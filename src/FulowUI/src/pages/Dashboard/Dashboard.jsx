@@ -334,6 +334,7 @@ function Dashboard() {
       <button
         type="button"
         className={`mvd-health tone-${health.tone}`}
+        data-tour="dashboard.health"
         onClick={() => navigate('/admin')}
       >
         <Icon name={health.icon} size={22} />

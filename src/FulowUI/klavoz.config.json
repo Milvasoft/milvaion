@@ -1,0 +1,7 @@
+{
+  "app": {
+    "name": "Fulow",
+    "description": "Fulow is a self-hosted workflow automation platform and job scheduler. A job is one task that a worker runs, on a schedule or when asked; an execution (also called occurrence) is one run of it. A workflow joins several steps; its way is Workflows in the sidebar, New workflow, which opens the builder. In the builder, Add step opens a palette of step types and apps (connectors); a step that uses an app is linked to one of the user's connections in its settings. Steps whose description says \"Runs no job\" run in Fulow itself and need nothing else: Transform (in Data), Wait and If (in Flow), approvals. Every other step, Database and HTTP included, is a job: it needs a worker, and an app step also a connection; without them the workflow cannot be saved. When the goal does not say what the workflow should do, take Wait in Flow as the first step. A step is removed by clicking it on the canvas and pressing the Delete key. Save stores the workflow, Publish makes it live. A trigger (schedule, webhook, event, form) can only be added once the workflow is saved: in a new workflow (route with /new/) add a step, name it and save first. \"unsaved\" in the state means the workflow has changes that are not saved yet. Passwords, tokens and keys are kept as secrets and referred to by name. Everything that configures Fulow is under Settings in the sidebar, in sections. What a user sees depends on the permissions of their role and on the current project."
+  },
+  "places": "./klavoz.map.json"
+}

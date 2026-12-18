@@ -9,6 +9,7 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableFooter } from '../../components/TableParts'
@@ -117,6 +118,7 @@ function CalendarList() {
         await showError(response.messages?.[0]?.message || t('errors.delete'))
         return
       }
+      reportToTour('calendar deleted')
       await loadCalendars(true)
       await showSuccess(t('toast.deleted'))
     } catch (err) {
@@ -181,6 +183,7 @@ function CalendarList() {
         return
       }
 
+      reportToTour('calendar saved')
       setShowFormModal(false)
       loadCalendars(true)
       await showSuccess(editing ? t('toast.updated') : t('toast.created'))
@@ -197,7 +200,7 @@ function CalendarList() {
       title={t('list.title')}
       meta={<span>{t('list.total', { count: calendars.length })}</span>}
       actions={
-        <button type="button" className="dtl-btn dtl-btn--primary" onClick={openCreate}>
+        <button type="button" className="dtl-btn dtl-btn--primary" onClick={openCreate} data-tour="calendars.new">
           <Icon name="add" size={18} />
           {t('list.create')}
         </button>
@@ -268,16 +271,16 @@ function CalendarList() {
 
       {showFormModal && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowFormModal(false) }}>
-          <div className="form-modal calendar-form-modal">
+          <div className="form-modal calendar-form-modal" role="dialog" aria-modal="true" aria-label={editing ? t('form.editTitle') : t('form.createTitle')}>
             <div className="form-modal-header">
               <h2>{editing ? t('form.editTitle') : t('form.createTitle')}</h2>
-              <button className="modal-close-btn" onClick={() => setShowFormModal(false)}>
+              <button className="modal-close-btn" onClick={() => setShowFormModal(false)} aria-label={t('common:actions.close')}>
                 <Icon name="close" size={20} />
               </button>
             </div>
 
-            <div className="form-modal-body">
-              {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="calendars.form">
+              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="form-group">
                 <label htmlFor="calendarName">{t('form.name')}</label>
@@ -324,7 +327,7 @@ function CalendarList() {
                 <label>{t('form.dates')}</label>
                 <div className="calendar-add-row">
                   <DateTimePicker mode="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} aria-label={t('form.date')} />
-                  <button type="button" className="calendar-add-btn" onClick={addDate} disabled={!newDate}>
+                  <button type="button" className="calendar-add-btn" onClick={addDate} aria-label={`${t('common:actions.add')}: ${t('form.dates')}`} data-tour="calendars.add-date" disabled={!newDate}>
                     <Icon name="add" size={16} /> {t('common:actions.add')}
                   </button>
                 </div>
@@ -348,7 +351,7 @@ function CalendarList() {
                   <DateTimePicker mode="date" value={newRange.start} onChange={(e) => setNewRange(prev => ({ ...prev, start: e.target.value }))} aria-label={t('form.rangeStart')} />
                   <DateTimePicker mode="date" value={newRange.end} min={newRange.start || undefined} onChange={(e) => setNewRange(prev => ({ ...prev, end: e.target.value }))} aria-label={t('form.rangeEnd')} />
                   <input type="text" className="form-input" value={newRange.label} onChange={(e) => setNewRange(prev => ({ ...prev, label: e.target.value }))} placeholder={t('form.rangeLabel')} />
-                  <button type="button" className="calendar-add-btn" onClick={addRange}>
+                  <button type="button" className="calendar-add-btn" onClick={addRange} aria-label={`${t('common:actions.add')}: ${t('form.dateRanges')}`} data-tour="calendars.add-range">
                     <Icon name="add" size={16} /> {t('common:actions.add')}
                   </button>
                 </div>
@@ -382,7 +385,7 @@ function CalendarList() {
 
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={() => setShowFormModal(false)}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleSubmit} disabled={formLoading}>
+              <button className="btn-submit" onClick={handleSubmit} data-tour="calendars.save" disabled={formLoading}>
                 {formLoading ? t('common:state.saving') : (editing ? t('form.update') : t('form.createTitle'))}
               </button>
             </div>

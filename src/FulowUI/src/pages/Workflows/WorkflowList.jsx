@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import workflowService from '../../services/workflowService'
 import Icon from '../../components/Icon'
+import { reportToTour } from '../../utils/tour'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import CronDisplay from '../../components/CronDisplay'
@@ -269,6 +270,8 @@ function WorkflowList() {
         return
       }
 
+      reportToTour('workflow deleted')
+
       // Deleting the last row of the last page would otherwise leave the user on an
       // empty page with no indication of why.
       if (viewMode === 'table' && workflows.length === 1 && page > 1) {
@@ -352,12 +355,12 @@ function WorkflowList() {
       <ActionButton
         intent="primary"
         icon="play_arrow"
-        title={t('list.runWorkflow')}
+        data-tour="workflow.run" title={t('list.runWorkflow')}
         onClick={() => handleTrigger(workflow)}
         disabled={!workflow.isActive}
       />
-      <ActionButton intent="edit" icon="visibility" title={t('list.viewWorkflow')} to={`/workflows/${workflow.id}`} />
-      <ActionButton intent="danger" icon="delete" title={t('list.deleteWorkflow')} onClick={() => handleDelete(workflow)} />
+      <ActionButton intent="edit" icon="visibility" data-tour="workflows.open" title={t('list.viewWorkflow')} to={`/workflows/${workflow.id}`} />
+      <ActionButton intent="danger" icon="delete" data-tour="workflow.delete" title={t('list.deleteWorkflow')} onClick={() => handleDelete(workflow)} />
     </TableActions>
   )
 

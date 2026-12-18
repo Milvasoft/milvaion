@@ -28,6 +28,7 @@ function ViewToggle({ value, onChange, options }) {
           onClick={() => onChange(option.value)}
           title={option.label}
           aria-pressed={value === option.value}
+          data-tour="list.view"
         >
           <Icon name={option.icon} size={18} />
           {/* The label carries its own class rather than being styled as "the span in

@@ -9,6 +9,7 @@ import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableEmpty, TableFooter } from '../../components/TableParts'
 // Shared styling: list and form (.role-list), banner (.secret-list), form details (.identity-provider-list).
@@ -123,8 +124,10 @@ function NotificationChannelList() {
     try {
       const response = await notificationChannelService.test(channel.id)
       const result = response?.data
-      if (result?.success) await showSuccess(result.message, channel.name)
-      else await showError(result?.message || t('errors.test'), channel.name)
+      if (result?.success) {
+        reportToTour('test message sent')
+        await showSuccess(result.message, channel.name)
+      } else await showError(result?.message || t('errors.test'), channel.name)
     } catch (err) {
       await showError(getApiErrorMessage(err, t('errors.test')), channel.name)
     } finally {
@@ -143,6 +146,7 @@ function NotificationChannelList() {
 
     try {
       await notificationChannelService.delete(channel.id)
+      reportToTour('notification channel deleted')
       await loadChannels()
       await showSuccess(t('toast.deleted'))
     } catch (err) {
@@ -168,6 +172,7 @@ function NotificationChannelList() {
       if (editing) await notificationChannelService.update(editing.id, payload)
       else await notificationChannelService.create({ type: formData.type, projectId: formData.projectId, ...payload })
 
+      reportToTour('notification channel saved')
       closeForm()
       await loadChannels()
       await showSuccess(editing ? t('toast.updated') : t('toast.created'))
@@ -259,7 +264,7 @@ function NotificationChannelList() {
       <Modal {...modalProps} />
 
       <PageHeader icon="campaign" title={t('title')} count={channels.length}>
-        <button className="create-btn" onClick={openCreate} disabled={!encryptionReady} title={encryptionReady ? undefined : t('noEncryptionKey')}>
+        <button className="create-btn" data-tour="notification-channels.new" onClick={openCreate} disabled={!encryptionReady} title={encryptionReady ? undefined : t('noEncryptionKey')}>
           <Icon name="add" size={18} />
           <span>{t('add')}</span>
         </button>
@@ -318,6 +323,7 @@ function NotificationChannelList() {
                         intent="primary"
                         icon={testingId === channel.id ? 'sync' : 'send'}
                         title={t('sendTest')}
+                        data-tour="notification-channels.test"
                         onClick={() => handleTest(channel)}
                         disabled={testingId !== null}
                         spinning={testingId === channel.id}
@@ -339,7 +345,7 @@ function NotificationChannelList() {
 
       {showFormModal && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeForm() }}>
-          <div className="form-modal provider-form-modal">
+          <div className="form-modal provider-form-modal" role="dialog" aria-modal="true" aria-label={editing ? t('form.editTitle') : t('add')}>
             <div className="form-modal-header">
               <h2>{editing ? t('form.editTitle') : t('add')}</h2>
               <button className="modal-close-btn" onClick={closeForm} aria-label={t('common:actions.close')}>
@@ -347,8 +353,8 @@ function NotificationChannelList() {
               </button>
             </div>
 
-            <div className="form-modal-body">
-              {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="notification-channels.form">
+              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="form-group">
                 <label htmlFor="channelType">{t('common:fields.type')}</label>
@@ -400,7 +406,7 @@ function NotificationChannelList() {
 
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={closeForm}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleSubmit} disabled={formLoading || !encryptionReady}>
+              <button className="btn-submit" data-tour="notification-channels.save" onClick={handleSubmit} disabled={formLoading || !encryptionReady}>
                 {formLoading ? t('common:state.saving') : (editing ? t('update') : t('add'))}
               </button>
             </div>

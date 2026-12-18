@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
+import { reportToTour } from '../utils/tour'
 import DateTimePicker from './DateTimePicker'
 import workerService from '../services/workerService'
 import workflowService from '../services/workflowService'
@@ -198,6 +199,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
        * accepted too.
        */
       runId = typeof result.data === 'string' ? result.data : result.data?.id
+      reportToTour(executeAtIso ? 'workflow run scheduled' : 'workflow run started')
     } catch (err) {
       console.error('Workflow trigger failed:', err)
       onClose(err.isValidationError ? err.message : t('triggerWorkflow.failed'))
@@ -227,7 +229,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
 
   return (
     <div className="modal-overlay" onClick={() => !loading && onClose()}>
-      <div className="modal-content twm-modal" onClick={e => e.stopPropagation()}>
+      <div className="modal-content twm-modal" role="dialog" aria-modal="true" aria-label={t('triggerWorkflow.title')} onClick={e => e.stopPropagation()}>
 
         {/* Header */}
         <div className="modal-header">
@@ -238,7 +240,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
         </div>
 
         {/* Body */}
-        <div className="modal-body twm-body">
+        <div className="modal-body twm-body" data-tour-scope="workflow.run-form">
           {fetchLoading ? (
             <div className="twm-fetch-loading"><Icon name="hourglass_empty" size={20} /> {t('common:state.loading')}</div>
           ) : (<>
@@ -267,7 +269,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
             <span className="twm-hint twm-hint--below">
               {t('triggerWorkflow.runAtHint', { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}
             </span>
-            {timeError && <span className="twm-error">{timeError}</span>}
+            {timeError && <span className="twm-error" role="alert">{timeError}</span>}
           </div>
 
           <div className="twm-field">
@@ -319,7 +321,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
                       spellCheck={false}
                     />
                     {stepErrors[step.id] && (
-                      <span className="twm-error">{stepErrors[step.id]}</span>
+                      <span className="twm-error" role="alert">{stepErrors[step.id]}</span>
                     )}
                   </div>
                 )
@@ -333,7 +335,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
         <div className="modal-footer">
           <button className="wfd-btn" onClick={() => onClose()} disabled={loading}>{t('common:actions.cancel')}</button>
           <button
-            className="wfd-btn wfd-btn-primary"
+            className="wfd-btn wfd-btn-primary" data-tour="workflow.start-run"
             onClick={handleSubmit}
             disabled={loading || hasErrors}
           >

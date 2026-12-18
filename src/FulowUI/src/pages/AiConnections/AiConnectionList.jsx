@@ -11,6 +11,7 @@ import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { formatNumber } from '../../i18n/format'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import TableActions, { ActionButton } from '../../components/TableActions'
@@ -157,6 +158,7 @@ function AiConnectionList() {
       if (response?.isSuccess === false) {
         await showError(response.messages?.[0]?.message || t('connections.errors.test'))
       } else if (result?.succeeded) {
+        reportToTour('ai connection test succeeded')
         const tools = result.nativeTools ? t('connections.profile.toolsNative') : result.jsonTools ? t('connections.profile.toolsJson') : t('connections.profile.toolsNone')
         await showSuccess(`${t('connections.toast.testSucceeded', {
           model: result.model || connection.defaultModel,
@@ -206,6 +208,7 @@ function AiConnectionList() {
         await showError(response.messages?.[0]?.message || t('connections.errors.delete'))
         return
       }
+      reportToTour('ai connection deleted')
       await loadConnections()
       await showSuccess(t('connections.toast.deleted'))
     } catch (err) {
@@ -263,6 +266,7 @@ function AiConnectionList() {
         return
       }
 
+      reportToTour('ai connection saved')
       setShowFormModal(false)
       loadConnections()
       await showSuccess(editing ? t('connections.toast.updated') : t('connections.toast.created'))
@@ -284,7 +288,7 @@ function AiConnectionList() {
 
       <PageHeader icon="smart_toy" title={t('connections.title')} count={connections.length}>
         {canChooseSecretTarget && (
-          <button className="create-btn" onClick={openCreate}>
+          <button className="create-btn" data-tour="ai-connections.new" onClick={openCreate}>
             <Icon name="add" size={18} />
             <span>{t('connections.create')}</span>
           </button>
@@ -350,6 +354,7 @@ function AiConnectionList() {
                           intent="primary"
                           icon={testingId === connection.id ? 'progress_activity' : 'network_check'}
                           title={t('connections.testTitle')}
+                          data-tour="ai-connections.test"
                           onClick={() => handleTest(connection)}
                           disabled={testingId !== null}
                           spinning={testingId === connection.id}
@@ -370,7 +375,7 @@ function AiConnectionList() {
 
       {showFormModal && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowFormModal(false) }}>
-          <div className="form-modal ai-connection-form-modal">
+          <div className="form-modal ai-connection-form-modal" role="dialog" aria-modal="true" aria-label={editing ? t('connections.form.editTitle') : t('connections.form.createTitle')}>
             <div className="form-modal-header">
               <h2>{editing ? t('connections.form.editTitle') : t('connections.form.createTitle')}</h2>
               <button className="modal-close-btn" onClick={() => setShowFormModal(false)} aria-label={t('common:actions.close')}>
@@ -378,8 +383,8 @@ function AiConnectionList() {
               </button>
             </div>
 
-            <div className="form-modal-body">
-              {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="ai-connections.form">
+              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="ai-connection-row">
                 <div className="form-group">
@@ -483,7 +488,7 @@ function AiConnectionList() {
               </div>
 
               <details className="ai-connection-profile">
-                <summary>{t('connections.profile.title')}{editing?.profile?.family ? ` · ${editing.profile.family}` : ''}</summary>
+                <summary data-tour="ai-connections.model-profile">{t('connections.profile.title')}{editing?.profile?.family ? ` · ${editing.profile.family}` : ''}</summary>
                 <div className="ai-connection-row">
                   <div className="form-group">
                     <label htmlFor="aiContextWindow"><InfoTip text={t('connections.profile.contextWindowHint')} />{t('connections.profile.contextWindow')}</label>
@@ -532,7 +537,7 @@ function AiConnectionList() {
 
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={() => setShowFormModal(false)}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleSubmit} disabled={formLoading}>
+              <button className="btn-submit" data-tour="ai-connections.save" onClick={handleSubmit} disabled={formLoading}>
                 {formLoading ? t('common:state.saving') : (editing ? t('connections.update') : t('connections.create'))}
               </button>
             </div>

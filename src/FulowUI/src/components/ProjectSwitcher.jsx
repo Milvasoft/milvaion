@@ -131,6 +131,7 @@ function ProjectSwitcher({ collapsed }) {
       <button
         type="button"
         className="project-switcher-trigger"
+        data-tour="projects.switch"
         onClick={() => setOpen(o => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -172,6 +173,7 @@ function ProjectSwitcher({ collapsed }) {
                   role="option"
                   aria-selected={project.slug === current?.slug}
                   className={`project-switcher-option${project.slug === current?.slug ? ' is-current' : ''}`}
+                  data-tour="projects.switch-option"
                   onClick={() => choose(project.slug)}
                 >
                   <ProjectBadge project={project} size="sm" />
@@ -189,7 +191,7 @@ function ProjectSwitcher({ collapsed }) {
           </ul>
 
           {canManage && (
-            <Link to="/settings/projects" className="project-switcher-manage" onClick={() => setOpen(false)}>
+            <Link to="/settings/projects" className="project-switcher-manage" data-tour="projects.manage" onClick={() => setOpen(false)}>
               <Icon name="settings" size={16} />
               <span>{t('projectSwitcher.manage')}</span>
             </Link>

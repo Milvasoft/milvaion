@@ -13,6 +13,7 @@ import Modal from '../../components/Modal'
 import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
 import { SkeletonDetail } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { useTriggerJob } from '../../hooks/useTriggerJob'
 import { useModal } from '../../hooks/useModal'
 import useRecordVisit from '../../hooks/useRecordVisit'
@@ -290,7 +291,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
   const handleTriggerConfirm = async () => {
     setShowTriggerModal(false)
     const customData = useCustomData ? triggerJobData : null
-    await triggerJob(id, 'Manual trigger by user', false, customData, () => {
+    const started = await triggerJob(id, 'Manual trigger by user', false, customData, () => {
       // Back to the newest page, where the run that was just started will actually be.
       if (paginationState.cursorHistory.length === 0) {
         loadOccurrences()
@@ -298,6 +299,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
         resetPagination()
       }
     })
+    if (started) reportToTour('job run started')
   }
 
   const handleTriggerCancel = () => {
@@ -453,6 +455,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
         return
       }
 
+      reportToTour('job deleted')
       await showSuccess(t('delete.success'))
       // Navigate back to jobs list after successful deletion
       navigate('/jobs')
@@ -607,12 +610,13 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
               <Icon name="account_tree" size={17} /> {t('inlineTasks:jobs.editInWorkflow')}
             </Link>
           ) : (
-            <Link to={`/jobs/${id}/edit`} className="dtl-btn dtl-btn--secondary">
+            <Link to={`/jobs/${id}/edit`} className="dtl-btn dtl-btn--secondary" data-tour="jobs.edit">
               <Icon name="edit" size={17} /> {t('detail.edit')}
             </Link>
           )}
           <button
             onClick={handleTrigger}
+            data-tour="jobs.run"
             className="dtl-btn dtl-btn--primary"
             disabled={!job.isActive || triggering || job.externalJobInfo}
             title={job.externalJobInfo ? t('actions.externalNoTrigger') : t('actions.triggerJobNow')}
@@ -621,6 +625,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
           </button>
           <button
             onClick={handleDeleteJob}
+            data-tour="jobs.delete"
             className="dtl-btn dtl-btn--danger jv-icon-btn"
             disabled={!!job.externalJobInfo || !!job.ownerWorkflowId || deleting}
             title={job.externalJobInfo ? t('actions.externalNoDelete') : t('actions.deleteJob')}
@@ -700,7 +705,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
           <div className="jv-stat-v">v{job.version || 1}</div>
           <div className="jv-stat-s">
             {job.jobVersions?.length > 0
-              ? <button type="button" className="jv-link" onClick={handleShowVersionHistory}>{t('versions.count', { count: job.jobVersions.length })}</button>
+              ? <button type="button" className="jv-link" data-tour="jobs.versions" onClick={handleShowVersionHistory}>{t('versions.count', { count: job.jobVersions.length })}</button>
               : t('jobView:stats.noVersions')}
           </div>
         </div>
@@ -750,10 +755,10 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
       </div>
 
       <div className="jv-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'overview'} className={tab === 'overview' ? 'on' : ''} onClick={() => setTab('overview')}>
+        <button type="button" role="tab" data-tour="jobs.overview" aria-selected={tab === 'overview'} className={tab === 'overview' ? 'on' : ''} onClick={() => setTab('overview')}>
           {t('jobView:tabs.overview')}
         </button>
-        <button type="button" role="tab" aria-selected={tab === 'runs'} className={tab === 'runs' ? 'on' : ''} onClick={() => setTab('runs')}>
+        <button type="button" role="tab" data-tour="jobs.runs" aria-selected={tab === 'runs'} className={tab === 'runs' ? 'on' : ''} onClick={() => setTab('runs')}>
           {t('jobView:tabs.runs')}
           {job.totalExecutions > 0 && <span className="jv-n">{formatNumber(job.totalExecutions)}</span>}
         </button>

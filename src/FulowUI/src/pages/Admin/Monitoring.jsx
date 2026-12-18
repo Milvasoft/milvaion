@@ -8,6 +8,7 @@ import ServiceMemoryStats from '../../components/ServiceMemoryStats/ServiceMemor
 import CollapsibleSection from '../../components/CollapsibleSection'
 import { SkeletonDashboard } from '../../components/Skeleton'
 import { formatNumber } from '../../i18n/format'
+import { reportToTour } from '../../utils/tour'
 import './Monitoring.css'
 
  
@@ -273,12 +274,13 @@ function Monitoring() {
     return () => clearInterval(timer)
   }, [autoRefresh, loadHealth, loadBreaker])
 
-  const runControl = async (fn) => {
+  const runControl = async (fn, fact) => {
     setBusy(true)
     setActionError(null)
 
     try {
       await fn()
+      reportToTour(fact)
       await loadHealth()
       setStopOpen(false)
       setStopReason('')
@@ -293,10 +295,11 @@ function Monitoring() {
   }
 
   const emergencyStop = () => runControl(() =>
-    api.post(`/admin/jobdispatcher/stop?reason=${encodeURIComponent(stopReason || 'Manual emergency stop')}`)
+    api.post(`/admin/jobdispatcher/stop?reason=${encodeURIComponent(stopReason || 'Manual emergency stop')}`),
+    'dispatcher stopped'
   )
 
-  const resume = () => runControl(() => api.post('/admin/jobdispatcher/resume'))
+  const resume = () => runControl(() => api.post('/admin/jobdispatcher/resume'), 'dispatcher resumed')
 
   if (loading) return <SkeletonDashboard />
 
@@ -356,12 +359,12 @@ function Monitoring() {
 
         <div className="mvm-verdict-actions">
           {dispatcherOn ? (
-            <button type="button" className="mvm-btn-danger" onClick={() => setStopOpen(true)}>
+            <button type="button" className="mvm-btn-danger" onClick={() => setStopOpen(true)} data-tour="monitoring.emergency-stop">
               <Icon name="stop_circle" size={18} />
               {t('dispatcher.emergencyStop')}
             </button>
           ) : (
-            <button type="button" className="mvm-btn-primary" onClick={resume} disabled={busy}>
+            <button type="button" className="mvm-btn-primary" onClick={resume} data-tour="monitoring.resume" disabled={busy}>
               <Icon name="play_arrow" size={18} />
               {busy ? t('dispatcher.resuming') : t('dispatcher.resume')}
             </button>
@@ -370,7 +373,7 @@ function Monitoring() {
       </div>
 
       {actionError && (
-        <div className="mvm-inline-error">
+        <div className="mvm-inline-error" role="alert">
           <Icon name="error" size={16} />
           <span>{actionError}</span>
         </div>
@@ -570,7 +573,7 @@ function Monitoring() {
           the log later needs it to say something. */}
       {stopOpen && (
         <div className="mvm-overlay" onClick={() => !busy && setStopOpen(false)}>
-          <div className="mvm-dialog" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
+          <div className="mvm-dialog" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t('dispatcher.stopTitle')} data-tour-scope="monitoring.stop-form">
             <div className="mvm-dialog-head">
               <Icon name="stop_circle" size={22} />
               <h2>{t('dispatcher.stopTitle')}</h2>
@@ -592,7 +595,7 @@ function Monitoring() {
             </label>
 
             {actionError && (
-              <div className="mvm-inline-error">
+              <div className="mvm-inline-error" role="alert">
                 <Icon name="error" size={16} />
                 <span>{actionError}</span>
               </div>
@@ -602,7 +605,7 @@ function Monitoring() {
               <button type="button" className="mvm-btn-quiet" onClick={() => setStopOpen(false)} disabled={busy}>
                 {t('common:actions.cancel')}
               </button>
-              <button type="button" className="mvm-btn-danger" onClick={emergencyStop} disabled={busy}>
+              <button type="button" className="mvm-btn-danger" onClick={emergencyStop} data-tour="monitoring.stop-confirm" disabled={busy}>
                 {busy ? t('dispatcher.stopping') : t('dispatcher.stop')}
               </button>
             </div>

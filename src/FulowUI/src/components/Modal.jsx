@@ -83,13 +83,13 @@ function Modal({
   // under the side panel it was opened from.
   return createPortal(
     <div className="modal-overlay modal-overlay-dialog" onClick={handleBackdropClick}>
-      <div className={`modal-content modal-${type} ${className}`}> {/* ✅ Apply custom className */}
+      <div className={`modal-content modal-${type} ${className}`} role="dialog" aria-modal="true" aria-label={title}> {/* ✅ Apply custom className */}
         <div className="modal-header">
           <div className="modal-icon">
             <Icon name={getIcon()} size={32} />
           </div>
           <h3 className="modal-title">{title}</h3>
-          <button className="modal-close-btn" onClick={onClose}>
+          <button className="modal-close-btn" onClick={onClose} aria-label={t('common:actions.close')}>
             <Icon name="close" size={20} />
           </button>
         </div>

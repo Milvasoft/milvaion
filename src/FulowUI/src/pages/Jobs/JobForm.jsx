@@ -14,6 +14,7 @@ import calendarService from '../../services/calendarService'
 import { MISSED_RUN_POLICIES } from '../../utils/timeZones'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { getWorkerLanguage } from '../../utils/workerLanguage'
+import { reportToTour, setTourRequirements } from '../../utils/tour'
 import JobFormNav from './JobFormNav'
 import JobFormSummary from './JobFormSummary'
 import JobFormSchedulePreview from './JobFormSchedulePreview'
@@ -497,6 +498,7 @@ function JobForm() {
 
       // Kayıt başarılı; ayrılma uyarısı artık çıkmamalı.
       setSavedJustNow(true)
+      reportToTour('job saved')
 
       navigate(isEditMode ? `/jobs/${id}` : '/jobs')
     } catch (err) {
@@ -535,6 +537,17 @@ function JobForm() {
 
   const invalidSections = sections.filter(section => section.status === 'error')
   const incompleteSections = sections.filter(section => section.status === 'todo')
+
+  // The guided tour does not point at Save while a section would stop it. One text, so the effect runs only on a change.
+  const saveProblems = [
+    ...invalidSections.map(section => `${section.label}: ${t('jobForm2:saveBar.invalid', { count: 1 })}`),
+    ...incompleteSections.map(section => `${section.label}: ${t('jobForm2:saveBar.incomplete', { count: 1 })}`),
+  ].join('\n')
+
+  useEffect(() => {
+    setTourRequirements('jobs', saveProblems ? saveProblems.split('\n') : [])
+    return () => setTourRequirements('jobs', [])
+  }, [saveProblems])
 
   const fieldLabels = {
     displayName: t('form.fields.displayName'),
@@ -649,7 +662,7 @@ function JobForm() {
       <div className="jf-layout">
         <JobFormNav sections={sections} activeId={activeSection} onSelect={scrollToSection} />
 
-        <form onSubmit={handleSubmit} className="jf-main" id="job-form">
+        <form onSubmit={handleSubmit} className="jf-main" id="job-form" data-tour-scope="jobs.form">
           {/* Basics */}
           <section className="jf-card jf-sec" id="jf-basic" data-section="basic">
             <div className="jf-card-h">
@@ -1312,7 +1325,7 @@ function JobForm() {
               <button type="button" onClick={handleCancel} className="btn btn-secondary">
                 {t('common:actions.cancel')}
               </button>
-              <button type="submit" disabled={loading} className="btn btn-primary">
+              <button type="submit" disabled={loading} className="btn btn-primary" data-tour="jobs.save">
                 {saveLabel}
               </button>
             </div>

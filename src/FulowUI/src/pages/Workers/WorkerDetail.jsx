@@ -12,6 +12,7 @@ import { useModal } from '../../hooks/useModal'
 import useRecordVisit from '../../hooks/useRecordVisit'
 import { formatTimeSince, formatDurationMs } from '../../utils/dateUtils'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { getWorkerLanguage } from '../../utils/workerLanguage'
 import { userCan } from '../../utils/permissions'
 import { formatDateTimeIntl, formatNumber } from '../../i18n/format'
@@ -138,6 +139,7 @@ function WorkerDetail() {
 
       setDeleting(true)
       await workerService.delete(worker.workerId)
+      reportToTour('worker deleted')
       await showSuccess(t('delete.success'))
       navigate('/workers')
     } catch (err) {
@@ -199,7 +201,7 @@ function WorkerDetail() {
         description={worker.displayName && worker.displayName !== worker.workerId ? worker.displayName : null}
         actions={<>
           {canListJobs && (
-            <Link to={`/jobs?worker=${encodeURIComponent(worker.workerId)}`} className="dtl-btn dtl-btn--secondary">
+            <Link to={`/jobs?worker=${encodeURIComponent(worker.workerId)}`} className="dtl-btn dtl-btn--secondary" data-tour="workers.show-jobs">
               <Icon name="work" size={17} /> {t('detail.openJobs')}
             </Link>
           )}
@@ -207,7 +209,7 @@ function WorkerDetail() {
             <Icon name="refresh" size={17} /> {t('common:actions.refresh')}
           </button>
           {canDelete && (
-            <button type="button" onClick={handleDelete} className="dtl-btn dtl-btn--danger wk-icon-btn dh-icon-btn" disabled={deleting}
+            <button type="button" onClick={handleDelete} data-tour="workers.delete" className="dtl-btn dtl-btn--danger wk-icon-btn dh-icon-btn" disabled={deleting}
               title={t('delete.title')} aria-label={t('delete.title')}>
               {deleting ? <Icon name="progress_activity" size={17} className="dtl-spin" /> : <Icon name="delete" size={17} />}
             </button>

@@ -208,7 +208,7 @@ function FlowNode({ id, data, selected }) {
   ].filter(Boolean).join(' ')
 
   return (
-    <div className={classNames} data-tour={`canvas.step.${step.key || step.stepName}`}>
+    <div className={classNames} data-tour="canvas.step">
       {/* Shown while the pointer is over the card, as in n8n: the common actions, and the whole menu behind "more". */}
       {!readOnly && onAction && (
         <div className="wfb-node-toolbar nodrag nopan" onClick={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}>

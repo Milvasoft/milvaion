@@ -155,7 +155,7 @@ export default function ApprovalLink() {
             )}
 
             {error && (
-              <div className="error-message">
+              <div className="error-message" role="alert">
                 <Icon name="error" size={16} />
                 <span>{error}</span>
               </div>

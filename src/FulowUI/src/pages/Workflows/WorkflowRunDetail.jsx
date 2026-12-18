@@ -6,6 +6,7 @@ import workflowService from '../../services/workflowService'
 import occurrenceService from '../../services/occurrenceService'
 import signalRService from '../../services/signalRService'
 import Icon from '../../components/Icon'
+import { reportToTour } from '../../utils/tour'
 import DetailHeader from '../../components/DetailHeader'
 import Modal from '../../components/Modal'
 import RescheduleRunModal from './RescheduleRunModal'
@@ -173,6 +174,7 @@ function WorkflowRunDetail({ embedded = false }) {
       const response = await workflowService.cancelRun(runId, 'Manual cancellation from UI')
 
       if (response?.isSuccess) {
+        reportToTour('workflow run cancelled')
         await showSuccess(t('run.cancel.done'))
         loadRun(false)
       } else {
@@ -496,22 +498,22 @@ function WorkflowRunDetail({ embedded = false }) {
         </>}
         actions={<>
           {canSendEvents && waitingForEvent.length > 0 && (
-            <button className="dtl-btn dtl-btn--secondary" onClick={() => setEventFor(waitingForEvent[0])} title={t('run.inspector.sendEventTitle')}>
+            <button className="dtl-btn dtl-btn--secondary" data-tour="runs.send-event" onClick={() => setEventFor(waitingForEvent[0])} title={t('run.inspector.sendEventTitle')}>
               <Icon name="send" size={18} /> {t('sendEvent.title')}
             </button>
           )}
           {isScheduledForLater(run) && (
-            <button className="dtl-btn dtl-btn--secondary" onClick={() => setRescheduling(true)}>
+            <button className="dtl-btn dtl-btn--secondary" data-tour="runs.reschedule" onClick={() => setRescheduling(true)}>
               <Icon name="schedule" size={18} /> {t('reschedule.action')}
             </button>
           )}
           {(run.status === 0 || run.status === 1) && (
-            <button className="dtl-btn dtl-btn--danger" onClick={handleCancelRun}>
+            <button className="dtl-btn dtl-btn--danger" data-tour="runs.cancel" onClick={handleCancelRun}>
               <Icon name="cancel" size={18} /> {t('run.cancelRun')}
             </button>
           )}
           {FINAL_RUN_STATUS.has(run.status) && (
-            <button className="dtl-btn dtl-btn--secondary" onClick={() => setRerun({ fromStep: null })}>
+            <button className="dtl-btn dtl-btn--secondary" data-tour="runs.rerun" onClick={() => setRerun({ fromStep: null })}>
               <Icon name="replay" size={18} /> {t('run.runAgain')}
             </button>
           )}
@@ -770,7 +772,7 @@ function WorkflowRunDetail({ embedded = false }) {
                       </button>
                     )}
                     {FINAL_RUN_STATUS.has(run.status) && (
-                      <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => setRerun({ fromStep: selectedStep })} title={t('run.inspector.runAgainFromHereTitle')}>
+                      <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" data-tour="runs.rerun-from-step" onClick={() => setRerun({ fromStep: selectedStep })} title={t('run.inspector.runAgainFromHereTitle')}>
                         <Icon name="replay" size={14} /> {t('run.inspector.runAgainFromHere')}
                       </button>
                     )}
@@ -782,6 +784,7 @@ function WorkflowRunDetail({ embedded = false }) {
                     {canFixWithAi && selectedRun?.occurrenceId && !selectedRun?.reusedFromOccurrenceId && selectedRun.status === STEP_FAILED && selectedStep.key && (
                       <button
                         className="dtl-btn dtl-btn--secondary dtl-btn--sm"
+                        data-tour="runs.fix-with-ai"
                         onClick={() => navigate(`/workflows/${run.workflowId ?? id}/builder`, { state: { aiFix: { occurrenceId: selectedRun.occurrenceId, stepKey: selectedStep.key } } })}
                         title={t('aiDraft:fixTitle')}
                       >

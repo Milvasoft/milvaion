@@ -3,6 +3,7 @@ import PropTypes from 'prop-types'
 import { useTranslation, Trans } from 'react-i18next'
 import projectService from '../../services/projectService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { ProjectBadge } from '../../components/ProjectSwitcher'
 import InfoTip from '../../components/InfoTip'
 import { FormError, FormModal } from './projectUi'
@@ -40,6 +41,7 @@ function ProjectFormModal({ project, onClose, onSaved }) {
         return
       }
 
+      reportToTour('project saved')
       await onSaved(isNew)
     } catch (err) {
       setError(getApiErrorMessage(err, t('errors.save')))
@@ -52,10 +54,11 @@ function ProjectFormModal({ project, onClose, onSaved }) {
     <FormModal
       title={isNew ? t('newProject') : t('form.editTitle', { name: project.name })}
       onClose={onClose}
+      scope="projects.form"
       footer={(
         <>
           <button className="btn-cancel" onClick={onClose}>{t('common:actions.cancel')}</button>
-          <button className="btn-submit" onClick={submit} disabled={saving}>{saving ? t('common:state.saving') : isNew ? t('form.create') : t('common:actions.save')}</button>
+          <button className="btn-submit" onClick={submit} data-tour="projects.save" disabled={saving}>{saving ? t('common:state.saving') : isNew ? t('form.create') : t('common:actions.save')}</button>
         </>
       )}
     >

@@ -4,6 +4,7 @@ import { useTranslation, Trans } from 'react-i18next'
 import Icon from '../../components/Icon'
 import projectService from '../../services/projectService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { formatNumber } from '../../i18n/format'
 import { FormError, FormModal } from './projectUi'
 import { messageOf } from './projectFormat'
@@ -46,6 +47,7 @@ function ProjectDeleteModal({ project, onClose, onDeleted }) {
         return
       }
 
+      reportToTour('project deleted')
       await onDeleted()
     } catch (err) {
       setError(getApiErrorMessage(err, t('errors.delete')))
@@ -58,10 +60,11 @@ function ProjectDeleteModal({ project, onClose, onDeleted }) {
     <FormModal
       title={t('delete.title', { name: project.name })}
       onClose={onClose}
+      scope="projects.delete-form"
       footer={(
         <>
           <button className="btn-cancel" onClick={onClose}>{t('common:actions.cancel')}</button>
-          <button className="btn-submit is-danger" onClick={remove} disabled={!canConfirm || deleting}>
+          <button className="btn-submit is-danger" data-tour="projects.delete-confirm" onClick={remove} disabled={!canConfirm || deleting}>
             {deleting ? t('common:state.deleting') : empty ? t('delete.deleteProject') : t('delete.deleteWithData')}
           </button>
         </>

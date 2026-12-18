@@ -214,7 +214,7 @@ function FormLayoutDesigner({ schema, value, onSave, onClose, onSchemaChange = n
   return (
     <ModalPortal>
       <div className={'modal-overlay fld-overlay' + (assistantEditor.attached ? ' fld-overlay--beside-assistant' : '')} onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-        <div className="modal-content mv-panel mv-panel--wide fld-panel" role="dialog" aria-label={t('title')}>
+        <div className="modal-content mv-panel mv-panel--wide fld-panel" role="dialog" aria-modal={assistantEditor.attached ? undefined : true} aria-label={t('title')}>
           <div className="modal-header">
             <h2><Icon name="dashboard_customize" size={22} /> {t('title')}</h2>
             <div className="fld-tabs" role="tablist">
@@ -330,7 +330,7 @@ function FormLayoutDesigner({ schema, value, onSave, onClose, onSchemaChange = n
             <button type="button" className="wfd-btn" onClick={() => onSave(null)}>{t('reset')}</button>
             <span className="fld-spacer" />
             <button type="button" className="wfd-btn" onClick={onClose}>{t('common:actions.cancel')}</button>
-            <button type="button" className="wfd-btn wfd-btn-primary" onClick={() => onSave(layout)}>{t('apply')}</button>
+            <button type="button" className="wfd-btn wfd-btn-primary" data-tour="triggers.apply-form-design" onClick={() => onSave(layout)}>{t('apply')}</button>
           </div>
         </div>
       </div>

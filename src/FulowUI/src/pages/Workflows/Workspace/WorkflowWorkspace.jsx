@@ -13,6 +13,7 @@ import TriggerWorkflowModal from '../../../components/TriggerWorkflowModal'
 import { triggerResultModal } from '../../../components/TriggerResult'
 import { formatDate, formatDurationMs } from '../../../utils/dateUtils'
 import { getApiErrorMessage } from '../../../utils/errorUtils'
+import { reportToTour } from '../../../utils/tour'
 import { userCan } from '../../../utils/permissions'
 import WorkflowBuilder from '../WorkflowBuilder/WorkflowBuilder'
 import WorkflowRunDetail from '../WorkflowRunDetail'
@@ -37,6 +38,15 @@ const REFRESH_SECONDS = 10
 const LIVE_POLL_MS = 1500
 const FINAL_RUN_STATUS = new Set([2, 3, 4, 5])   // Completed, Failed, Cancelled, PartiallyCompleted
 const RUNS_SHOWN = 30
+// The dock tabs' names for guided tours; a tab that is also on the classic detail page has the same name there.
+const DOCK_TAB_TOURS = {
+  lastRun: 'workflow.last-run',
+  logs: 'workflow.logs',
+  problems: 'workflow.problems',
+  runs: 'workflow.recent-runs',
+  triggers: 'workflow.triggers',
+  versions: 'workflow.versions',
+}
 
 /** A run as a row of the run list: status, when, how long. */
 /**
@@ -299,6 +309,7 @@ function WorkflowWorkspace() {
 
     try {
       await workflowService.restore(id, version)
+      reportToTour('workflow version restored')
       await loadWorkflow()
       setBuilderKey(k => k + 1)
       if (runsMode) navigate(paths.edit)
@@ -363,11 +374,11 @@ function WorkflowWorkspace() {
   // The mode tabs sit at the top of the stage: over the canvas in the editor, over the run in runs.
   const modeTabs = (
     <div className="wsx-seg" role="tablist" aria-label={t('workspace.modes')}>
-      <Link role="tab" aria-selected={!runsMode} className={!runsMode ? 'is-on' : ''} to={id ? paths.edit : location.pathname}>
+      <Link role="tab" data-tour="workflow.editor" aria-selected={!runsMode} className={!runsMode ? 'is-on' : ''} to={id ? paths.edit : location.pathname}>
         <Icon name="edit" size={16} /> {t('workspace.edit')}
       </Link>
       {id ? (
-        <Link role="tab" aria-selected={runsMode} className={runsMode ? 'is-on' : ''} to={runs?.length ? paths.run(runs[0].id) : paths.runs}>
+        <Link role="tab" data-tour="workflow.runs" aria-selected={runsMode} className={runsMode ? 'is-on' : ''} to={runs?.length ? paths.run(runs[0].id) : paths.runs}>
           <Icon name="history" size={16} /> {t('workspace.runs')}
           {runs?.length > 0 && <span className="wsx-count">{runs.length}</span>}
         </Link>
@@ -400,7 +411,7 @@ function WorkflowWorkspace() {
 
         <div className="wsx-top-right">
           {canTrigger && (
-            <button type="button" className="dtl-btn dtl-btn--primary dtl-btn--sm" onClick={() => setShowTrigger(true)}>
+            <button type="button" className="dtl-btn dtl-btn--primary dtl-btn--sm" data-tour="workflow.run" onClick={() => setShowTrigger(true)}>
               <Icon name="play_arrow" size={18} /> {t('workspace.run')}
             </button>
           )}
@@ -440,6 +451,7 @@ function WorkflowWorkspace() {
                   key={key}
                   type="button"
                   role="tab"
+                  data-tour={DOCK_TAB_TOURS[key]}
                   aria-selected={dockOpen && dockTab === key}
                   className={dockOpen && dockTab === key ? 'is-on' : ''}
                   onClick={() => {

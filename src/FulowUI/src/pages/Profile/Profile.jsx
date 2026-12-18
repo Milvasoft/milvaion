@@ -7,6 +7,7 @@ import Icon from '../../components/Icon'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { useTheme, THEME_PREFERENCES } from '../../contexts/ThemeContext'
 import useWorkflowViewMode from '../../hooks/useWorkflowViewMode'
 import { WORKFLOW_VIEW_MODES } from '../../utils/workflowViewMode'
@@ -93,6 +94,7 @@ function Profile() {
         return
       }
 
+      reportToTour('password changed')
       setPasswordData({ oldPassword: '', newPassword: '', confirmPassword: '' })
       await showSuccess(t('password.changed'))
     } catch (err) {
@@ -233,6 +235,7 @@ function Profile() {
               ) : (
                 <form
                   className="profile-password-form"
+                  data-tour-scope="profile.password"
                   onSubmit={(e) => { e.preventDefault(); handlePasswordChange() }}
                 >
                   {passwordError && (
@@ -287,7 +290,7 @@ function Profile() {
                   </div>
 
                   <div className="profile-form-actions">
-                    <button type="submit" className="btn btn-primary" disabled={passwordLoading}>
+                    <button type="submit" className="btn btn-primary" data-tour="profile.change-password" disabled={passwordLoading}>
                       <Icon name="lock_reset" size={18} />
                       {passwordLoading ? t('password.changing') : t('password.change')}
                     </button>
@@ -311,7 +314,7 @@ function Profile() {
                   <h3 id="profile-theme-label">{t('theme.label')}</h3>
                   <p className="profile-pref-hint">{t('theme.hint')}</p>
                 </div>
-                <div className="profile-seg" role="radiogroup" aria-labelledby="profile-theme-label">
+                <div className="profile-seg" role="radiogroup" aria-labelledby="profile-theme-label" data-tour="profile.theme">
                   {THEME_OPTIONS.map(option => (
                     <button
                       key={option.value}
@@ -334,7 +337,7 @@ function Profile() {
                   <h3 id="profile-workflow-view-label">{t('workflowView.label')}</h3>
                   <p className="profile-pref-hint">{t('workflowView.hint')}</p>
                 </div>
-                <div className="profile-seg" role="radiogroup" aria-labelledby="profile-workflow-view-label">
+                <div className="profile-seg" role="radiogroup" aria-labelledby="profile-workflow-view-label" data-tour="profile.workflow-view">
                   {WORKFLOW_VIEW_OPTIONS.map(option => (
                     <button
                       key={option.value}
@@ -351,7 +354,7 @@ function Profile() {
                 </div>
               </div>
 
-              <div className="profile-pref">
+              <div className="profile-pref" data-tour="profile.language">
                 <div className="profile-pref-head">
                   <h3>{t('language')}</h3>
                   <p className="profile-pref-hint">{t('languageHint')}</p>

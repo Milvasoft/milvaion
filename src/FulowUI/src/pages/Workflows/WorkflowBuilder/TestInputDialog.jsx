@@ -14,20 +14,20 @@ function TestInputDialog({ schema, stepName = null, onStart, onCancel }) {
   return (
     <ModalPortal>
       <div className="modal-overlay" onClick={onCancel}>
-        <div className="modal-content twm-modal" onClick={e => e.stopPropagation()}>
+        <div className="modal-content twm-modal" role="dialog" aria-modal="true" aria-label={stepName ? t('test.stepTitle', { name: stepName }) : t('test.title')} onClick={e => e.stopPropagation()}>
           <div className="modal-header">
             <h2><Icon name="science" size={22} /> {stepName ? t('test.stepTitle', { name: stepName }) : t('test.title')}</h2>
             <button className="modal-close-btn" onClick={onCancel} aria-label={t('common:actions.close')}>
               <Icon name="close" size={20} />
             </button>
           </div>
-          <div className="modal-body twm-body">
+          <div className="modal-body twm-body" data-tour-scope="builder.test-form">
             <p className="wfb-hint">{t('test.inputHint')}</p>
             <RunInputForm schema={schema} onChange={setInput} />
           </div>
           <div className="modal-footer">
             <button className="wfd-btn" onClick={onCancel}>{t('common:actions.cancel')}</button>
-            <button className="wfd-btn wfd-btn-primary" disabled={!input || !!input.error} onClick={() => onStart(input.value)}>
+            <button className="wfd-btn wfd-btn-primary" data-tour="builder.test-start" disabled={!input || !!input.error} onClick={() => onStart(input.value)}>
               <Icon name="play_arrow" size={16} /> {t('test.start')}
             </button>
           </div>

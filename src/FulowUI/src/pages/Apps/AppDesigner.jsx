@@ -12,6 +12,7 @@ import Select from '../../components/Select'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour, setTourRequirements } from '../../utils/tour'
 import ReactGridLayout, { noCompactor, useContainerWidth } from 'react-grid-layout'
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
@@ -182,7 +183,7 @@ function InputEditor({ value, onChange }) {
   return (
     <>
       <textarea id="appInput" className={'form-input ad-code' + (bad ? ' is-invalid' : '')} rows={6} value={text} onChange={(e) => change(e.target.value)} spellCheck={false} />
-      {bad && <span className="ad-field-error">{t('settings.inputInvalid')}</span>}
+      {bad && <span className="ad-field-error" role="alert">{t('settings.inputInvalid')}</span>}
     </>
   )
 }
@@ -233,7 +234,7 @@ function ComponentPanel({ component, components, targets, client, onChange, onRe
 
   return (
     <div className="modal-overlay ad-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="modal-content mv-panel ad-panel" role="dialog" aria-label={t(`types.${c.type}`)}>
+      <div className="modal-content mv-panel ad-panel" role="dialog" aria-modal="true" data-tour-scope="apps.component" aria-label={t(`types.${c.type}`)}>
         <div className="modal-header">
           <h2><Icon name={typeInfo(c.type).icon} size={20} /> {t(`types.${c.type}`)} <code className="ad-id">{c.id}</code></h2>
           <button className="modal-close-btn" onClick={onClose} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
@@ -480,7 +481,7 @@ function SettingsPanel({ app, path, published, onChange, onRotate, onClose }) {
 
   return (
     <div className="modal-overlay ad-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="modal-content mv-panel ad-panel" role="dialog" aria-label={t('settings.appTitle')}>
+      <div className="modal-content mv-panel ad-panel" role="dialog" aria-modal="true" data-tour-scope="apps.settings-form" aria-label={t('settings.appTitle')}>
         <div className="modal-header">
           <h2><Icon name="tune" size={20} /> {t('settings.appTitle')}</h2>
           <button className="modal-close-btn" onClick={onClose} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
@@ -536,7 +537,7 @@ function SettingsPanel({ app, path, published, onChange, onRotate, onClose }) {
             {url ? (
               <div className="key-reveal-box ad-address">
                 <code>{url}</code>
-                <button type="button" className="key-copy-btn" onClick={() => copy('url', url)}>
+                <button type="button" className="key-copy-btn" data-tour="apps.copy-address" onClick={() => copy('url', url)}>
                   <Icon name={copied === 'url' ? 'check' : 'content_copy'} size={16} />
                   <span>{copied === 'url' ? t('common:actions.copied') : t('common:actions.copy')}</span>
                 </button>
@@ -546,11 +547,11 @@ function SettingsPanel({ app, path, published, onChange, onRotate, onClose }) {
             {!published && <p className="ad-note"><Icon name="info" size={16} /> {t('settings.notPublished')}</p>}
             <div className="ad-address-actions">
               {url && (
-                <button type="button" className="btn-cancel" onClick={() => copy('embed', embedFrame(url, app.name))}>
+                <button type="button" className="btn-cancel" data-tour="apps.copy-embed" onClick={() => copy('embed', embedFrame(url, app.name))}>
                   <Icon name={copied === 'embed' ? 'check' : 'code'} size={16} /> {copied === 'embed' ? t('common:actions.copied') : t('settings.embedCopy')}
                 </button>
               )}
-              <button type="button" className="btn-cancel" onClick={onRotate}><Icon name="autorenew" size={16} /> {t('settings.rotate')}</button>
+              <button type="button" className="btn-cancel" data-tour="apps.new-address" onClick={onRotate}><Icon name="autorenew" size={16} /> {t('settings.rotate')}</button>
             </div>
           </div>
         </div>
@@ -582,7 +583,7 @@ function AddressDialog({ path, name, onClose }) {
 
   return (
     <div className="modal-overlay">
-      <div className="form-modal key-reveal-modal">
+      <div className="form-modal key-reveal-modal" role="dialog" aria-modal="true" aria-label={t('address.title')}>
         <div className="form-modal-header"><h2>{t('address.title')}</h2></div>
         <div className="form-modal-body">
           <div className="key-reveal-warning"><Icon name="warning" size={18} /><span>{t('address.warning')}</span></div>
@@ -744,6 +745,12 @@ export default function AppDesigner() {
 
   const problems = useMemo(() => pageProblems(app?.components), [app])
 
+  // The guided tour does not point at Save while a component is unfinished.
+  useEffect(() => {
+    setTourRequirements('apps', problems.map(p => `${p.id}: ${t(p.key)}`))
+    return () => setTourRequirements('apps', [])
+  }, [problems, t])
+
   /** The components with none on top of another; `activeId` keeps its place and the others make room. */
   const settleComponents = (list, activeId) => {
     const items = settle(list.map(c => ({ i: c.id, x: c.x, y: c.y, w: c.width, h: c.height })), new Map(list.map(c => [c.id, c.y])), activeId)
@@ -803,6 +810,7 @@ export default function AppDesigner() {
         allowedOrigins: app.allowedOrigins,
         isPublished: app.isPublished,
       })
+      reportToTour(app.isPublished ? 'app published' : 'app saved')
       setDirty(false)
       setSaved(prev => ({ ...prev, published: app.isPublished }))
       setRound(r => r + 1)
@@ -927,16 +935,16 @@ export default function AppDesigner() {
         </div>
         <div className="ad-actions">
           {saved.published && saved.path && (
-            <a className="dtl-btn" href={appUrl(saved.path)} target="_blank" rel="noopener noreferrer" title={t('designer.openHint')}><Icon name="open_in_new" size={16} /> {t('designer.open')}</a>
+            <a className="dtl-btn" data-tour="apps.open" href={appUrl(saved.path)} target="_blank" rel="noopener noreferrer" title={t('designer.openHint')}><Icon name="open_in_new" size={16} /> {t('designer.open')}</a>
           )}
-          <button type="button" className="dtl-btn" onClick={() => setShowSettings(true)}><Icon name="tune" size={16} /> {t('designer.settings')}</button>
+          <button type="button" className="dtl-btn" data-tour="apps.settings" onClick={() => setShowSettings(true)}><Icon name="tune" size={16} /> {t('designer.settings')}</button>
           {/* A published app goes live with the save, so the button says so. */}
           {app?.isPublished ? (
-            <button type="button" className="dtl-btn dtl-btn--primary" onClick={save} disabled={saving} title={t('designer.deployHint')}>
+            <button type="button" className="dtl-btn dtl-btn--primary" data-tour="apps.save" onClick={save} disabled={saving} title={t('designer.deployHint')}>
               <Icon name="rocket_launch" size={16} /> {saving ? t('designer.deploying') : t('designer.deploy')}
             </button>
           ) : (
-            <button type="button" className="dtl-btn dtl-btn--primary" onClick={save} disabled={saving}>
+            <button type="button" className="dtl-btn dtl-btn--primary" data-tour="apps.save" onClick={save} disabled={saving}>
               <Icon name="save" size={16} /> {saving ? t('common:state.saving') : t('common:actions.save')}
             </button>
           )}
@@ -949,7 +957,7 @@ export default function AppDesigner() {
         <aside className="ad-palette" aria-label={t('designer.palette')}>
           <h2>{t('designer.palette')}</h2>
           {COMPONENT_TYPES.map(({ type, icon }) => (
-            <button key={type} type="button" className="ad-palette-item" draggable
+            <button key={type} type="button" className="ad-palette-item" data-tour="apps.add-component" draggable
               onDragStart={(e) => { e.dataTransfer.setData(NEW_TYPE, type); e.dataTransfer.setData('text/plain', ''); e.dataTransfer.effectAllowed = 'copy'; setDragging(type) }}
               onDragEnd={() => setDragging(null)}
               onClick={() => add(type)} title={t(`typeHints.${type}`)}>

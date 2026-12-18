@@ -14,7 +14,7 @@ import AiDraftCard from './AiDraft/AiDraftCard'
 import AssistantMarkdown from './AssistantMarkdown'
 import AssistantFiles from './AssistantFiles'
 import { ACCEPT, MAX_FILES, formatSize, limitFor, toBase64 } from '../utils/assistantFiles'
-import { TOUR_START_EVENT } from '../utils/tourScreen'
+import { startTour } from '../utils/tour'
 import './Assistant.css'
 
 // AiToolCallStatus on the API.
@@ -504,7 +504,7 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
   const showMe = () => {
     const goal = text.trim()
     if (!goal || !connectionId) return
-    window.dispatchEvent(new CustomEvent(TOUR_START_EVENT, { detail: { goal, connectionId } }))
+    startTour(goal, connectionId).catch(() => setError(t('shared:errors.unexpected')))
     setText('')
   }
 

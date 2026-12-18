@@ -8,6 +8,7 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableFooter } from '../../components/TableParts'
 import { ListHeader, ListToolbar, ListSearch } from '../../components/ListPage'
@@ -80,6 +81,7 @@ export default function AppList() {
       })
       const created = response?.data || response
 
+      reportToTour('app created')
       setCreating(false)
       navigate(`/apps/${created.id}`, { state: { address: created.path } })
     } catch (err) {
@@ -96,6 +98,7 @@ export default function AppList() {
 
     try {
       await appService.delete(app.id)
+      reportToTour('app deleted')
       await load()
       await showSuccess(t('toast.deleted'))
     } catch (err) {
@@ -110,7 +113,7 @@ export default function AppList() {
         title={t('list.title')}
         meta={<span>{t('list.total', { count: apps.length })}</span>}
         actions={
-          <button type="button" className="dtl-btn dtl-btn--primary" onClick={openCreate}>
+          <button type="button" className="dtl-btn dtl-btn--primary" data-tour="apps.new" onClick={openCreate}>
             <Icon name="add" size={18} />
             {t('list.create')}
           </button>
@@ -165,8 +168,8 @@ export default function AppList() {
                     </td>
                     <td className="mv-table-actions">
                       <TableActions>
-                        <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => navigate(`/apps/${app.id}`)} />
-                        <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => remove(app)} />
+                        <ActionButton intent="edit" icon="edit" data-tour="apps.edit" title={t('common:actions.edit')} onClick={() => navigate(`/apps/${app.id}`)} />
+                        <ActionButton intent="danger" icon="delete" data-tour="apps.delete" title={t('common:actions.delete')} onClick={() => remove(app)} />
                       </TableActions>
                     </td>
                   </tr>
@@ -181,8 +184,8 @@ export default function AppList() {
 
       {creating && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setCreating(false) }}>
-          <div className="form-modal">
-            <form onSubmit={create}>
+          <div className="form-modal" role="dialog" aria-modal="true" aria-label={t('form.createTitle')}>
+            <form onSubmit={create} data-tour-scope="apps.form">
               <div className="form-modal-header">
                 <h2>{t('form.createTitle')}</h2>
                 <button type="button" className="modal-close-btn" onClick={() => setCreating(false)} aria-label={t('common:actions.close')}>
@@ -191,7 +194,7 @@ export default function AppList() {
               </div>
 
               <div className="form-modal-body">
-                {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+                {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
                 <div className="form-group">
                   <label htmlFor="appName">{t('form.name')}</label>
@@ -208,7 +211,7 @@ export default function AppList() {
 
               <div className="form-modal-footer">
                 <button type="button" className="btn-cancel" onClick={() => setCreating(false)}>{t('common:actions.cancel')}</button>
-                <button type="submit" className="btn-submit" disabled={saving}>{saving ? t('common:state.saving') : t('form.create')}</button>
+                <button type="submit" className="btn-submit" data-tour="apps.create" disabled={saving}>{saving ? t('common:state.saving') : t('form.create')}</button>
               </div>
             </form>
           </div>

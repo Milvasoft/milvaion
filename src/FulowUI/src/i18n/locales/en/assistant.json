@@ -96,11 +96,7 @@
     "next": "Next",
     "retry": "Try again",
     "finish": "Done",
-    "timeout": "No move for a while. Shall I look at the screen again?",
-    "mode": "Tour mode",
-    "modeHint": "Tagged: only elements marked for the tour. Untagged: every visible control.",
-    "tagged": "Tagged",
-    "untagged": "Untagged"
+    "timeout": "No move for a while. Shall I look at the screen again?"
   },
   "interrupted": "The answer was interrupted, for example by a server restart.",
   "sendAgain": "Send again"

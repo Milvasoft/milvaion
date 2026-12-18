@@ -8,6 +8,7 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { formatDateTimeIntl } from '../../i18n/format'
 import { userCan } from '../../utils/permissions'
 import '../UserManagement/RoleList.css'
@@ -106,6 +107,7 @@ function GitSyncPage() {
         setFormError(messageOf(response, t('errors.save')))
         return
       }
+      reportToTour('git connection saved')
       setConnection(response?.data ?? null)
       setEditing(false)
       setPlan(null)
@@ -127,6 +129,7 @@ function GitSyncPage() {
         await showError(messageOf(response, t('errors.save')))
         return
       }
+      reportToTour('git connection removed')
       setConnection(null)
       setPlan(null)
       setForm(emptyConnection())
@@ -169,7 +172,10 @@ function GitSyncPage() {
       }
       const summary = t('pull.result', { created: result?.created ?? 0, updated: result?.updated ?? 0, deleted: result?.deleted ?? 0 })
       if (result?.failed?.length) await showError(`${summary}\n${result.failed.join('\n')}`)
-      else await showSuccess(summary)
+      else {
+        reportToTour('pull applied')
+        await showSuccess(summary)
+      }
     } catch (err) {
       await showError(getApiErrorMessage(err, t('errors.pull')))
     } finally {
@@ -191,6 +197,7 @@ function GitSyncPage() {
         await showError(messageOf(response, t('errors.push')))
         return
       }
+      reportToTour('push finished')
       setPushOpen(false)
       setPushMessage('')
       setBlocked(null)
@@ -231,13 +238,13 @@ function GitSyncPage() {
         {connection && !editing && (
           <>
             {canPull && (
-              <button className="create-btn is-secondary" onClick={planPull} disabled={!!busy}>
+              <button className="create-btn is-secondary" data-tour="git-sync.plan" onClick={planPull} disabled={!!busy}>
                 <Icon name={busy === 'plan' ? 'progress_activity' : 'download'} size={18} />
                 <span>{t('actions.plan')}</span>
               </button>
             )}
             {canPush && (
-              <button className="create-btn" onClick={() => { setBlocked(null); setPushOpen(true) }} disabled={!!busy}>
+              <button className="create-btn" data-tour="git-sync.push" onClick={() => { setBlocked(null); setPushOpen(true) }} disabled={!!busy}>
                 <Icon name="upload" size={18} />
                 <span>{t('actions.push')}</span>
               </button>
@@ -264,8 +271,8 @@ function GitSyncPage() {
             </div>
             {canEdit && (
               <div className="git-sync-card-actions">
-                <button className="btn-cancel" onClick={startEdit}>{t('common:actions.edit')}</button>
-                <button className="btn-cancel is-danger" onClick={disconnect}>{t('disconnect.title')}</button>
+                <button className="btn-cancel" data-tour="git-sync.edit" onClick={startEdit}>{t('common:actions.edit')}</button>
+                <button className="btn-cancel is-danger" data-tour="git-sync.disconnect" onClick={disconnect}>{t('disconnect.title')}</button>
               </div>
             )}
           </div>
@@ -302,9 +309,9 @@ function GitSyncPage() {
       )}
 
       {showForm && (canEdit ? (
-        <div className="git-sync-card">
+        <div className="git-sync-card" data-tour-scope="git-sync.form">
           <h3>{connection ? t('form.editTitle') : t('form.createTitle')}</h3>
-          {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+          {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
           <div className="form-group">
             <label htmlFor="gitUrl">{t('form.url')} *</label>
@@ -377,7 +384,7 @@ function GitSyncPage() {
 
           <div className="git-sync-form-actions">
             {connection && <button className="btn-cancel" onClick={() => setEditing(false)}>{t('common:actions.cancel')}</button>}
-            <button className="btn-submit" onClick={saveConnection} disabled={saving}>{saving ? t('common:state.saving') : t('form.save')}</button>
+            <button className="btn-submit" data-tour="git-sync.save" onClick={saveConnection} disabled={saving}>{saving ? t('common:state.saving') : t('form.save')}</button>
           </div>
         </div>
       ) : (
@@ -398,7 +405,7 @@ function GitSyncPage() {
               </div>
             </div>
             {canPull && (
-              <button className="btn-submit" onClick={applyPull} disabled={!!busy || selected.size === 0}>
+              <button className="btn-submit" data-tour="git-sync.apply" onClick={applyPull} disabled={!!busy || selected.size === 0}>
                 {busy === 'pull' ? t('pull.applying') : t('pull.applyCount', { count: selected.size })}
               </button>
             )}
@@ -458,19 +465,19 @@ function GitSyncPage() {
 
       {pushOpen && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setPushOpen(false) }}>
-          <div className="form-modal">
+          <div className="form-modal" role="dialog" aria-modal="true" aria-label={t('push.title')}>
             <div className="form-modal-header">
               <h2>{t('push.title')}</h2>
               <button className="modal-close-btn" onClick={() => setPushOpen(false)} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
             </div>
-            <div className="form-modal-body">
+            <div className="form-modal-body" data-tour-scope="git-sync.push-form">
               <p className="field-hint">{t('push.hint', { branch: connection?.branch })}</p>
               <div className="form-group">
                 <label htmlFor="gitMessage">{t('push.message')}</label>
                 <textarea id="gitMessage" className="form-input" rows={3} value={pushMessage} onChange={(e) => setPushMessage(e.target.value)} placeholder={t('push.messagePlaceholder')} />
               </div>
               {blocked && (
-                <div className="form-error git-sync-errors">
+                <div className="form-error git-sync-errors" role="alert">
                   <Icon name="warning" size={16} />
                   <div>
                     <p>{t('push.blocked', { count: blocked.length })}</p>
@@ -481,8 +488,8 @@ function GitSyncPage() {
             </div>
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={() => setPushOpen(false)}>{t('common:actions.cancel')}</button>
-              {blocked && <button className="btn-cancel is-danger" onClick={forcePush} disabled={!!busy}>{t('push.force')}</button>}
-              <button className="btn-submit" onClick={() => push(false)} disabled={!!busy}>{busy === 'push' ? t('push.pushing') : t('push.submit')}</button>
+              {blocked && <button className="btn-cancel is-danger" data-tour="git-sync.force-push" onClick={forcePush} disabled={!!busy}>{t('push.force')}</button>}
+              <button className="btn-submit" data-tour="git-sync.push-confirm" onClick={() => push(false)} disabled={!!busy}>{busy === 'push' ? t('push.pushing') : t('push.submit')}</button>
             </div>
           </div>
         </div>

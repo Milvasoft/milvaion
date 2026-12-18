@@ -9,6 +9,7 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import Pagination from '../../components/Pagination'
 import TableActions, { ActionButton } from '../../components/TableActions'
@@ -198,6 +199,7 @@ function ApiKeyList() {
         await showError(response.messages?.[0]?.message || t('apiKeys.revoke.failed'))
         return
       }
+      reportToTour('API key revoked')
       await loadApiKeys(true)
       await showSuccess(t('apiKeys.revoke.success'))
     } catch (err) {
@@ -221,6 +223,7 @@ function ApiKeyList() {
         await showError(response.messages?.[0]?.message || t('apiKeys.delete.failed'))
         return
       }
+      reportToTour('API key deleted')
       await loadApiKeys(true)
       await showSuccess(t('apiKeys.delete.success'))
     } catch (err) {
@@ -252,6 +255,7 @@ function ApiKeyList() {
         }
         setShowFormModal(false)
         setFormLoading(false)
+        reportToTour('API key saved')
         loadApiKeys(true)
         await showSuccess(t('apiKeys.form.updated'))
       } else {
@@ -279,6 +283,7 @@ function ApiKeyList() {
         setShowFormModal(false)
         setFormLoading(false)
         setKeyCopied(false)
+        reportToTour('API key created')
         setCreatedKey({ ...created, project: keyProjects.find(p => p.slug === (formData.project ?? projectState.current?.slug))?.name ?? null })
         loadApiKeys(true)
       }
@@ -351,7 +356,7 @@ function ApiKeyList() {
       <Modal {...modalProps} />
 
       <PageHeader icon="key" title={t('apiKeys.title')} count={totalCount}>
-        <button className="create-btn" onClick={handleCreate}>
+        <button className="create-btn" onClick={handleCreate} data-tour="api-keys.new">
           <Icon name="add" size={18} />
           <span>{t('apiKeys.create')}</span>
         </button>
@@ -422,7 +427,7 @@ function ApiKeyList() {
                         <TableActions>
                           <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => handleEdit(apiKey)} />
                           {!apiKey.revokedAt && (
-                            <ActionButton intent="danger" icon="block" title={t('apiKeys.revoke.action')} onClick={() => handleRevoke(apiKey)} />
+                            <ActionButton intent="danger" icon="block" title={t('apiKeys.revoke.action')} data-tour="api-keys.revoke" onClick={() => handleRevoke(apiKey)} />
                           )}
                           <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => handleDelete(apiKey.id)} />
                         </TableActions>
@@ -449,7 +454,7 @@ function ApiKeyList() {
       {/* Create/Edit Modal */}
       {showFormModal && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowFormModal(false) }}>
-          <div className="form-modal">
+          <div className="form-modal" role="dialog" aria-modal="true" aria-label={editingApiKey ? t('apiKeys.form.editTitle') : t('apiKeys.form.createTitle')}>
             <div className="form-modal-header">
               <h2>{editingApiKey ? t('apiKeys.form.editTitle') : t('apiKeys.form.createTitle')}</h2>
               <button className="modal-close-btn" onClick={() => setShowFormModal(false)} aria-label={t('common:actions.close')}>
@@ -457,8 +462,8 @@ function ApiKeyList() {
               </button>
             </div>
 
-            <div className="form-modal-body">
-              {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="api-keys.form">
+              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               {!editingApiKey && keyProjects.length > 0 && (
                 <div className="form-group">
@@ -594,7 +599,7 @@ function ApiKeyList() {
 
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={() => setShowFormModal(false)}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleFormSubmit} disabled={formLoading}>
+              <button className="btn-submit" onClick={handleFormSubmit} data-tour="api-keys.save" disabled={formLoading}>
                 {formLoading ? t('common:state.saving') : (editingApiKey ? t('apiKeys.form.update') : t('apiKeys.create'))}
               </button>
             </div>
@@ -605,7 +610,7 @@ function ApiKeyList() {
       {/* Generated key reveal - shown once, never again */}
       {createdKey && (
         <div className="modal-overlay">
-          <div className="form-modal key-reveal-modal">
+          <div className="form-modal key-reveal-modal" role="dialog" aria-modal="true" aria-label={t('apiKeys.reveal.title')}>
             <div className="form-modal-header">
               <h2>{t('apiKeys.reveal.title')}</h2>
             </div>
@@ -620,7 +625,7 @@ function ApiKeyList() {
                 <label>{createdKey.project ? t('apiKeys.reveal.nameInProject', { name: createdKey.name, project: createdKey.project }) : createdKey.name}</label>
                 <div className="key-reveal-box">
                   <code>{createdKey.key}</code>
-                  <button className="key-copy-btn" onClick={handleCopyKey} title={t('common:actions.copyToClipboard')}>
+                  <button className="key-copy-btn" data-tour="api-keys.copy" onClick={handleCopyKey} title={t('common:actions.copyToClipboard')}>
                     <Icon name={keyCopied ? 'check' : 'content_copy'} size={16} />
                     <span>{keyCopied ? t('common:actions.copied') : t('common:actions.copy')}</span>
                   </button>

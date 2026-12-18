@@ -362,6 +362,7 @@ function LogList() {
           <button
             type="button"
             className={`log-toggle ${groupByOccurrence ? 'is-active' : ''}`}
+            data-tour="logs.group"
             onClick={() => setGroupByOccurrence((v) => !v)}
             title={t('filters.groupTitle')}
           >
@@ -371,6 +372,7 @@ function LogList() {
           <button
             type="button"
             className={`log-toggle ${includeData ? 'is-active' : ''}`}
+            data-tour="logs.show-data"
             onClick={() => setIncludeData((v) => !v)}
             title={t('filters.showDataTitle')}
           >
@@ -385,6 +387,7 @@ function LogList() {
           <button
             type="button"
             className={`log-live ${live ? 'is-live' : ''}`}
+            data-tour="logs.live"
             onClick={() => setLive((v) => !v)}
             title={live ? t('header.pause') : t('header.resume')}
           >

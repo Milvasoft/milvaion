@@ -18,7 +18,7 @@ import { userCan } from '../utils/permissions'
 import { visibleSettingsGroups } from '../pages/Settings/settingsSections'
 import ProjectSwitcher from './ProjectSwitcher'
 import ShortcutsHost from './Shortcuts/ShortcutsHost'
-import TourHost from './Tour/TourHost'
+import { stopTour } from '../utils/tour'
 import { NAV_ITEMS } from './navItems'
 import accountService from '../services/accountService'
 import { changeLanguage, currentLanguage } from '../i18n'
@@ -180,6 +180,9 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
   useEffect(() => {
     loadPreferences()
   }, [])
+
+  // Signing out ends a guided tour.
+  useEffect(() => stopTour, [])
 
   useEffect(() => {
     setIsMobileMenuOpen(false)
@@ -351,6 +354,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
             type="button"
             className={`sidebar-search-btn${isSidebarCollapsed ? ' is-collapsed' : ''}`}
             onClick={() => setIsPaletteOpen(true)}
+            data-tour="nav.search"
             title={t('shortcuts:palette.buttonTitle', { keys: PALETTE_KEYS, everywhere: PALETTE_KEYS_EVERYWHERE })}
             aria-label={t('shortcuts:palette.open')}
             aria-haspopup="dialog"
@@ -375,7 +379,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
               if (isSidebarCollapsed) {
                 return item.children.map(child => (
                   <li key={child.to} className={isActive(child.to) ? 'active' : ''}>
-                    <Link to={child.to} title={t(child.labelKey)}>
+                    <Link to={child.to} title={t(child.labelKey)} data-tour={child.tour}>
                       <Icon name={child.icon} size={20} />
                     </Link>
                   </li>
@@ -391,6 +395,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
                     className="nav-group-header"
                     onClick={() => toggleGroup(item.key)}
                     aria-expanded={open}
+                    data-tour={item.tour}
                   >
                     <Icon name={item.icon} size={20} />
                     <span className="nav-group-label">{t(item.labelKey)}</span>
@@ -400,7 +405,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
                     <ul className="nav-submenu">
                       {item.children.map(child => (
                         <li key={child.to} className={isActive(child.to) ? 'active' : ''}>
-                          <Link to={child.to} title={t(child.labelKey)} data-tour={`nav${child.to.replace(/\//g, '.')}`}>
+                          <Link to={child.to} title={t(child.labelKey)} data-tour={child.tour}>
                             <Icon name={child.icon} size={18} />
                             <span>{t(child.labelKey)}</span>
                           </Link>
@@ -415,7 +420,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
             return (
             <li key={item.to} className={(item.exact ? isExactActive(item.to) : isActive(item.to)) ? 'active' : ''}>
               {item.to === '/approvals' ? (
-                <Link to="/approvals" title={approvalCount ? t('approvalsWaiting', { count: approvalCount }) : t('nav.approvals')}>
+                <Link to="/approvals" title={approvalCount ? t('approvalsWaiting', { count: approvalCount }) : t('nav.approvals')} data-tour={item.tour}>
                   <Icon name={item.icon} size={20} />
                   {!isSidebarCollapsed && <span>{t(item.labelKey)}</span>}
                   {countLabel(approvalCount) && (
@@ -425,7 +430,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
                   )}
                 </Link>
               ) : (
-                <Link to={item.to} title={t(item.titleKey ?? item.labelKey)} data-tour={`nav${item.to.replace(/\//g, '.')}`}>
+                <Link to={item.to} title={t(item.titleKey ?? item.labelKey)} data-tour={item.tour}>
                   <Icon name={item.icon} size={20} />
                   {!isSidebarCollapsed && <span>{t(item.labelKey)}</span>}
                 </Link>
@@ -439,7 +444,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
             <>
               <li className="nav-divider" role="separator" aria-hidden="true" />
               <li className={isActive('/settings') ? 'active' : ''}>
-                <Link to="/settings" title={t('nav.settings')}>
+                <Link to="/settings" title={t('nav.settings')} data-tour="nav.settings">
                   <Icon name="settings" size={20} />
                   {!isSidebarCollapsed && <span>{t('nav.settings')}</span>}
                 </Link>
@@ -462,6 +467,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
               onClick={() => setIsNotificationOpen(true)}
               title={t('notifications')}
               aria-label={t('notifications')}
+              data-tour="nav.notifications"
             >
               <Icon name="notifications" size={20} />
               {unseenCount > 0 && (
@@ -477,6 +483,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
                 disabled={onAssistantPage}
                 title={`${t('assistant')} (${formatShortcut(['mod', 'J'], MAC)})`}
                 aria-label={t('assistant')}
+                data-tour="nav.assistant"
                 aria-pressed={dockOpen}
               >
                 <Icon name="smart_toy" size={20} />
@@ -490,6 +497,8 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
               onClick={() => setShowUserMenu(!showUserMenu)}
               title={user?.username || t('user')}
               aria-label={t('accountMenu', { name: user?.username || t('user') })}
+              aria-expanded={showUserMenu}
+              data-tour="nav.account"
             >
                 <Icon name="person" size={20} />
               {!isSidebarCollapsed && (
@@ -504,15 +513,15 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
 
             {showUserMenu && (
               <div className={`user-menu-dropdown${isSidebarCollapsed ? ' user-menu-dropdown--collapsed' : ''}`}>
-                <button onClick={() => { setShowUserMenu(false); navigate('/profile') }} className="profile-button">
+                <button onClick={() => { setShowUserMenu(false); navigate('/profile') }} className="profile-button" data-tour="account.profile">
                   <Icon name="account_circle" size={20} />
                   <span>{t('profile')}</span>
                 </button>
-                <button onClick={(e) => { setShowUserMenu(false); toggleTheme(e) }} className="profile-button theme-toggle-btn">
+                <button onClick={(e) => { setShowUserMenu(false); toggleTheme(e) }} className="profile-button theme-toggle-btn" data-tour="account.theme">
                   <Icon name={isDark ? 'light_mode' : 'dark_mode'} size={20} />
                   <span>{isDark ? t('lightMode') : t('darkMode')}</span>
                 </button>
-                <button onClick={handleLogout} className="logout-button">
+                <button onClick={handleLogout} className="logout-button" data-tour="account.sign-out">
                   <Icon name="logout" size={20} />
                   <span>{t('signOut')}</span>
                 </button>
@@ -535,7 +544,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
       </main>
       <NotificationPanel isOpen={isNotificationOpen} onClose={handleNotificationClose} />
       {dockOpen && (
-        <div className="as-dock-host" style={{ '--assistant-width': `${assistantWidth}px`, '--as-dock-left': isSidebarCollapsed ? '70px' : '250px' }}>
+        <div className="as-dock-host" data-klavoz-ui="assistant" style={{ '--assistant-width': `${assistantWidth}px`, '--as-dock-left': isSidebarCollapsed ? '70px' : '250px' }}>
           <Assistant
             key={projectSlug}
             variant="dock"
@@ -549,7 +558,6 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
           />
         </div>
       )}
-      <TourHost />
       <ShortcutsHost paletteOpen={isPaletteOpen} onPaletteOpenChange={setIsPaletteOpen} showSettings={showSettings} />
     </div>
   )

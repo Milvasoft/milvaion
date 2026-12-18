@@ -206,7 +206,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
       <div className="wfb-config-header">
         <h3><Icon name="tune" size={18} /> {t('panel.parameters')}</h3>
         {onTest && (
-          <button type="button" className="wfb-config-test" onClick={onTest} disabled={testing} title={t('test.stepTitleHint')}>
+          <button type="button" className="wfb-config-test" data-tour="step.test" onClick={onTest} disabled={testing} title={t('test.stepTitleHint')}>
             <Icon name={testing ? 'hourglass_empty' : 'play_arrow'} size={16} /> {testing ? t('test.testing') : t('test.step')}
           </button>
         )}

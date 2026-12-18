@@ -15,6 +15,7 @@ import JsonView from '../../components/JsonView'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { statusOf } from '../../utils/occurrenceStatus'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import TableActions, { ActionButton } from '../../components/TableActions'
@@ -217,6 +218,7 @@ function ConnectorList() {
         return
       }
 
+      reportToTour('connection saved')
       setShowFormModal(false)
 
       // A new sign-in connection goes straight to the provider.
@@ -247,6 +249,7 @@ function ConnectorList() {
         await showError(response.messages?.[0]?.message || t('deleteConnection.failed'))
         return
       }
+      reportToTour('connection deleted')
       load()
     } catch (err) {
       await showError(getApiErrorMessage(err, t('deleteConnection.failed')))
@@ -263,6 +266,7 @@ function ConnectorList() {
         await showError(response.messages?.[0]?.message || t('deleteConnector.failed'))
         return
       }
+      reportToTour('connector deleted')
       setBrowsing(null)
       load()
     } catch (err) {
@@ -307,6 +311,7 @@ function ConnectorList() {
         return
       }
 
+      reportToTour('connector imported')
       setShowImport(false)
       load()
       await showSuccess(t('import.success', { version: dataOf(response) }))
@@ -328,11 +333,11 @@ function ConnectorList() {
       <PageHeader icon="extension" title={t('title')} count={catalog.length}>
         {canChooseSecretTarget && (
           <div className="connector-header-actions">
-            <button className="create-btn is-secondary" onClick={() => { setImportData({ key: '', name: '', document: '', url: '' }); setImportError(''); setShowImport(true) }}>
+            <button className="create-btn is-secondary" data-tour="connectors.import" onClick={() => { setImportData({ key: '', name: '', document: '', url: '' }); setImportError(''); setShowImport(true) }}>
               <Icon name="upload_file" size={18} />
               <span>{t('import.title')}</span>
             </button>
-            <button className="create-btn" onClick={() => openCreate()}>
+            <button className="create-btn" onClick={() => openCreate()} data-tour="connectors.connect">
               <Icon name="add" size={18} />
               <span>{t('createConnection')}</span>
             </button>
@@ -398,12 +403,12 @@ function ConnectorList() {
                       <td className="mv-table-actions">
                         <TableActions>
                           {isSignIn(authOf(definition, connection.auth)) && (
-                            <ActionButton icon="login" title={t('signIn.button', { provider: providerName(authOf(definition, connection.auth).provider) })}
+                            <ActionButton icon="login" data-tour="connectors.sign-in-row" title={t('signIn.button', { provider: providerName(authOf(definition, connection.auth).provider) })}
                               onClick={() => startSignIn(connection.id, authOf(definition, connection.auth))}
                               disabled={!hasClient(authOf(definition, connection.auth)) || !canChooseSecretTarget || signingIn === connection.id} />
                           )}
-                          <ActionButton intent="primary" icon="play_arrow" title={t('connections.testAction')} onClick={() => setTesting(connection)} disabled={!definition} />
-                          <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => openEdit(connection)} />
+                          <ActionButton intent="primary" icon="play_arrow" title={t('connections.testAction')} data-tour="connectors.test" onClick={() => setTesting(connection)} disabled={!definition} />
+                          <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} data-tour="connectors.edit" onClick={() => openEdit(connection)} />
                           <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => handleDelete(connection)} />
                         </TableActions>
                       </td>
@@ -421,7 +426,7 @@ function ConnectorList() {
 
       <div className="connector-grid">
         {catalog.map(({ definition, isBuiltIn, versions }) => (
-          <button key={definition.key} type="button" className="connector-card" onClick={() => setBrowsing({ definition, isBuiltIn, versions })}>
+          <button key={definition.key} type="button" className="connector-card" data-tour="connectors.open" onClick={() => setBrowsing({ definition, isBuiltIn, versions })}>
             <div className="connector-card-head">
               <Icon name={definition.icon || 'api'} size={22} />
               <span className="connector-card-name">{definition.name}</span>
@@ -435,7 +440,7 @@ function ConnectorList() {
 
       {browsing && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setBrowsing(null) }}>
-          <div className="form-modal connector-browse-modal">
+          <div className="form-modal connector-browse-modal" role="dialog" aria-modal="true" aria-label={browsing.definition.name}>
             <div className="form-modal-header">
               <h2>{browsing.definition.name} <span className="connector-badge">v{browsing.definition.version}</span></h2>
               <button className="modal-close-btn" onClick={() => setBrowsing(null)} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
@@ -468,11 +473,11 @@ function ConnectorList() {
             </div>
             <div className="form-modal-footer">
               {!browsing.isBuiltIn && canChooseSecretTarget && (
-                <button className="btn-cancel connector-danger" onClick={() => handleDeleteConnector(browsing.definition)}>{t('deleteConnector.action')}</button>
+                <button className="btn-cancel connector-danger" data-tour="connectors.delete-connector" onClick={() => handleDeleteConnector(browsing.definition)}>{t('deleteConnector.action')}</button>
               )}
               <button className="btn-cancel" onClick={() => setBrowsing(null)}>{t('common:actions.close')}</button>
               {canChooseSecretTarget && (
-                <button className="btn-submit" onClick={() => { const key = browsing.definition.key; setBrowsing(null); openCreate(key) }}>{t('createConnection')}</button>
+                <button className="btn-submit" data-tour="connectors.connect-this" onClick={() => { const key = browsing.definition.key; setBrowsing(null); openCreate(key) }}>{t('createConnection')}</button>
               )}
             </div>
           </div>
@@ -481,14 +486,14 @@ function ConnectorList() {
 
       {showFormModal && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowFormModal(false) }}>
-          <div className="form-modal ai-connection-form-modal">
+          <div className="form-modal ai-connection-form-modal" role="dialog" aria-modal="true" aria-label={editing ? t('form.editTitle') : t('createConnection')}>
             <div className="form-modal-header">
               <h2>{editing ? t('form.editTitle') : t('createConnection')}</h2>
               <button className="modal-close-btn" onClick={() => setShowFormModal(false)} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
             </div>
 
-            <div className="form-modal-body">
-              {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="connectors.form">
+              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="ai-connection-row">
                 <div className="form-group">
@@ -550,7 +555,7 @@ function ConnectorList() {
                       {!hasClient(formAuth) ? (
                         <span className="field-hint">{t('signIn.noClient', { provider: formAuth.provider })}</span>
                       ) : editing ? (
-                        <button type="button" className="btn btn-secondary connector-signin-button" disabled={!canChooseSecretTarget || signingIn === editing.id}
+                        <button type="button" className="btn btn-secondary connector-signin-button" data-tour="connectors.sign-in" disabled={!canChooseSecretTarget || signingIn === editing.id}
                           onClick={() => startSignIn(editing.id, formAuth)}>
                           <Icon name="login" size={16} /> {t(editing.accountName ? 'signIn.again' : 'signIn.button', { provider: providerName(formAuth.provider) })}
                         </button>
@@ -591,7 +596,7 @@ function ConnectorList() {
 
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={() => setShowFormModal(false)}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleSubmit} disabled={formLoading}>
+              <button className="btn-submit" onClick={handleSubmit} data-tour="connectors.save" disabled={formLoading}>
                 {formLoading ? t('common:state.saving') : (editing ? t('form.update') : t('createConnection'))}
               </button>
             </div>
@@ -601,13 +606,13 @@ function ConnectorList() {
 
       {showImport && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowImport(false) }}>
-          <div className="form-modal ai-connection-form-modal">
+          <div className="form-modal ai-connection-form-modal" role="dialog" aria-modal="true" aria-label={t('import.title')}>
             <div className="form-modal-header">
               <h2>{t('import.title')}</h2>
               <button className="modal-close-btn" onClick={() => setShowImport(false)} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
             </div>
-            <div className="form-modal-body">
-              {importError && <div className="form-error"><Icon name="error" size={16} /><span>{importError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="connectors.import-form">
+              {importError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{importError}</span></div>}
               <div className="ai-connection-row">
                 <div className="form-group">
                   <label htmlFor="importKey"><InfoTip text={t('import.keyHint')} />{t('catalog.key')} *</label>
@@ -630,7 +635,7 @@ function ConnectorList() {
             </div>
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={() => setShowImport(false)}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleImport} disabled={importLoading}>{importLoading ? t('import.importing') : t('common:actions.import')}</button>
+              <button className="btn-submit" onClick={handleImport} data-tour="connectors.import-save" disabled={importLoading}>{importLoading ? t('import.importing') : t('common:actions.import')}</button>
             </div>
           </div>
         </div>
@@ -699,6 +704,7 @@ function ActionTester({ connection, definition, onClose }) {
         setRunning(false)
         return
       }
+      reportToTour('connection test started')
       follow(dataOf(response))
     } catch (err) {
       setProblem(getApiErrorMessage(err, t('tester.errors.runFailed')))
@@ -711,13 +717,13 @@ function ActionTester({ connection, definition, onClose }) {
 
   return (
     <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="form-modal connector-browse-modal">
+      <div className="form-modal connector-browse-modal" role="dialog" aria-modal="true" aria-label={t('tester.title', { name: connection.name })}>
         <div className="form-modal-header">
           <h2>{t('tester.title', { name: connection.name })}</h2>
           <button className="modal-close-btn" onClick={onClose} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
         </div>
-        <div className="form-modal-body">
-          {problem && <div className="form-error"><Icon name="error" size={16} /><span>{problem}</span></div>}
+        <div className="form-modal-body" data-tour-scope="connectors.test-form">
+          {problem && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{problem}</span></div>}
 
           <div className="form-group">
             <label htmlFor="testAction">{action?.description && <InfoTip text={action.description} />}{t('tester.action')}</label>
@@ -757,7 +763,7 @@ function ActionTester({ connection, definition, onClose }) {
         <div className="form-modal-footer">
           <span className="field-hint connector-test-note">{t('tester.note', { job: 'Connector tests' })}</span>
           <button className="btn-cancel" onClick={onClose}>{t('common:actions.close')}</button>
-          <button className="btn-submit" onClick={run} disabled={running || !actionName}>{running ? t('tester.running') : t('common:actions.run')}</button>
+          <button className="btn-submit" onClick={run} data-tour="connectors.run-test" disabled={running || !actionName}>{running ? t('tester.running') : t('common:actions.run')}</button>
         </div>
       </div>
     </div>

@@ -171,6 +171,7 @@ function NotificationPanel({ isOpen, onClose }) {
               <button
                 className="notification-header-btn"
                 onClick={handleMarkAllSeen}
+                data-tour="notifications.mark-all-read"
                 title={t('notifications.markAllRead')}
               >
                 <Icon name="done_all" size={18} />
@@ -180,6 +181,7 @@ function NotificationPanel({ isOpen, onClose }) {
               <button
                 className="notification-header-btn danger"
                 onClick={() => setShowDeleteConfirm(true)}
+                data-tour="notifications.delete-all"
                 title={t('notifications.deleteAll')}
               >
                 <Icon name="delete_sweep" size={18} />
@@ -201,7 +203,7 @@ function NotificationPanel({ isOpen, onClose }) {
             <span>{t('notifications.deleteAllConfirm')}</span>
             <div className="notification-confirm-actions">
               <button className="confirm-btn cancel" onClick={() => setShowDeleteConfirm(false)}>{t('common:actions.cancel')}</button>
-              <button className="confirm-btn delete" onClick={handleDeleteAll}>{t('notifications.deleteAllButton')}</button>
+              <button className="confirm-btn delete" data-tour="notifications.delete-all-confirm" onClick={handleDeleteAll}>{t('notifications.deleteAllButton')}</button>
             </div>
           </div>
         )}

@@ -6,6 +6,7 @@ import { SkeletonCard } from '../../components/Skeleton'
 import settingsService from '../../services/settingsService'
 import { useBranding } from '../../contexts/BrandingContext'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { userCan } from '../../utils/permissions'
 import { SettingsActions } from './SettingsHubParts'
 import './Settings.css'
@@ -72,6 +73,7 @@ function BrandingSettings() {
       await refreshBranding()
       setSaved(branding)
       setForm(branding)
+      reportToTour('branding saved')
       setResult(t('branding.saved'))
     } catch (err) {
       setError(getApiErrorMessage(err, t('branding.saveFailed')))
@@ -83,11 +85,11 @@ function BrandingSettings() {
   if (loading) return <SkeletonCard lines={4} />
 
   return (
-    <form id="branding-form" className="settings-hub-cards" onSubmit={handleSubmit}>
+    <form id="branding-form" data-tour-scope="branding.form" className="settings-hub-cards" onSubmit={handleSubmit}>
       {canEdit && (
         <SettingsActions>
           <button type="button" className="ds-btn-secondary" onClick={handleCancel} disabled={!dirty || busy}>{t('common:actions.cancel')}</button>
-          <button type="submit" form="branding-form" className="ds-btn-primary" disabled={!dirty || busy}>
+          <button type="submit" form="branding-form" data-tour="branding.save" className="ds-btn-primary" disabled={!dirty || busy}>
             {saving ? <><Icon name="progress_activity" size={18} className="settings-spin" /> {t('common:state.saving')}</> : t('common:actions.saveChanges')}
           </button>
         </SettingsActions>
@@ -134,14 +136,14 @@ function BrandingSettings() {
       )}
 
       {error && (
-        <div className="settings-result settings-result--error">
+        <div className="settings-result settings-result--error" role="alert">
           <Icon name="error" size={18} />
           <span>{error}</span>
         </div>
       )}
 
       {result && !error && (
-        <div className="settings-result settings-result--success">
+        <div className="settings-result settings-result--success" role="status">
           <Icon name="check_circle" size={18} />
           <span>{result}</span>
         </div>

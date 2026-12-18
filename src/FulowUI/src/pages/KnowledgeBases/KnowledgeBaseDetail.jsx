@@ -8,6 +8,7 @@ import FileField from '../../components/JobDataForm/FileField'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { parseFileRef } from '../../utils/fileRefs'
 import { formatNumber } from '../../i18n/format'
 import TableActions, { ActionButton } from '../../components/TableActions'
@@ -130,6 +131,7 @@ function KnowledgeBaseDetail({ base, canUpdate, onBack, onEdit, onChanged }) {
         return
       }
 
+      reportToTour('document added')
       setShowAdd(false)
       await load()
     } catch (err) {
@@ -154,6 +156,7 @@ function KnowledgeBaseDetail({ base, canUpdate, onBack, onEdit, onChanged }) {
         await showError(response.messages?.[0]?.message || t('errors.deleteDocument'))
         return
       }
+      reportToTour('document deleted')
       await load()
       onChanged?.()
       await showSuccess(t('toast.documentDeleted'))
@@ -211,12 +214,12 @@ function KnowledgeBaseDetail({ base, canUpdate, onBack, onEdit, onChanged }) {
         </div>
         <div className="knowledge-detail-actions">
           {onEdit && (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={onEdit}>
+            <button type="button" className="btn btn-secondary btn-sm" data-tour="kb.edit" onClick={onEdit}>
               <Icon name="edit" size={16} />{t('common:actions.edit')}
             </button>
           )}
           {canUpdate && (
-            <button type="button" className="create-btn" onClick={openAdd}>
+            <button type="button" className="create-btn" data-tour="kb.upload" onClick={openAdd}>
               <Icon name="add" size={18} />
               <span>{t('detail.addDocument')}</span>
             </button>
@@ -275,7 +278,7 @@ function KnowledgeBaseDetail({ base, canUpdate, onBack, onEdit, onChanged }) {
 
       <section className="knowledge-search">
         <h4><Icon name="search" size={18} />{t('detail.search.title')}</h4>
-        <form className="knowledge-search-form" onSubmit={handleSearch}>
+        <form className="knowledge-search-form" data-tour-scope="kb.search-form" onSubmit={handleSearch}>
           <div className="form-group knowledge-search-query">
             <label htmlFor="kbQuery"><InfoTip text={t('detail.search.queryHint')} />{t('detail.search.query')}</label>
             <input id="kbQuery" type="text" className="form-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('detail.search.queryPlaceholder')} />
@@ -284,13 +287,13 @@ function KnowledgeBaseDetail({ base, canUpdate, onBack, onEdit, onChanged }) {
             <label htmlFor="kbTopK"><InfoTip text={t('detail.search.topKHint')} />{t('detail.search.topK')}</label>
             <input id="kbTopK" type="number" min="1" max={MAX_TOP_K} className="form-input" value={topK} onChange={(e) => setTopK(e.target.value)} />
           </div>
-          <button type="submit" className="btn-submit" disabled={searching || readyCount === 0}>
+          <button type="submit" className="btn-submit" data-tour="kb.search" disabled={searching || readyCount === 0}>
             {searching ? t('detail.search.searching') : t('detail.search.run')}
           </button>
         </form>
 
         {readyCount === 0 && !loading && <span className="mv-table-muted">{t('detail.search.nothingReady')}</span>}
-        {searchError && <div className="form-error"><Icon name="error" size={16} /><span>{searchError}</span></div>}
+        {searchError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{searchError}</span></div>}
 
         {results && results.length === 0 && <span className="mv-table-muted">{t('detail.search.noResults')}</span>}
         {results && results.length > 0 && (
@@ -311,7 +314,7 @@ function KnowledgeBaseDetail({ base, canUpdate, onBack, onEdit, onChanged }) {
 
       {showAdd && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowAdd(false) }}>
-          <div className="form-modal knowledge-base-form-modal">
+          <div className="form-modal knowledge-base-form-modal" role="dialog" aria-modal="true" aria-label={t('detail.add.title', { name: base.name })}>
             <div className="form-modal-header">
               <h2>{t('detail.add.title', { name: base.name })}</h2>
               <button className="modal-close-btn" onClick={() => setShowAdd(false)} aria-label={t('common:actions.close')}>
@@ -319,8 +322,8 @@ function KnowledgeBaseDetail({ base, canUpdate, onBack, onEdit, onChanged }) {
               </button>
             </div>
 
-            <div className="form-modal-body">
-              {addError && <div className="form-error"><Icon name="error" size={16} /><span>{addError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="kb.document-form">
+              {addError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{addError}</span></div>}
 
               <div className="form-group">
                 <div className="jdf-view" role="tablist" aria-label={t('detail.add.source')}>
@@ -362,7 +365,7 @@ function KnowledgeBaseDetail({ base, canUpdate, onBack, onEdit, onChanged }) {
 
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={() => setShowAdd(false)}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleAdd} disabled={adding}>
+              <button className="btn-submit" data-tour="kb.document-save" onClick={handleAdd} disabled={adding}>
                 {adding ? t('common:state.saving') : t('detail.add.submit')}
               </button>
             </div>

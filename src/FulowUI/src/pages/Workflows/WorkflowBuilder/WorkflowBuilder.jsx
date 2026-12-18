@@ -85,7 +85,7 @@ import { Skeleton } from '../../../components/Skeleton'
 import './WorkflowBuilder.css'
 import Select from '../../../components/Select'
 import InfoTip from '../../../components/InfoTip'
-import { WORKFLOW_SAVED_EVENT, setTourRequirements } from '../../../utils/tourScreen'
+import { reportToTour, setTourRequirements } from '../../../utils/tour'
 
 const nodeTypes = { flow: FlowNode, box: BoxFlowNode, note: NoteNode }
 const edgeTypes = { custom: CustomEdge }
@@ -1064,13 +1064,13 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
         await workflowService.update(id, { ...toPayload(current), publish: false })
         setSavedKey(docKey(await adoptServerIds(current)))
         setHasDraft(true)
-        window.dispatchEvent(new CustomEvent(WORKFLOW_SAVED_EVENT, { detail: { id } }))
+        reportToTour('workflow saved')
         return true
       }
 
       const res = await workflowService.create(toPayload(current))
       setSavedKey(docKey(current))
-      window.dispatchEvent(new CustomEvent(WORKFLOW_SAVED_EVENT, { detail: { id: res.data } }))
+      reportToTour('workflow saved')
 
       // A test asked for before the first save starts on the saved workflow, without a message in between.
       if (pendingTestRef.current) {
@@ -1103,6 +1103,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       if (!runId) throw new Error(response?.message)
 
       setTest({ stepKey, runId, status: 'running' })
+      reportToTour('workflow test started')
       window.dispatchEvent(new CustomEvent(RUN_STARTED_EVENT, { detail: { runId } }))
     } catch (err) {
       setTest(null)
@@ -1257,6 +1258,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     setSaving(true)
     try {
       const version = (await workflowService.publish(id)).data
+      reportToTour('workflow published')
       await reloadWorkflow()
       await showSuccess(t('toast.published', { version }))
     } catch (err) {
@@ -1278,6 +1280,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
     try {
       await workflowService.discardDraft(id)
+      reportToTour('workflow draft discarded')
       await reloadWorkflow()
       // The published version may have its steps elsewhere than the draft had them.
       setTimeout(() => fitView({ padding: 0.2, duration: 400 }), 50)
@@ -1650,6 +1653,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       </button>
       <button
         className="wfb-toolbar-btn"
+        data-tour="builder.auto-layout"
         onClick={arrange}
         disabled={steps.length === 0}
         title={t('toolbar.autoLayoutTitle')}
@@ -1659,6 +1663,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       <button
         className={`wfb-toolbar-btn${showSettings ? ' wfb-toolbar-btn--pressed' : ''}`}
         data-tour="builder.settings"
+        aria-expanded={showSettings}
         onClick={() => {
           if (!showSettings) clearSelection()
           setShowSettings(p => !p)
@@ -1672,6 +1677,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       <button
         ref={addButtonRef}
         data-tour="builder.add-step"
+        aria-expanded={!!palette}
         className="wfb-toolbar-btn wfb-toolbar-btn--add"
         onClick={togglePalette}
         title={t('toolbar.addStepShortcut')}
@@ -1679,7 +1685,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
         <Icon name="add" size={17} /> {t('toolbar.addStep')}
       </button>
       {isEdit && hasDraft && (
-        <button className="wfb-toolbar-btn" onClick={handleDiscardDraft} disabled={saving} title={t('toolbar.discardDraftTitle')}>
+        <button className="wfb-toolbar-btn" data-tour="builder.discard-draft" onClick={handleDiscardDraft} disabled={saving} title={t('toolbar.discardDraftTitle')}>
           <Icon name="delete_sweep" size={17} /> {t('toolbar.discardDraft')}
         </button>
       )}
@@ -1787,10 +1793,10 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
         )}
         {/* The workflow on the canvas, or as YAML in the format of the CLI; both edit the same workflow. */}
         <div className="wfb-view-tabs" role="tablist" aria-label={t('yaml.views')}>
-          <button type="button" role="tab" aria-selected={view === 'canvas'} className={view === 'canvas' ? 'is-active' : ''} onClick={() => setView('canvas')}>
+          <button type="button" role="tab" data-tour="builder.canvas" aria-selected={view === 'canvas'} className={view === 'canvas' ? 'is-active' : ''} onClick={() => setView('canvas')}>
             <Icon name="schema" size={15} /> {t('yaml.canvas')}
           </button>
-          <button type="button" role="tab" aria-selected={view === 'yaml'} className={view === 'yaml' ? 'is-active' : ''} onClick={() => { clearSelection(); setShowSettings(false); setView('yaml') }}>
+          <button type="button" role="tab" data-tour="builder.yaml" aria-selected={view === 'yaml'} className={view === 'yaml' ? 'is-active' : ''} onClick={() => { clearSelection(); setShowSettings(false); setView('yaml') }}>
             <Icon name="code" size={15} /> YAML
           </button>
         </div>
@@ -1870,7 +1876,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
         {/* The settings open beside the canvas, on the right like a step's panel, and scroll inside. */}
         {settingsShown && (
-        <aside className={'wfb-settings-bar' + (settingsLeaving ? ' is-leaving' : '')} inert={settingsLeaving || undefined} aria-label={t('toolbar.settings')}>
+        <aside className={'wfb-settings-bar' + (settingsLeaving ? ' is-leaving' : '')} inert={settingsLeaving || undefined} data-tour-scope="builder.settings-form" aria-label={t('toolbar.settings')}>
           <div className="wfb-settings-head">
             <h2><Icon name="settings" size={18} /> {t('toolbar.settings')}</h2>
             <button type="button" className="wfb-config-close" onClick={() => setShowSettings(false)} title={t('common:actions.close')} aria-label={t('common:actions.close')}>

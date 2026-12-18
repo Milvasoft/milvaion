@@ -16,6 +16,7 @@ import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
 import { SkeletonTable } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import './FailedOccurrenceList.css'
 import Select from '../../components/Select'
 import { ListHeader, ListToolbar, ListSearch, SegmentedFilter, FilterPanel, FilterField, ClearFilters } from '../../components/ListPage'
@@ -214,6 +215,7 @@ function FailedOccurrenceList() {
         return
       }
 
+      reportToTour('failed execution deleted')
       setSelectedJobs([])
       await loadJobs()
       await showSuccess(t('failed.deleted', { count: jobIds.length }))
@@ -293,6 +295,7 @@ function FailedOccurrenceList() {
 
     try {
       await failedOccurrenceService.markAsResolved(jobIds, resolutionNote, resolutionAction)
+      reportToTour('failed execution resolved')
       setSelectedJobs([])
       await loadJobs()
       await showSuccess(t('failed.resolve.done', { count: jobIds.length }))
@@ -373,7 +376,7 @@ function FailedOccurrenceList() {
       ) : (
         <div className="mv-table-card">
           <SelectionBar count={selectedJobs.length} onClear={() => setSelectedJobs([])}>
-            <button type="button" className="mv-link" onClick={() => handleResolve(null)}>
+            <button type="button" className="mv-link" data-tour="failed.resolve-selected" onClick={() => handleResolve(null)}>
               {t('failed.markResolved')}
             </button>
             <BulkDeleteButton onClick={() => handleDelete(null)} />
@@ -460,13 +463,13 @@ function FailedOccurrenceList() {
                           intent="primary"
                           icon="visibility"
                           title={t('common:actions.viewDetails')}
-                          to={`/failed-executions/${job.id}`}
+                          data-tour="failed.open" to={`/failed-executions/${job.id}`}
                         />
                         {!job.resolved && (
                           <ActionButton
                             intent="success"
                             icon="check"
-                            title={t('failed.markResolved')}
+                            data-tour="failed.resolve" title={t('failed.markResolved')}
                             onClick={() => handleResolve(job)}
                           />
                         )}

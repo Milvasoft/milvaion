@@ -7,6 +7,7 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { userCan } from '../../utils/permissions'
 import { PageHeader } from '../Settings/SettingsHubParts'
 import { formatDateTime } from '../../utils/dateUtils'
@@ -105,6 +106,7 @@ function AiAgentPage() {
         return
       }
 
+      reportToTour('ai agent settings saved')
       setSettings(response.data)
       await showSuccess(t('agent.toast.saved'))
     } catch (err) {
@@ -126,6 +128,7 @@ function AiAgentPage() {
       const response = await assistantService.decideAgentProposal(proposal.id, apply)
       if (response?.isSuccess === false) await showError(response.messages?.[0]?.message || t('agent.errors.decide'))
       else if (response?.data?.status === 3) await showError(response.data.result || t('agent.errors.decide'))
+      else reportToTour(apply ? 'proposal applied' : 'proposal rejected')
       await loadTasks()
     } catch (err) {
       await showError(getApiErrorMessage(err, t('agent.errors.decide')))
@@ -146,8 +149,8 @@ function AiAgentPage() {
       <PageHeader icon="robot_2" title={t('agent.title')} count={pending || undefined} />
 
       {settings && (
-        <section className="mv-table-card ai-agent-settings">
-          {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+        <section className="mv-table-card ai-agent-settings" data-tour-scope="ai-agent.form">
+          {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
           <p className="ai-agent-intro">{t('agent.intro')}</p>
 
           <div className="ai-agent-grid">
@@ -228,7 +231,7 @@ function AiAgentPage() {
 
           {canManage && (
             <div className="ai-agent-actions">
-              <button className="btn-submit" onClick={save} disabled={saving}>{saving ? t('common:state.saving') : t('common:actions.save')}</button>
+              <button className="btn-submit" data-tour="ai-agent.save" onClick={save} disabled={saving}>{saving ? t('common:state.saving') : t('common:actions.save')}</button>
             </div>
           )}
         </section>
@@ -263,8 +266,8 @@ function AiAgentPage() {
                     {p.result && <pre className="ai-agent-result">{p.result}</pre>}
                     {p.status === 0 && (
                       <div className="ai-agent-actions">
-                        <button className="btn-cancel" disabled={deciding === p.id} onClick={() => decide(p, false)}>{t('agent.proposals.reject')}</button>
-                        <button className="btn-submit" disabled={deciding === p.id} onClick={() => decide(p, true)}>{t('agent.proposals.apply')}</button>
+                        <button className="btn-cancel" data-tour="ai-agent.reject-proposal" disabled={deciding === p.id} onClick={() => decide(p, false)}>{t('agent.proposals.reject')}</button>
+                        <button className="btn-submit" data-tour="ai-agent.apply-proposal" disabled={deciding === p.id} onClick={() => decide(p, true)}>{t('agent.proposals.apply')}</button>
                       </div>
                     )}
                   </div>

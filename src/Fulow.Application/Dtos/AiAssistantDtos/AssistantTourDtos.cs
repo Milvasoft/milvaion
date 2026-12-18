@@ -34,29 +34,17 @@ public record AssistantTourStepDto
 }
 
 /// <summary>
-/// Asks for the next step of a guided tour, from the screen as it is now.
+/// The screen the user is on, as Klavoz read it in the browser.
 /// </summary>
-public record AssistantTourNextRequest
+public record AssistantTourScreenDto
 {
-    /// <summary>The connection to use; the project's quick-step connection is used when there is one.</summary>
-    public Guid ConnectionId { get; set; }
-
-    /// <summary>Identifies the tour in the measurements.</summary>
-    public Guid TourId { get; set; }
-
-    /// <summary>What the user wants to learn to do, in their words.</summary>
-    public string Goal { get; set; }
-
-    /// <summary><c>tagged</c> (elements with data-tour) or <c>untagged</c> (every visible control).</summary>
-    public string Mode { get; set; }
-
     /// <summary>The path of the page.</summary>
     public string Route { get; set; }
 
     /// <summary>The page's title.</summary>
     public string Title { get; set; }
 
-    /// <summary>A short summary of the page's state (an open dialog, a panel, a message on screen).</summary>
+    /// <summary>A short summary of the page's state (an open dialog, a message on screen, what was done during the tour).</summary>
     public string State { get; set; }
 
     /// <summary>What the page says still stops the goal (for the builder: what stops saving, from its own check).</summary>
@@ -64,6 +52,27 @@ public record AssistantTourNextRequest
 
     /// <summary>The elements the step may point at.</summary>
     public List<AssistantTourElementDto> Elements { get; set; } = [];
+}
+
+/// <summary>
+/// Asks for the next step of a guided tour, from the screen as it is now. The shape is Klavoz's protocol (<c>/v1/tour/next</c>).
+/// </summary>
+public record AssistantTourNextRequest
+{
+    /// <summary>Identifies the tour in the measurements.</summary>
+    public Guid TourId { get; set; }
+
+    /// <summary>The AI connection to use; the project's quick-step connection is used when there is one.</summary>
+    public Guid Model { get; set; }
+
+    /// <summary>What the user wants to learn to do, in their words.</summary>
+    public string Goal { get; set; }
+
+    /// <summary>How the screen was read: <c>tagged</c> (elements with data-tour first) or <c>untagged</c>.</summary>
+    public string Mode { get; set; }
+
+    /// <summary>The screen as it is now.</summary>
+    public AssistantTourScreenDto Screen { get; set; } = new();
 
     /// <summary>The steps shown so far.</summary>
     public List<AssistantTourStepDto> Steps { get; set; } = [];
@@ -89,6 +98,15 @@ public record AssistantTourNextDto
     /// <summary>The goal is reached; the tour ends with this text.</summary>
     public bool Done { get; set; }
 
+    /// <summary>What the step took.</summary>
+    public AssistantTourMetricsDto Metrics { get; set; }
+}
+
+/// <summary>
+/// What writing one step took.
+/// </summary>
+public record AssistantTourMetricsDto
+{
     /// <summary>How long the model call took, in milliseconds.</summary>
     public long ModelMs { get; set; }
 
@@ -103,6 +121,9 @@ public record AssistantTourNextDto
 
     /// <summary>The model that answered.</summary>
     public string Model { get; set; }
+
+    /// <summary>The model pointed at an element that was not on the screen; the step is shown without a highlight.</summary>
+    public bool InventedTarget { get; set; }
 }
 
 /// <summary>
@@ -116,10 +137,10 @@ public record AssistantTourFinishRequest
     /// <summary><c>tagged</c> or <c>untagged</c>.</summary>
     public string Mode { get; set; }
 
-    /// <summary>done (the model said so), closed, timeout or error.</summary>
+    /// <summary>done (the model said so), goal, closed, limit, restarted or error.</summary>
     public string Outcome { get; set; }
 
-    /// <summary>Whether the target action happened (for the workflow tour: a workflow was saved).</summary>
+    /// <summary>Whether the page confirmed an action and the model took it for the goal.</summary>
     public bool GoalReached { get; set; }
 
     /// <summary>Steps shown.</summary>

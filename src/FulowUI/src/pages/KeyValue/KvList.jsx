@@ -8,6 +8,7 @@ import JsonEditor from '../../components/JsonEditor'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { formatDateTimeIntl } from '../../i18n/format'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableToolbar, TableSearch, TableFooter } from '../../components/TableParts'
@@ -126,6 +127,7 @@ function KvList() {
         await showError(messageOf(response) || t('errors.delete'))
         return
       }
+      reportToTour('key deleted')
       await loadEntries(true)
       await showSuccess(t('toast.deleted'))
     } catch (err) {
@@ -166,6 +168,7 @@ function KvList() {
         return
       }
 
+      reportToTour('key saved')
       closeForm()
       loadEntries(true)
       await showSuccess(editing ? t('toast.updated') : t('toast.created'))
@@ -186,7 +189,7 @@ function KvList() {
       <Modal {...modalProps} />
 
       <PageHeader icon="database" title={t('title')} count={entries.length}>
-        <button className="create-btn" onClick={openCreate}>
+        <button className="create-btn" onClick={openCreate} data-tour="kv-store.new">
           <Icon name="add" size={18} />
           <span>{t('create')}</span>
         </button>
@@ -271,7 +274,7 @@ function KvList() {
 
       {showFormModal && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeForm() }}>
-          <div className="form-modal kv-form-modal">
+          <div className="form-modal kv-form-modal" role="dialog" aria-modal="true" aria-label={editing ? t('form.editTitle', { version: editing.version }) : t('form.createTitle')}>
             <div className="form-modal-header">
               <h2>{editing ? t('form.editTitle', { version: editing.version }) : t('form.createTitle')}</h2>
               <button className="modal-close-btn" onClick={closeForm} aria-label={t('common:actions.close')}>
@@ -279,9 +282,9 @@ function KvList() {
               </button>
             </div>
 
-            <div className="form-modal-body">
+            <div className="form-modal-body" data-tour-scope="kv-store.form">
               {formError && (
-                <div className="form-error">
+                <div className="form-error" role="alert">
                   <Icon name="error" size={16} />
                   <span>{formError}</span>
                   {conflict && editing && <button type="button" className="kv-link-btn" onClick={reloadEditing}>{t('form.reload')}</button>}
@@ -362,7 +365,7 @@ function KvList() {
 
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={closeForm}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleSubmit} disabled={formLoading}>
+              <button className="btn-submit" onClick={handleSubmit} data-tour="kv-store.save" disabled={formLoading}>
                 {formLoading ? t('common:state.saving') : (editing ? t('update') : t('create'))}
               </button>
             </div>

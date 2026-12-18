@@ -53,12 +53,12 @@ function PinnedOutput({ step, pinned, lastOutput, onPin }) {
       <div className="wfb-pin-head">
         <label><InfoTip text={t('pin.hint')} />{t('pin.title')}</label>
         {pinned === undefined && lastOutput !== undefined && (
-          <button type="button" className="wfb-pin-btn" onClick={() => onPin(lastOutput)} title={t('pin.fromLastTitle')}>
+          <button type="button" className="wfb-pin-btn" data-tour="step.pin" onClick={() => onPin(lastOutput)} title={t('pin.fromLastTitle')}>
             <Icon name="push_pin" size={14} /> {t('pin.fromLast')}
           </button>
         )}
         {pinned !== undefined && (
-          <button type="button" className="wfb-pin-btn" onClick={() => onPin(undefined)}>
+          <button type="button" className="wfb-pin-btn" data-tour="step.pin" onClick={() => onPin(undefined)}>
             <Icon name="keep_off" size={14} /> {t('pin.unpin')}
           </button>
         )}
@@ -74,7 +74,7 @@ function PinnedOutput({ step, pinned, lastOutput, onPin }) {
         aria-label={t('pin.title')}
         data-field-drop="off"
       />
-      {error && <span className="wfb-hint wfb-hint--problem">{error}</span>}
+      {error && <span className="wfb-hint wfb-hint--problem" role="alert">{error}</span>}
       {pinned !== undefined && !error && <span className="wfb-hint">{t('pin.active')}</span>}
     </div>
   )

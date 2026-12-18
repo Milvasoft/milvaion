@@ -11,7 +11,7 @@ function ImportButton() {
   if (!userCan('ImportManagement.Plan')) return null
 
   return (
-    <Link to="/import" className="import-entry-btn" title={t('button.title')}>
+    <Link to="/import" className="import-entry-btn" data-tour="import.open" title={t('button.title')}>
       <Icon name="upload_file" size={18} />
       <span>{t('button.label')}</span>
     </Link>

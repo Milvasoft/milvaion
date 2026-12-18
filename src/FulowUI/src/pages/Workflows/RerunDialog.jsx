@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 import workflowService from '../../services/workflowService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import ModalPortal from '../../components/ModalPortal'
 
 /**
@@ -31,6 +32,7 @@ function RerunDialog({ run, fromStep, onClose, onDone }) {
         reason: reason.trim() || defaultReason,
       })
 
+      reportToTour('workflow run started')
       onDone(result?.data?.id ?? result?.data)
     } catch (err) {
       setError(getApiErrorMessage(err, t('rerun.failed')))
@@ -41,7 +43,7 @@ function RerunDialog({ run, fromStep, onClose, onDone }) {
   return (
     <ModalPortal>
     <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) onClose() }}>
-      <div className="modal-content wfr-rerun" role="dialog" aria-label={t('rerun.title')}>
+      <div className="modal-content wfr-rerun" role="dialog" aria-modal="true" aria-label={t('rerun.title')}>
         <div className="modal-header">
           <h2><Icon name="replay" size={22} /> {fromStep ? t('rerun.titleFrom', { step: fromStep.stepName }) : t('rerun.title')}</h2>
           <button className="modal-close-btn" onClick={onClose} disabled={busy} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
@@ -72,7 +74,7 @@ function RerunDialog({ run, fromStep, onClose, onDone }) {
         </div>
         <div className="modal-footer">
           <button className="wfd-btn" onClick={onClose} disabled={busy}>{t('common:actions.cancel')}</button>
-          <button className="wfd-btn wfd-btn-primary" onClick={submit} disabled={busy}>
+          <button className="wfd-btn wfd-btn-primary" data-tour="runs.rerun-start" onClick={submit} disabled={busy}>
             <Icon name="replay" size={16} /> {busy ? t('rerun.starting') : t('rerun.title')}
           </button>
         </div>

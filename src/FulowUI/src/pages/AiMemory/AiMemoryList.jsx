@@ -7,6 +7,7 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { userCan } from '../../utils/permissions'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { PageHeader } from '../Settings/SettingsHubParts'
@@ -74,6 +75,7 @@ function AiMemoryList() {
         await showError(response.messages?.[0]?.message || t('memory.errors.delete'))
         return
       }
+      reportToTour('memory deleted')
       await load()
     } catch (err) {
       await showError(getApiErrorMessage(err, t('memory.errors.delete')))
@@ -102,6 +104,7 @@ function AiMemoryList() {
         return
       }
 
+      reportToTour('memory saved')
       setShowFormModal(false)
       load()
       await showSuccess(editing ? t('memory.toast.updated') : t('memory.toast.created'))
@@ -120,7 +123,7 @@ function AiMemoryList() {
       <Modal {...modalProps} />
 
       <PageHeader icon="psychology" title={t('memory.title')} count={memories.length}>
-        <button className="create-btn" onClick={() => openForm(null)}>
+        <button className="create-btn" data-tour="ai-memory.new" onClick={() => openForm(null)}>
           <Icon name="add" size={18} />
           <span>{t('memory.create')}</span>
         </button>
@@ -167,7 +170,7 @@ function AiMemoryList() {
 
       {showFormModal && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowFormModal(false) }}>
-          <div className="form-modal">
+          <div className="form-modal" role="dialog" aria-modal="true" aria-label={editing ? t('memory.form.editTitle') : t('memory.form.createTitle')}>
             <div className="form-modal-header">
               <h2>{editing ? t('memory.form.editTitle') : t('memory.form.createTitle')}</h2>
               <button className="modal-close-btn" onClick={() => setShowFormModal(false)} aria-label={t('common:actions.close')}>
@@ -175,8 +178,8 @@ function AiMemoryList() {
               </button>
             </div>
 
-            <div className="form-modal-body">
-              {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="ai-memory.form">
+              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="form-group">
                 <label htmlFor="memoryTopic"><InfoTip text={t('memory.form.topicHint')} />{t('memory.form.topic')}</label>
@@ -201,7 +204,7 @@ function AiMemoryList() {
 
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={() => setShowFormModal(false)}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleSubmit} disabled={formLoading}>
+              <button className="btn-submit" data-tour="ai-memory.save" onClick={handleSubmit} disabled={formLoading}>
                 {formLoading ? t('common:state.saving') : t('common:actions.save')}
               </button>
             </div>

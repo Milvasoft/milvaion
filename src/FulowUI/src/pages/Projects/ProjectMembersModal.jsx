@@ -5,6 +5,7 @@ import Icon from '../../components/Icon'
 import Select from '../../components/Select'
 import projectService from '../../services/projectService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { FormError, FormModal } from './projectUi'
 import { messageOf } from './projectFormat'
 
@@ -96,6 +97,7 @@ function ProjectMembersModal({ project, canEdit, onClose, inline = false }) {
     if (!chosenUser || !chosenRole) return
 
     if (await run(() => projectService.saveMember(project.id, chosenUser.id, Number(chosenRole)))) {
+      reportToTour('project member added')
       setChosenUser(null)
       setSearch('')
       setCandidates([])
@@ -107,7 +109,7 @@ function ProjectMembersModal({ project, canEdit, onClose, inline = false }) {
       <FormError message={error} />
 
       {canEdit && (
-        <div className="projects-member-add">
+        <div className="projects-member-add" data-tour-scope="projects.members-form">
           <div className="projects-member-search">
             {chosenUser ? (
               <span className="projects-chip is-user">
@@ -133,7 +135,7 @@ function ProjectMembersModal({ project, canEdit, onClose, inline = false }) {
           <Select className="form-input" value={chosenRole} onChange={(e) => setChosenRole(e.target.value)} aria-label={t('members.roleLabel')}>
             {roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
           </Select>
-          <button type="button" className="create-btn" onClick={add} disabled={busy || !chosenUser || !chosenRole}>
+          <button type="button" className="create-btn" onClick={add} data-tour="projects.member-add" disabled={busy || !chosenUser || !chosenRole}>
             <Icon name="person_add" size={18} />
             <span>{t('common:actions.add')}</span>
           </button>

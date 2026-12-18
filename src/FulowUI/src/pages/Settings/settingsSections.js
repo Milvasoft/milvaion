@@ -60,16 +60,19 @@ export const SETTINGS_GROUPS = [
     sections: [
       {
         id: 'branding',
+        tour: 'settings.branding',
         icon: 'badge',
         permission: 'SystemAdministration.Detail',
       },
       {
         id: 'configuration',
+        tour: 'settings.configuration',
         icon: 'tune',
         permission: 'SystemAdministration.List',
       },
       {
         id: 'limits',
+        tour: 'settings.limits',
         icon: 'speed',
         permission: 'ExecutionLimitManagement.List',
       },
@@ -80,11 +83,13 @@ export const SETTINGS_GROUPS = [
     sections: [
       {
         id: 'notification-channels',
+        tour: 'settings.notification-channels',
         icon: 'campaign',
         permission: 'NotificationChannelManagement.List',
       },
       {
         id: 'alert-rules',
+        tour: 'settings.alert-rules',
         icon: 'notifications_active',
         permission: 'SystemAdministration.Detail',
       },
@@ -95,26 +100,31 @@ export const SETTINGS_GROUPS = [
     sections: [
       {
         id: 'ai-connections',
+        tour: 'settings.ai-connections',
         icon: 'smart_toy',
         permission: 'AiConnectionManagement.List',
       },
       {
         id: 'knowledge-bases',
+        tour: 'settings.knowledge-bases',
         icon: 'menu_book',
         permission: 'KnowledgeBaseManagement.List',
       },
       {
         id: 'ai-budgets',
+        tour: 'settings.ai-budgets',
         icon: 'savings',
         permission: 'AiBudgetManagement.List',
       },
       {
         id: 'ai-memory',
+        tour: 'settings.ai-memory',
         icon: 'psychology',
         permission: 'AiAssistantManagement.Use',
       },
       {
         id: 'ai-agent',
+        tour: 'settings.ai-agent',
         icon: 'robot_2',
         permission: 'AiAssistantManagement.Use',
       },
@@ -125,21 +135,25 @@ export const SETTINGS_GROUPS = [
     sections: [
       {
         id: 'connectors',
+        tour: 'settings.connectors',
         icon: 'extension',
         permission: 'ConnectorManagement.List',
       },
       {
         id: 'jira',
+        tour: 'settings.jira',
         icon: 'bug_report',
         permission: 'FailedOccurrenceManagement.List',
       },
       {
         id: 'secrets',
+        tour: 'settings.secrets',
         icon: 'key',
         permission: 'SecretManagement.List',
       },
       {
         id: 'kv-store',
+        tour: 'settings.kv-store',
         icon: 'database',
         permission: 'KvStoreManagement.List',
       },
@@ -150,11 +164,13 @@ export const SETTINGS_GROUPS = [
     sections: [
       {
         id: 'import',
+        tour: 'settings.import',
         icon: 'upload_file',
         permission: ['ImportManagement.Plan', 'ImportManagement.List'],
       },
       {
         id: 'git-sync',
+        tour: 'settings.git-sync',
         icon: 'account_tree',
         permission: 'GitSyncManagement.List',
       },
@@ -165,36 +181,43 @@ export const SETTINGS_GROUPS = [
     sections: [
       {
         id: 'projects',
+        tour: 'settings.projects',
         icon: 'folder_shared',
         permission: ['ProjectManagement.List', 'ProjectMemberManagement.List'],
       },
       {
         id: 'single-sign-on',
+        tour: 'settings.single-sign-on',
         icon: 'passkey',
         permission: 'IdentityProviderManagement.List',
       },
       {
         id: 'users',
+        tour: 'settings.users',
         icon: 'group',
         permission: 'UserManagement.List',
       },
       {
         id: 'roles',
+        tour: 'settings.roles',
         icon: 'shield',
         permission: 'RoleManagement.List',
       },
       {
         id: 'api-keys',
+        tour: 'settings.api-keys',
         icon: 'vpn_key',
         permission: 'ApiKeyManagement.List',
       },
       {
         id: 'activity-logs',
+        tour: 'settings.activity-logs',
         icon: 'history',
         permission: 'ActivityLogManagement.List',
       },
       {
         id: 'audit-forwarding',
+        tour: 'settings.audit-forwarding',
         icon: 'shield_lock',
         permission: 'AuditForwarderManagement.List',
       },

@@ -9,6 +9,7 @@ import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import TableActions, { ActionButton } from '../../components/TableActions'
 // Shared list-page styling (header, table) lives in RoleList.css, scoped under .role-list.
 import '../UserManagement/RoleList.css'
@@ -129,6 +130,7 @@ function LimitList() {
         return
       }
 
+      reportToTour('limit saved')
       setPanel(null)
       await load()
       loadUsage()
@@ -157,6 +159,7 @@ function LimitList() {
         return
       }
 
+      reportToTour('limit deleted')
       await load()
       await showSuccess(t('limits.toast.deleted'))
     } catch (err) {
@@ -174,11 +177,11 @@ function LimitList() {
       <Modal {...modalProps} />
 
       <PageHeader icon="speed" title={t('limits.title')} count={rateLimits.length + concurrencyLimits.length}>
-        <button className="create-btn" onClick={() => openRate()}>
+        <button className="create-btn" data-tour="limits.new" onClick={() => openRate()}>
           <Icon name="add" size={18} />
           <span>{t('limits.createRate')}</span>
         </button>
-        <button className="create-btn limit-secondary-btn" onClick={() => openGroup()}>
+        <button className="create-btn limit-secondary-btn" data-tour="limits.new-group" onClick={() => openGroup()}>
           <Icon name="add" size={18} />
           <span>{t('limits.createGroup')}</span>
         </button>
@@ -326,8 +329,8 @@ function LimitList() {
               </button>
             </div>
 
-            <div className="form-modal-body">
-              {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="limits.form">
+              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="form-group">
                 <label htmlFor="limitName"><InfoTip text={t('limits.form.nameHint')} />{t('limits.columns.name')} *</label>
@@ -378,7 +381,7 @@ function LimitList() {
 
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={closePanel} disabled={saving}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleSave} disabled={saving}>
+              <button className="btn-submit" data-tour="limits.save" onClick={handleSave} disabled={saving}>
                 {saving ? t('common:state.saving') : t('common:actions.save')}
               </button>
             </div>

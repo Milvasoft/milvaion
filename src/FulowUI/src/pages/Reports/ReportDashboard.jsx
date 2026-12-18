@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { t as translate } from '../../i18n'
 import metricReportService from '../../services/metricReportService'
 import Icon from '../../components/Icon'
+import { reportToTour } from '../../utils/tour'
 import { formatDateTime } from '../../utils/dateUtils'
 import '../../components/Modal.css'
 import './ReportDashboard.css'
@@ -123,6 +124,7 @@ function ReportDashboard() {
       setCleanupResult(null)
       const response = await metricReportService.deleteOldReports(retentionDays)
       const deletedCount = response?.data ?? 0
+      reportToTour('old reports deleted')
       setCleanupResult({ success: true, count: deletedCount })
       fetchLatestReports()
     } catch (err) {
@@ -153,6 +155,7 @@ function ReportDashboard() {
         actions={<>
           <button
             className="dtl-btn dtl-btn--secondary"
+            data-tour="reports.cleanup"
             onClick={() => { setCleanupResult(null); setCleanupOpen(true) }}
           >
             <Icon name="delete_sweep" size={20} />
@@ -160,6 +163,7 @@ function ReportDashboard() {
           </button>
           <button
             className="dtl-btn dtl-btn--secondary"
+            data-tour="reports.refresh"
             onClick={handleRefresh}
             disabled={refreshing}
           >
@@ -213,7 +217,7 @@ function ReportDashboard() {
                     </div>
                   </div>
                   <div className="report-action">
-                    <button className="btn btn-sm btn-primary">
+                    <button className="btn btn-sm btn-primary" data-tour="reports.open">
                       {t('common:actions.viewDetails')}
                       <Icon name="arrow_forward" size={16} />
                     </button>
@@ -233,7 +237,7 @@ function ReportDashboard() {
 
       {cleanupOpen && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setCleanupOpen(false) }}>
-          <div className="modal-content modal-warning">
+          <div className="modal-content modal-warning" role="dialog" aria-modal="true" aria-label={t('cleanup.title')}>
             <div className="modal-header">
               <div className="modal-icon">
                 <Icon name="delete_sweep" size={32} />
@@ -259,7 +263,7 @@ function ReportDashboard() {
                 />
               </div>
               {cleanupResult && (
-                <div className={`cleanup-result ${cleanupResult.success ? 'success' : 'error'}`}>
+                <div className={`cleanup-result ${cleanupResult.success ? 'success' : 'error'}`} role={cleanupResult.success ? 'status' : 'alert'}>
                   <Icon name={cleanupResult.success ? 'check_circle' : 'error'} size={16} />
                   {cleanupResult.success
                     ? t('cleanup.deleted', { count: cleanupResult.count })
@@ -273,6 +277,7 @@ function ReportDashboard() {
               </button>
               <button
                 className="modal-btn modal-btn-confirm modal-btn-warning"
+                data-tour="reports.cleanup-confirm"
                 onClick={handleCleanup}
                 disabled={cleanupLoading || retentionDays < 1}
               >

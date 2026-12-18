@@ -9,6 +9,8 @@ WORKDIR /app/frontend
 
 # Copy package files
 COPY ["src/FulowUI/package.json", "src/FulowUI/package-lock.json", "./"]
+# Klavoz (the guided tour), until it is on npm
+COPY ["src/FulowUI/vendor/", "./vendor/"]
 
 # Install exactly what the lock file pins
 RUN npm ci --silent

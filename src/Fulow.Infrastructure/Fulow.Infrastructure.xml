@@ -2811,13 +2811,13 @@
         <member name="T:Fulow.Infrastructure.Services.Ai.AssistantTourService">
             <inheritdoc cref="T:Fulow.Application.Interfaces.Ai.IAssistantTourService"/>
             <remarks>
-            A proof of concept: the measurements live in memory and start over with the server. Every step is also logged.
+            The browser side is Klavoz; this answers its step calls with the project's own AI connection. The measurements live in memory and start over with the server. Every step is also logged.
             </remarks>
         </member>
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantTourService.#ctor(Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Interfaces.Ai.IAiConnectionClient,Fulow.Application.Features.Ai.ProjectSecretMasking,Microsoft.AspNetCore.Http.IHttpContextAccessor,Microsoft.Extensions.Logging.ILogger{Fulow.Infrastructure.Services.Ai.AssistantTourService})">
             <inheritdoc cref="T:Fulow.Application.Interfaces.Ai.IAssistantTourService"/>
             <remarks>
-            A proof of concept: the measurements live in memory and start over with the server. Every step is also logged.
+            The browser side is Klavoz; this answers its step calls with the project's own AI connection. The measurements live in memory and start over with the server. Every step is also logged.
             </remarks>
         </member>
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantTourService.NextAsync(Fulow.Application.Dtos.AiAssistantDtos.AssistantTourNextRequest,System.Threading.CancellationToken)">

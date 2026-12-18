@@ -61,9 +61,11 @@ Describe what you need ("Create a job that calls this URL every Monday at nine, 
 
 ## Guided Tours
 
-To learn how something is done instead of having it done, write what you want to do ("How do I create a workflow with a webhook?") and press **Show me on the screen, step by step** instead of sending. The assistant marks the next control on the page and says what to do with it. You do the step yourself; it then reads the screen again and shows the next one, until the goal is reached. A tour clicks nothing and saves nothing for you. Close it at any time.
+To learn how something is done instead of having it done, write what you want to do ("How do I create a workflow with a webhook?") and press **Show me on the screen, step by step** instead of sending. The assistant marks the next control on the page and says what to do with it. You do the step yourself; it then reads the screen again and shows the next one, until the goal is reached. You can ask from any page: the assistant knows where things are in the whole dashboard and leads you there. When something has to come first, such as saving a workflow before it can have a trigger, or a permission you need, it tells you. A tour clicks nothing and saves nothing for you. Close it at any time.
 
-A tour sends the AI connection what is on the screen: the page, the names of its controls, open dialogs and messages, and whether a field is filled in or empty, not what is in it. Each step is one short model call, shown on **AI usage** as `assistant-tour`. Guided tours are new and work best on the workflow pages; check a step that does not match what you see.
+A tour sends the AI connection what is on the screen: the page, the names of its controls, open dialogs and messages, and whether a field is filled in or empty, not what is in it. Each step is one short model call, shown on **AI usage** as `assistant-tour`. The instructions of a step, with a map of the dashboard's pages, tabs and main buttons, stay the same from call to call, so a provider with a [prompt cache](./35-ai-worker.md#prompt-cache) charges less for them.
+
+Tours are run in the browser by Klavoz, which is built into the dashboard. The steps are written by this server with your AI connection; nothing is sent anywhere else.
 
 ## What Is Sent
 

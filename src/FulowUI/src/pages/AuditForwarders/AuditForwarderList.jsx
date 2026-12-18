@@ -8,6 +8,7 @@ import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { userCan } from '../../utils/permissions'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableEmpty, TableFooter, TimeCell } from '../../components/TableParts'
@@ -99,8 +100,10 @@ function AuditForwarderList() {
     try {
       const response = await auditForwarderService.test({ forwarderId: forwarder.id })
       const result = response?.data
-      if (result?.success) await showSuccess(t('test.sent'), forwarder.name)
-      else await showError(result?.error || t('errors.test'), forwarder.name)
+      if (result?.success) {
+        reportToTour('test event sent')
+        await showSuccess(t('test.sent'), forwarder.name)
+      } else await showError(result?.error || t('errors.test'), forwarder.name)
     } catch (err) {
       await showError(getApiErrorMessage(err, t('errors.test')), forwarder.name)
     } finally {
@@ -113,6 +116,7 @@ function AuditForwarderList() {
     try {
       const response = await auditForwarderService.test({ forwarderId: editing?.id ?? null, type: formData.type, settings: payloadSettings(formData.settings) })
       const result = response?.data
+      if (result?.success) reportToTour('test event sent')
       setFormTest(result?.success ? { success: true } : { error: result?.error || t('errors.test') })
     } catch (err) {
       setFormTest({ error: getApiErrorMessage(err, t('errors.test')) })
@@ -125,6 +129,7 @@ function AuditForwarderList() {
 
     try {
       await auditForwarderService.delete(forwarder.id)
+      reportToTour('audit forwarder deleted')
       await load()
       await showSuccess(t('toast.deleted'))
     } catch (err) {
@@ -142,6 +147,7 @@ function AuditForwarderList() {
       if (editing) await auditForwarderService.update(editing.id, payload)
       else await auditForwarderService.create({ type: formData.type, sendExistingLogs: formData.sendExistingLogs, ...payload })
 
+      reportToTour('audit forwarder saved')
       closeForm()
       await load()
       await showSuccess(editing ? t('toast.updated') : t('toast.created'))
@@ -248,7 +254,7 @@ function AuditForwarderList() {
 
       <PageHeader icon="shield_lock" title={t('title')} count={forwarders.length}>
         {canCreate && (
-          <button className="create-btn" onClick={openCreate} disabled={!encryptionReady} title={encryptionReady ? undefined : t('noEncryptionKey')}>
+          <button className="create-btn" onClick={openCreate} data-tour="audit-forwarding.new" disabled={!encryptionReady} title={encryptionReady ? undefined : t('noEncryptionKey')}>
             <Icon name="add" size={18} />
             <span>{t('add')}</span>
           </button>
@@ -320,7 +326,7 @@ function AuditForwarderList() {
 
       {showForm && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeForm() }}>
-          <div className="form-modal provider-form-modal">
+          <div className="form-modal provider-form-modal" role="dialog" aria-modal="true" aria-label={editing ? t('form.editTitle') : t('add')}>
             <div className="form-modal-header">
               <h2>{editing ? t('form.editTitle') : t('add')}</h2>
               <button className="modal-close-btn" onClick={closeForm} aria-label={t('common:actions.close')}>
@@ -328,8 +334,8 @@ function AuditForwarderList() {
               </button>
             </div>
 
-            <div className="form-modal-body">
-              {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="audit-forwarding.form">
+              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="form-group">
                 <label htmlFor="forwarderType"><InfoTip text={t(`form.typeHint.${pick(FORWARDER_TYPES, formData.type).key}`)} />{t('common:fields.type')}</label>
@@ -388,7 +394,7 @@ function AuditForwarderList() {
               )}
 
               {formTest && !formTest.running && (
-                <div className={formTest.success ? 'audit-test-result is-success' : 'form-error'}>
+                <div className={formTest.success ? 'audit-test-result is-success' : 'form-error'} role={formTest.success ? 'status' : 'alert'}>
                   <Icon name={formTest.success ? 'check_circle' : 'error'} size={16} />
                   <span>{formTest.success ? t('test.sent') : formTest.error}</span>
                 </div>
@@ -396,13 +402,13 @@ function AuditForwarderList() {
             </div>
 
             <div className="form-modal-footer">
-              <button className="btn-cancel audit-test-btn" onClick={handleFormTest} disabled={formTest?.running}>
+              <button className="btn-cancel audit-test-btn" data-tour="audit-forwarding.test" onClick={handleFormTest} disabled={formTest?.running}>
                 <Icon name={formTest?.running ? 'sync' : 'send'} size={16} />
                 <span>{formTest?.running ? t('test.sending') : t('sendTest')}</span>
               </button>
               <span className="audit-footer-spacer" />
               <button className="btn-cancel" onClick={closeForm}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleSubmit} disabled={formLoading || !encryptionReady}>
+              <button className="btn-submit" onClick={handleSubmit} data-tour="audit-forwarding.save" disabled={formLoading || !encryptionReady}>
                 {formLoading ? t('common:state.saving') : (editing ? t('update') : t('add'))}
               </button>
             </div>

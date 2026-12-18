@@ -298,7 +298,7 @@ function UpcomingExecutions() {
               {t('upcoming.notScheduledText')}
             </p>
           </div>
-          <button className="btn-secondary" onClick={() => setOnlyProblems(true)}>
+          <button className="btn-secondary" data-tour="upcoming.not-scheduled" onClick={() => setOnlyProblems(true)}>
             {t('upcoming.showOnlyThese')}
           </button>
         </div>

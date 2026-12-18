@@ -11,6 +11,7 @@ import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { formatDateTimeIntl, formatNumber, formatPercent } from '../../i18n/format'
 import { t as translate } from '../../i18n'
 import { formatCost } from '../AiUsage/aiUsageFormat'
@@ -221,6 +222,7 @@ function AiEvalDataset() {
         return
       }
 
+      reportToTour('eval run started')
       setShowForm(false)
       setSearchParams({ run: response.data })
       load()
@@ -269,7 +271,7 @@ function AiEvalDataset() {
         badges={activeRun && <DetailBadge tone="run" dot>{t('evals.status.running')}</DetailBadge>}
         description={dataset?.description || null}
         actions={
-          <button type="button" className="dtl-btn dtl-btn--primary" onClick={openForm} disabled={!dataset}>
+          <button type="button" className="dtl-btn dtl-btn--primary" data-tour="ai-evals.new-run" onClick={openForm} disabled={!dataset}>
             <Icon name="play_arrow" size={18} />
             <span>{t('evals.dataset.newRun')}</span>
           </button>
@@ -329,14 +331,14 @@ function AiEvalDataset() {
 
       {showForm && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowForm(false) }}>
-          <div className="form-modal">
+          <div className="form-modal" role="dialog" aria-modal="true" aria-label={t('evals.dataset.newRun')}>
             <div className="form-modal-header">
               <h2>{t('evals.dataset.newRun')}</h2>
               <button className="modal-close-btn" onClick={() => setShowForm(false)} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
             </div>
 
-            <div className="form-modal-body">
-              {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="ai-evals.run.form">
+              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="form-group">
                 <label htmlFor="runName">{t('common:fields.name')} *</label>
@@ -363,13 +365,13 @@ function AiEvalDataset() {
                   <label>{t('evals.run.prompt', { token: '{{input}}' })}<textarea className="form-input" rows={4} value={variant.prompt} onChange={(e) => setVariant(i, 'prompt', e.target.value)} /></label>
                 </div>
               ))}
-              {form.variants.length < MAX_VARIANTS && <button className="btn-cancel" onClick={() => setForm(prev => ({ ...prev, variants: [...prev.variants, emptyVariant(prev.variants.length + 1)] }))}>{t('evals.run.addVariant')}</button>}
+              {form.variants.length < MAX_VARIANTS && <button className="btn-cancel" data-tour="ai-evals.add-variant" onClick={() => setForm(prev => ({ ...prev, variants: [...prev.variants, emptyVariant(prev.variants.length + 1)] }))}>{t('evals.run.addVariant')}</button>}
             </div>
 
             <div className="form-modal-footer">
               <span className="field-hint">{t('evals.run.calls', { count: calls })}</span>
               <button className="btn-cancel" onClick={() => setShowForm(false)}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleStart} disabled={starting}>{starting ? t('evals.run.starting') : t('evals.run.start')}</button>
+              <button className="btn-submit" data-tour="ai-evals.start-run" onClick={handleStart} disabled={starting}>{starting ? t('evals.run.starting') : t('evals.run.start')}</button>
             </div>
           </div>
         </div>

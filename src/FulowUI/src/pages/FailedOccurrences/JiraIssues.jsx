@@ -75,7 +75,7 @@ export function JiraIssueAction({ failedOccurrenceId, enabled }) {
   }
 
   return (
-    <button type="button" className="dtl-btn dtl-btn--secondary" onClick={open} disabled={busy} title={error ?? issue?.lastError ?? undefined}>
+    <button type="button" className="dtl-btn dtl-btn--secondary" data-tour="failed.open-in-jira" onClick={open} disabled={busy} title={error ?? issue?.lastError ?? undefined}>
       <Icon name={error || issue?.state === ISSUE_STATE.failed ? 'error' : 'bug_report'} size={17} />
       {busy ? t('failed.jira.opening') : (error || issue?.state === ISSUE_STATE.failed) ? t('failed.jira.retry') : t('failed.jira.openInJira')}
     </button>

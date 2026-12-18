@@ -59,7 +59,7 @@ function FormDesignFields({ form, set }) {
         <span className="fld-summary-text">
           {form.layout ? t('summary', { steps: summary.steps, sections: summary.sections, fields: summary.fields }) : t('noLayout')}
         </span>
-        <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => setOpen(true)} disabled={schema === undefined}>
+        <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" data-tour="triggers.design-form" onClick={() => setOpen(true)} disabled={schema === undefined}>
           <Icon name="edit" size={14} /> {t('design')}
         </button>
       </div>

@@ -160,7 +160,7 @@ function NodePalette({ onPick, onClose, onAddTrigger = null, leaving = false, on
       tabIndex={0}
       draggable
       className="wfb-add-item"
-      data-tour={`palette.step.${type.id}`}
+      data-tour="palette.step"
       onDragStart={event => onDragStart(event, type)}
       onClick={() => onPick(type)}
       onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onPick(type) } }}
@@ -244,7 +244,7 @@ function NodePalette({ onPick, onClose, onAddTrigger = null, leaving = false, on
                     tabIndex={0}
                     draggable
                     className="wfb-add-fav"
-                    data-tour={`palette.recent.${type.id}`}
+                    data-tour="palette.recent"
                     onDragStart={event => onDragStart(event, type)}
                     onClick={() => onPick(type)}
                     onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); onPick(type) } }}
@@ -260,7 +260,7 @@ function NodePalette({ onPick, onClose, onAddTrigger = null, leaving = false, on
             )}
 
             {SECTIONS.map(s => (
-              <button key={s.key} type="button" className="wfb-add-section" data-tour={`palette.section.${s.key}`} onClick={() => setSection(s.key)}>
+              <button key={s.key} type="button" className="wfb-add-section" data-tour="palette.section" onClick={() => setSection(s.key)}>
                 <span className="wfb-add-section-icon"><Icon name={s.icon} size={20} /></span>
                 <span className="wfb-add-item-text">
                   <span className="wfb-add-item-label">{t(`addPanel.sections.${s.key}.label`)}</span>
@@ -300,7 +300,7 @@ function NodePalette({ onPick, onClose, onAddTrigger = null, leaving = false, on
                   tabIndex={0}
                   draggable
                   className="wfb-add-app"
-                  data-tour={`palette.app.${type.id}`}
+                  data-tour="palette.app"
                   onDragStart={event => onDragStart(event, type)}
                   onClick={() => onPick(type)}
                   onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); onPick(type) } }}

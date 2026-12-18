@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
+import { reportToTour } from '../../utils/tour'
 import DateTimePicker from '../../components/DateTimePicker'
 import workflowService from '../../services/workflowService'
 import { toLocalDateTimeInput, localDateTimeInputToIso } from '../../utils/dateUtils'
@@ -40,13 +41,14 @@ function RescheduleRunModal({ run, onClose, onRescheduled }) {
       return
     }
 
+    reportToTour('workflow run rescheduled')
     onRescheduled()
   }
 
   return (
     <ModalPortal>
     <div className="modal-overlay" onClick={() => !saving && onClose()}>
-      <div className="modal-content wfr-reschedule" onClick={e => e.stopPropagation()}>
+      <div className="modal-content wfr-reschedule" role="dialog" aria-modal="true" aria-label={t('reschedule.title')} onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <h2><Icon name="schedule" size={22} /> {t('reschedule.title')}</h2>
           <button className="modal-close-btn" onClick={onClose} disabled={saving} aria-label={t('common:actions.close')}>
@@ -66,13 +68,13 @@ function RescheduleRunModal({ run, onClose, onRescheduled }) {
               disabled={saving}
             />
             <span className="twm-hint twm-hint--below">{t('reschedule.localTime', { zone: Intl.DateTimeFormat().resolvedOptions().timeZone })}</span>
-            {error && <span className="twm-error">{error}</span>}
+            {error && <span className="twm-error" role="alert">{error}</span>}
           </div>
         </div>
 
         <div className="modal-footer">
           <button className="dtl-btn dtl-btn--secondary" onClick={onClose} disabled={saving}>{t('common:actions.cancel')}</button>
-          <button className="dtl-btn dtl-btn--primary" onClick={handleSave} disabled={saving || !iso}>
+          <button className="dtl-btn dtl-btn--primary" data-tour="runs.reschedule-save" onClick={handleSave} disabled={saving || !iso}>
             <Icon name={saving ? 'hourglass_empty' : 'schedule'} size={16} /> {saving ? t('reschedule.saving') : t('reschedule.action')}
           </button>
         </div>

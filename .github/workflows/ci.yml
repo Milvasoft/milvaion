@@ -191,6 +191,10 @@ jobs:
         run: npm run lint
         continue-on-error: true
 
+      # The guided tour's map against the data-tour names in the code, and the instructions built from it.
+      - name: Guided tour map
+        run: npm run klavoz:check
+
       - name: Build
         run: npm run build
 

@@ -2,6 +2,7 @@ using Fulow.Ai;
 using Fulow.Application.Dtos.AiAssistantDtos;
 using Fulow.Application.Features.Ai;
 using Fulow.Application.Features.Ai.Assistant;
+using Fulow.Application.Features.Ai.Connections;
 using Fulow.Application.Interfaces;
 using Fulow.Application.Interfaces.Ai;
 using Fulow.Infrastructure.Persistence.Context;
@@ -16,7 +17,7 @@ namespace Fulow.Infrastructure.Services.Ai;
 
 /// <inheritdoc cref="IAssistantTourService"/>
 /// <remarks>
-/// A proof of concept: the measurements live in memory and start over with the server. Every step is also logged.
+/// The browser side is Klavoz; this answers its step calls with the project's own AI connection. The measurements live in memory and start over with the server. Every step is also logged.
 /// </remarks>
 public class AssistantTourService(FulowDbContext db,
                                   IProjectContext projectContext,
@@ -42,14 +43,15 @@ public class AssistantTourService(FulowDbContext db,
         if (request.TourId != Guid.Empty && _started.TryAdd(request.TourId, 0))
             counters.Add(c => c.Started++);
 
-        var connection = await db.AiConnections.AsNoTracking().FirstOrDefaultAsync(c => c.Id == request.ConnectionId && c.ProjectId == projectContext.ProjectId && c.IsEnabled, cancellationToken)
+        var connection = await db.AiConnections.AsNoTracking().FirstOrDefaultAsync(c => c.Id == request.Model && c.ProjectId == projectContext.ProjectId && c.IsEnabled, cancellationToken)
                          ?? throw new InvalidOperationException("Choose an AI connection.");
 
         // A tour step is a quick step: the project's quick connection answers it when there is one.
         connection = await db.AiConnections.AsNoTracking().FirstOrDefaultAsync(c => c.ProjectId == projectContext.ProjectId && c.IsEnabled && c.UseForQuickSteps, cancellationToken) ?? connection;
 
-        var elements = AssistantTour.Elements(request.Elements);
-        var ids = request.Elements.Select(e => e.Id).Where(id => id != null).ToHashSet(StringComparer.Ordinal);
+        var screenElements = request.Screen?.Elements ?? [];
+        var elements = AssistantTour.Elements(screenElements);
+        var ids = screenElements.Select(e => e.Id).Where(id => id != null).ToHashSet(StringComparer.Ordinal);
 
         var prompt = AssistantTour.Input(request, elements, await UserDataAsync(cancellationToken));
 
@@ -57,12 +59,13 @@ public class AssistantTourService(FulowDbContext db,
 
         var completionRequest = new AiCompletionRequest
         {
-            SystemPrompt = AssistantTour.Instructions,
+            SystemPrompt = AssistantTour.InstructionsFor(request.Goal, connection.Profile().ContextWindow),
             Prompt = masking.Mask(prompt),
             MaxTokens = 600,
             JsonOutput = true,
             Effort = "low",
-            Cache = AiCachePolicy.Off,
+            // The instructions hold the map of the dashboard and are the same for every step: the provider keeps them.
+            Cache = AiCachePolicy.Default,
         };
 
         var watch = Stopwatch.StartNew();
@@ -97,6 +100,8 @@ public class AssistantTourService(FulowDbContext db,
                     Model = again.Model,
                     InputTokens = (completion.InputTokens ?? 0) + (again.InputTokens ?? 0),
                     OutputTokens = (completion.OutputTokens ?? 0) + (again.OutputTokens ?? 0),
+                    CacheReadTokens = (completion.CacheReadTokens ?? 0) + (again.CacheReadTokens ?? 0),
+                    CacheWriteTokens = (completion.CacheWriteTokens ?? 0) + (again.CacheWriteTokens ?? 0),
                 };
                 step = AssistantTour.Read(completion.Text, ids);
             }
@@ -125,7 +130,7 @@ public class AssistantTourService(FulowDbContext db,
         });
 
         logger.LogInformation("Tour {Tour} ({Mode}) step {Step}: screen {ScreenMs} ms, model {ModelMs} ms, {Elements} elements, {Input}/{Output} tokens, cost {Cost}, model {Model}, target {Target}{Invented}{Done}",
-                              request.TourId, mode, request.Steps.Count + 1, request.ScreenMs, watch.ElapsedMilliseconds, elements.Count, completion.InputTokens, completion.OutputTokens, cost, completion.Model, step?.Target ?? "none", step?.InventedTarget == true ? " (invented)" : "", step?.Done == true ? " done" : "");
+                              request.TourId, mode, (request.Steps?.Count ?? 0) + 1, request.ScreenMs, watch.ElapsedMilliseconds, elements.Count, completion.InputTokens, completion.OutputTokens, cost, completion.Model, step?.Target ?? "none", step?.InventedTarget == true ? " (invented)" : "", step?.Done == true ? " done" : "");
 
         if (step == null)
             throw new InvalidOperationException("The model's answer could not be read. Try again.");
@@ -136,11 +141,15 @@ public class AssistantTourService(FulowDbContext db,
             Text = masking.Mask(step.Text),
             WaitFor = step.WaitFor,
             Done = step.Done,
-            ModelMs = watch.ElapsedMilliseconds,
-            InputTokens = completion.InputTokens,
-            OutputTokens = completion.OutputTokens,
-            Cost = cost,
-            Model = completion.Model ?? connection.DefaultModel
+            Metrics = new AssistantTourMetricsDto
+            {
+                ModelMs = watch.ElapsedMilliseconds,
+                InputTokens = completion.InputTokens,
+                OutputTokens = completion.OutputTokens,
+                Cost = cost,
+                Model = completion.Model ?? connection.DefaultModel,
+                InventedTarget = step.InventedTarget
+            }
         };
     }
 

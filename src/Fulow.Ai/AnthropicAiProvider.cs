@@ -22,15 +22,28 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
 
     private readonly ConcurrentDictionary<(string ApiKey, string BaseUrl, int Timeout, string Http), AnthropicClient> _clients = new();
 
+    // Models that refused the effort parameter: older and smaller ones have none.
+    private readonly ConcurrentDictionary<string, byte> _withoutEffort = new(StringComparer.OrdinalIgnoreCase);
+
     public AiProviderType Type => AiProviderType.Anthropic;
 
     public async Task<AiCompletion> CompleteAsync(AiCompletionRequest request, CancellationToken cancellationToken)
     {
         Message response;
+        var accepted = Accepted(request);
 
         try
         {
-            response = await GetClient(request).Messages.Create(BuildParameters(request), cancellationToken);
+            try
+            {
+                response = await GetClient(request).Messages.Create(BuildParameters(accepted), cancellationToken);
+            }
+            catch (AnthropicBadRequestException ex) when (accepted.Effort != null && ex.Message.Contains("effort", StringComparison.OrdinalIgnoreCase))
+            {
+                // Effort is a hint: a model that has no such setting answers without it.
+                _withoutEffort.TryAdd(request.Model ?? FallbackModel, 0);
+                response = await GetClient(request).Messages.Create(BuildParameters(Accepted(request)), cancellationToken);
+            }
         }
         catch (Exception ex) when (MapError(ex) is { } mapped)
         {
@@ -65,7 +78,7 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
         string model = null, stopReason = null;
         var usage = new Usage();
 
-        var events = GetClient(request).Messages.CreateStreaming(BuildParameters(request), cancellationToken).MapErrors(MapError, cancellationToken);
+        var events = GetClient(request).Messages.CreateStreaming(BuildParameters(Accepted(request)), cancellationToken).MapErrors(MapError, cancellationToken);
 
         await foreach (var streamEvent in events)
         {
@@ -175,6 +188,9 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
     private static bool Bound(JsonNode block, string binding) => block["binding"]?.GetValue<string>() == binding;
 
     private AnthropicClient GetClient(AiCompletionRequest request) => BoundedClientCache.GetOrAdd(_clients, (request.ApiKey, request.Config.BaseUrl, request.Config.TimeoutSeconds, AiServiceCollectionExtensions.HttpClientFor(request.Config)), CreateClient);
+
+    private AiCompletionRequest Accepted(AiCompletionRequest request)
+        => request.Effort != null && _withoutEffort.ContainsKey(request.Model ?? FallbackModel) ? request with { Effort = null } : request;
 
     internal static MessageCreateParams BuildParameters(AiCompletionRequest request)
     {

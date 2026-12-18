@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 
 /** The dialog frame the projects page uses, in the look of the other settings forms. */
-export function FormModal({ title, onClose, footer, wide = false, children }) {
+export function FormModal({ title, onClose, footer, wide = false, scope, children }) {
   const { t } = useTranslation()
 
   return (
@@ -15,7 +15,7 @@ export function FormModal({ title, onClose, footer, wide = false, children }) {
             <Icon name="close" size={20} />
           </button>
         </div>
-        <div className="form-modal-body">{children}</div>
+        <div className="form-modal-body" data-tour-scope={scope}>{children}</div>
         {footer && <div className="form-modal-footer">{footer}</div>}
       </div>
     </div>
@@ -27,13 +27,14 @@ FormModal.propTypes = {
   onClose: PropTypes.func.isRequired,
   footer: PropTypes.node,
   wide: PropTypes.bool,
+  scope: PropTypes.string,
   children: PropTypes.node,
 }
 
 export function FormError({ message }) {
   if (!message) return null
 
-  return <div className="form-error"><Icon name="error" size={16} /><span>{message}</span></div>
+  return <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{message}</span></div>
 }
 
 FormError.propTypes = { message: PropTypes.string }

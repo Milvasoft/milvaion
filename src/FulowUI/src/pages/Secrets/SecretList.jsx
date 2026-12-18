@@ -7,6 +7,7 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { formatDateTimeIntl } from '../../i18n/format'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import TableActions, { ActionButton } from '../../components/TableActions'
@@ -138,6 +139,7 @@ function SecretList() {
         await showError(response.messages?.[0]?.message || t('errors.delete'))
         return
       }
+      reportToTour('secret deleted')
       await loadSecrets(true)
       await showSuccess(t('toast.deleted'))
     } catch (err) {
@@ -170,6 +172,7 @@ function SecretList() {
         return
       }
 
+      reportToTour('secret saved')
       closeForm()
       loadSecrets(true)
       await showSuccess(editing ? t('toast.updated') : t('toast.created'))
@@ -188,7 +191,7 @@ function SecretList() {
       <Modal {...modalProps} />
 
       <PageHeader icon="key" title={t('title')} count={secrets.length}>
-        <button className="create-btn" onClick={openCreate} disabled={!encryptionReady} title={encryptionReady ? undefined : t('noEncryptionKey')}>
+        <button className="create-btn" onClick={openCreate} data-tour="secrets.new" disabled={!encryptionReady} title={encryptionReady ? undefined : t('noEncryptionKey')}>
           <Icon name="add" size={18} />
           <span>{t('create')}</span>
         </button>
@@ -253,7 +256,7 @@ function SecretList() {
                         {secret.description && <span className="mv-table-muted">{secret.description}</span>}
                       </td>
                       <td>
-                        <button type="button" className="secret-reference" onClick={(e) => handleCopy(e, reference)} title={t('copyReference')}>
+                        <button type="button" className="secret-reference" data-tour="secrets.copy-reference" onClick={(e) => handleCopy(e, reference)} title={t('copyReference')}>
                           {copied === reference ? t('common:actions.copied') : reference}
                           <Icon name={copied === reference ? 'check' : 'content_copy'} size={14} />
                         </button>
@@ -281,7 +284,7 @@ function SecretList() {
 
       {showFormModal && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeForm() }}>
-          <div className="form-modal secret-form-modal">
+          <div className="form-modal secret-form-modal" role="dialog" aria-modal="true" aria-label={editing ? t('form.editTitle') : t('form.createTitle')}>
             <div className="form-modal-header">
               <h2>{editing ? t('form.editTitle') : t('form.createTitle')}</h2>
               <button className="modal-close-btn" onClick={closeForm} aria-label={t('common:actions.close')}>
@@ -289,8 +292,8 @@ function SecretList() {
               </button>
             </div>
 
-            <div className="form-modal-body">
-              {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="secrets.form">
+              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="form-group">
                 <label htmlFor="secretName">{editing && <InfoTip text={t('form.nameHintEdit')} />}{t('common:fields.name')} {!editing && '*'}</label>
@@ -349,7 +352,7 @@ function SecretList() {
 
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={closeForm}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleSubmit} disabled={formLoading}>
+              <button className="btn-submit" onClick={handleSubmit} data-tour="secrets.save" disabled={formLoading}>
                 {formLoading ? t('common:state.saving') : (editing ? t('update') : t('create'))}
               </button>
             </div>

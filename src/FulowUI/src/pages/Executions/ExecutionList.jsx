@@ -6,6 +6,7 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import './ExecutionList.css'
 import ExecutionsTable from './ExecutionsTable'
 import { ListHeader, ListToolbar, ListSearch, SegmentedFilter } from '../../components/ListPage'
@@ -203,6 +204,7 @@ function ExecutionList() {
 
     try {
       await occurrenceService.delete(occurrenceIds)
+      reportToTour('executions deleted')
       await loadOccurrences()
       await showSuccess(t('bulkDelete.success', { count: occurrenceIds.length }))
     } catch (err) {

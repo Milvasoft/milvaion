@@ -12,6 +12,7 @@ import Modal from '../../components/Modal'
 import { SkeletonDetail } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import FailureAnalysis from './FailureAnalysis'
 import DurableTimeline from './DurableTimeline'
 import FileList from '../../components/FileList/FileList'
@@ -372,6 +373,7 @@ const { modalProps, showModal } = useModal()
     setDeleting(true)
     try {
       await occurrenceService.cancel(id, cancelReason || null)
+      reportToTour('execution cancelled')
       setShowCancelModal(false)
       setCancelReason('')
       showModal({
@@ -445,6 +447,7 @@ const { modalProps, showModal } = useModal()
             return
           }
 
+          reportToTour('execution deleted')
           showModal({
             title: t('delete.successTitle'),
             message: t('delete.success'),
@@ -618,6 +621,7 @@ const { modalProps, showModal } = useModal()
             showModal({ title: t('runAgain.failedTitle'), message: response?.messages?.[0]?.message || t('runAgain.failed'), confirmText: t('detail.ok') })
             return
           }
+          reportToTour('job run started')
           navigate(`/occurrences/${newId}`)
         } catch (err) {
           showModal({ title: t('runAgain.failedTitle'), message: getApiErrorMessage(err, t('runAgain.failed')), confirmText: t('detail.ok') })
@@ -675,9 +679,9 @@ const { modalProps, showModal } = useModal()
 
   // Logs first, as in the design; a finished run that returned something opens on its output instead.
   const tabs = [
-    { key: 'logs', label: t('logs.title'), count: logs.length },
-    { key: 'output', label: t('occurrenceView:tabs.output'), count: null, empty: !occurrence.result },
-    { key: 'raw', label: t('occurrenceView:tabs.raw'), count: null }
+    { key: 'logs', tour: 'executions.logs', label: t('logs.title'), count: logs.length },
+    { key: 'output', tour: 'executions.output', label: t('occurrenceView:tabs.output'), count: null, empty: !occurrence.result },
+    { key: 'raw', tour: 'executions.raw', label: t('occurrenceView:tabs.raw'), count: null }
   ]
   const shownTab = tabs.some(tab => tab.key === activeTab)
     ? activeTab
@@ -785,23 +789,23 @@ const { modalProps, showModal } = useModal()
         description={subtitle}
         actions={<>
           {(queued || running || suspended) && (
-            <button type="button" className="dtl-btn dtl-btn--warning" onClick={handleCancel} disabled={deleting || !!occurrence.externalJobId}
+            <button type="button" className="dtl-btn dtl-btn--warning" data-tour="executions.cancel" onClick={handleCancel} disabled={deleting || !!occurrence.externalJobId}
               title={occurrence.externalJobId ? t('cancel.externalTitle') : t('cancel.buttonTitle')}>
               <Icon name="cancel" size={17} />{deleting ? t('cancel.cancelling') : t('common:actions.cancel')}
             </button>
           )}
           {occurrence.jobId && (
-            <Link to={`/jobs/${occurrence.jobId}`} className="dtl-btn dtl-btn--secondary">
+            <Link to={`/jobs/${occurrence.jobId}`} className="dtl-btn dtl-btn--secondary" data-tour="executions.open-job">
               <Icon name="open_in_new" size={17} />{t('detail.openJob')}
             </Link>
           )}
           {final && occurrence.jobId && !occurrence.externalJobId && (
-            <button type="button" className="dtl-btn dtl-btn--primary" onClick={handleRunAgain} disabled={rerunning}>
+            <button type="button" className="dtl-btn dtl-btn--primary" data-tour="executions.run-again" onClick={handleRunAgain} disabled={rerunning}>
               <Icon name="replay" size={17} />{rerunning ? t('runAgain.starting') : t('runAgain.button')}
             </button>
           )}
           {final && (
-            <button type="button" className="dtl-btn dtl-btn--danger ov-icon-btn dh-icon-btn" onClick={handleDelete} disabled={deleting} title={t('delete.buttonTitle')} aria-label={t('delete.buttonTitle')}>
+            <button type="button" className="dtl-btn dtl-btn--danger ov-icon-btn dh-icon-btn" data-tour="executions.delete" onClick={handleDelete} disabled={deleting} title={t('delete.buttonTitle')} aria-label={t('delete.buttonTitle')}>
               <Icon name="delete" size={17} />
             </button>
           )}
@@ -882,6 +886,7 @@ const { modalProps, showModal } = useModal()
                   key={tab.key}
                   type="button"
                   role="tab"
+                  data-tour={tab.tour}
                   aria-selected={shownTab === tab.key}
                   className={shownTab === tab.key ? 'on' : ''}
                   onClick={() => setActiveTab(tab.key)}
@@ -993,7 +998,7 @@ const { modalProps, showModal } = useModal()
                             <button type="button" className={resultMode === 'json' ? 'on' : ''} onClick={() => setResultMode('json')}><Icon name="data_object" size={15} />JSON</button>
                           </div>
                         )}
-                        <button type="button" className="dtl-btn dtl-btn--secondary ov-sm ov-icon-btn" onClick={downloadResult} title={t('detail.downloadResult')} aria-label={t('detail.downloadResult')}><Icon name="download" size={16} /></button>
+                        <button type="button" className="dtl-btn dtl-btn--secondary ov-sm ov-icon-btn" data-tour="executions.download-result" onClick={downloadResult} title={t('detail.downloadResult')} aria-label={t('detail.downloadResult')}><Icon name="download" size={16} /></button>
                       </div>
                     </div>
                     <div className="ov-card-b ov-result">

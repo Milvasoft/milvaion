@@ -6,6 +6,7 @@ import Icon from '../../components/Icon'
 import { SkeletonCard } from '../../components/Skeleton'
 import settingsService from '../../services/settingsService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { userCan } from '../../utils/permissions'
 import { SettingsActions } from './SettingsHubParts'
 import { settingsPath } from './settingsSections'
@@ -110,6 +111,7 @@ function AlertRuleSettings() {
         },
       })
       setSavedRules(rules)
+      reportToTour('alert rules saved')
       setResult(t('alertRules.saved'))
     } catch (err) {
       setError(getApiErrorMessage(err, t('alertRules.saveFailed')))
@@ -121,11 +123,11 @@ function AlertRuleSettings() {
   if (loading) return <SkeletonCard lines={8} />
 
   return (
-    <form id="alert-rules-form" className="settings-hub-cards" onSubmit={handleSubmit}>
+    <form id="alert-rules-form" data-tour-scope="alert-rules.form" className="settings-hub-cards" onSubmit={handleSubmit}>
       {canEdit && (
         <SettingsActions>
           <button type="button" className="ds-btn-secondary" onClick={handleCancel} disabled={!dirty || busy}>{t('common:actions.cancel')}</button>
-          <button type="submit" form="alert-rules-form" className="ds-btn-primary" disabled={!dirty || busy}>
+          <button type="submit" form="alert-rules-form" data-tour="alert-rules.save" className="ds-btn-primary" disabled={!dirty || busy}>
             {saving ? <><Icon name="progress_activity" size={18} className="settings-spin" /> {t('common:state.saving')}</> : t('common:actions.saveChanges')}
           </button>
         </SettingsActions>
@@ -188,6 +190,7 @@ function AlertRuleSettings() {
                       onClick={() => toggleChannel(n.alertType, c)}
                       disabled={!n.enabled || locked}
                       aria-pressed={active}
+                      aria-label={`${alertName(n.alertTypeName)}: ${c}`}
                       title={off ? t('alertRules.rules.channelOff', { channel: c }) : c}>
                       {active && <Icon name="check" size={14} />}
                       {c}
@@ -205,14 +208,14 @@ function AlertRuleSettings() {
       )}
 
       {error && (
-        <div className="settings-result settings-result--error">
+        <div className="settings-result settings-result--error" role="alert">
           <Icon name="error" size={18} />
           <span>{error}</span>
         </div>
       )}
 
       {result && !error && (
-        <div className="settings-result settings-result--success">
+        <div className="settings-result settings-result--success" role="status">
           <Icon name="check_circle" size={18} />
           <span>{result}</span>
         </div>

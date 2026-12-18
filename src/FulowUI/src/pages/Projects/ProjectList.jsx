@@ -5,6 +5,7 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { formatDateTimeIntl, formatNumber } from '../../i18n/format'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableFooter } from '../../components/TableParts'
@@ -99,6 +100,7 @@ function ProjectList() {
         return
       }
 
+      reportToTour(turnOn ? 'projects turned on' : 'projects turned off')
       await afterChange()
     } catch (err) {
       await showError(getApiErrorMessage(err, t('errors.toggle')))
@@ -128,6 +130,7 @@ function ProjectList() {
         return
       }
 
+      reportToTour(archive ? 'project archived' : 'project restored')
       await afterChange()
       await showSuccess(archive ? t('toast.archived') : t('toast.restored'))
     } catch (err) {
@@ -144,7 +147,7 @@ function ProjectList() {
         {!projects.enabled && list.length > 1 && <span>{t('feature.hiddenNote')}</span>}
       </div>
       {projects.isSuperAdmin && projects.source !== 2 && (
-        <button type="button" className="create-btn projects-feature-btn" onClick={toggleFeature} disabled={switching}>
+        <button type="button" className="create-btn projects-feature-btn" data-tour="projects.toggle-feature" onClick={toggleFeature} disabled={switching}>
           {switching ? t('common:state.saving') : projects.enabled ? t('feature.turnOff') : t('feature.turnOn')}
         </button>
       )}
@@ -183,13 +186,13 @@ function ProjectList() {
 
       <PageHeader icon="folder_shared" title={t('title')} count={list.length}>
         {canMove && list.length > 1 && (
-          <button className="create-btn is-secondary" onClick={() => setMoving(true)}>
+          <button className="create-btn is-secondary" data-tour="projects.move" onClick={() => setMoving(true)}>
             <Icon name="drive_file_move" size={18} />
             <span>{t('moveJobs')}</span>
           </button>
         )}
         {canCreate && (
-          <button className="create-btn" onClick={() => setEditing({})}>
+          <button className="create-btn" onClick={() => setEditing({})} data-tour="projects.new">
             <Icon name="add" size={18} />
             <span>{t('newProject')}</span>
           </button>
@@ -234,10 +237,10 @@ function ProjectList() {
                   </td>
                   <td className="mv-table-actions">
                     <TableActions>
-                      <ActionButton intent="primary" icon="group" title={t('membersAction')} onClick={() => setMembersOf(project)} />
+                      <ActionButton intent="primary" icon="group" title={t('membersAction')} data-tour="projects.members" onClick={() => setMembersOf(project)} />
                       {canUpdate && <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => setEditing(project)} />}
                       {canArchive && !project.isDefault && (
-                        <ActionButton intent="edit" icon={project.archivedAt ? 'unarchive' : 'archive'} title={project.archivedAt ? t('archive.restore') : t('archive.archive')} onClick={() => toggleArchive(project)} />
+                        <ActionButton intent="edit" icon={project.archivedAt ? 'unarchive' : 'archive'} title={project.archivedAt ? t('archive.restore') : t('archive.archive')} data-tour="projects.archive" onClick={() => toggleArchive(project)} />
                       )}
                       {canDelete && !project.isDefault && <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => setDeleting(project)} />}
                     </TableActions>

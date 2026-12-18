@@ -78,6 +78,7 @@ function Tags() {
             <button
               key={index}
               className="tag-card"
+              data-tour="tags.open"
               onClick={() => handleTagClick(tag)}
             >
               <Icon name="label" size={24} className="tag-icon" />

@@ -9,6 +9,7 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import Pagination from '../../components/Pagination'
 import TableActions, { ActionButton } from '../../components/TableActions'
@@ -168,6 +169,7 @@ function RoleList() {
         await showError(message)
         return
       }
+      reportToTour('role deleted')
       await loadRoles(true)
       await showSuccess(t('roles.delete.success'))
     } catch (err) {
@@ -198,6 +200,7 @@ function RoleList() {
         }
         setShowFormModal(false)
         setFormLoading(false)
+        reportToTour('role saved')
         loadRoles(true)
         await showSuccess(t('roles.form.updated'))
       } else {
@@ -213,6 +216,7 @@ function RoleList() {
         }
         setShowFormModal(false)
         setFormLoading(false)
+        reportToTour('role saved')
         loadRoles(true)
         await showSuccess(t('roles.form.created'))
       }
@@ -282,7 +286,7 @@ function RoleList() {
       <Modal {...modalProps} />
 
       <PageHeader icon="shield" title={t('roles.title')} count={totalCount}>
-        <button className="create-btn" onClick={handleCreate}>
+        <button className="create-btn" onClick={handleCreate} data-tour="roles.new">
           <Icon name="add" size={18} />
           <span>{t('roles.create')}</span>
         </button>
@@ -358,7 +362,7 @@ function RoleList() {
       {/* Create/Edit Modal */}
       {showFormModal && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowFormModal(false) }}>
-          <div className="form-modal">
+          <div className="form-modal" role="dialog" aria-modal="true" aria-label={editingRole ? t('roles.form.editTitle') : t('roles.form.createTitle')}>
             <div className="form-modal-header">
               <h2>{editingRole ? t('roles.form.editTitle') : t('roles.form.createTitle')}</h2>
               <button className="modal-close-btn" onClick={() => setShowFormModal(false)} aria-label={t('common:actions.close')}>
@@ -366,8 +370,8 @@ function RoleList() {
               </button>
             </div>
 
-            <div className="form-modal-body">
-              {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="roles.form">
+              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               {isExternalRole && (
                 <div className="form-error" style={{ background: 'transparent', color: 'var(--text-muted, #888)' }}>
@@ -482,7 +486,7 @@ function RoleList() {
 
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={() => setShowFormModal(false)}>{t('common:actions.cancel')}</button>
-              <button className="btn-submit" onClick={handleFormSubmit} disabled={formLoading}>
+              <button className="btn-submit" onClick={handleFormSubmit} data-tour="roles.save" disabled={formLoading}>
                 {formLoading ? t('common:state.saving') : (editingRole ? t('roles.form.update') : t('roles.create'))}
               </button>
             </div>

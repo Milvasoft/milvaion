@@ -13,6 +13,7 @@ import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { SegmentedFilter, TableEmpty, TableFooter } from '../../components/TableParts'
 // Shared list-page styling lives in RoleList.css (.role-list) and SecretList.css (banner, .secret-list).
@@ -148,8 +149,10 @@ function IdentityProviderList() {
     try {
       const response = await identityProviderService.test(provider.id)
       const result = response?.data
-      if (result?.success) await showSuccess(result.message, provider.name)
-      else await showError(result?.message || t('test.failed'), provider.name)
+      if (result?.success) {
+        reportToTour('identity provider test passed')
+        await showSuccess(result.message, provider.name)
+      } else await showError(result?.message || t('test.failed'), provider.name)
     } catch (err) {
       await showError(getApiErrorMessage(err, t('test.failed')), provider.name)
     } finally {
@@ -168,6 +171,7 @@ function IdentityProviderList() {
 
     try {
       await identityProviderService.delete(provider.id)
+      reportToTour('identity provider deleted')
       await loadProviders()
       await showSuccess(t('delete.success'))
     } catch (err) {
@@ -190,6 +194,7 @@ function IdentityProviderList() {
       if (editing) await identityProviderService.update(editing.id, payload)
       else await identityProviderService.create({ type: formData.type, ...payload })
 
+      reportToTour('identity provider saved')
       closeForm()
       await loadProviders()
       await showSuccess(editing ? t('form.updated') : t('form.created'))
@@ -240,7 +245,7 @@ function IdentityProviderList() {
       <Modal {...modalProps} />
 
       <PageHeader icon="passkey" title={t('title')} count={providers.length}>
-        <button className="create-btn" onClick={openCreate} disabled={!encryptionReady} title={encryptionReady ? undefined : t('noEncryptionKey')}>
+        <button className="create-btn" onClick={openCreate} data-tour="single-sign-on.new" disabled={!encryptionReady} title={encryptionReady ? undefined : t('noEncryptionKey')}>
           <Icon name="add" size={18} />
           <span>{t('add')}</span>
         </button>
@@ -306,6 +311,7 @@ function IdentityProviderList() {
                               intent="primary"
                               icon={testingId === provider.id ? 'sync' : 'network_check'}
                               title={t('common:actions.test')}
+                              data-tour="single-sign-on.test"
                               onClick={() => handleTest(provider)}
                               disabled={testingId !== null}
                               spinning={testingId === provider.id}
@@ -328,7 +334,7 @@ function IdentityProviderList() {
 
       {showFormModal && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeForm() }}>
-          <div className="form-modal provider-form-modal">
+          <div className="form-modal provider-form-modal" role="dialog" aria-modal="true" aria-label={readOnly ? t('form.viewTitle') : editing ? t('form.editTitle') : t('add')}>
             <div className="form-modal-header">
               <h2>{readOnly ? t('form.viewTitle') : editing ? t('form.editTitle') : t('add')}</h2>
               <button className="modal-close-btn" onClick={closeForm} aria-label={t('common:actions.close')}>
@@ -336,8 +342,8 @@ function IdentityProviderList() {
               </button>
             </div>
 
-            <div className="form-modal-body">
-              {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
+            <div className="form-modal-body" data-tour-scope="single-sign-on.form">
+              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               {readOnly && (
                 <div className="secret-banner">
@@ -541,6 +547,7 @@ function IdentityProviderList() {
                 <button
                   type="button"
                   className="link-btn"
+                  data-tour="single-sign-on.add-role-mapping"
                   onClick={() => setFormData(prev => ({ ...prev, roleMappings: [...prev.roleMappings, { providerRole: '', localRoles: [], projects: [] }] }))}
                 >
                   <Icon name="add" size={16} />
@@ -552,7 +559,7 @@ function IdentityProviderList() {
             <div className="form-modal-footer">
               <button className="btn-cancel" onClick={closeForm}>{readOnly ? t('common:actions.close') : t('common:actions.cancel')}</button>
               {!readOnly && (
-                <button className="btn-submit" onClick={handleSubmit} disabled={formLoading || !encryptionReady}>
+                <button className="btn-submit" onClick={handleSubmit} data-tour="single-sign-on.save" disabled={formLoading || !encryptionReady}>
                   {formLoading ? t('common:state.saving') : (editing ? t('form.update') : t('add'))}
                 </button>
               )}

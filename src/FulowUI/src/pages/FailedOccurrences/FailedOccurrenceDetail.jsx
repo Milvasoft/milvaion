@@ -12,6 +12,7 @@ import JsonView from '../../components/JsonView'
 import { SkeletonDetail } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import '../Occurrences/OccurrenceView.css'
 import './FailedOccurrenceDetail.css'
 import Select from '../../components/Select'
@@ -102,6 +103,7 @@ function FailedOccurrenceDetail() {
         return
       }
 
+      reportToTour('failed execution deleted')
       await showSuccess(t('failed.deleted', { count: 1 }))
       navigate('/failed-executions')
     } catch (err) {
@@ -174,6 +176,7 @@ function FailedOccurrenceDetail() {
         return
       }
 
+      reportToTour('failed execution resolved')
       await loadJob()
       await showSuccess(t('failed.resolve.done', { count: 1 }))
     } catch (err) {
@@ -216,17 +219,17 @@ function FailedOccurrenceDetail() {
         description={t('failed.headline', { count: job.retryCount, time: formatRelativeTime(job.failedAt) })}
         actions={<>
           {job.occurrenceId && (
-            <Link to={`/occurrences/${job.occurrenceId}`} className="dtl-btn dtl-btn--secondary">
+            <Link to={`/occurrences/${job.occurrenceId}`} className="dtl-btn dtl-btn--secondary" data-tour="failed.open-execution">
               <Icon name="open_in_new" size={17} /> {t('failed.openExecution')}
             </Link>
           )}
           <JiraIssueAction failedOccurrenceId={job.id ?? id} enabled={jiraEnabled && !job.resolved} />
           {!job.resolved && (
-            <button type="button" onClick={handleResolve} className="dtl-btn dtl-btn--success">
+            <button type="button" data-tour="failed.resolve" onClick={handleResolve} className="dtl-btn dtl-btn--success">
               <Icon name="check" size={17} /> {t('failed.markResolvedButton')}
             </button>
           )}
-          <button type="button" onClick={handleDelete} className="dtl-btn dtl-btn--danger dh-icon-btn fo-icon-btn"
+          <button type="button" data-tour="failed.delete" onClick={handleDelete} className="dtl-btn dtl-btn--danger dh-icon-btn fo-icon-btn"
             title={t('common:actions.delete')} aria-label={t('common:actions.delete')}>
             <Icon name="delete" size={17} />
           </button>

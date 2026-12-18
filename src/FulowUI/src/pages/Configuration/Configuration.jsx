@@ -336,6 +336,7 @@ function Configuration() {
           <input
             type="text"
             data-page-search=""
+            data-tour="configuration.search"
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder={t('search.placeholder')}

@@ -16,6 +16,7 @@ import { SkeletonGrid, SkeletonJobList } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
 import { useTriggerJob } from '../../hooks/useTriggerJob'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { reportToTour } from '../../utils/tour'
 import { ListHeader, ListToolbar, ListSearch, SegmentedFilter, FilterPanel, FilterField, ActiveFilterChip, ClearFilters, ToolbarEnd } from '../../components/ListPage'
 import './JobList.css'
 import Select from '../../components/Select'
@@ -472,6 +473,7 @@ function JobList() {
         await showError(response.messages?.[0]?.message || t('bulk.failed'))
         return
       }
+      reportToTour(isActive ? 'jobs enabled' : 'jobs disabled')
       setSelectedIds(new Set())
       if (viewMode === 'list') {
         setCardPage(1)
@@ -511,6 +513,7 @@ function JobList() {
         return
       }
 
+      reportToTour('job deleted')
       if (viewMode === 'list') {
         setCardPage(1)
         setCardJobs([])
@@ -544,7 +547,7 @@ function JobList() {
     setShowTriggerModal(false)
     const customData = useCustomData ? triggerJobData : null
 
-    await triggerJob(selectedJobForTrigger.id, 'Manual trigger from job list', false, customData, () => {
+    const started = await triggerJob(selectedJobForTrigger.id, 'Manual trigger from job list', false, customData, () => {
       // onSuccess: reload jobs to update latest run info
       if (viewMode === 'list') {
         setCardPage(1)
@@ -554,6 +557,7 @@ function JobList() {
         loadJobs()
       }
     })
+    if (started) reportToTour('job run started')
 
     // Reset state
     setSelectedJobForTrigger(null)
@@ -654,7 +658,7 @@ function JobList() {
         meta={<span>{t('list.total', { count: totalCount })}</span>}
         actions={<>
           <ImportButton />
-          <Link to="/jobs/new" className="dtl-btn dtl-btn--primary">
+          <Link to="/jobs/new" className="dtl-btn dtl-btn--primary" data-tour="jobs.new">
             <Icon name="add" size={18} />
             {t('list.create')}
           </Link>
@@ -886,16 +890,16 @@ function JobList() {
                         <ActionButton
                           intent="primary"
                           icon="play_arrow"
-                          title={job.isExternal ? t('actions.externalNoTrigger') : t('actions.triggerNow')}
+                          data-tour="jobs.run" title={job.isExternal ? t('actions.externalNoTrigger') : t('actions.triggerNow')}
                           onClick={(e) => handleTrigger(job, e)}
                           disabled={!job.isActive || triggering || job.isExternal}
                         />
-                        <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} to={`/jobs/${job.id}/edit`} />
+                        <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} data-tour="jobs.edit" to={`/jobs/${job.id}/edit`} />
                         <ActionButton
                           intent="danger"
                           icon={deletingId === job.id ? 'progress_activity' : 'delete'}
                           spinning={deletingId === job.id}
-                          title={deletingId === job.id
+                          data-tour="jobs.delete" title={deletingId === job.id
                             ? t('common:state.deleting')
                             : job.isExternal ? t('actions.externalNoDelete') : t('common:actions.delete')}
                           onClick={() => handleDelete(job.id)}
@@ -980,11 +984,11 @@ function JobList() {
                   <>
                     <span className="job-bulk-count">{t('bulk.selected', { count: selectedIds.size })}</span>
                     <button type="button" className="job-bulk-btn" disabled={bulkBusy}
-                      onClick={() => handleBulk({ isActive: true, scope: 'selected' })}>
+                      data-tour="jobs.enable-selected" onClick={() => handleBulk({ isActive: true, scope: 'selected' })}>
                       <Icon name="play_circle" size={16} />{t('bulk.enableSelected')}
                     </button>
                     <button type="button" className="job-bulk-btn is-danger" disabled={bulkBusy}
-                      onClick={() => handleBulk({ isActive: false, scope: 'selected' })}>
+                      data-tour="jobs.disable-selected" onClick={() => handleBulk({ isActive: false, scope: 'selected' })}>
                       <Icon name="pause_circle" size={16} />{t('bulk.disableSelected')}
                     </button>
                     <button type="button" className="job-bulk-btn is-quiet" disabled={bulkBusy}
@@ -1002,11 +1006,11 @@ function JobList() {
                       </button>
                     )}
                     <button type="button" className="job-bulk-btn" disabled={bulkBusy}
-                      onClick={() => handleBulk({ isActive: true, scope: 'all' })}>
+                      data-tour="jobs.enable-all" onClick={() => handleBulk({ isActive: true, scope: 'all' })}>
                       <Icon name="play_circle" size={16} />{t('bulk.enableAll')}
                     </button>
                     <button type="button" className="job-bulk-btn is-danger" disabled={bulkBusy}
-                      onClick={() => handleBulk({ isActive: false, scope: 'all' })}>
+                      data-tour="jobs.disable-all" onClick={() => handleBulk({ isActive: false, scope: 'all' })}>
                       <Icon name="pause_circle" size={16} />{t('bulk.disableAll')}
                     </button>
                   </>
@@ -1096,7 +1100,7 @@ function JobList() {
                           <ActionButton
                             intent="primary"
                             icon="play_arrow"
-                            title={job.isExternal ? t('actions.externalNoTrigger') : t('actions.triggerNow')}
+                            data-tour="jobs.run" title={job.isExternal ? t('actions.externalNoTrigger') : t('actions.triggerNow')}
                             onClick={(e) => handleTrigger(job, e)}
                             disabled={!job.isActive || triggering || job.isExternal}
                           />
@@ -1104,13 +1108,13 @@ function JobList() {
                             intent="edit"
                             icon="edit"
                             title={t('common:actions.edit')}
-                            to={`/jobs/${job.id}/edit`}
+                            data-tour="jobs.edit" to={`/jobs/${job.id}/edit`}
                           />
                           <ActionButton
                             intent="danger"
                             icon={deletingId === job.id ? 'progress_activity' : 'delete'}
                             spinning={deletingId === job.id}
-                            title={deletingId === job.id
+                            data-tour="jobs.delete" title={deletingId === job.id
                               ? t('common:state.deleting')
                               : job.isExternal ? t('actions.externalNoDelete') : t('common:actions.delete')}
                             onClick={() => handleDelete(job.id)}

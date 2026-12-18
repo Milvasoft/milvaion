@@ -46,10 +46,10 @@ function VersionHistory({ versions, onCompare, onRestore }) {
               </div>
               <div className="version-header-right">
                 <div className="version-actions" onClick={e => e.stopPropagation()}>
-                  <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => onCompare(version.version)} title={t('detail.versions.compareTitle')}>
+                  <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" data-tour="workflow.compare-version" onClick={() => onCompare(version.version)} title={t('detail.versions.compareTitle')}>
                     <Icon name="difference" size={14} /> {t('detail.versions.compare')}
                   </button>
-                  <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => onRestore(version.version)} title={t('detail.versions.restoreTitle')}>
+                  <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" data-tour="workflow.restore-version" onClick={() => onRestore(version.version)} title={t('detail.versions.restoreTitle')}>
                     <Icon name="restore" size={14} /> {t('detail.restore.action')}
                   </button>
                 </div>
