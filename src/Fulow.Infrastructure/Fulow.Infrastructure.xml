@@ -1071,6 +1071,15 @@
             </summary>
         </member>
         <member name="T:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService">
+            <content>
+            Child runs: sub-workflows and the items of loops.
+            </content>
+            <content>
+            Claiming runs, releasing them and marking forgotten ones.
+            </content>
+            <content>
+            Starting the runs of workflows with a schedule.
+            </content>
             <summary>
             Background service that orchestrates workflow (DAG) execution.
             </summary>
@@ -1087,6 +1096,95 @@
             refer to them (logs, occurrences) do not wait for them.
             </para>
             </remarks>
+            <content>
+            Saving, counting and publishing the steps that start.
+            </content>
+            <content>
+            What a pass does with one run: its definition, the state of its steps and the plan.
+            </content>
+            <content>
+            The step rows of a run, their payloads and the key-value steps.
+            </content>
+        </member>
+        <member name="T:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches">
+            <summary>
+            What the SubWorkflow and ForEach steps start in a pass.
+            </summary>
+            <param name="Runs">The runs they start.</param>
+            <param name="Iterations">The step runs of the ForEach items they start, or that could not start.</param>
+            <param name="WakeNow">Runs to look at again at once: an item of theirs could not start.</param>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches.#ctor(System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowStepRun},System.Collections.Generic.HashSet{System.Guid})">
+            <summary>
+            What the SubWorkflow and ForEach steps start in a pass.
+            </summary>
+            <param name="Runs">The runs they start.</param>
+            <param name="Iterations">The step runs of the ForEach items they start, or that could not start.</param>
+            <param name="WakeNow">Runs to look at again at once: an item of theirs could not start.</param>
+        </member>
+        <member name="P:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches.Runs">
+            <summary>The runs they start.</summary>
+        </member>
+        <member name="P:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches.Iterations">
+            <summary>The step runs of the ForEach items they start, or that could not start.</summary>
+        </member>
+        <member name="P:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches.WakeNow">
+            <summary>Runs to look at again at once: an item of theirs could not start.</summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.CreateChildRunsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},System.DateTime,System.Threading.CancellationToken)">
+            <summary>
+            Creates, in memory, the runs that SubWorkflow steps starting to wait in this pass start, and the runs of the next
+            items of waiting ForEach steps. A SubWorkflow whose run cannot be started fails with the reason; a ForEach item
+            whose run cannot be started fails alone.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.CompleteParentStepsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess,System.DateTime,System.Threading.CancellationToken)">
+            <summary>
+            Gives the outcome of child runs that ended in this pass to the steps that started them.
+            </summary>
+            <returns>The runs of those steps.</returns>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.SettleForEach(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,Milvasoft.Fulow.Sdk.Domain.WorkflowStepRun)">
+            <summary>
+            The outcome of a waiting ForEach whose items have all ended, which it takes now, so what follows it is planned in
+            this pass. Null for any other step run.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.SweepAsync(System.Threading.CancellationToken)">
+            <summary>
+            Marks the runs that nobody looked at for a sweep interval, and the runs of instances whose claim expired.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ClaimRunsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.DateTime,System.Threading.CancellationToken)">
+            <summary>
+            Claims runs that wait for the engine. A run another instance holds is skipped, not waited for.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ReleaseRunsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.Dictionary{System.Guid,System.Nullable{System.DateTime}},System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken,System.Collections.Generic.List{System.Guid})">
+            <summary>
+            Gives claimed runs back, with when they are due again. A run whose claim this instance lost is left alone.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.GetLostClaimsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Threading.CancellationToken)">
+            <summary>
+            Locks the claimed runs for the transaction and returns those whose claim this instance does not hold any more.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.GateStartsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.IEnumerable{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},System.Threading.CancellationToken)">
+            <summary>
+            Runs started in this pass that would go over the limit of their workflow, counted under a lock of the workflow.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.IsBodyRun(Milvasoft.Fulow.Sdk.Domain.WorkflowRun)">
+            <summary>
+            Whether the run runs the steps a ForEach or TryCatch holds: part of the run that started it, so it does not count
+            against the limits of the workflow.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.CheckCronWorkflowsAsync(System.Threading.CancellationToken)">
+            <summary>
+            Checks all active workflows with a cron expression and triggers a run if the schedule is due.
+            </summary>
         </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.#ctor(System.IServiceProvider,Microsoft.Extensions.Options.IOptions{Fulow.Application.Utils.Models.Options.WorkflowEngineOptions},Microsoft.Extensions.Logging.ILoggerFactory,Fulow.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry)">
             <summary>
@@ -1115,28 +1213,8 @@
         <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ExecuteWithMemoryTrackingAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.SweepAsync(System.Threading.CancellationToken)">
-            <summary>
-            Marks the runs that nobody looked at for a sweep interval, and the runs of instances whose claim expired.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ClaimRunsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.DateTime,System.Threading.CancellationToken)">
-            <summary>
-            Claims runs that wait for the engine. A run another instance holds is skipped, not waited for.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ReleaseRunsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.Dictionary{System.Guid,System.Nullable{System.DateTime}},System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken,System.Collections.Generic.List{System.Guid})">
-            <summary>
-            Gives claimed runs back, with when they are due again. A run whose claim this instance lost is left alone.
-            </summary>
-        </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.StopAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.CheckCronWorkflowsAsync(System.Threading.CancellationToken)">
-            <summary>
-            Checks all active workflows with a cron expression and triggers a run if the schedule is due.
-            </summary>
         </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ProcessWorkflowRunsAsync(System.Threading.CancellationToken)">
             <summary>
@@ -1149,53 +1227,20 @@
             publishes the steps after the commit.
             </summary>
         </member>
+        <member name="F:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.MaxRunDepth">
+            <summary>
+            Deepest nesting of runs started by steps.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.PublishRunUpdatesAsync(Fulow.Application.Interfaces.IJobOccurrenceEventPublisher,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowStepRun},System.Threading.CancellationToken)">
+            <summary>
+            Tells the clients what changed.
+            </summary>
+        </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.LoadConcurrencyGroupsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.IEnumerable{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Threading.CancellationToken)">
             <summary>
             Limits of the shared concurrency groups the runs belong to, and how many runs of each group are active outside them:
             running runs of other workflows and active job runs of the group.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.DetectRunChanges(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,System.DateTime,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{System.ValueTuple{Milvasoft.Fulow.Sdk.Domain.WorkflowRun,Milvasoft.Fulow.Sdk.Domain.JobOccurrence,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition}},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence})">
-            <summary>
-            Processes a single workflow run in memory: mutates run/step state and populates change lists.
-            No database calls — all persistence is batched at the caller level.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.CreateExpressionContext(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,System.ValueTuple{System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowEdgeDefinition}},System.DateTime)">
-            <summary>
-            What expressions of the run can read.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.BuildStepData(System.String,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition,Milvasoft.Fulow.Sdk.Domain.WorkflowRun,System.DateTime)">
-            <summary>
-            The job's data with the step's input.
-            </summary>
-            <exception cref="T:System.FormatException">The input cannot be applied.</exception>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.BindStepOccurrences(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.String@)">
-            <summary>
-            Every step occurrence must be bound to exactly one step. An occurrence that lost its binding (a partial update
-            in 1.6.0 cleared WorkflowStepId) is bound again when its job identifies the step unambiguously.
-            </summary>
-            <returns>false with <paramref name="error"/> when the run's occurrences cannot be bound to its steps.</returns>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ReconcileStepStatuses(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence})">
-            <summary>
-            A step is Running until its occurrence reaches a final status. Something that finishes the occurrence without
-            mirroring the step status (the zombie detector before 1.6.2, a direct cancel) would leave the run waiting on
-            it for ever, so the step status is taken from the occurrence's final status.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.IsStepRowWritable(Fulow.Infrastructure.Persistence.JobOccurrenceConcurrencyExtensions.LockedOccurrenceRow)">
-            <summary>
-            Whether the engine may still write a step occurrence row. A step that completed, or was skipped or cancelled
-            (by a run cancel that raced this pass), must not be set back to Queued or dispatched again.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.MapByStep(System.Collections.Generic.IEnumerable{Milvasoft.Fulow.Sdk.Domain.JobOccurrence})">
-            <summary>
-            The run's step occurrences by step id. Unbound occurrences are left out, and of duplicates the first is kept;
-            <see cref="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.BindStepOccurrences(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.String@)"/> fails a run with either before this matters.
             </summary>
         </member>
         <member name="T:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.CountedStatus">
@@ -1240,6 +1285,49 @@
             <summary>
             The rate limits a step spends: its own, and those of its job that the step does not name. A step that names a
             limit of its job sets the key and units of that limit for itself, so the units are not spent twice.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.DetectRunChanges(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,System.DateTime,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{System.ValueTuple{Milvasoft.Fulow.Sdk.Domain.WorkflowRun,Milvasoft.Fulow.Sdk.Domain.JobOccurrence,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition}},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence})">
+            <summary>
+            Processes a single workflow run in memory: mutates run/step state and populates change lists.
+            No database calls — all persistence is batched at the caller level.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.CreateExpressionContext(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,System.ValueTuple{System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowEdgeDefinition}},System.DateTime)">
+            <summary>
+            What expressions of the run can read.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.BuildStepData(System.String,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition,Milvasoft.Fulow.Sdk.Domain.WorkflowRun,System.DateTime)">
+            <summary>
+            The job's data with the step's input.
+            </summary>
+            <exception cref="T:System.FormatException">The input cannot be applied.</exception>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.BindStepOccurrences(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.String@)">
+            <summary>
+            Every step occurrence must be bound to exactly one step. An occurrence that lost its binding (a partial update
+            in 1.6.0 cleared WorkflowStepId) is bound again when its job identifies the step unambiguously.
+            </summary>
+            <returns>false with <paramref name="error"/> when the run's occurrences cannot be bound to its steps.</returns>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ReconcileStepStatuses(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence})">
+            <summary>
+            A step is Running until its occurrence reaches a final status. Something that finishes the occurrence without
+            mirroring the step status (the zombie detector before 1.6.2, a direct cancel) would leave the run waiting on
+            it for ever, so the step status is taken from the occurrence's final status.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.IsStepRowWritable(Fulow.Infrastructure.Persistence.JobOccurrenceConcurrencyExtensions.LockedOccurrenceRow)">
+            <summary>
+            Whether the engine may still write a step occurrence row. A step that completed, or was skipped or cancelled
+            (by a run cancel that raced this pass), must not be set back to Queued or dispatched again.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.MapByStep(System.Collections.Generic.IEnumerable{Milvasoft.Fulow.Sdk.Domain.JobOccurrence})">
+            <summary>
+            The run's step occurrences by step id. Unbound occurrences are left out, and of duplicates the first is kept;
+            <see cref="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.BindStepOccurrences(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.String@)"/> fails a run with either before this matters.
             </summary>
         </member>
         <member name="T:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass">
@@ -1287,6 +1375,21 @@
             What the nodes that start to wait in this pass wait for. The correlation is evaluated once, when the wait starts.
             </summary>
         </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.GetRunResults(Milvasoft.Fulow.Sdk.Domain.WorkflowRun)">
+            <summary>
+            The results of the steps of a run that no other step follows, by step key.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.GetRecordedNodes(Milvasoft.Fulow.Sdk.Domain.WorkflowRun)">
+            <summary>
+            Recorded outcomes of the nodes without a job.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.GetWake(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass,System.DateTime,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.StepDispatch})">
+            <summary>
+            When a run that this pass worked on is due again; null when it waits for something to happen.
+            </summary>
+        </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ExecuteKvNodesAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},System.DateTime,System.Threading.CancellationToken)">
             <summary>
             Runs the KV and file data nodes that started in this pass and gives each its outcome, so it is recorded as done with the pass.
@@ -1314,81 +1417,6 @@
             its reference.
             </summary>
         </member>
-        <member name="F:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.MaxRunDepth">
-            <summary>
-            Deepest nesting of runs started by steps.
-            </summary>
-        </member>
-        <member name="T:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches">
-            <summary>
-            What the SubWorkflow and ForEach steps start in a pass.
-            </summary>
-            <param name="Runs">The runs they start.</param>
-            <param name="Iterations">The step runs of the ForEach items they start, or that could not start.</param>
-            <param name="WakeNow">Runs to look at again at once: an item of theirs could not start.</param>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches.#ctor(System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowStepRun},System.Collections.Generic.HashSet{System.Guid})">
-            <summary>
-            What the SubWorkflow and ForEach steps start in a pass.
-            </summary>
-            <param name="Runs">The runs they start.</param>
-            <param name="Iterations">The step runs of the ForEach items they start, or that could not start.</param>
-            <param name="WakeNow">Runs to look at again at once: an item of theirs could not start.</param>
-        </member>
-        <member name="P:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches.Runs">
-            <summary>The runs they start.</summary>
-        </member>
-        <member name="P:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches.Iterations">
-            <summary>The step runs of the ForEach items they start, or that could not start.</summary>
-        </member>
-        <member name="P:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches.WakeNow">
-            <summary>Runs to look at again at once: an item of theirs could not start.</summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.CreateChildRunsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},System.DateTime,System.Threading.CancellationToken)">
-            <summary>
-            Creates, in memory, the runs that SubWorkflow steps starting to wait in this pass start, and the runs of the next
-            items of waiting ForEach steps. A SubWorkflow whose run cannot be started fails with the reason; a ForEach item
-            whose run cannot be started fails alone.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.CompleteParentStepsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess,System.DateTime,System.Threading.CancellationToken)">
-            <summary>
-            Gives the outcome of child runs that ended in this pass to the steps that started them.
-            </summary>
-            <returns>The runs of those steps.</returns>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.GetRunResults(Milvasoft.Fulow.Sdk.Domain.WorkflowRun)">
-            <summary>
-            The results of the steps of a run that no other step follows, by step key.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.GetRecordedNodes(Milvasoft.Fulow.Sdk.Domain.WorkflowRun)">
-            <summary>
-            Recorded outcomes of the nodes without a job.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.SettleForEach(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,Milvasoft.Fulow.Sdk.Domain.WorkflowStepRun)">
-            <summary>
-            The outcome of a waiting ForEach whose items have all ended, which it takes now, so what follows it is planned in
-            this pass. Null for any other step run.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.GetLostClaimsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Threading.CancellationToken)">
-            <summary>
-            Locks the claimed runs for the transaction and returns those whose claim this instance does not hold any more.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.GateStartsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.IEnumerable{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},System.Threading.CancellationToken)">
-            <summary>
-            Runs started in this pass that would go over the limit of their workflow, counted under a lock of the workflow.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.IsBodyRun(Milvasoft.Fulow.Sdk.Domain.WorkflowRun)">
-            <summary>
-            Whether the run runs the steps a ForEach or TryCatch holds: part of the run that started it, so it does not count
-            against the limits of the workflow.
-            </summary>
-        </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.SaveStepRunsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.IEnumerable{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess,System.Threading.CancellationToken)">
             <summary>
             Records the state of every step and node of the runs, in the caller's transaction.
@@ -1403,16 +1431,6 @@
         <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.GetChangedStepRunsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Threading.CancellationToken)">
             <summary>
             Locks the step runs of the runs and returns the runs one of whose step runs changed since it was read.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.GetWake(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass,System.DateTime,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.StepDispatch})">
-            <summary>
-            When a run that this pass worked on is due again; null when it waits for something to happen.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.PublishRunUpdatesAsync(Fulow.Application.Interfaces.IJobOccurrenceEventPublisher,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowStepRun},System.Threading.CancellationToken)">
-            <summary>
-            Tells the clients what changed.
             </summary>
         </member>
         <member name="T:Fulow.Infrastructure.BackgroundServices.WorkflowKnowledgeService">
