@@ -1,11 +1,17 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiPublicUrl, apiRoot, configuredApiUrl } from './runtimeConfig'
 import { webhookUrl } from '../pages/Workflows/webhookTrigger'
 
 // The tests run in node: a window with the dashboard's address stands in for the browser's.
 globalThis.window ??= { location: { origin: 'https://m.example.com' } }
 
-afterEach(() => { delete window.__FULOW_CONFIG__ })
+// The .env file points at a local API; what is tested here is the value from config.js.
+beforeEach(() => { vi.stubEnv('VITE_API_URL', '') })
+
+afterEach(() => {
+  delete window.__FULOW_CONFIG__
+  vi.unstubAllEnvs()
+})
 
 describe('runtimeConfig', () => {
   it('uses the dashboard address when no API address is configured', () => {
