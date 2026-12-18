@@ -31,6 +31,9 @@ const STATUS = {
 
 const AWAITING = 1
 
+// The events that end a stream.
+const STREAM_ENDS = ['done', 'stopped', 'error']
+
 // Reasons a turn ended that are worth a note, keyed by the reason the API sends.
 const DONE_NOTES = {
   max_tokens: 'doneNotes.maxTokens',
@@ -208,12 +211,6 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
   useEffect(() => {
     loadSettings().catch(() => setSettings(null))
     inputRef.current?.focus()
-
-    // Leaving does not stop the assistant: the server finishes the work and keeps it in the conversation.
-    return () => {
-      abortRef.current?.abort()
-      clearTimeout(followRef.current)
-    }
   }, [loadSettings])
 
   useEffect(() => {
@@ -257,6 +254,23 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
 
     followRef.current = setTimeout(tick, 2000)
   }, [])
+
+  // Leaving does not stop the assistant: the server finishes the work and keeps it in the conversation. When the panel
+  // stays and only this effect runs again (React does that when the code is replaced while the page is open), what it
+  // was working on is followed, otherwise the answer would never appear.
+  const leftRef = useRef(false)
+  useEffect(() => {
+    if (leftRef.current && conversationIdRef.current) follow(conversationIdRef.current)
+    leftRef.current = false
+
+    return () => {
+      leftRef.current = !!(abortRef.current || followRef.current)
+      abortRef.current?.abort()
+      abortRef.current = null
+      clearTimeout(followRef.current)
+      followRef.current = null
+    }
+  }, [follow])
 
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
@@ -410,9 +424,16 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
     setNote('')
 
     try {
+      let ended = false
       for await (const event of start(controller.signal)) {
         if (abortRef.current !== controller) return
+        if (STREAM_ENDS.includes(event.type)) ended = true
         apply(event)
+      }
+      // Closed without saying how it ended (the server is restarting): what it kept is read from the conversation.
+      if (!ended && abortRef.current === controller && conversationIdRef.current) {
+        abortRef.current = null
+        follow(conversationIdRef.current)
       }
     } catch (err) {
       // Aborted by opening another conversation: that one goes on on the server.
@@ -423,7 +444,10 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
         follow(conversationIdRef.current)
       } else setError(err.message || t('errors.failed'))
     } finally {
-      if (abortRef.current === controller) setBusy(false)
+      if (abortRef.current === controller) {
+        abortRef.current = null
+        setBusy(false)
+      }
       if (isPage) loadConversations()
     }
   }
