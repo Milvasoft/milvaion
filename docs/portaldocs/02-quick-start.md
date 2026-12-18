@@ -7,331 +7,94 @@ description: Get Fulow up and running in minutes.
 
 # Quick Start
 
-Get Fulow running locally and execute your first job in **under 10 minutes**.
+Get Fulow running and your first workflow finished in a few minutes. You need Docker with Docker Compose, and a browser.
 
-## Prerequisites
+## Step 1: Start it
 
-You need:
-
-- **Docker Desktop** (v20.10+) with Docker Compose
-- **Web browser** for the dashboard and built-in Open Api Rest Client
-- (Optional )**curl** or a REST client (Postman, Insomnia)
-
-Verify Docker is installed:
+One file starts PostgreSQL, Redis, RabbitMQ, file storage, the API and six ready-made workers. All images are prebuilt.
 
 ```bash
-docker --version
-# Docker version 24.0.0 or higher
-
-docker compose version
-# Docker Compose version v2.20.0 or higher
+curl -O https://raw.githubusercontent.com/Milvasoft/fulow/master/deploy/compose/all-in-one.yml
+docker compose -f all-in-one.yml up -d
 ```
 
-## Step 1: Start the Stack
-
-Create a file named `docker-compose.yml`:
-
-```yaml
-version: '3.8'
-
-services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: fulow-postgres
-    environment:
-      POSTGRES_DB: FulowDb
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres123
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
-  redis:
-    image: redis:7-alpine
-    container_name: fulow-redis
-    ports:
-      - "6379:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
-  rabbitmq:
-    image: rabbitmq:3-management-alpine
-    container_name: fulow-rabbitmq
-    environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
-    ports:
-      - "5672:5672"
-      - "15672:15672"
-    healthcheck:
-      test: ["CMD", "rabbitmqctl", "status"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  fulow-api:
-    image: milvasoft/fulow-api:latest
-    container_name: fulow-api
-    ports:
-      - "5000:5000"
-    environment:
-      - ConnectionStrings__DefaultConnectionString=Host=postgres;Port=5432;Database=FulowDb;Username=postgres;Password=postgres123
-      - FulowConfig__Redis__ConnectionString=redis:6379
-      - FulowConfig__RabbitMQ__Host=rabbitmq
-      - FULOW_ROOT_PASSWORD=admin
-      - MILVA_ENV=dev
-      - FulowConfig__Developer__ApiDocsEnabled=true
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-
-  test-worker:
-    image: milvasoft/fulow-sampleworker:latest
-    container_name: fulow-test-worker
-    environment:
-      - Worker__WorkerId=sample-worker
-      - Worker__RabbitMQ__Host=rabbitmq
-      - Worker__Redis__ConnectionString=redis:6379
-    depends_on:
-      - fulow-api
-
-volumes:
-  postgres_data:
-```
-
-Start all services:
+The first start downloads the images. After that it takes under a minute and uses about 1 GB of memory. Check it with:
 
 ```bash
-docker compose up -d
+docker compose -f all-in-one.yml ps
 ```
 
-Wait 30-60 seconds for all services to initialize, then verify:
+Port 5000 is taken? Start it with `FULOW_PORT=5055 docker compose -f all-in-one.yml up -d`. For a smaller setup without Redis and RabbitMQ, see [Deployment](07-deployment.md).
+
+## Step 2: Sign in
+
+Nothing has a default password. The API writes a one-time setup token to its log:
 
 ```bash
-docker compose ps
+docker compose -f all-in-one.yml logs api | grep "setup token"
 ```
 
-You should see all containers running:
+On Windows PowerShell, use `Select-String "setup token"` instead of `grep`.
 
-```
-NAME                  STATUS          PORTS
-fulow-api          Up              0.0.0.0:5000->5000/tcp
-fulow-postgres     Up (healthy)    0.0.0.0:5432->5432/tcp
-fulow-rabbitmq     Up (healthy)    5672/tcp, 0.0.0.0:15672->15672/tcp
-fulow-redis        Up (healthy)    0.0.0.0:6379->6379/tcp
-fulow-test-worker  Up              
-```
+Open **http://localhost:5000**, enter the token and choose a password for `rootuser`.
 
-## Step 2: Access the Dashboard and Rest Client
+## Step 3: Run a workflow
 
-### Dashboard 
+1. Open **Workflows** and click **Start from a template**.
+2. On **Two calls at the same time**, click **Use template**. It opens in the builder.
+3. Click **Test**. The two calls run side by side on the HTTP worker, and the last step puts the answers together.
 
-Open your browser: **http://localhost:5000**
+Click a step to see its input, output and logs. The other templates need an account first, such as Slack or an AI key; the card says which.
 
-You'll see the Fulow dashboard. 
+A template is created paused. Turn the workflow on in its **Settings** when its schedule or triggers should start it.
 
-![Fulow Dashboard](./src/dashboard_login.png)
+## Step 4: Schedule a job
 
-Default username is `rootuser`. System-wide access is permitted. If you didn't set `FULOW_ROOT_PASSWORD` in docker-compose, the dashboard asks for a [setup token](07-deployment.md#first-run-setup) to set the password:
+A job is one piece of work with a schedule. In **Jobs**, click **Create Job**, pick the HTTP worker and its `HttpRequestSenderJob`, enter an address and the schedule `0 * * * * *` (every minute, seconds first), and save.
 
-```bash
-docker logs fulow-api 2>&1 | grep "setup token"
-```
-
-### Rest Client 
-
-Open your browser: **http://localhost:5000/api/documentation/index.html**
-
-You'll see the Fulow rest client. It is on because the compose file above sets `FulowConfig__Developer__ApiDocsEnabled=true` (the repository's `docker-compose.yml` reads it from `FULOW_API_DOCS_ENABLED` in `.env`); it is off by default; authorize with the access token returned by the login endpoint.
-![Fulow Dashboard](./src/scalar.png)
-
-Without proxy, the api will serve only http. For http/https switch on rest client;
-![Fulow Dashboard](./src/scalar_http_change.png)
-
-## Step 3: Create Your First Job
-
-Use the Dashboard UI, Rest Client or make an API call. API calls need a credential: create an API key in the dashboard (see [Api Keys](24-api-keys.md)) and export it as `FULOW_API_KEY`.
+The same over the API, with a key from **Settings → API keys** (see [API Keys](24-api-keys.md)):
 
 ```bash
 curl -X POST http://localhost:5000/api/v1/jobs/job \
   -H "X-ApiKey: $FULOW_API_KEY" \
   -H "Content-Type: application/json" \
-  -H "Accept-Language: en-US" \
   -d '{
-    "displayName": "My First Job",
-    "description": "This is a test job!",
-    "tags": "test,first-job",
-    "workerId": "sample-worker",
-    "selectedJobName": "TestJob",
+    "displayName": "My first job",
+    "workerId": "http-worker-01",
+    "selectedJobName": "HttpRequestSenderJob",
     "cronExpression": "0 * * * * *",
-    "executeAt": null,
     "isActive": true,
-    "concurrentExecutionPolicy": 0,
-    "executionTimeoutSeconds": null,
-    "jobData": "{\"message\": \"Hello from Fulow!\"}"
+    "jobData": "{\"url\": \"https://example.com\", \"method\": \"GET\"}"
   }'
 ```
 
-**What this does:**
-
-| Field | Value | Meaning |
-|-------|-------|---------|
-| `displayName` | "My First Job" | Human-readable name shown in dashboard |
-| `description` | "This is a test job!" | Human-readable description shown in dashboard |
-| `tags` | "test,first-job" | Comma seperated tags for job grouping. |
-| `workerId` | "sample-worker" | Routes to the test worker. This must be exactly the same as your worker configuration. |
-| `selectedJobName` | "TestJob" | Job class name in worker. Must match a job class in the worker |
-| `cronExpression` | `0 * * * * *` | Schedule configuration, six fields with seconds first. Runs every minute |
-| `executeAt` | "2026-01-15T15:39:00.000Z" | One time job schedule time. Send `null` for the recurring jobs. If both `cronExpression` and `executeAt` sent, `cronExpression` have priority. |
-| `concurrentExecutionPolicy` | 0 -> Skip , 1 -> Queue | Scheduling mechanism when concurrent execution happens. |
-| `isActive` | `true` | Job is active or not. Deactivated jobs will not create executions. |
-| `executionTimeoutSeconds` | `null` | Seconds a run may take before the worker cancels it. `null` uses the worker default (3600). |
-| `jobData` | JSON object | Data passed to the job |
-
-You should receive:
-
-```json
-{
-    "isSuccess": true,
-    "statusCode": 200,
-    "messages": [
-        {
-            "key": "",
-            "message": "Operation successful!",
-            "type": 1
-        }
-    ],
-    "data": "019bbd29-3321-7a70-9015-489f703db53f",
-    "metadatas": []
-}
-```
-
-The `data` field is your new Job ID.
-
-## Step 4: Watch It Run
-
-### Option A: Dashboard (Recommended)
-
-1. Go to **http://localhost:5000**
-2. Login with your credentials.
-3. Click **Jobs** in the sidebar
-4. Click your job name
-5. Wait up to 1 minute for the cron trigger
-6. See the **Execution History** populate with occurrences in real-time
-7. Click an occurrence to see real-time logs
-
-### Option B: Worker Logs
+The answer holds the job's id in `data`. Open the job to see its runs and their logs as they happen. To start it by hand:
 
 ```bash
-docker logs -f fulow-test-worker
-```
-
-Expected output when job runs:
-
-```
-TestJob started!
-Job ID: f47ac10b-58cc-4372-a567-0e02b2c3d479
-Job Type: TestJob
-...
-Processing step 1/5...
-Processing step 2/5...
-...
-TestJob completed successfully!
-```
-
-## Step 5: Trigger Manually (Optional)
-
-Don't want to wait for cron → Trigger immediately via Dashboard or:
-
-```bash
-curl -X POST "http://localhost:5000/api/v1/jobs/job/trigger" \
+curl -X POST http://localhost:5000/api/v1/jobs/job/trigger \
   -H "X-ApiKey: $FULOW_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{
-    "jobId": "YOUR_JOB_ID",
-    "reason": "Manual test",
-    "force": true
-  }'
+  -d '{ "jobId": "YOUR_JOB_ID", "reason": "Manual test" }'
 ```
 
-## Verify the System
-
-### API Health
+## Stop it
 
 ```bash
-curl http://localhost:5000/api/v1/healthcheck
+docker compose -f all-in-one.yml down       # keeps the data
+docker compose -f all-in-one.yml down -v    # deletes the data too
 ```
 
-### List Workers
+## When something does not work
 
-```bash
-curl -X PATCH http://localhost:5000/api/v1/workers \
-  -H "X-ApiKey: $FULOW_API_KEY" -H "Content-Type: application/json" -d '{}'
-```
+| What you see | What to check |
+|---|---|
+| The dashboard does not open | `docker compose -f all-in-one.yml logs api`. On the first start the API waits for PostgreSQL and creates the tables. |
+| A job stays queued | Its worker is not online: look at **Workers**. |
+| A step asks for a connection | The template needs an account. Add it under **Settings → Connectors** and pick it in the step. |
 
-### List Job Occurrences(Executions)
+## Next
 
-```bash
-curl -X PATCH "http://localhost:5000/api/v1/jobs/occurrences" \
-  -H "X-ApiKey: $FULOW_API_KEY" -H "Content-Type: application/json" -d '{}'
-```
-
-### RabbitMQ Management
-
-Open **http://localhost:15672** (guest/guest) to see queues and message flow.
-
-## Cleanup
-
-Stop all services:
-
-```bash
-docker compose down
-```
-
-Stop and delete all data (fresh start):
-
-```bash
-docker compose down -v
-```
-
-## Troubleshooting
-
-### "Job not executing"
-
-1. Check worker is running: `docker compose ps`
-2. Check worker logs: `docker logs fulow-test-worker`
-3. Verify job is active in dashboard
-4. Check RabbitMQ has queues: http://localhost:15672 → Queues
-
-### "API won't start"
-
-1. Check PostgreSQL is healthy: `docker logs fulow-postgres`
-2. Wait for migrations: `docker logs fulow-api | grep -i migration`
-3. Port conflict → Change `5000:5000` to `5001:5000`
-
-### "Worker can't connect"
-
-1. Ensure worker is on same Docker network
-2. Use container names (`rabbitmq`, `redis`) in connection strings, not `localhost`
-3. Check RabbitMQ is healthy: `docker logs fulow-rabbitmq`
-
-## What's Next?
-
-Now that Fulow is running:
-
-1. **[Core Concepts](03-core-concepts.md)** - Understand the architecture
-2. **[Your First Worker](04-your-first-worker.md)** - Create a custom worker with your own jobs
-3. **[Configuration Reference](06-configuration.md)** - All available settings
+- [Workflows](20-workflows.md): every step type, expressions and triggers
+- [Core concepts](03-core-concepts.md): jobs, occurrences and workers
+- [Your first worker](04-your-first-worker.md): run your own code
+- [Deployment](07-deployment.md): production setups

@@ -902,6 +902,16 @@ Set a **Cron Expression** on the workflow. The engine automatically triggers the
 
 ---
 
+## Starting from a Template
+
+**Workflows → Start from a template** lists ready-made workflows: checks with an alert, reports by e-mail, forms with an approval, AI agents, calls to apps. The chips on a card say what to set up first.
+
+**Use template** creates the workflow paused and opens it in the builder. It picks the online worker for each job, the project's connection for each app and its AI connection. Where the project has none, the step keeps a placeholder and the builder asks for one. A template with a form or a chat page creates that trigger too.
+
+`GET /api/v1/workflows/templates` returns the same list; `workflow` in each item is a body for `POST /api/v1/workflows/workflow`.
+
+---
+
 ## Building a Workflow (Step-by-Step)
 
 ### 1. Open the Builder

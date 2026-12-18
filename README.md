@@ -29,17 +29,21 @@
   <img src="./docs/src/ai-workflow.webp" alt="Asking the Fulow assistant for a workflow in plain words: it builds the steps on the canvas, and the first run finishes live in the editor" width="900" />
 </p>
 
-## Run it locally
+## Run it in two minutes
+
+You need Docker. One file starts PostgreSQL, the API and six ready-made workers (HTTP, SQL, email, AI, reports, maintenance) from prebuilt images:
 
 ```bash
-git clone https://github.com/Milvasoft/fulow.git && cd fulow
-cp .env.example .env
-docker compose up -d
+curl -O https://raw.githubusercontent.com/Milvasoft/fulow/master/deploy/compose/all-in-one.yml
+docker compose -f all-in-one.yml up -d
+docker compose -f all-in-one.yml logs api | grep "setup token"
 ```
 
-The first start builds the API and a sample worker from source, which takes a few minutes. Then open **http://localhost:5000** and sign in as `rootuser` with the `FULOW_ROOT_PASSWORD` from `.env`. A sample worker starts with the stack, so you can build a workflow or schedule a job right away.
+Open **http://localhost:5000**, enter the token and choose a password for `rootuser`. Then open **Workflows → Start from a template** and run your first workflow. Every secret is generated on the first start; there is no default password.
 
-Want the smallest setup? [`deploy/compose/standalone.yml`](deploy/compose/standalone.yml) runs only PostgreSQL and the API, and workers connect over HTTP. On Kubernetes, use the [Helm chart](#kubernetes).
+- **Smallest setup:** [`standalone.yml`](deploy/compose/standalone.yml) runs only PostgreSQL, file storage and the API. Workers connect over HTTP.
+- **Kubernetes:** use the [Helm chart](#kubernetes).
+- **From source:** `git clone https://github.com/Milvasoft/fulow.git && cd fulow && cp .env.example .env && docker compose up -d` builds the API and a sample worker.
 
 ## Why Fulow
 
@@ -133,14 +137,18 @@ Any other language can use the [worker protocol](./docs/githubdocs/WORKER-PROTOC
 
 ## How Fulow compares
 
-| | Fulow | n8n | Hangfire | Quartz.NET |
-|---|---|---|---|---|
-| Visual workflow builder | ✅ | ✅ | ❌ | ❌ |
-| Steps run on your own distributed workers | ✅ | Queue mode, same codebase | ❌ | ❌ |
-| Workers in 8 languages | ✅ | JS and Python code steps | .NET | .NET |
-| Holiday calendars and missed-run policies | ✅ | ❌ | ❌ | ✅ |
-| SSO and multiple projects in the free version | ✅ | ❌ | ❌ | ❌ |
-| License | Apache 2.0 | Sustainable Use | LGPL / commercial | Apache 2.0 |
+| | Fulow | n8n | Windmill | Temporal | Hatchet |
+|---|---|---|---|---|---|
+| License | Apache 2.0 | Sustainable Use + paid features | AGPLv3 + paid features | MIT | MIT |
+| Workflows are made in | Canvas, YAML or code | Canvas | Canvas, YAML or scripts | Code | Code |
+| Languages for your own steps | .NET, Node.js, Go, Python, Java, PHP, Rust, Ruby | JavaScript, Python | Many script languages | Go, Java, Python, TypeScript, .NET, Ruby, PHP, Rust | Python, TypeScript, Go, Ruby |
+| Resumes after a crash | ✅ | Partly | Partly | ✅ | ✅ |
+| Built-in AI agent step | ✅ | ✅ | ✅ | ❌ | ❌ |
+| SSO and LDAP in the free version | ✅ | ❌ | Partly | Partly | Partly |
+| Prebuilt app integrations | About 25 | Hundreds | Many | ❌ | ❌ |
+| Managed cloud | ❌ | ✅ | ✅ | ✅ | ✅ |
+
+Choose n8n when you need an integration Fulow does not have yet, or a hosted service. Details: [vs n8n](https://www.fulow.dev/vs/n8n) · [vs Windmill](https://www.fulow.dev/vs/windmill) · [vs Temporal](https://www.fulow.dev/vs/temporal) · [vs Hatchet](https://www.fulow.dev/vs/hatchet) · [vs Hangfire](https://www.fulow.dev/vs/hangfire) · [vs Quartz.NET](https://www.fulow.dev/vs/quartz-net).
 
 The [introduction](https://portal.milvasoft.com/docs/fulow/2.0/introduction) has the full comparison and says when Fulow is not the right fit.
 
