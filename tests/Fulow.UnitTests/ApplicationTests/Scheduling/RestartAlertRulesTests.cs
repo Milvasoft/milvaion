@@ -21,20 +21,24 @@ public class RestartAlertRulesTests
     };
 
     [Fact]
-    public void HasLiveReplacement_ShouldBeTrue_WhenTheWorkerCameBackUnderANewInstance()
-        => RestartAlertRules.HasLiveReplacement(Worker(("old", 115), ("new", 5)), "old", _now, 60).Should().BeTrue();
+    public void IsBack_ShouldBeTrue_WhenTheWorkerCameBackUnderANewInstance()
+        => RestartAlertRules.IsBack(Worker(("old", 115), ("new", 5)), _now, 60).Should().BeTrue();
 
     [Fact]
-    public void HasLiveReplacement_ShouldBeFalse_WhenOnlyTheDeadInstanceIsThere()
-        => RestartAlertRules.HasLiveReplacement(Worker(("old", 115)), "old", _now, 60).Should().BeFalse();
+    public void IsBack_ShouldBeFalse_WhenOnlyTheDeadInstanceIsThere()
+        => RestartAlertRules.IsBack(Worker(("old", 115)), _now, 60).Should().BeFalse();
 
     [Fact]
-    public void HasLiveReplacement_ShouldBeFalse_WhenTheOtherInstanceIsDeadToo()
-        => RestartAlertRules.HasLiveReplacement(Worker(("old", 115), ("other", 90)), "old", _now, 60).Should().BeFalse();
+    public void IsBack_ShouldBeTrue_WhenTheSameInstanceSendsHeartbeatsAgain()
+        => RestartAlertRules.IsBack(Worker(("old", 5)), _now, 60).Should().BeTrue();
 
     [Fact]
-    public void HasLiveReplacement_ShouldBeFalse_WhenTheWorkerIsGone()
-        => RestartAlertRules.HasLiveReplacement(null, "old", _now, 60).Should().BeFalse();
+    public void IsBack_ShouldBeFalse_WhenTheOtherInstanceIsDeadToo()
+        => RestartAlertRules.IsBack(Worker(("old", 115), ("other", 90)), _now, 60).Should().BeFalse();
+
+    [Fact]
+    public void IsBack_ShouldBeFalse_WhenTheWorkerIsGone()
+        => RestartAlertRules.IsBack(null, _now, 60).Should().BeFalse();
 
     [Fact]
     public void BuildMisfireAlerts_ShouldAlertEachJob_WhenOnlyAFewMissed()

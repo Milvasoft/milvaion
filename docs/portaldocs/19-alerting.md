@@ -140,7 +140,7 @@ Fulow supports the following built-in alert types:
 | 3 | `ZombieOccurrenceDetected` | Job stuck in running state | Warning |
 | 4 | `JobAutoDisabled` | Job disabled after consecutive failures | Warning |
 | 5 | `QueueDepthCritical` | Message queue depth exceeded threshold | Critical |
-| 6 | `WorkerDisconnected` | Worker instance stopped heartbeating and the worker did not come back under a new instance within 60 seconds (a restart is not reported) | Warning |
+| 6 | `WorkerDisconnected` | Worker instance stopped heartbeating and the worker did not come back, as the same or a new instance, within 60 seconds (neither a restart nor heartbeats held up for a moment, for example by a slow database, is reported) | Warning |
 | 7 | `RedisConnectionFailed` | Redis connection lost | Critical |
 | 8 | `RabbitMQConnectionFailed` | RabbitMQ connection lost | Critical |
 | 9 | `JobExecutionFailed` | Job execution failed | Error |

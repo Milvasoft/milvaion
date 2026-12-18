@@ -429,7 +429,7 @@ public class WorkerAutoDiscoveryService(IWorkerStore redisWorkerService,
     }
 
     /// <summary>
-    /// Dead instances waiting for a replacement before they are reported, by instance id.
+    /// Dead instances waiting for their worker to come back before they are reported, by instance id.
     /// </summary>
     private readonly ConcurrentDictionary<string, PendingDisconnect> _pendingDisconnects = new();
 
@@ -440,7 +440,7 @@ public class WorkerAutoDiscoveryService(IWorkerStore redisWorkerService,
 
     /// <summary>
     /// Reports the dead instances whose worker did not come back within <see cref="RestartAlertRules.DisconnectGrace"/>,
-    /// and drops, without an alert, those whose worker is running again under a new instance (a restart).
+    /// and drops, without an alert, those whose worker is running again: a restart, or heartbeats that were held up.
     /// </summary>
     private void FlushPendingDisconnects(List<CachedWorker> workers, DateTime now)
     {
@@ -449,10 +449,10 @@ public class WorkerAutoDiscoveryService(IWorkerStore redisWorkerService,
             var worker = workers?.FirstOrDefault(w => w.WorkerId == pending.WorkerId);
             var heartbeatTimeoutSeconds = worker?.Metadata?.HeartbeatInterval > 0 ? worker.Metadata.HeartbeatInterval * 3 : 60;
 
-            if (RestartAlertRules.HasLiveReplacement(worker, instanceId, now, heartbeatTimeoutSeconds))
+            if (RestartAlertRules.IsBack(worker, now, heartbeatTimeoutSeconds))
             {
                 _pendingDisconnects.TryRemove(instanceId, out _);
-                _logger.Information("Worker {WorkerId} is back under a new instance; instance {InstanceId} is not reported as disconnected", pending.WorkerId, instanceId);
+                _logger.Information("Worker {WorkerId} is back; instance {InstanceId} is not reported as disconnected", pending.WorkerId, instanceId);
                 continue;
             }
 
@@ -492,7 +492,7 @@ public class WorkerAutoDiscoveryService(IWorkerStore redisWorkerService,
     /// <summary>
     /// Background task that detects dead worker instances (no heartbeat) and cleans up their consumer counts.
     /// Runs every 30 seconds to detect workers that haven't sent heartbeat for 60+ seconds. A dead instance is reported only
-    /// if its worker has not come back under a new instance within <see cref="RestartAlertRules.DisconnectGrace"/>.
+    /// if its worker has not come back within <see cref="RestartAlertRules.DisconnectGrace"/>.
     /// </summary>
     private async Task CleanupZombieWorkersAsync(CancellationToken stoppingToken)
     {
@@ -536,7 +536,7 @@ public class WorkerAutoDiscoveryService(IWorkerStore redisWorkerService,
                         }
                     }
 
-                    // After the scan, so an instance found dead now is dropped at once if its replacement is already up.
+                    // After the scan, so an instance found dead now is dropped at once if its worker is already back.
                     FlushPendingDisconnects(workers, DateTime.UtcNow);
                 }
                 catch (OperationCanceledException)

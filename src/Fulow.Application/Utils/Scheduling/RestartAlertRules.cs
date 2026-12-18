@@ -9,13 +9,13 @@ namespace Fulow.Application.Utils.Scheduling;
 /// <remarks>
 /// When the API or a worker host restarts, every worker instance stops heartbeating at once and every job due in
 /// the gap is overdue at once. Alerting each of them separately told the same story dozens of times (and once per
-/// recipient). A worker that is back with a new instance is not disconnected, and jobs missed together are one
+/// recipient). A worker that is back, with a new instance or the same one, is not disconnected, and jobs missed together are one
 /// event: these rules decide both.
 /// </remarks>
 public static class RestartAlertRules
 {
     /// <summary>
-    /// How long a dead worker instance waits for a replacement before it is reported as disconnected.
+    /// How long a dead worker instance waits for its worker to come back before it is reported as disconnected.
     /// </summary>
     public static readonly TimeSpan DisconnectGrace = TimeSpan.FromSeconds(60);
 
@@ -30,12 +30,12 @@ public static class RestartAlertRules
     public const int MisfireSummaryMaxNames = 10;
 
     /// <summary>
-    /// Whether <paramref name="worker"/> has a live instance other than <paramref name="deadInstanceId"/>: one whose
-    /// last heartbeat is within <paramref name="heartbeatTimeoutSeconds"/> of <paramref name="now"/>.
+    /// Whether <paramref name="worker"/> has a live instance: one whose last heartbeat is within
+    /// <paramref name="heartbeatTimeoutSeconds"/> of <paramref name="now"/>. It may be the one that was found dead: when
+    /// only its heartbeats were held up (a slow database or disk, a lost connection), it goes on under the same id.
     /// </summary>
-    public static bool HasLiveReplacement(CachedWorker worker, string deadInstanceId, DateTime now, double heartbeatTimeoutSeconds)
-        => worker?.Instances?.Any(i => i.InstanceId != deadInstanceId
-                                       && i.LastHeartbeat != default
+    public static bool IsBack(CachedWorker worker, DateTime now, double heartbeatTimeoutSeconds)
+        => worker?.Instances?.Any(i => i.LastHeartbeat != default
                                        && (now - i.LastHeartbeat).TotalSeconds <= heartbeatTimeoutSeconds) == true;
 
     /// <summary>
