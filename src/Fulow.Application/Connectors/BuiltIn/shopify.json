@@ -1,0 +1,311 @@
+{
+  "key": "shopify",
+  "name": "Shopify",
+  "version": 1,
+  "description": "Read orders, add customers and tags, or run any Admin GraphQL request on a Shopify store.",
+  "icon": "shopping_cart",
+  "baseUrl": "",
+  "settings": [
+    {
+      "name": "apiVersion",
+      "label": "API version",
+      "default": "2026-10",
+      "description": "A stable version of the Admin API, such as 2026-10."
+    }
+  ],
+  "auth": [
+    {
+      "key": "token",
+      "label": "Admin API access token",
+      "type": "apiKey",
+      "keyName": "X-Shopify-Access-Token",
+      "keyLocation": "Header",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Admin API access token",
+          "required": true,
+          "description": "Of an app installed on the store, with the scopes the actions need (read_orders, write_customers). Tokens from the client credentials grant end after 24 hours."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "jsonPath": "$.errors[0].extensions.code",
+      "value": "THROTTLED",
+      "messagePath": "$.errors[0].message"
+    },
+    {
+      "jsonPath": "$.errors[0].message",
+      "messagePath": "$.errors[0].message",
+      "permanent": true
+    },
+    {
+      "jsonPath": "$.data.customerCreate.userErrors[0].message",
+      "messagePath": "$.data.customerCreate.userErrors[0].message",
+      "permanent": true
+    },
+    {
+      "jsonPath": "$.data.tagsAdd.userErrors[0].message",
+      "messagePath": "$.data.tagsAdd.userErrors[0].message",
+      "permanent": true
+    },
+    {
+      "statusCodes": [
+        400,
+        401,
+        402,
+        403,
+        404,
+        406,
+        422,
+        423
+      ],
+      "permanent": true,
+      "messagePath": "$.errors"
+    }
+  ],
+  "actions": [
+    {
+      "name": "listOrders",
+      "title": "List orders",
+      "description": "Lists orders, newest first. The orders are in data.orders.nodes.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "limit"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "description": "At most this many, up to 100.",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "query": {
+            "type": "string",
+            "description": "Shopify search, for example financial_status:paid created_at:>2026-01-01."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/admin/api/${setting.apiVersion}/graphql.json",
+        "body": {
+          "query": "query($first: Int!, $query: String) { orders(first: $first, query: $query, sortKey: CREATED_AT, reverse: true) { nodes { id name createdAt email displayFinancialStatus displayFulfillmentStatus note tags totalPriceSet { shopMoney { amount currencyCode } } customer { id displayName } } } }",
+          "variables": {
+            "first": "${input.limit}",
+            "query": "${input.query}"
+          }
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "createCustomer",
+      "title": "Create customer",
+      "description": "Adds a customer. The id is in data.customerCreate.customer.id.",
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "E-mail address."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone number with the country code."
+          },
+          "firstName": {
+            "type": "string",
+            "description": "First name."
+          },
+          "lastName": {
+            "type": "string",
+            "description": "Last name."
+          },
+          "note": {
+            "type": "string",
+            "description": "Note about the customer."
+          },
+          "tags": {
+            "type": "array",
+            "description": "Tags.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/admin/api/${setting.apiVersion}/graphql.json",
+        "body": {
+          "query": "mutation($input: CustomerInput!) { customerCreate(input: $input) { customer { id email displayName } userErrors { field message } } }",
+          "variables": {
+            "input": {
+              "email": "${input.email}",
+              "phone": "${input.phone}",
+              "firstName": "${input.firstName}",
+              "lastName": "${input.lastName}",
+              "note": "${input.note}",
+              "tags": "${input.tags}"
+            }
+          }
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "addTags",
+      "title": "Add tags",
+      "description": "Adds tags to an order, customer or product.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "id",
+          "tags"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id, for example gid://shopify/Order/123.",
+            "minLength": 1
+          },
+          "tags": {
+            "type": "array",
+            "description": "Tags to add.",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/admin/api/${setting.apiVersion}/graphql.json",
+        "body": {
+          "query": "mutation($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tags) { node { id } userErrors { field message } } }",
+          "variables": {
+            "id": "${input.id}",
+            "tags": "${input.tags}"
+          }
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "graphql",
+      "title": "GraphQL request",
+      "description": "Sends any Admin GraphQL query or mutation.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "The query or mutation.",
+            "minLength": 1
+          },
+          "variables": {
+            "type": "object",
+            "description": "Its variables."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/admin/api/${setting.apiVersion}/graphql.json",
+        "body": {
+          "query": "${input.query}",
+          "variables": "${input.variables}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newOrders",
+      "label": "New order",
+      "description": "Each new order, newest first. Up to 50 are read per check.",
+      "action": "listOrders",
+      "input": {
+        "limit": 50
+      },
+      "itemsPath": "data.orders.nodes",
+      "idPath": "id"
+    }
+  ]
+}

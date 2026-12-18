@@ -23,13 +23,13 @@ public class ConnectorOAuthOptions
     public int StateMinutes { get; set; } = 10;
 
     /// <summary>
-    /// The clients by provider name, as connector definitions name them (google, meta).
+    /// The clients by provider name, as connector definitions name them (google, meta, microsoft).
     /// </summary>
     public Dictionary<string, ConnectorOAuthClient> Providers { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>
-/// An OAuth client registered at a provider, and the provider's addresses. google and meta know their addresses.
+/// An OAuth client registered at a provider, and the provider's addresses. google, meta and microsoft know their addresses.
 /// </summary>
 public class ConnectorOAuthClient
 {
@@ -39,13 +39,13 @@ public class ConnectorOAuthClient
     /// <summary>Client secret. Set it through an environment variable or a secret store, not in a file.</summary>
     public string ClientSecret { get; set; }
 
-    /// <summary>Where the user signs in. Default for google and meta.</summary>
+    /// <summary>Where the user signs in. Default for google, meta and microsoft.</summary>
     public string AuthorizeUrl { get; set; }
 
-    /// <summary>Where codes and refresh tokens are exchanged for access tokens. Default for google and meta.</summary>
+    /// <summary>Where codes and refresh tokens are exchanged for access tokens. Default for google, meta and microsoft.</summary>
     public string TokenUrl { get; set; }
 
-    /// <summary>An address that tells who signed in, read with the new token. Optional; default for google and meta.</summary>
+    /// <summary>An address that tells who signed in, read with the new token. Optional; default for google, meta and microsoft.</summary>
     public string UserInfoUrl { get; set; }
 
     /// <summary>The property of <see cref="UserInfoUrl"/>'s answer that names the account.</summary>
@@ -71,6 +71,13 @@ public class ConnectorOAuthClient
                 TokenUrl = "https://graph.facebook.com/v21.0/oauth/access_token",
                 UserInfoUrl = "https://graph.facebook.com/v21.0/me?fields=name",
                 AccountProperty = "name",
+            },
+            "microsoft" => new ConnectorOAuthClient
+            {
+                AuthorizeUrl = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+                TokenUrl = "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+                UserInfoUrl = "https://graph.microsoft.com/v1.0/me",
+                AccountProperty = "userPrincipalName",
             },
             _ => new ConnectorOAuthClient()
         };

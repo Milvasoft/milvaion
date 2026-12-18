@@ -290,6 +290,9 @@ public sealed partial class ConnectorRequestBuilder
         if (_action.Request.BodyType == ConnectorBodyType.Json)
             return new JsonObject { ["type"] = "Json", ["content"] = content };
 
+        if (_action.Request.BodyType == ConnectorBodyType.Text)
+            return new JsonObject { ["type"] = "Text", ["content"] = ToText(content) };
+
         if (content is not JsonObject fields)
             throw new ConnectorException("A form body must be an object.");
 
@@ -341,7 +344,10 @@ public sealed partial class ConnectorRequestBuilder
         {
             data["keyLocation"] = auth.KeyLocation ?? "Header";
 
-            if (data["keyLocation"]!.GetValue<string>() == "Header" && !IsHeaderAllowed(data["keyName"]?.GetValue<string>()))
+            var keyName = data["keyName"]?.GetValue<string>();
+
+            // Some services, such as Linear, take the bare key in Authorization. The key is the authentication, so it may.
+            if (data["keyLocation"]!.GetValue<string>() == "Header" && !string.Equals(keyName, "Authorization", StringComparison.OrdinalIgnoreCase) && !IsHeaderAllowed(keyName))
                 throw new ConnectorException("The API key cannot be sent in that header.");
         }
 

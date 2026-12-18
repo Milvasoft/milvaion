@@ -822,7 +822,7 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
             if (rule.StatusCodes?.Length > 0 && !rule.StatusCodes.Contains(statusCode))
                 continue;
 
-            if (!string.IsNullOrEmpty(rule.JsonPath) && (json is not { } root || !TryReadJsonPath(root, rule.JsonPath, out var actual) || actual != rule.Value))
+            if (!string.IsNullOrEmpty(rule.JsonPath) && (json is not { } root || !TryReadJsonPath(root, rule.JsonPath, out var actual) || !IsMatch(rule.Value, actual)))
                 continue;
 
             var detail = json is { } element && !string.IsNullOrEmpty(rule.MessagePath) && TryReadJsonPath(element, rule.MessagePath, out var found) ? found : body.Text;
@@ -831,6 +831,9 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
             throw rule.Permanent ? new PermanentJobException(message) : new HttpRequestException(message);
         }
     }
+
+    // Without a value, being there is enough: GraphQL answers with an errors list only when something failed.
+    private static bool IsMatch(string expected, string actual) => expected is null ? actual != "null" : actual == expected;
 
     private static bool TryReadJsonPath(JsonElement element, string jsonPath, out string value)
     {

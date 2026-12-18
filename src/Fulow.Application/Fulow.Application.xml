@@ -900,6 +900,9 @@
         <member name="F:Fulow.Application.Connectors.ConnectorBodyType.Form">
             <summary>URL encoded.</summary>
         </member>
+        <member name="F:Fulow.Application.Connectors.ConnectorBodyType.Text">
+            <summary>As plain text: the body is one text.</summary>
+        </member>
         <member name="T:Fulow.Application.Connectors.ConnectorRetry">
             <summary>
             Retries of an action.
@@ -926,7 +929,7 @@
             <summary>Path in the JSON body that must have <see cref="P:Fulow.Application.Connectors.ConnectorErrorRule.Value"/>.</summary>
         </member>
         <member name="P:Fulow.Application.Connectors.ConnectorErrorRule.Value">
-            <summary>The value, as text.</summary>
+            <summary>The value, as text. Without one the rule applies when the path is there and not null.</summary>
         </member>
         <member name="P:Fulow.Application.Connectors.ConnectorErrorRule.Permanent">
             <summary>Whether a retry cannot help.</summary>
@@ -4441,7 +4444,7 @@
             <summary>Whether the caller may decide which secret goes where.</summary>
         </member>
         <member name="P:Fulow.Application.Dtos.ConnectorDtos.ConnectorSettingsDto.OAuthProviders">
-            <summary>The OAuth providers this server has a client for, such as google and meta.</summary>
+            <summary>The OAuth providers this server has a client for, such as google, meta and microsoft.</summary>
         </member>
         <member name="P:Fulow.Application.Dtos.ConnectorDtos.ConnectorSettingsDto.OAuthCallbackUrl">
             <summary>The address to register at an OAuth provider; null when it is the address the sign-in starts on.</summary>
@@ -34259,12 +34262,12 @@
         </member>
         <member name="P:Fulow.Application.Utils.Models.Options.ConnectorOAuthOptions.Providers">
             <summary>
-            The clients by provider name, as connector definitions name them (google, meta).
+            The clients by provider name, as connector definitions name them (google, meta, microsoft).
             </summary>
         </member>
         <member name="T:Fulow.Application.Utils.Models.Options.ConnectorOAuthClient">
             <summary>
-            An OAuth client registered at a provider, and the provider's addresses. google and meta know their addresses.
+            An OAuth client registered at a provider, and the provider's addresses. google, meta and microsoft know their addresses.
             </summary>
         </member>
         <member name="P:Fulow.Application.Utils.Models.Options.ConnectorOAuthClient.ClientId">
@@ -34274,13 +34277,13 @@
             <summary>Client secret. Set it through an environment variable or a secret store, not in a file.</summary>
         </member>
         <member name="P:Fulow.Application.Utils.Models.Options.ConnectorOAuthClient.AuthorizeUrl">
-            <summary>Where the user signs in. Default for google and meta.</summary>
+            <summary>Where the user signs in. Default for google, meta and microsoft.</summary>
         </member>
         <member name="P:Fulow.Application.Utils.Models.Options.ConnectorOAuthClient.TokenUrl">
-            <summary>Where codes and refresh tokens are exchanged for access tokens. Default for google and meta.</summary>
+            <summary>Where codes and refresh tokens are exchanged for access tokens. Default for google, meta and microsoft.</summary>
         </member>
         <member name="P:Fulow.Application.Utils.Models.Options.ConnectorOAuthClient.UserInfoUrl">
-            <summary>An address that tells who signed in, read with the new token. Optional; default for google and meta.</summary>
+            <summary>An address that tells who signed in, read with the new token. Optional; default for google, meta and microsoft.</summary>
         </member>
         <member name="P:Fulow.Application.Utils.Models.Options.ConnectorOAuthClient.AccountProperty">
             <summary>The property of <see cref="P:Fulow.Application.Utils.Models.Options.ConnectorOAuthClient.UserInfoUrl"/>'s answer that names the account.</summary>

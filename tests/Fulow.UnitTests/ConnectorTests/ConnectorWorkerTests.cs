@@ -56,6 +56,16 @@ public sealed class ConnectorWorkerTests : IDisposable
         { "google-sheets", "appendRows", """{"spreadsheetId":"abc","range":"Sheet1!A:C","values":[[1,"x"]]}""", "POST /v4/spreadsheets/abc/values/Sheet1%21A%3AC:append?valueInputOption=USER_ENTERED", "Bearer fresh", """{"values":[[1,"x"]]}""" },
         { "google-sheets", "readRange", """{"spreadsheetId":"abc","range":"A1:B2"}""", "GET /v4/spreadsheets/abc/values/A1%3AB2", "Bearer fresh", "" },
         { "webhook", "post", """{"body":{"any":[1]}}""", "POST /", null, """{"any":[1]}""" },
+        { "hubspot", "createContact", """{"properties":{"email":"a@b.c"}}""", "POST /crm/v3/objects/contacts", "Bearer token-value", """{"properties":{"email":"a@b.c"}}""" },
+        { "hubspot", "updateContact", """{"id":"7","properties":{"phone":"1"}}""", "PATCH /crm/v3/objects/contacts/7", "Bearer token-value", """{"properties":{"phone":"1"}}""" },
+        { "hubspot", "searchContacts", """{"limit":5}""", "POST /crm/v3/objects/contacts/search", "Bearer token-value", """{"limit":5,"sorts":[{"propertyName":"createdate","direction":"DESCENDING"}]}""" },
+        { "airtable", "createRecord", """{"baseId":"app1","table":"My table","fields":{"Name":"Ada"},"typecast":true}""", "POST /v0/app1/My%20table", "Bearer token-value", """{"fields":{"Name":"Ada"},"typecast":true}""" },
+        { "airtable", "listRecords", """{"baseId":"app1","table":"T","pageSize":10}""", "GET /v0/app1/T?pageSize=10", "Bearer token-value", "" },
+        { "trello", "createCard", """{"listId":"l1","name":"n"}""", "POST /1/cards?key=value&token=token-value", null, """{"idList":"l1","name":"n"}""" },
+        { "trello", "listCards", """{"listId":"l1"}""", "GET /1/lists/l1/cards?key=value&token=token-value", null, "" },
+        { "outlook", "sendMessage", """{"to":"a@b.c","subject":"s","body":"b"}""", "POST /v1.0/me/sendMail", "Bearer token-value", """{"message":{"subject":"s","body":{"content":"b"},"toRecipients":[{"emailAddress":{"address":"a@b.c"}}]}}""" },
+        { "onedrive", "createFolder", """{"folder":"root","name":"n"}""", "POST /v1.0/me/drive/items/root/children", "Bearer token-value", """{"name":"n","folder":{},"@microsoft.graph.conflictBehavior":"rename"}""" },
+        { "onedrive", "createLink", """{"id":"1","type":"view"}""", "POST /v1.0/me/drive/items/1/createLink", "Bearer token-value", """{"type":"view"}""" },
         { "gmail", "sendMessage", """{"raw":"VG86IGFAYi5jb20NCg0KSGk="}""", "POST /gmail/v1/users/me/messages/send", "Bearer token-value", """{"raw":"VG86IGFAYi5jb20NCg0KSGk="}""" },
         { "gmail", "listMessages", """{"query":"is:unread from:shop","maxResults":5}""", "GET /gmail/v1/users/me/messages?q=is%3Aunread%20from%3Ashop&maxResults=5", "Bearer token-value", "" },
         { "gmail", "getMessage", """{"id":"m1","format":"metadata"}""", "GET /gmail/v1/users/me/messages/m1?format=metadata", "Bearer token-value", "" },
@@ -83,6 +93,41 @@ public sealed class ConnectorWorkerTests : IDisposable
         await RunAsync("notion", "createPage", """{"parent":{"page_id":"p1"},"properties":{}}""");
 
         _requests[^1].Headers.GetValueOrDefault("Notion-Version").Should().Be("2022-06-28");
+    }
+
+    [Fact]
+    public async Task Shopify_ShouldSendTheTokenAndTheVariables()
+    {
+        _answers.Enqueue((200, """{"data":{"customerCreate":{"customer":{"id":"gid://shopify/Customer/1"},"userErrors":[]}}}"""));
+
+        await RunAsync("shopify", "createCustomer", """{"email":"a@b.c","tags":["new"]}""");
+
+        _requests[^1].Path.Should().Be("/admin/api/2026-10/graphql.json");
+        _requests[^1].Headers.GetValueOrDefault("X-Shopify-Access-Token").Should().Be("token-value");
+        JsonNode.Parse(_requests[^1].Body)!["variables"]!.ToJsonString().Should().Be("""{"input":{"email":"a@b.c","tags":["new"]}}""");
+    }
+
+    [Fact]
+    public async Task Linear_ShouldSendTheKeyWithoutBearer()
+    {
+        _answers.Enqueue((200, """{"errors":null,"data":{"issueCreate":{"success":true}}}"""));
+
+        await RunAsync("linear", "createIssue", """{"teamId":"t1","title":"x"}""");
+
+        _requests[^1].Path.Should().Be("/graphql");
+        _requests[^1].Headers.GetValueOrDefault("Authorization").Should().Be("token-value");
+        JsonNode.Parse(_requests[^1].Body)!["variables"]!.ToJsonString().Should().Be("""{"input":{"teamId":"t1","title":"x"}}""");
+    }
+
+    [Fact]
+    public async Task OneDrive_ShouldWriteTheTextAsItIs()
+    {
+        await RunAsync("onedrive", "writeTextFile", """{"folder":"root","name":"a b.csv","content":"x;y\n1;\"2\""}""");
+
+        _requests[^1].Method.Should().Be("PUT");
+        _requests[^1].Path.Should().Be("/v1.0/me/drive/items/root:/a%20b.csv:/content");
+        _requests[^1].Headers.GetValueOrDefault("Content-Type").Should().StartWith("text/plain");
+        _requests[^1].Body.Should().Be("x;y\n1;\"2\"");
     }
 
     [Fact]
@@ -194,6 +239,16 @@ public sealed class ConnectorWorkerTests : IDisposable
     [InlineData("stripe", "createCustomer", """{"email":"x"}""", 402, """{"error":{"message":"Your card was declined."}}""", true, "Your card was declined.")]
     [InlineData("stripe", "listCharges", """{}""", 401, """{"error":{"message":"Invalid API Key provided"}}""", true, "Invalid API Key provided")]
     [InlineData("notion", "createPage", """{"parent":{},"properties":{}}""", 400, """{"object":"error","message":"body failed validation"}""", true, "body failed validation")]
+    [InlineData("hubspot", "createContact", """{"properties":{}}""", 409, """{"status":"error","message":"Contact already exists","category":"CONFLICT"}""", true, "Contact already exists")]
+    [InlineData("airtable", "listRecords", """{"baseId":"b","table":"t"}""", 403, """{"error":{"type":"INVALID_PERMISSIONS","message":"Invalid permissions"}}""", true, "Invalid permissions")]
+    [InlineData("airtable", "listRecords", """{"baseId":"b","table":"t"}""", 404, """{"error":"NOT_FOUND"}""", true, "NOT_FOUND")]
+    [InlineData("shopify", "listOrders", """{"limit":1}""", 200, """{"errors":[{"message":"Throttled","extensions":{"code":"THROTTLED"}}]}""", false, "Throttled")]
+    [InlineData("shopify", "listOrders", """{"limit":1}""", 200, """{"errors":[{"message":"Access denied for orders field."}]}""", true, "Access denied for orders field.")]
+    [InlineData("shopify", "createCustomer", """{"email":"x"}""", 200, """{"data":{"customerCreate":{"customer":null,"userErrors":[{"field":["email"],"message":"Email is invalid"}]}}}""", true, "Email is invalid")]
+    [InlineData("linear", "listIssues", """{"limit":1}""", 400, """{"errors":[{"message":"Rate limit exceeded","extensions":{"code":"RATELIMITED"}}]}""", false, "Rate limit exceeded")]
+    [InlineData("linear", "createIssue", """{"teamId":"t","title":"x"}""", 200, """{"errors":[{"message":"Entity not found: Team"}]}""", true, "Entity not found: Team")]
+    [InlineData("trello", "createCard", """{"listId":"l","name":"n"}""", 400, "invalid id", true, "invalid id")]
+    [InlineData("outlook", "sendMessage", """{"to":"a","subject":"s","body":"b"}""", 403, """{"error":{"code":"ErrorAccessDenied","message":"Access is denied."}}""", true, "Access is denied.")]
     [InlineData("discord", "sendMessage", """{"content":"c"}""", 404, """{"message":"Unknown Webhook","code":10015}""", true, "Unknown Webhook")]
     public async Task Error_ShouldBeMapped(string key, string action, string input, int status, string body, bool permanent, string message)
     {

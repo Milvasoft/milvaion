@@ -220,7 +220,8 @@ public class ConnectorRequestBuilderTests
     public void BuiltIns_ShouldBeConsistent()
     {
         BuiltInConnectors.All.Select(c => c.Key).Should().BeEquivalentTo("slack", "teams", "telegram", "google-chat", "google-sheets", "github", "jira", "webhook",
-                                                                         "gmail", "google-calendar", "whatsapp", "instagram", "discord", "notion", "stripe", "crewhall", "supabase", "firestore");
+                                                                         "gmail", "google-calendar", "whatsapp", "instagram", "discord", "notion", "stripe", "crewhall", "supabase", "firestore",
+                                                                         "hubspot", "airtable", "shopify", "linear", "trello", "outlook", "onedrive");
 
         foreach (var connector in BuiltInConnectors.All)
         {
@@ -241,7 +242,7 @@ public class ConnectorRequestBuilderTests
             // A sign-in names the server's client; its token slot is filled by the sign-in, not typed.
             foreach (var auth in connector.Auth.Where(a => a.Type == ConnectorAuthType.OAuth2))
             {
-                auth.Provider.Should().BeOneOf("google", "meta");
+                auth.Provider.Should().BeOneOf("google", "meta", "microsoft");
                 auth.Scopes.Should().NotBeEmpty();
                 auth.Secrets.Should().ContainSingle().Which.Required.Should().BeFalse();
             }

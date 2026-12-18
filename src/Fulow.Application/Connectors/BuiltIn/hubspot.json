@@ -1,0 +1,272 @@
+{
+  "key": "hubspot",
+  "name": "HubSpot",
+  "version": 1,
+  "description": "Create, update and search contacts and create deals in HubSpot CRM.",
+  "icon": "hub",
+  "baseUrl": "https://api.hubapi.com",
+  "auth": [
+    {
+      "key": "token",
+      "label": "Private app token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Private app token",
+          "required": true,
+          "description": "From a private app with the crm.objects.contacts and crm.objects.deals scopes."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "createContact",
+      "title": "Create contact",
+      "description": "Adds a contact.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "properties"
+        ],
+        "properties": {
+          "properties": {
+            "type": "object",
+            "description": "Properties of the contact, for example {\"email\": \"ada@example.com\", \"firstname\": \"Ada\"}. Give at least email, firstname or lastname."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "properties": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/crm/v3/objects/contacts",
+        "body": {
+          "properties": "${input.properties}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "updateContact",
+      "title": "Update contact",
+      "description": "Changes properties of a contact.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "id",
+          "properties"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the contact.",
+            "minLength": 1
+          },
+          "properties": {
+            "type": "object",
+            "description": "The properties to change."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "properties": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/crm/v3/objects/contacts/${input.id}",
+        "body": {
+          "properties": "${input.properties}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "searchContacts",
+      "title": "Search contacts",
+      "description": "Finds contacts, newest first.",
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Text to look for in the default properties."
+          },
+          "filterGroups": {
+            "type": "array",
+            "description": "Filters, for example [{\"filters\": [{\"propertyName\": \"email\", \"operator\": \"EQ\", \"value\": \"ada@example.com\"}]}].",
+            "items": {
+              "type": "object"
+            }
+          },
+          "properties": {
+            "type": "array",
+            "description": "Names of the properties to return.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "limit": {
+            "type": "integer",
+            "description": "At most this many, up to 200.",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "after": {
+            "type": "string",
+            "description": "paging.next.after of the previous page."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "array"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/crm/v3/objects/contacts/search",
+        "body": {
+          "query": "${input.query}",
+          "filterGroups": "${input.filterGroups}",
+          "properties": "${input.properties}",
+          "limit": "${input.limit}",
+          "after": "${input.after}",
+          "sorts": [
+            {
+              "propertyName": "createdate",
+              "direction": "DESCENDING"
+            }
+          ]
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "createDeal",
+      "title": "Create deal",
+      "description": "Adds a deal.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "properties"
+        ],
+        "properties": {
+          "properties": {
+            "type": "object",
+            "description": "Properties of the deal, for example {\"dealname\": \"New order\", \"pipeline\": \"default\", \"dealstage\": \"appointmentscheduled\", \"amount\": \"250\"}."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "properties": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/crm/v3/objects/deals",
+        "body": {
+          "properties": "${input.properties}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newContacts",
+      "label": "New contact",
+      "description": "Each new contact, newest first. Up to 100 are read per check.",
+      "action": "searchContacts",
+      "input": {
+        "limit": 100
+      },
+      "itemsPath": "results",
+      "idPath": "id"
+    }
+  ]
+}

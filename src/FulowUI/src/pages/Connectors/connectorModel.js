@@ -36,7 +36,7 @@ export const authOf = (definition, key) => (definition?.auth || []).find(a => a.
 export const isSignIn = (auth) => Boolean(auth?.provider)
 
 // The provider's name as people know it.
-export const providerName = (provider) => ({ google: 'Google', meta: 'Facebook' })[String(provider || '').toLowerCase()] || provider
+export const providerName = (provider) => ({ google: 'Google', meta: 'Facebook', microsoft: 'Microsoft' })[String(provider || '').toLowerCase()] || provider
 
 // The outcome the API put in the query when it sent the user back from a sign-in; null when there is none.
 export const signInResultOf = (search) => {

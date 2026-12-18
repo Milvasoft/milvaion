@@ -1,0 +1,338 @@
+{
+  "key": "onedrive",
+  "name": "OneDrive",
+  "version": 1,
+  "description": "List files, write text files, make folders and share links in OneDrive.",
+  "icon": "cloud",
+  "baseUrl": "https://graph.microsoft.com",
+  "settings": [
+    {
+      "name": "clientId",
+      "label": "OAuth client id",
+      "description": "For the refresh token."
+    },
+    {
+      "name": "tokenUrl",
+      "label": "Token address",
+      "default": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+      "description": "For the refresh token. Put your tenant id in place of common for an app of one organization."
+    }
+  ],
+  "auth": [
+    {
+      "key": "token",
+      "label": "Access token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Access token",
+          "required": true,
+          "description": "Expires after about an hour; sign in or use the refresh token for jobs that run unattended."
+        }
+      ]
+    },
+    {
+      "key": "oauth",
+      "label": "OAuth refresh token",
+      "type": "refreshToken",
+      "clientId": "${setting.clientId}",
+      "clientSecret": "${secret.clientSecret}",
+      "credential": "${secret.refreshToken}",
+      "tokenUrl": "${setting.tokenUrl}",
+      "secrets": [
+        {
+          "name": "clientSecret",
+          "label": "OAuth client secret",
+          "required": true
+        },
+        {
+          "name": "refreshToken",
+          "label": "Refresh token",
+          "required": true,
+          "description": "With the Files.ReadWrite and offline_access permissions."
+        }
+      ]
+    },
+    {
+      "key": "signIn",
+      "label": "Sign in with Microsoft",
+      "type": "oauth2",
+      "provider": "microsoft",
+      "scopes": [
+        "https://graph.microsoft.com/Files.ReadWrite",
+        "https://graph.microsoft.com/User.Read",
+        "offline_access"
+      ],
+      "secrets": [
+        {
+          "name": "refreshToken",
+          "label": "Sign-in",
+          "required": false,
+          "description": "Kept by Fulow when you sign in. Microsoft's refresh token."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.error.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "listFiles",
+      "title": "List files",
+      "description": "Lists the files and folders in a folder. They are in value.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "folder"
+        ],
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "root, or the id of a folder.",
+            "minLength": 1
+          },
+          "limit": {
+            "type": "integer",
+            "description": "At most this many, up to 200.",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "array"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1.0/me/drive/items/${input.folder}/children",
+        "query": {
+          "$top": "${input.limit}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "writeTextFile",
+      "title": "Write text file",
+      "description": "Writes a text, CSV or JSON file. A file of that name is replaced.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "folder",
+          "name",
+          "content"
+        ],
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "root, or the id of a folder.",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the file, for example report.csv.",
+            "minLength": 1
+          },
+          "content": {
+            "type": "string",
+            "description": "Text of the file."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "webUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "path": "/v1.0/me/drive/items/${input.folder}:/${input.name}:/content",
+        "bodyType": "text",
+        "body": "${input.content}"
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "createFolder",
+      "title": "Create folder",
+      "description": "Makes a folder. A taken name gets a number.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "folder",
+          "name"
+        ],
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "root, or the id of a folder.",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the new folder.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "webUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v1.0/me/drive/items/${input.folder}/children",
+        "body": {
+          "name": "${input.name}",
+          "folder": {},
+          "@microsoft.graph.conflictBehavior": "rename"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "createLink",
+      "title": "Create sharing link",
+      "description": "Makes a link to a file or folder. It is in link.webUrl.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the file or folder.",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "description": "view or edit.",
+            "enum": [
+              "view",
+              "edit"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "description": "anonymous (anybody with the link) or organization.",
+            "enum": [
+              "anonymous",
+              "organization"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "link": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v1.0/me/drive/items/${input.id}/createLink",
+        "body": {
+          "type": "${input.type}",
+          "scope": "${input.scope}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newFiles",
+      "label": "New file in a folder",
+      "description": "Each file or folder that appears in the folder. Up to 200 are read per check.",
+      "action": "listFiles",
+      "input": {
+        "folder": "root",
+        "limit": 200
+      },
+      "itemsPath": "value",
+      "idPath": "id"
+    }
+  ]
+}

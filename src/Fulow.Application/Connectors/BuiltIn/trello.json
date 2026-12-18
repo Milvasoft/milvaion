@@ -1,0 +1,318 @@
+{
+  "key": "trello",
+  "name": "Trello",
+  "version": 1,
+  "description": "Create, change, comment on and list cards of a Trello board.",
+  "icon": "view_kanban",
+  "baseUrl": "https://api.trello.com",
+  "settings": [
+    {
+      "name": "apiKey",
+      "label": "API key",
+      "required": true,
+      "description": "From the page of your Power-Up at trello.com/power-ups/admin."
+    }
+  ],
+  "auth": [
+    {
+      "key": "token",
+      "label": "Token",
+      "type": "apiKey",
+      "keyName": "token",
+      "keyLocation": "Query",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Token",
+          "required": true,
+          "description": "Made with the API key on the page of your Power-Up at trello.com/power-ups/admin."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true
+    }
+  ],
+  "actions": [
+    {
+      "name": "createCard",
+      "title": "Create card",
+      "description": "Adds a card to a list.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "listId",
+          "name"
+        ],
+        "properties": {
+          "listId": {
+            "type": "string",
+            "description": "Id of the list.",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "Title.",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "description": "Description in Markdown."
+          },
+          "due": {
+            "type": "string",
+            "description": "Due date in ISO 8601."
+          },
+          "labelIds": {
+            "type": "array",
+            "description": "Ids of labels.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "memberIds": {
+            "type": "array",
+            "description": "Ids of members.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "position": {
+            "type": "string",
+            "description": "top, bottom or a positive number."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "shortUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/1/cards",
+        "query": {
+          "key": "${setting.apiKey}"
+        },
+        "body": {
+          "idList": "${input.listId}",
+          "name": "${input.name}",
+          "desc": "${input.description}",
+          "due": "${input.due}",
+          "idLabels": "${input.labelIds}",
+          "idMembers": "${input.memberIds}",
+          "pos": "${input.position}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "updateCard",
+      "title": "Update card",
+      "description": "Changes or moves a card.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "cardId"
+        ],
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "description": "Id of the card.",
+            "minLength": 1
+          },
+          "listId": {
+            "type": "string",
+            "description": "List to move it to."
+          },
+          "name": {
+            "type": "string",
+            "description": "New title."
+          },
+          "description": {
+            "type": "string",
+            "description": "New description."
+          },
+          "due": {
+            "type": "string",
+            "description": "Due date in ISO 8601."
+          },
+          "dueComplete": {
+            "type": "boolean",
+            "description": "Whether the due date is done."
+          },
+          "closed": {
+            "type": "boolean",
+            "description": "Whether the card is archived."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "shortUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "path": "/1/cards/${input.cardId}",
+        "query": {
+          "key": "${setting.apiKey}"
+        },
+        "body": {
+          "idList": "${input.listId}",
+          "name": "${input.name}",
+          "desc": "${input.description}",
+          "due": "${input.due}",
+          "dueComplete": "${input.dueComplete}",
+          "closed": "${input.closed}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "addComment",
+      "title": "Add comment",
+      "description": "Comments on a card.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "cardId",
+          "text"
+        ],
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "description": "Id of the card.",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "description": "Text.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/1/cards/${input.cardId}/actions/comments",
+        "query": {
+          "key": "${setting.apiKey}"
+        },
+        "body": {
+          "text": "${input.text}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "listCards",
+      "title": "List cards",
+      "description": "Lists the open cards of a list.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "listId"
+        ],
+        "properties": {
+          "listId": {
+            "type": "string",
+            "description": "Id of the list.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "request": {
+        "method": "GET",
+        "path": "/1/lists/${input.listId}/cards",
+        "query": {
+          "key": "${setting.apiKey}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newCards",
+      "label": "New card in a list",
+      "description": "Each card that appears in the list, new or moved there. Fill in the list id.",
+      "action": "listCards",
+      "input": {
+        "listId": ""
+      },
+      "idPath": "id"
+    }
+  ]
+}

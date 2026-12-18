@@ -89,7 +89,7 @@ public class ConnectorSettingsDto
     /// <summary>Whether the caller may decide which secret goes where.</summary>
     public bool CanChooseSecretTarget { get; set; }
 
-    /// <summary>The OAuth providers this server has a client for, such as google and meta.</summary>
+    /// <summary>The OAuth providers this server has a client for, such as google, meta and microsoft.</summary>
     public List<string> OAuthProviders { get; set; } = [];
 
     /// <summary>The address to register at an OAuth provider; null when it is the address the sign-in starts on.</summary>

@@ -254,7 +254,10 @@ public enum ConnectorBodyType
     Json,
 
     /// <summary>URL encoded.</summary>
-    Form
+    Form,
+
+    /// <summary>As plain text: the body is one text.</summary>
+    Text
 }
 
 /// <summary>
@@ -283,7 +286,7 @@ public sealed class ConnectorErrorRule
     /// <summary>Path in the JSON body that must have <see cref="Value"/>.</summary>
     public string JsonPath { get; set; }
 
-    /// <summary>The value, as text.</summary>
+    /// <summary>The value, as text. Without one the rule applies when the path is there and not null.</summary>
     public string Value { get; set; }
 
     /// <summary>Whether a retry cannot help.</summary>

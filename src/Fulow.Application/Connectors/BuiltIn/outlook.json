@@ -1,0 +1,326 @@
+{
+  "key": "outlook",
+  "name": "Outlook",
+  "version": 1,
+  "description": "Send and list e-mails of a Microsoft 365 or Outlook.com mailbox.",
+  "icon": "mail",
+  "baseUrl": "https://graph.microsoft.com",
+  "settings": [
+    {
+      "name": "clientId",
+      "label": "OAuth client id",
+      "description": "For the refresh token."
+    },
+    {
+      "name": "tokenUrl",
+      "label": "Token address",
+      "default": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+      "description": "For the refresh token. Put your tenant id in place of common for an app of one organization."
+    }
+  ],
+  "auth": [
+    {
+      "key": "token",
+      "label": "Access token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Access token",
+          "required": true,
+          "description": "Expires after about an hour; sign in or use the refresh token for jobs that run unattended."
+        }
+      ]
+    },
+    {
+      "key": "oauth",
+      "label": "OAuth refresh token",
+      "type": "refreshToken",
+      "clientId": "${setting.clientId}",
+      "clientSecret": "${secret.clientSecret}",
+      "credential": "${secret.refreshToken}",
+      "tokenUrl": "${setting.tokenUrl}",
+      "secrets": [
+        {
+          "name": "clientSecret",
+          "label": "OAuth client secret",
+          "required": true
+        },
+        {
+          "name": "refreshToken",
+          "label": "Refresh token",
+          "required": true,
+          "description": "With the Mail.Send, Mail.Read and offline_access permissions."
+        }
+      ]
+    },
+    {
+      "key": "signIn",
+      "label": "Sign in with Microsoft",
+      "type": "oauth2",
+      "provider": "microsoft",
+      "scopes": [
+        "https://graph.microsoft.com/Mail.Send",
+        "https://graph.microsoft.com/Mail.Read",
+        "https://graph.microsoft.com/User.Read",
+        "offline_access"
+      ],
+      "secrets": [
+        {
+          "name": "refreshToken",
+          "label": "Sign-in",
+          "required": false,
+          "description": "Kept by Fulow when you sign in. Microsoft's refresh token."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.error.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "sendMessage",
+      "title": "Send message",
+      "description": "Sends an e-mail to one address.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "to",
+          "subject",
+          "body"
+        ],
+        "properties": {
+          "to": {
+            "type": "string",
+            "description": "E-mail address.",
+            "minLength": 1
+          },
+          "subject": {
+            "type": "string",
+            "description": "Subject.",
+            "minLength": 1
+          },
+          "body": {
+            "type": "string",
+            "description": "Text of the e-mail.",
+            "minLength": 1
+          },
+          "format": {
+            "type": "string",
+            "description": "text or html. Text when empty.",
+            "enum": [
+              "text",
+              "html"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v1.0/me/sendMail",
+        "body": {
+          "message": {
+            "subject": "${input.subject}",
+            "body": {
+              "contentType": "${input.format}",
+              "content": "${input.body}"
+            },
+            "toRecipients": [
+              {
+                "emailAddress": {
+                  "address": "${input.to}"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "sendCustomMessage",
+      "title": "Send message (full)",
+      "description": "Sends an e-mail given as a Microsoft Graph message: several recipients, copies, attachments.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "object",
+            "description": "Microsoft Graph message, for example {\"subject\": \"Hi\", \"body\": {\"contentType\": \"text\", \"content\": \"Text\"}, \"toRecipients\": [{\"emailAddress\": {\"address\": \"a@example.com\"}}]}."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v1.0/me/sendMail",
+        "body": {
+          "message": "${input.message}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "listMessages",
+      "title": "List messages",
+      "description": "Lists e-mails of a folder, newest first. They are in value.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "folder"
+        ],
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "inbox, sentitems, drafts, archive or the id of a folder.",
+            "minLength": 1
+          },
+          "filter": {
+            "type": "string",
+            "description": "OData filter, for example receivedDateTime ge 2026-01-01T00:00:00Z."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "At most this many, up to 100.",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "array"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1.0/me/mailFolders/${input.folder}/messages",
+        "query": {
+          "$filter": "${input.filter}",
+          "$top": "${input.limit}",
+          "$select": "id,subject,from,toRecipients,receivedDateTime,bodyPreview,hasAttachments,isRead,webLink"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "getMessage",
+      "title": "Get message",
+      "description": "Reads one e-mail with its text.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the message.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "body": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1.0/me/messages/${input.id}"
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newMessages",
+      "label": "New e-mail",
+      "description": "Each new e-mail in the folder, newest first. Up to 50 are read per check.",
+      "action": "listMessages",
+      "input": {
+        "folder": "inbox",
+        "limit": 50
+      },
+      "itemsPath": "value",
+      "idPath": "id"
+    }
+  ]
+}

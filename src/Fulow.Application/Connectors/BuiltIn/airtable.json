@@ -1,0 +1,268 @@
+{
+  "key": "airtable",
+  "name": "Airtable",
+  "version": 1,
+  "description": "Read, add and change records of an Airtable base.",
+  "icon": "table_chart",
+  "baseUrl": "https://api.airtable.com",
+  "auth": [
+    {
+      "key": "token",
+      "label": "Personal access token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Personal access token",
+          "required": true,
+          "description": "With the data.records:read and data.records:write scopes and access to the base."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.error.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "createRecord",
+      "title": "Create record",
+      "description": "Adds a record to a table.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "baseId",
+          "table",
+          "fields"
+        ],
+        "properties": {
+          "baseId": {
+            "type": "string",
+            "description": "Id of the base (app…), from its address.",
+            "minLength": 1
+          },
+          "table": {
+            "type": "string",
+            "description": "Name or id of the table.",
+            "minLength": 1
+          },
+          "fields": {
+            "type": "object",
+            "description": "Values by field name, for example {\"Name\": \"Ada\"}."
+          },
+          "typecast": {
+            "type": "boolean",
+            "description": "Convert texts to the type of the field, and add missing choices."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v0/${input.baseId}/${input.table}",
+        "body": {
+          "fields": "${input.fields}",
+          "typecast": "${input.typecast}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "updateRecord",
+      "title": "Update record",
+      "description": "Changes fields of a record; the others stay.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "baseId",
+          "table",
+          "recordId",
+          "fields"
+        ],
+        "properties": {
+          "baseId": {
+            "type": "string",
+            "description": "Id of the base (app…), from its address.",
+            "minLength": 1
+          },
+          "table": {
+            "type": "string",
+            "description": "Name or id of the table.",
+            "minLength": 1
+          },
+          "recordId": {
+            "type": "string",
+            "description": "Id of the record (rec…).",
+            "minLength": 1
+          },
+          "fields": {
+            "type": "object",
+            "description": "The fields to change."
+          },
+          "typecast": {
+            "type": "boolean",
+            "description": "Convert texts to the type of the field, and add missing choices."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v0/${input.baseId}/${input.table}/${input.recordId}",
+        "body": {
+          "fields": "${input.fields}",
+          "typecast": "${input.typecast}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "listRecords",
+      "title": "List records",
+      "description": "Reads records of a table.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "baseId",
+          "table"
+        ],
+        "properties": {
+          "baseId": {
+            "type": "string",
+            "description": "Id of the base (app…), from its address.",
+            "minLength": 1
+          },
+          "table": {
+            "type": "string",
+            "description": "Name or id of the table.",
+            "minLength": 1
+          },
+          "view": {
+            "type": "string",
+            "description": "Only the records of this view, in its order."
+          },
+          "filterByFormula": {
+            "type": "string",
+            "description": "Only the records the formula is true for, for example {Status} = \"Open\"."
+          },
+          "maxRecords": {
+            "type": "integer",
+            "description": "At most this many in all.",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "At most this many per page, up to 100.",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "offset": {
+            "type": "string",
+            "description": "offset of the previous page."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "records": {
+            "type": "array"
+          },
+          "offset": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v0/${input.baseId}/${input.table}",
+        "query": {
+          "view": "${input.view}",
+          "filterByFormula": "${input.filterByFormula}",
+          "maxRecords": "${input.maxRecords}",
+          "pageSize": "${input.pageSize}",
+          "offset": "${input.offset}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newRecords",
+      "label": "New record",
+      "description": "Each new record of a table or view. Fill in the base and the table. Use a view that shows the newest first: up to 100 are read per check.",
+      "action": "listRecords",
+      "input": {
+        "baseId": "",
+        "table": "",
+        "pageSize": 100
+      },
+      "itemsPath": "records",
+      "idPath": "id"
+    }
+  ]
+}

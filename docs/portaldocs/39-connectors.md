@@ -3,7 +3,7 @@ id: connectors
 title: "Connectors"
 sidebar_label: "Connectors"
 sidebar_position: 129
-description: "Call Gmail, Google Calendar, WhatsApp, Instagram, Discord, Notion, Stripe, Crewhall, Supabase, Cloud Firestore, Slack, Teams, Telegram, Google Chat, Google Sheets, GitHub, Jira or any HTTP API from jobs and workflows, sign in with Google or Meta, and start workflows from new items or service webhooks."
+description: "Call Gmail, Google Calendar, WhatsApp, Instagram, Discord, Notion, Stripe, Crewhall, Supabase, Cloud Firestore, Slack, Teams, Telegram, Google Chat, Google Sheets, GitHub, Jira, HubSpot, Airtable, Shopify, Linear, Trello, Outlook, OneDrive or any HTTP API from jobs and workflows, sign in with Google, Meta or Microsoft, and start workflows from new items or service webhooks."
 keywords: [fulow connectors, slack job, jira job, github job, gmail workflow, whatsapp workflow, instagram workflow, stripe webhook, oauth sign-in, openapi import, workflow integrations]
 ---
 
@@ -11,7 +11,7 @@ keywords: [fulow connectors, slack job, jira job, github job, gmail workflow, wh
 
 A connector is a set of ready-made actions of one service. An action is run by the [HTTP worker](14-http-worker.md), so no extra worker is needed. Use the HTTP worker of version 2.0 or later.
 
-Built in: **Gmail, Google Calendar, WhatsApp, Instagram, Discord, Notion, Stripe, Crewhall, Supabase, Cloud Firestore, Slack, Microsoft Teams, Telegram, Google Chat, Google Sheets, GitHub, Jira** and a generic **webhook**. Connectors are JSON definitions; an [imported OpenAPI document](#importing-an-openapi-document) adds one of your own.
+Built in: **Gmail, Google Calendar, WhatsApp, Instagram, Discord, Notion, Stripe, Crewhall, Supabase, Cloud Firestore, Slack, Microsoft Teams, Telegram, Google Chat, Google Sheets, GitHub, Jira, HubSpot, Airtable, Shopify, Linear, Trello, Outlook, OneDrive** and a generic **webhook**. Connectors are JSON definitions; an [imported OpenAPI document](#importing-an-openapi-document) adds one of your own.
 
 ## Built-in Connectors
 
@@ -34,6 +34,13 @@ Built in: **Gmail, Google Calendar, WhatsApp, Instagram, Discord, Notion, Stripe
 | Google Sheets (`google-sheets`) | `appendRows`, `readRange`, `updateRange` | | OAuth refresh token (see [Google Sheets](#google-sheets)) |
 | GitHub (`github`) | `createIssue`, `addComment`, `getIssue`, `runWorkflow` | | Bearer token |
 | Jira (`jira`) | `createIssue`, `addComment`, `getIssue`, `transitionIssue`, `listTransitions`, `assignIssue`, `searchIssues` | `newIssues` | API token (basic, with the e-mail setting) or personal access token |
+| HubSpot (`hubspot`) | `createContact`, `updateContact`, `searchContacts`, `createDeal` | `newContacts` (new contact) | Private app token |
+| Airtable (`airtable`) | `createRecord`, `updateRecord`, `listRecords` | `newRecords` (new record) | Personal access token |
+| Shopify (`shopify`) | `listOrders`, `createCustomer`, `addTags`, `graphql` | `newOrders` (new order) | Admin API access token (see [Shopify](#shopify)). Setting: API version |
+| Linear (`linear`) | `createIssue`, `addComment`, `listIssues` | `newIssues` (new issue) | Personal API key |
+| Trello (`trello`) | `createCard`, `updateCard`, `addComment`, `listCards` | `newCards` (new card in a list) | Token. Setting: API key |
+| Outlook (`outlook`) | `sendMessage`, `sendCustomMessage`, `listMessages`, `getMessage` | `newMessages` (new e-mail) | Sign in with Microsoft, OAuth refresh token, or bearer token |
+| OneDrive (`onedrive`) | `listFiles`, `writeTextFile`, `createFolder`, `createLink` | `newFiles` (new file in a folder) | Sign in with Microsoft, OAuth refresh token, or bearer token |
 | Webhook (`webhook`) | `post`, `put`, `get` | | None, bearer, basic or API key |
 
 The **Catalog** on the **Settings → Connectors** page shows every action with its input and output schema.
@@ -54,9 +61,9 @@ Permissions: `ConnectorManagement.List`, `.Create`, `.Update` and `.Delete`, per
 
 ## Sign-in Connections (OAuth)
 
-Gmail and Google Calendar offer **Sign in with Google**, WhatsApp and Instagram **Sign in with Facebook**. Nobody pastes a token: the user signs in to the service and Fulow keeps what it needs.
+Gmail and Google Calendar offer **Sign in with Google**, WhatsApp and Instagram **Sign in with Facebook**, Outlook and OneDrive **Sign in with Microsoft**. Nobody pastes a token: the user signs in to the service and Fulow keeps what it needs.
 
-**What the administrator sets up.** Fulow ships no OAuth clients; each install registers its own at Google or Meta and puts it in `FulowConfig:Connectors:OAuth`:
+**What the administrator sets up.** Fulow ships no OAuth clients; each install registers its own at Google, Meta or Microsoft and puts it in `FulowConfig:Connectors:OAuth`:
 
 ```json
 "Connectors": {
@@ -65,7 +72,8 @@ Gmail and Google Calendar offer **Sign in with Google**, WhatsApp and Instagram 
     "StateMinutes": 10,
     "Providers": {
       "google": { "ClientId": "...", "ClientSecret": "..." },
-      "meta":   { "ClientId": "...", "ClientSecret": "..." }
+      "meta":   { "ClientId": "...", "ClientSecret": "..." },
+      "microsoft": { "ClientId": "...", "ClientSecret": "..." }
     }
   }
 }
@@ -76,7 +84,7 @@ Gmail and Google Calendar offer **Sign in with Google**, WhatsApp and Instagram 
 | `CallbackBaseUrl` | The public address of the API. Empty uses the address the sign-in was started on. |
 | `StateMinutes` | How long a started sign-in can be finished (1 to 60). Default 10. |
 | `Providers:<name>:ClientId`, `ClientSecret` | The client registered at the provider. Set the secret through an environment variable or a secret store, not in a file. A provider without a client id is not offered. |
-| `AuthorizeUrl`, `TokenUrl`, `UserInfoUrl`, `AccountProperty` | Optional. `google` and `meta` know their own addresses. |
+| `AuthorizeUrl`, `TokenUrl`, `UserInfoUrl`, `AccountProperty` | Optional. `google`, `meta` and `microsoft` know their own addresses. For a Microsoft app of one organization, set `AuthorizeUrl` and `TokenUrl` with your tenant id in place of `common`. |
 
 The redirect URI to register at the provider is `<CallbackBaseUrl>/api/v1/connectors/oauth/callback`. The connection form shows it. The provider addresses always come from this configuration, never from a connector definition, so an imported connector cannot send the client secret or a code elsewhere.
 
@@ -228,6 +236,16 @@ Two connectors write to a database from a workflow step:
 - **Cloud Firestore.** Set the project id; the database id defaults to `(default)`. Sign in with a Google account that can write to the project, or use a refresh token with the `datastore` scope. Fields go in Firestore's typed form, for example `{"name": {"stringValue": "Ada"}, "age": {"integerValue": "36"}}`. `setDocument` creates the document or replaces all of its fields. The actions work on top-level collections.
 
 PostgreSQL, SQL Server and MySQL have their own step: **Database** in the add-step panel runs a query through the [SQL Worker](15-sql-worker.md), on a connection from the worker's settings or on a connection string kept in a project secret (see [Workflows](20-workflows.md#database-steps)).
+
+## Shopify
+
+The connection's base URL is the address of the store, `https://<store>.myshopify.com`. Use the Admin API access token of an app installed on the store, with the scopes of the actions you use: `read_orders` for `listOrders` and `newOrders`, `write_customers` for `createCustomer`, and the write scope of the tagged resource for `addTags`. Shopify ends tokens of the client credentials grant after 24 hours, so a connection with such a token needs a new one every day.
+
+`graphql` sends any other query or mutation. Shopify reports a rejected value in `userErrors` with status 200: `createCustomer` and `addTags` fail the job then, after `graphql` check `userErrors` in the next step.
+
+## Microsoft
+
+Outlook and OneDrive use Microsoft Graph. For **Sign in with Microsoft**, register an app in Microsoft Entra with the redirect address the connection form shows, and give it the delegated permissions `Mail.Send` and `Mail.Read` (Outlook), `Files.ReadWrite` (OneDrive), `User.Read` and `offline_access`. `writeTextFile` writes text only.
 
 ## Google Sheets
 

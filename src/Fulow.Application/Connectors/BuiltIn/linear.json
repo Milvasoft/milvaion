@@ -1,0 +1,239 @@
+{
+  "key": "linear",
+  "name": "Linear",
+  "version": 1,
+  "description": "Create, comment on and list Linear issues.",
+  "icon": "task_alt",
+  "baseUrl": "https://api.linear.app",
+  "auth": [
+    {
+      "key": "token",
+      "label": "API key",
+      "type": "apiKey",
+      "keyName": "Authorization",
+      "keyLocation": "Header",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "API key",
+          "required": true,
+          "description": "A personal API key, from Settings > Security & access."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "jsonPath": "$.errors[0].extensions.code",
+      "value": "RATELIMITED",
+      "messagePath": "$.errors[0].message"
+    },
+    {
+      "jsonPath": "$.errors[0].message",
+      "messagePath": "$.errors[0].message",
+      "permanent": true
+    }
+  ],
+  "actions": [
+    {
+      "name": "createIssue",
+      "title": "Create issue",
+      "description": "Creates an issue. It is in data.issueCreate.issue.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "teamId",
+          "title"
+        ],
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "description": "Id of the team.",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "description": "Title.",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "description": "Description in Markdown."
+          },
+          "priority": {
+            "type": "integer",
+            "description": "0 none, 1 urgent, 2 high, 3 normal, 4 low.",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "assigneeId": {
+            "type": "string",
+            "description": "Id of the user it is assigned to."
+          },
+          "labelIds": {
+            "type": "array",
+            "description": "Ids of labels.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "mutation($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { id identifier title url } } }",
+          "variables": {
+            "input": {
+              "teamId": "${input.teamId}",
+              "title": "${input.title}",
+              "description": "${input.description}",
+              "priority": "${input.priority}",
+              "assigneeId": "${input.assigneeId}",
+              "labelIds": "${input.labelIds}"
+            }
+          }
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "addComment",
+      "title": "Add comment",
+      "description": "Comments on an issue.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "issueId",
+          "body"
+        ],
+        "properties": {
+          "issueId": {
+            "type": "string",
+            "description": "Id of the issue.",
+            "minLength": 1
+          },
+          "body": {
+            "type": "string",
+            "description": "Text in Markdown.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "mutation($input: CommentCreateInput!) { commentCreate(input: $input) { success comment { id url } } }",
+          "variables": {
+            "input": {
+              "issueId": "${input.issueId}",
+              "body": "${input.body}"
+            }
+          }
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "listIssues",
+      "title": "List issues",
+      "description": "Lists issues, newest first. They are in data.issues.nodes.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "limit"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "description": "At most this many, up to 100.",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "filter": {
+            "type": "object",
+            "description": "Linear filter, for example {\"team\": {\"key\": {\"eq\": \"ENG\"}}}."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "query($first: Int!, $filter: IssueFilter) { issues(first: $first, filter: $filter, orderBy: createdAt) { nodes { id identifier title description url priority createdAt state { name } team { id key } assignee { id name } } } }",
+          "variables": {
+            "first": "${input.limit}",
+            "filter": "${input.filter}"
+          }
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newIssues",
+      "label": "New issue",
+      "description": "Each new issue that matches the filter. Up to 50 are read per check.",
+      "action": "listIssues",
+      "input": {
+        "limit": 50
+      },
+      "itemsPath": "data.issues.nodes",
+      "idPath": "id"
+    }
+  ]
+}
