@@ -1,0 +1,483 @@
+{
+  "key": "google-drive",
+  "name": "Google Drive",
+  "version": 1,
+  "description": "List, copy, write and share files and folders in Google Drive.",
+  "icon": "add_to_drive",
+  "baseUrl": "https://www.googleapis.com",
+  "settings": [
+    {
+      "name": "clientId",
+      "label": "OAuth client id",
+      "description": "For the refresh token."
+    },
+    {
+      "name": "tokenUrl",
+      "label": "Token address",
+      "default": "https://oauth2.googleapis.com/token"
+    }
+  ],
+  "auth": [
+    {
+      "key": "token",
+      "label": "Access token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Access token",
+          "required": true,
+          "description": "Expires after an hour; use the refresh token for jobs that run unattended."
+        }
+      ]
+    },
+    {
+      "key": "oauth",
+      "label": "OAuth refresh token",
+      "type": "refreshToken",
+      "clientId": "${setting.clientId}",
+      "clientSecret": "${secret.clientSecret}",
+      "credential": "${secret.refreshToken}",
+      "tokenUrl": "${setting.tokenUrl}",
+      "secrets": [
+        {
+          "name": "clientSecret",
+          "label": "OAuth client secret",
+          "required": true
+        },
+        {
+          "name": "refreshToken",
+          "label": "Refresh token",
+          "required": true,
+          "description": "With the drive scope."
+        }
+      ]
+    },
+    {
+      "key": "signIn",
+      "label": "Sign in with Google",
+      "type": "oauth2",
+      "provider": "google",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive",
+        "openid",
+        "email"
+      ],
+      "authorizeParams": {
+        "access_type": "offline",
+        "prompt": "consent"
+      },
+      "secrets": [
+        {
+          "name": "refreshToken",
+          "label": "Sign-in",
+          "required": false,
+          "description": "Kept by Fulow when you sign in. Google's refresh token."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.error.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "listFiles",
+      "title": "List files",
+      "description": "Lists the files and folders in a folder, newest first. They are in files.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "folder"
+        ],
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "Id of the folder, from its address, or root.",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "At most this many.",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/drive/v3/files",
+        "query": {
+          "q": "'${input.folder}' in parents and trashed = false",
+          "orderBy": "createdTime desc",
+          "pageSize": "${input.limit}",
+          "fields": "files(id,name,mimeType,webViewLink,size,createdTime,modifiedTime)",
+          "includeItemsFromAllDrives": "true",
+          "supportsAllDrives": "true"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "createFolder",
+      "title": "Create folder",
+      "description": "Makes a folder.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "folder",
+          "name"
+        ],
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "Id of the folder, from its address, or root.",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the new folder.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "webViewLink": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/drive/v3/files",
+        "query": {
+          "fields": "id,name,mimeType,webViewLink",
+          "supportsAllDrives": "true"
+        },
+        "body": {
+          "name": "${input.name}",
+          "mimeType": "application/vnd.google-apps.folder",
+          "parents": [
+            "${input.folder}"
+          ]
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "createFile",
+      "title": "Create file",
+      "description": "Makes an empty file, or an empty Google document, sheet or presentation. Fill a text file with writeTextFile.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "folder",
+          "name"
+        ],
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "Id of the folder, from its address, or root.",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the file, for example report.csv.",
+            "minLength": 1
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "Type of the file, for example text/csv, or application/vnd.google-apps.document for a Google document."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "webViewLink": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/drive/v3/files",
+        "query": {
+          "fields": "id,name,mimeType,webViewLink",
+          "supportsAllDrives": "true"
+        },
+        "body": {
+          "name": "${input.name}",
+          "mimeType": "${input.mimeType}",
+          "parents": [
+            "${input.folder}"
+          ]
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "writeTextFile",
+      "title": "Write text file",
+      "description": "Replaces the content of a file with a text, such as CSV or JSON. Make the file with createFile first.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "id",
+          "content"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the file, from its address.",
+            "minLength": 1
+          },
+          "content": {
+            "type": "string",
+            "description": "Text of the file.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "webViewLink": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/upload/drive/v3/files/${input.id}",
+        "query": {
+          "uploadType": "media",
+          "fields": "id,name,mimeType,webViewLink",
+          "supportsAllDrives": "true"
+        },
+        "bodyType": "text",
+        "body": "${input.content}"
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "copyFile",
+      "title": "Copy file",
+      "description": "Copies a file, for example a document used as a template.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "folder"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the file, from its address.",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the copy.",
+            "minLength": 1
+          },
+          "folder": {
+            "type": "string",
+            "description": "Id of the folder, from its address, or root.",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "webViewLink": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/drive/v3/files/${input.id}/copy",
+        "query": {
+          "fields": "id,name,mimeType,webViewLink",
+          "supportsAllDrives": "true"
+        },
+        "body": {
+          "name": "${input.name}",
+          "parents": [
+            "${input.folder}"
+          ]
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "shareFile",
+      "title": "Share file",
+      "description": "Gives a person access to a file or folder. Google sends them an e-mail.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the file, from its address.",
+            "minLength": 1
+          },
+          "email": {
+            "type": "string",
+            "description": "E-mail of the person.",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "description": "What they may do.",
+            "enum": [
+              "reader",
+              "commenter",
+              "writer"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/drive/v3/files/${input.id}/permissions",
+        "query": {
+          "supportsAllDrives": "true"
+        },
+        "body": {
+          "type": "user",
+          "role": "${input.role}",
+          "emailAddress": "${input.email}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newFiles",
+      "label": "New file in a folder",
+      "description": "Each file or folder that appears in the folder. Up to 100 are read per check.",
+      "action": "listFiles",
+      "input": {
+        "folder": "root",
+        "limit": 100
+      },
+      "itemsPath": "files",
+      "idPath": "id"
+    }
+  ]
+}

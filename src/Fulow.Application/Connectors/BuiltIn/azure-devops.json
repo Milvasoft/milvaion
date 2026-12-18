@@ -1,0 +1,568 @@
+{
+  "key": "azure-devops",
+  "name": "Azure DevOps",
+  "version": 1,
+  "description": "Create, change, comment on and find work items, and run pipelines in Azure DevOps.",
+  "icon": "account_tree",
+  "baseUrl": "https://dev.azure.com",
+  "settings": [
+    {
+      "name": "organization",
+      "label": "Organization",
+      "required": true,
+      "description": "The name after dev.azure.com/ in the address. For a server of your own, change the base URL and put the collection here."
+    }
+  ],
+  "auth": [
+    {
+      "key": "pat",
+      "label": "Personal access token",
+      "type": "basic",
+      "credential": "",
+      "secret": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Personal access token",
+          "required": true,
+          "description": "With the Work Items (read and write) scope, and Build (read and execute) to run pipelines."
+        }
+      ]
+    },
+    {
+      "key": "token",
+      "label": "Microsoft Entra token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Microsoft Entra token",
+          "required": true,
+          "description": "Expires after about an hour; use a personal access token for jobs that run unattended."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        203,
+        302,
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "createWorkItem",
+      "title": "Create work item",
+      "description": "Creates a work item, such as a bug or a task.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "project",
+          "type",
+          "title"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Name or id of the project.",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "description": "Type of the work item, for example Bug, Task or User Story.",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "description": "Title.",
+            "maxLength": 255,
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "description": "Description in HTML."
+          },
+          "assignedTo": {
+            "type": "string",
+            "description": "E-mail of the person it is assigned to."
+          },
+          "tags": {
+            "type": "string",
+            "description": "Tags, separated by semicolons."
+          },
+          "areaPath": {
+            "type": "string",
+            "description": "Area path, for example Shop\\Web."
+          },
+          "iterationPath": {
+            "type": "string",
+            "description": "Iteration path, for example Shop\\Sprint 12."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/${setting.organization}/${input.project}/_apis/wit/workitems/$${input.type}",
+        "query": {
+          "api-version": "7.1"
+        },
+        "bodyType": "jsonPatch",
+        "body": [
+          {
+            "op": "add",
+            "path": "/fields/System.Title",
+            "value": "${input.title}"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Description",
+            "value": "${input.description}"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.AssignedTo",
+            "value": "${input.assignedTo}"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Tags",
+            "value": "${input.tags}"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.AreaPath",
+            "value": "${input.areaPath}"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.IterationPath",
+            "value": "${input.iterationPath}"
+          }
+        ]
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "updateWorkItem",
+      "title": "Update work item",
+      "description": "Changes the fields that are given.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "project",
+          "id"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Name or id of the project.",
+            "minLength": 1
+          },
+          "id": {
+            "type": "integer",
+            "description": "Number of the work item.",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string",
+            "description": "Title."
+          },
+          "state": {
+            "type": "string",
+            "description": "State, for example Active or Closed."
+          },
+          "description": {
+            "type": "string",
+            "description": "Description in HTML."
+          },
+          "assignedTo": {
+            "type": "string",
+            "description": "E-mail of the person it is assigned to."
+          },
+          "tags": {
+            "type": "string",
+            "description": "Tags, separated by semicolons."
+          },
+          "areaPath": {
+            "type": "string",
+            "description": "Area path, for example Shop\\Web."
+          },
+          "iterationPath": {
+            "type": "string",
+            "description": "Iteration path, for example Shop\\Sprint 12."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/${setting.organization}/${input.project}/_apis/wit/workitems/${input.id}",
+        "query": {
+          "api-version": "7.1"
+        },
+        "bodyType": "jsonPatch",
+        "body": [
+          {
+            "op": "add",
+            "path": "/fields/System.Title",
+            "value": "${input.title}"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.State",
+            "value": "${input.state}"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Description",
+            "value": "${input.description}"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.AssignedTo",
+            "value": "${input.assignedTo}"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Tags",
+            "value": "${input.tags}"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.AreaPath",
+            "value": "${input.areaPath}"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.IterationPath",
+            "value": "${input.iterationPath}"
+          }
+        ]
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "addComment",
+      "title": "Add comment",
+      "description": "Adds a comment to a work item.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "project",
+          "id",
+          "text"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Name or id of the project.",
+            "minLength": 1
+          },
+          "id": {
+            "type": "integer",
+            "description": "Number of the work item.",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string",
+            "description": "The comment, in HTML.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/${setting.organization}/${input.project}/_apis/wit/workItems/${input.id}/comments",
+        "query": {
+          "api-version": "7.1-preview.4"
+        },
+        "body": {
+          "text": "${input.text}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "getWorkItem",
+      "title": "Get work item",
+      "description": "Reads a work item.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "project",
+          "id"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Name or id of the project.",
+            "minLength": 1
+          },
+          "id": {
+            "type": "integer",
+            "description": "Number of the work item.",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/${setting.organization}/${input.project}/_apis/wit/workitems/${input.id}",
+        "query": {
+          "api-version": "7.1"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "queryWorkItems",
+      "title": "Query work items",
+      "description": "Finds work items with a WIQL query. Their ids are in workItems; read one with getWorkItem.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "project",
+          "query"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Name or id of the project.",
+            "minLength": 1
+          },
+          "query": {
+            "type": "string",
+            "description": "WIQL, for example SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project ORDER BY [System.CreatedDate] DESC.",
+            "minLength": 1
+          },
+          "limit": {
+            "type": "integer",
+            "description": "At most this many.",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "workItems": {
+            "type": "array"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/${setting.organization}/${input.project}/_apis/wit/wiql",
+        "query": {
+          "api-version": "7.1",
+          "$top": "${input.limit}"
+        },
+        "body": {
+          "query": "${input.query}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "runPipeline",
+      "title": "Run pipeline",
+      "description": "Starts a pipeline.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "project",
+          "pipelineId",
+          "branch"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Name or id of the project.",
+            "minLength": 1
+          },
+          "pipelineId": {
+            "type": "integer",
+            "description": "Number of the pipeline, from definitionId in its address.",
+            "minimum": 1
+          },
+          "branch": {
+            "type": "string",
+            "description": "Branch, for example refs/heads/main.",
+            "minLength": 1
+          },
+          "parameters": {
+            "type": "object",
+            "description": "Template parameters of the pipeline."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "_links": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/${setting.organization}/${input.project}/_apis/pipelines/${input.pipelineId}/runs",
+        "query": {
+          "api-version": "7.1"
+        },
+        "body": {
+          "resources": {
+            "repositories": {
+              "self": {
+                "refName": "${input.branch}"
+              }
+            }
+          },
+          "templateParameters": "${input.parameters}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newWorkItems",
+      "label": "New work item",
+      "description": "Each new work item the query finds. Fill in the project and keep the newest first: up to 100 are read per check. The item holds the id; read the rest with getWorkItem.",
+      "action": "queryWorkItems",
+      "input": {
+        "project": "",
+        "query": "SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project ORDER BY [System.CreatedDate] DESC",
+        "limit": 100
+      },
+      "itemsPath": "workItems",
+      "idPath": "id"
+    }
+  ]
+}

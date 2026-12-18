@@ -3,7 +3,7 @@ id: connectors
 title: "Connectors"
 sidebar_label: "Connectors"
 sidebar_position: 129
-description: "Call Gmail, Google Calendar, WhatsApp, Instagram, Discord, Notion, Stripe, Crewhall, Supabase, Cloud Firestore, Slack, Teams, Telegram, Google Chat, Google Sheets, GitHub, Jira, HubSpot, Airtable, Shopify, Linear, Trello, Outlook, OneDrive or any HTTP API from jobs and workflows, sign in with Google, Meta or Microsoft, and start workflows from new items or service webhooks."
+description: "Call Gmail, Google Calendar, WhatsApp, Instagram, Discord, Notion, Stripe, Crewhall, Supabase, Cloud Firestore, Slack, Teams, Telegram, Google Chat, Google Sheets, GitHub, Jira, HubSpot, Airtable, Shopify, Linear, Trello, Outlook, OneDrive, Azure DevOps, GitLab, Google Drive, Todoist, YouTube or any HTTP API from jobs and workflows, sign in with Google, Meta or Microsoft, and start workflows from new items or service webhooks."
 keywords: [fulow connectors, slack job, jira job, github job, gmail workflow, whatsapp workflow, instagram workflow, stripe webhook, oauth sign-in, openapi import, workflow integrations]
 ---
 
@@ -11,7 +11,7 @@ keywords: [fulow connectors, slack job, jira job, github job, gmail workflow, wh
 
 A connector is a set of ready-made actions of one service. An action is run by the [HTTP worker](14-http-worker.md), so no extra worker is needed. Use the HTTP worker of version 2.0 or later.
 
-Built in: **Gmail, Google Calendar, WhatsApp, Instagram, Discord, Notion, Stripe, Crewhall, Supabase, Cloud Firestore, Slack, Microsoft Teams, Telegram, Google Chat, Google Sheets, GitHub, Jira, HubSpot, Airtable, Shopify, Linear, Trello, Outlook, OneDrive** and a generic **webhook**. Connectors are JSON definitions; an [imported OpenAPI document](#importing-an-openapi-document) adds one of your own.
+Built in: **Gmail, Google Calendar, WhatsApp, Instagram, Discord, Notion, Stripe, Crewhall, Supabase, Cloud Firestore, Slack, Microsoft Teams, Telegram, Google Chat, Google Sheets, GitHub, Jira, HubSpot, Airtable, Shopify, Linear, Trello, Outlook, OneDrive, Azure DevOps, GitLab, Google Drive, Todoist, YouTube** and a generic **webhook**. Connectors are JSON definitions; an [imported OpenAPI document](#importing-an-openapi-document) adds one of your own.
 
 ## Built-in Connectors
 
@@ -41,6 +41,11 @@ Built in: **Gmail, Google Calendar, WhatsApp, Instagram, Discord, Notion, Stripe
 | Trello (`trello`) | `createCard`, `updateCard`, `addComment`, `listCards` | `newCards` (new card in a list) | Token. Setting: API key |
 | Outlook (`outlook`) | `sendMessage`, `sendCustomMessage`, `listMessages`, `getMessage` | `newMessages` (new e-mail) | Sign in with Microsoft, OAuth refresh token, or bearer token |
 | OneDrive (`onedrive`) | `listFiles`, `writeTextFile`, `createFolder`, `createLink` | `newFiles` (new file in a folder) | Sign in with Microsoft, OAuth refresh token, or bearer token |
+| Azure DevOps (`azure-devops`) | `createWorkItem`, `updateWorkItem`, `addComment`, `getWorkItem`, `queryWorkItems`, `runPipeline` | `newWorkItems` (new work item) | Personal access token, or Microsoft Entra token. Setting: organization |
+| GitLab (`gitlab`) | `createIssue`, `addIssueComment`, `addMergeRequestComment`, `listIssues`, `listMergeRequests`, `runPipeline` | `newIssues`, `newMergeRequests` | Access token |
+| Google Drive (`google-drive`) | `listFiles`, `createFolder`, `createFile`, `writeTextFile`, `copyFile`, `shareFile` | `newFiles` (new file in a folder) | Sign in with Google, OAuth refresh token, or bearer token |
+| Todoist (`todoist`) | `createTask`, `updateTask`, `completeTask`, `addComment`, `listTasks`, `findTasks` | `newTasks` (new task) | API token |
+| YouTube (`youtube`) | `listVideos`, `getVideos`, `listComments`, `listChannelComments`, `replyToComment` | `newVideos`, `newComments` | API key (reads only), sign in with Google, OAuth refresh token, or bearer token |
 | Webhook (`webhook`) | `post`, `put`, `get` | | None, bearer, basic or API key |
 
 The **Catalog** on the **Settings → Connectors** page shows every action with its input and output schema.
@@ -61,7 +66,7 @@ Permissions: `ConnectorManagement.List`, `.Create`, `.Update` and `.Delete`, per
 
 ## Sign-in Connections (OAuth)
 
-Gmail and Google Calendar offer **Sign in with Google**, WhatsApp and Instagram **Sign in with Facebook**, Outlook and OneDrive **Sign in with Microsoft**. Nobody pastes a token: the user signs in to the service and Fulow keeps what it needs.
+Gmail, Google Calendar, Google Drive and YouTube offer **Sign in with Google**, WhatsApp and Instagram **Sign in with Facebook**, Outlook and OneDrive **Sign in with Microsoft**. Nobody pastes a token: the user signs in to the service and Fulow keeps what it needs.
 
 **What the administrator sets up.** Fulow ships no OAuth clients; each install registers its own at Google, Meta or Microsoft and puts it in `FulowConfig:Connectors:OAuth`:
 
@@ -246,6 +251,16 @@ The connection's base URL is the address of the store, `https://<store>.myshopif
 ## Microsoft
 
 Outlook and OneDrive use Microsoft Graph. For **Sign in with Microsoft**, register an app in Microsoft Entra with the redirect address the connection form shows, and give it the delegated permissions `Mail.Send` and `Mail.Read` (Outlook), `Files.ReadWrite` (OneDrive), `User.Read` and `offline_access`. `writeTextFile` writes text only.
+
+## Azure DevOps
+
+Put the organization (the name after `dev.azure.com/`) in the connection and use a personal access token with the **Work Items (read and write)** scope, plus **Build (read and execute)** for `runPipeline`. For a server of your own, change the base URL and put the collection in the organization. `createWorkItem` and `updateWorkItem` send only the fields you fill in. `queryWorkItems` and the `newWorkItems` trigger give ids; read the rest of an item with `getWorkItem`.
+
+## Google Drive and YouTube
+
+For **Sign in with Google**, turn on the Google Drive API and the YouTube Data API v3 in the project of your OAuth client. Drive asks for the `drive` scope, which Google treats as restricted; YouTube asks for `youtube.force-ssl`. A connection that only reads public YouTube data can use an API key instead; `replyToComment` cannot.
+
+`writeTextFile` replaces the content of a file that exists: make it with `createFile` and pass its `id`. To watch all videos of a channel, give `newVideos` the channel id with `UU` in place of the first `UC`.
 
 ## Google Sheets
 

@@ -257,7 +257,10 @@ public enum ConnectorBodyType
     Form,
 
     /// <summary>As plain text: the body is one text.</summary>
-    Text
+    Text,
+
+    /// <summary>As a JSON Patch document. Operations whose value comes from an input that is not given are left out.</summary>
+    JsonPatch
 }
 
 /// <summary>

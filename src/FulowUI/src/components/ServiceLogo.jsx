@@ -1,4 +1,4 @@
-import { siAirtable, siDiscord, siFirebase, siGithub, siGmail, siGooglecalendar, siGooglechat, siGooglesheets, siHubspot, siInstagram, siJira, siLinear, siNotion, siShopify, siStripe, siSupabase, siTelegram, siTrello, siWhatsapp } from 'simple-icons'
+import { siAirtable, siDiscord, siFirebase, siGithub, siGitlab, siGmail, siGooglecalendar, siGooglechat, siGoogledrive, siGooglesheets, siHubspot, siInstagram, siJira, siLinear, siNotion, siShopify, siStripe, siSupabase, siTelegram, siTodoist, siTrello, siWhatsapp, siYoutube } from 'simple-icons'
 import Icon from './Icon'
 
 // Brand marks come from simple-icons (CC0). Brands that asked simple-icons to drop their logo (Slack, Microsoft)
@@ -23,6 +23,10 @@ const brands = {
   shopify: siShopify,
   linear: siLinear,
   trello: siTrello,
+  gitlab: siGitlab,
+  'google-drive': siGoogledrive,
+  todoist: siTodoist,
+  youtube: siYoutube,
 }
 
 // Our own products: their marks, drawn here. The ring follows the text colour so it shows in both themes.
@@ -39,6 +43,7 @@ const symbols = {
   teams: 'groups',
   outlook: 'mail',
   onedrive: 'cloud',
+  'azure-devops': 'account_tree',
   email: 'mail',
   webhook: 'webhook',
 }

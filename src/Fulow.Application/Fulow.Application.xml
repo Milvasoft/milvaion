@@ -903,6 +903,9 @@
         <member name="F:Fulow.Application.Connectors.ConnectorBodyType.Text">
             <summary>As plain text: the body is one text.</summary>
         </member>
+        <member name="F:Fulow.Application.Connectors.ConnectorBodyType.JsonPatch">
+            <summary>As a JSON Patch document. Operations whose value comes from an input that is not given are left out.</summary>
+        </member>
         <member name="T:Fulow.Application.Connectors.ConnectorRetry">
             <summary>
             Retries of an action.

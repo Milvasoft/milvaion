@@ -221,7 +221,8 @@ public class ConnectorRequestBuilderTests
     {
         BuiltInConnectors.All.Select(c => c.Key).Should().BeEquivalentTo("slack", "teams", "telegram", "google-chat", "google-sheets", "github", "jira", "webhook",
                                                                          "gmail", "google-calendar", "whatsapp", "instagram", "discord", "notion", "stripe", "crewhall", "supabase", "firestore",
-                                                                         "hubspot", "airtable", "shopify", "linear", "trello", "outlook", "onedrive");
+                                                                         "hubspot", "airtable", "shopify", "linear", "trello", "outlook", "onedrive",
+                                                                         "azure-devops", "gitlab", "google-drive", "todoist", "youtube");
 
         foreach (var connector in BuiltInConnectors.All)
         {

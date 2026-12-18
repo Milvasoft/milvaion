@@ -63,6 +63,16 @@ public sealed class ConnectorWorkerTests : IDisposable
         { "airtable", "listRecords", """{"baseId":"app1","table":"T","pageSize":10}""", "GET /v0/app1/T?pageSize=10", "Bearer token-value", "" },
         { "trello", "createCard", """{"listId":"l1","name":"n"}""", "POST /1/cards?key=value&token=token-value", null, """{"idList":"l1","name":"n"}""" },
         { "trello", "listCards", """{"listId":"l1"}""", "GET /1/lists/l1/cards?key=value&token=token-value", null, "" },
+        { "azure-devops", "createWorkItem", """{"project":"My Shop","type":"User Story","title":"t","tags":"a; b"}""", "POST /value/My%20Shop/_apis/wit/workitems/$User%20Story?api-version=7.1", "Basic OnRva2VuLXZhbHVl", """[{"op":"add","path":"/fields/System.Title","value":"t"},{"op":"add","path":"/fields/System.Tags","value":"a; b"}]""" },
+        { "azure-devops", "addComment", """{"project":"p","id":7,"text":"hi"}""", "POST /value/p/_apis/wit/workItems/7/comments?api-version=7.1-preview.4", "Basic OnRva2VuLXZhbHVl", """{"text":"hi"}""" },
+        { "azure-devops", "runPipeline", """{"project":"p","pipelineId":3,"branch":"refs/heads/main"}""", "POST /value/p/_apis/pipelines/3/runs?api-version=7.1", "Basic OnRva2VuLXZhbHVl", """{"resources":{"repositories":{"self":{"refName":"refs/heads/main"}}}}""" },
+        { "gitlab", "createIssue", """{"project":"group/shop","title":"t"}""", "POST /api/v4/projects/group%2Fshop/issues", "Bearer token-value", """{"title":"t"}""" },
+        { "gitlab", "listMergeRequests", """{"project":"7","state":"opened","limit":5}""", "GET /api/v4/projects/7/merge_requests?state=opened&per_page=5", "Bearer token-value", "" },
+        { "google-drive", "createFolder", """{"folder":"root","name":"n"}""", "POST /drive/v3/files?fields=id%2Cname%2CmimeType%2CwebViewLink&supportsAllDrives=true", "Bearer token-value", """{"name":"n","mimeType":"application/vnd.google-apps.folder","parents":["root"]}""" },
+        { "todoist", "createTask", """{"content":"Buy milk","due":"tomorrow"}""", "POST /api/v1/tasks", "Bearer token-value", """{"content":"Buy milk","due_string":"tomorrow"}""" },
+        { "todoist", "findTasks", """{"filter":"today | overdue"}""", "GET /api/v1/tasks/filter?query=today%20%7C%20overdue", "Bearer token-value", "" },
+        { "todoist", "completeTask", """{"id":"9"}""", "POST /api/v1/tasks/9/close", "Bearer token-value", "" },
+        { "youtube", "listVideos", """{"playlistId":"UU1","limit":5}""", "GET /youtube/v3/playlistItems?part=snippet%2CcontentDetails&playlistId=UU1&maxResults=5&key=token-value", null, "" },
         { "outlook", "sendMessage", """{"to":"a@b.c","subject":"s","body":"b"}""", "POST /v1.0/me/sendMail", "Bearer token-value", """{"message":{"subject":"s","body":{"content":"b"},"toRecipients":[{"emailAddress":{"address":"a@b.c"}}]}}""" },
         { "onedrive", "createFolder", """{"folder":"root","name":"n"}""", "POST /v1.0/me/drive/items/root/children", "Bearer token-value", """{"name":"n","folder":{},"@microsoft.graph.conflictBehavior":"rename"}""" },
         { "onedrive", "createLink", """{"id":"1","type":"view"}""", "POST /v1.0/me/drive/items/1/createLink", "Bearer token-value", """{"type":"view"}""" },
@@ -117,6 +127,16 @@ public sealed class ConnectorWorkerTests : IDisposable
         _requests[^1].Path.Should().Be("/graphql");
         _requests[^1].Headers.GetValueOrDefault("Authorization").Should().Be("token-value");
         JsonNode.Parse(_requests[^1].Body)!["variables"]!.ToJsonString().Should().Be("""{"input":{"teamId":"t1","title":"x"}}""");
+    }
+
+    [Fact]
+    public async Task AzureDevOps_ShouldSendAJsonPatch()
+    {
+        await RunAsync("azure-devops", "updateWorkItem", """{"project":"p","id":7,"state":"Closed"}""");
+
+        _requests[^1].Method.Should().Be("PATCH");
+        _requests[^1].Headers.GetValueOrDefault("Content-Type").Should().StartWith("application/json-patch+json");
+        _requests[^1].Body.Should().Be("""[{"op":"add","path":"/fields/System.State","value":"Closed"}]""");
     }
 
     [Fact]
@@ -247,6 +267,9 @@ public sealed class ConnectorWorkerTests : IDisposable
     [InlineData("shopify", "createCustomer", """{"email":"x"}""", 200, """{"data":{"customerCreate":{"customer":null,"userErrors":[{"field":["email"],"message":"Email is invalid"}]}}}""", true, "Email is invalid")]
     [InlineData("linear", "listIssues", """{"limit":1}""", 400, """{"errors":[{"message":"Rate limit exceeded","extensions":{"code":"RATELIMITED"}}]}""", false, "Rate limit exceeded")]
     [InlineData("linear", "createIssue", """{"teamId":"t","title":"x"}""", 200, """{"errors":[{"message":"Entity not found: Team"}]}""", true, "Entity not found: Team")]
+    [InlineData("azure-devops", "getWorkItem", """{"project":"p","id":7}""", 404, """{"message":"TF401232: Work item 7 does not exist"}""", true, "TF401232: Work item 7 does not exist")]
+    [InlineData("gitlab", "listIssues", """{"project":"p"}""", 404, """{"message":"404 Project Not Found"}""", true, "404 Project Not Found")]
+    [InlineData("todoist", "createTask", """{"content":"c"}""", 400, """{"error":"Invalid argument value","error_code":20}""", true, "Invalid argument value")]
     [InlineData("trello", "createCard", """{"listId":"l","name":"n"}""", 400, "invalid id", true, "invalid id")]
     [InlineData("outlook", "sendMessage", """{"to":"a","subject":"s","body":"b"}""", 403, """{"error":{"code":"ErrorAccessDenied","message":"Access is denied."}}""", true, "Access is denied.")]
     [InlineData("discord", "sendMessage", """{"content":"c"}""", 404, """{"message":"Unknown Webhook","code":10015}""", true, "Unknown Webhook")]

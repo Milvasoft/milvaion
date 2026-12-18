@@ -1,0 +1,426 @@
+{
+  "key": "gitlab",
+  "name": "GitLab",
+  "version": 1,
+  "description": "Issues, comments, merge requests and pipelines on GitLab.",
+  "icon": "merge",
+  "baseUrl": "https://gitlab.com",
+  "auth": [
+    {
+      "key": "token",
+      "label": "Access token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Access token",
+          "required": true,
+          "description": "A personal, project or group access token with the api scope."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "createIssue",
+      "title": "Create issue",
+      "description": "Opens an issue.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "project",
+          "title"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Number of the project, or its path, for example group/shop.",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "description": "Title.",
+            "maxLength": 255,
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "description": "Description in Markdown."
+          },
+          "labels": {
+            "type": "string",
+            "description": "Labels, separated by commas."
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "Due date, for example 2026-12-31."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "iid": {
+            "type": "integer"
+          },
+          "web_url": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/v4/projects/${input.project}/issues",
+        "body": {
+          "title": "${input.title}",
+          "description": "${input.description}",
+          "labels": "${input.labels}",
+          "due_date": "${input.dueDate}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "addIssueComment",
+      "title": "Comment on issue",
+      "description": "Adds a comment to an issue.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "project",
+          "issue",
+          "body"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Number of the project, or its path, for example group/shop.",
+            "minLength": 1
+          },
+          "issue": {
+            "type": "integer",
+            "description": "Number of the issue in the project.",
+            "minimum": 1
+          },
+          "body": {
+            "type": "string",
+            "description": "The comment in Markdown.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/v4/projects/${input.project}/issues/${input.issue}/notes",
+        "body": {
+          "body": "${input.body}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "addMergeRequestComment",
+      "title": "Comment on merge request",
+      "description": "Adds a comment to a merge request.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "project",
+          "mergeRequest",
+          "body"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Number of the project, or its path, for example group/shop.",
+            "minLength": 1
+          },
+          "mergeRequest": {
+            "type": "integer",
+            "description": "Number of the merge request in the project.",
+            "minimum": 1
+          },
+          "body": {
+            "type": "string",
+            "description": "The comment in Markdown.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/v4/projects/${input.project}/merge_requests/${input.mergeRequest}/notes",
+        "body": {
+          "body": "${input.body}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "listIssues",
+      "title": "List issues",
+      "description": "Lists the issues of a project. The answer is the list.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "project"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Number of the project, or its path, for example group/shop.",
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "description": "Only those in this state.",
+            "enum": [
+              "opened",
+              "closed",
+              "all"
+            ]
+          },
+          "labels": {
+            "type": "string",
+            "description": "Only those with all of these labels, separated by commas."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "At most this many, newest first.",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "array"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/api/v4/projects/${input.project}/issues",
+        "query": {
+          "state": "${input.state}",
+          "labels": "${input.labels}",
+          "per_page": "${input.limit}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "listMergeRequests",
+      "title": "List merge requests",
+      "description": "Lists the merge requests of a project. The answer is the list.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "project"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Number of the project, or its path, for example group/shop.",
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "description": "Only those in this state.",
+            "enum": [
+              "opened",
+              "closed",
+              "merged",
+              "all"
+            ]
+          },
+          "targetBranch": {
+            "type": "string",
+            "description": "Only those into this branch."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "At most this many, newest first.",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "array"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/api/v4/projects/${input.project}/merge_requests",
+        "query": {
+          "state": "${input.state}",
+          "target_branch": "${input.targetBranch}",
+          "per_page": "${input.limit}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "runPipeline",
+      "title": "Run pipeline",
+      "description": "Starts a pipeline.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "project",
+          "ref"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Number of the project, or its path, for example group/shop.",
+            "minLength": 1
+          },
+          "ref": {
+            "type": "string",
+            "description": "Branch or tag.",
+            "minLength": 1
+          },
+          "variables": {
+            "type": "array",
+            "description": "Variables, each with key and value.",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "web_url": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/v4/projects/${input.project}/pipeline",
+        "body": {
+          "ref": "${input.ref}",
+          "variables": "${input.variables}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newIssues",
+      "label": "New issue",
+      "description": "Each new issue of the project. Fill in the project. Up to 100 are read per check.",
+      "action": "listIssues",
+      "input": {
+        "project": "",
+        "limit": 100
+      },
+      "idPath": "id"
+    },
+    {
+      "name": "newMergeRequests",
+      "label": "New merge request",
+      "description": "Each new merge request of the project. Fill in the project. Up to 100 are read per check.",
+      "action": "listMergeRequests",
+      "input": {
+        "project": "",
+        "limit": 100
+      },
+      "idPath": "id"
+    }
+  ]
+}

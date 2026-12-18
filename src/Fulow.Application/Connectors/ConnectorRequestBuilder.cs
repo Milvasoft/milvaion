@@ -290,6 +290,9 @@ public sealed partial class ConnectorRequestBuilder
         if (_action.Request.BodyType == ConnectorBodyType.Json)
             return new JsonObject { ["type"] = "Json", ["content"] = content };
 
+        if (_action.Request.BodyType == ConnectorBodyType.JsonPatch)
+            return new JsonObject { ["type"] = "Json", ["content"] = BuildPatch(content), ["contentTypeOverride"] = "application/json-patch+json" };
+
         if (_action.Request.BodyType == ConnectorBodyType.Text)
             return new JsonObject { ["type"] = "Text", ["content"] = ToText(content) };
 
@@ -302,6 +305,20 @@ public sealed partial class ConnectorRequestBuilder
             form[name] = ToText(value);
 
         return new JsonObject { ["type"] = "FormUrlEncoded", ["formData"] = form };
+    }
+
+    private static JsonArray BuildPatch(JsonNode content)
+    {
+        if (content is not JsonArray operations)
+            throw new ConnectorException("A JSON Patch body must be a list of operations.");
+
+        // An input that is not given leaves its operation without a value.
+        var given = operations.OfType<JsonObject>().Where(o => o["op"]?.GetValue<string>() is not ("add" or "replace") || o.ContainsKey("value")).ToList();
+
+        if (given.Count == 0)
+            throw new ConnectorException("Give at least one field to change.");
+
+        return new JsonArray([.. given.Select(o => o.DeepClone())]);
     }
 
     private JsonObject BuildAuth()

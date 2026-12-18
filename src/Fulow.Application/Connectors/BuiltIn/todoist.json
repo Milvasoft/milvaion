@@ -1,0 +1,396 @@
+{
+  "key": "todoist",
+  "name": "Todoist",
+  "version": 1,
+  "description": "Add, change, complete, comment on and list Todoist tasks.",
+  "icon": "checklist",
+  "baseUrl": "https://api.todoist.com",
+  "auth": [
+    {
+      "key": "token",
+      "label": "API token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "API token",
+          "required": true,
+          "description": "From Settings > Integrations > Developer in Todoist."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.error"
+    }
+  ],
+  "actions": [
+    {
+      "name": "createTask",
+      "title": "Add task",
+      "description": "Adds a task. Without a project it goes to the Inbox.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "Title.",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "description": "Description in Markdown."
+          },
+          "labels": {
+            "type": "array",
+            "description": "Names of labels.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "priority": {
+            "type": "integer",
+            "description": "1 normal to 4 urgent.",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "due": {
+            "type": "string",
+            "description": "When it is due, in words, for example tomorrow at 12."
+          },
+          "projectId": {
+            "type": "string",
+            "description": "Id of the project, from its address."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/tasks",
+        "body": {
+          "content": "${input.content}",
+          "description": "${input.description}",
+          "labels": "${input.labels}",
+          "priority": "${input.priority}",
+          "due_string": "${input.due}",
+          "project_id": "${input.projectId}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "updateTask",
+      "title": "Update task",
+      "description": "Changes the fields that are given.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the task.",
+            "minLength": 1
+          },
+          "content": {
+            "type": "string",
+            "description": "Title."
+          },
+          "description": {
+            "type": "string",
+            "description": "Description in Markdown."
+          },
+          "labels": {
+            "type": "array",
+            "description": "Names of labels.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "priority": {
+            "type": "integer",
+            "description": "1 normal to 4 urgent.",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "due": {
+            "type": "string",
+            "description": "When it is due, in words, for example tomorrow at 12."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/tasks/${input.id}",
+        "body": {
+          "content": "${input.content}",
+          "description": "${input.description}",
+          "labels": "${input.labels}",
+          "priority": "${input.priority}",
+          "due_string": "${input.due}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "completeTask",
+      "title": "Complete task",
+      "description": "Marks a task as done.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the task.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/tasks/${input.id}/close"
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "addComment",
+      "title": "Add comment",
+      "description": "Adds a comment to a task.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "taskId",
+          "content"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "description": "Id of the task.",
+            "minLength": 1
+          },
+          "content": {
+            "type": "string",
+            "description": "The comment in Markdown.",
+            "maxLength": 15000,
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/comments",
+        "body": {
+          "task_id": "${input.taskId}",
+          "content": "${input.content}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "listTasks",
+      "title": "List tasks",
+      "description": "Lists open tasks. They are in results.",
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "description": "Only tasks of this project."
+          },
+          "label": {
+            "type": "string",
+            "description": "Only tasks with this label."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "At most this many.",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/tasks",
+        "query": {
+          "project_id": "${input.projectId}",
+          "label": "${input.label}",
+          "limit": "${input.limit}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "findTasks",
+      "title": "Find tasks",
+      "description": "Finds open tasks with a Todoist filter. They are in results.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "filter"
+        ],
+        "properties": {
+          "filter": {
+            "type": "string",
+            "description": "A Todoist filter, for example today | overdue.",
+            "maxLength": 1024,
+            "minLength": 1
+          },
+          "limit": {
+            "type": "integer",
+            "description": "At most this many.",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/tasks/filter",
+        "query": {
+          "query": "${input.filter}",
+          "limit": "${input.limit}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "newTasks",
+      "label": "New task",
+      "description": "Each new open task. Set projectId or label to watch only some of them. Up to 200 are read per check.",
+      "action": "listTasks",
+      "input": {
+        "limit": 200
+      },
+      "itemsPath": "results",
+      "idPath": "id"
+    }
+  ]
+}
