@@ -747,7 +747,8 @@
       "failed": "测试运行失败。",
       "cancelled": "测试运行已取消。",
       "partial": "测试运行部分完成。"
-    }
+    },
+    "openLogs": "打开其日志"
   },
   "cond": {
     "label": "条件",

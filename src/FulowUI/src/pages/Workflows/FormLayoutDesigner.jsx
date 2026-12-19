@@ -10,6 +10,7 @@ import { CONDITION_OPS, MAX_COLUMNS, MAX_STEPS, layoutFromFields, newSection, ne
 import './FormLayoutDesigner.css'
 import { readFormDraft } from './readFormDraft'
 import useAssistantEditor from '../../hooks/useAssistantEditor'
+import Select from '../../components/Select'
 
 const DRAG_TYPE = 'application/x-fulow-form-field'
 
@@ -57,17 +58,17 @@ function FieldRow({ entry, path, columns, fields, others, onChange, onRemove, on
         {columns > 1 && (
           <label className="fld-prop">
             <span>{t('span')}</span>
-            <select className="form-input" value={entry.span ?? 1} onChange={e => onChange({ span: Number(e.target.value) })}>
+            <Select className="form-input" value={entry.span ?? 1} onChange={e => onChange({ span: Number(e.target.value) })}>
               {Array.from({ length: columns }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
-            </select>
+            </Select>
           </label>
         )}
         <label className="fld-prop">
           <span><InfoTip text={t('hints.control')} />{t('control')}</span>
-          <select className="form-input" value={entry.control === 'file' ? 'file' : ''} onChange={e => onChange({ control: e.target.value || undefined })}>
+          <Select className="form-input" value={entry.control === 'file' ? 'file' : ''} onChange={e => onChange({ control: e.target.value || undefined })}>
             <option value="">{t('controls.auto')}</option>
             <option value="file">{t('controls.file')}</option>
-          </select>
+          </Select>
         </label>
         {entry.control === 'file' && (
           <>
@@ -85,18 +86,18 @@ function FieldRow({ entry, path, columns, fields, others, onChange, onRemove, on
       <div className="fld-field-props">
         <label className="fld-prop fld-prop--grow" htmlFor={`${id}-when`}>
           <span><InfoTip text={t('hints.showWhen')} />{t('showWhen')}</span>
-          <select id={`${id}-when`} className="form-input" value={condition?.field ?? ''} onChange={e => onChange({ showWhen: e.target.value ? { field: e.target.value, op: condition?.op ?? 'equals', value: condition?.value ?? '' } : undefined })}>
+          <Select id={`${id}-when`} className="form-input" value={condition?.field ?? ''} onChange={e => onChange({ showWhen: e.target.value ? { field: e.target.value, op: condition?.op ?? 'equals', value: condition?.value ?? '' } : undefined })}>
             <option value="">{t('always')}</option>
             {others.map(name => <option key={name} value={name}>{fields.find(f => f.name === name)?.label ?? name}</option>)}
-          </select>
+          </Select>
         </label>
         {condition && (
           <>
             <label className="fld-prop">
               <span>{t('op')}</span>
-              <select className="form-input" value={condition.op ?? 'equals'} onChange={e => onChange({ showWhen: { ...condition, op: e.target.value } })}>
+              <Select className="form-input" value={condition.op ?? 'equals'} onChange={e => onChange({ showWhen: { ...condition, op: e.target.value } })}>
                 {CONDITION_OPS.map(op => <option key={op} value={op}>{t(`ops.${op}`)}</option>)}
-              </select>
+              </Select>
             </label>
             {(condition.op ?? 'equals') !== 'filled' && (condition.op ?? 'equals') !== 'empty' && (
               <label className="fld-prop fld-prop--grow">
@@ -128,19 +129,19 @@ function ConditionValue({ source, value, onChange }) {
 
   if (source?.control === 'select') {
     return (
-      <select className="form-input" value={value} onChange={e => onChange(e.target.value)}>
+      <Select className="form-input" value={value} onChange={e => onChange(e.target.value)}>
         <option value="">—</option>
         {source.options.map((option, i) => <option key={i} value={typeof option === 'string' ? option : JSON.stringify(option)}>{String(option)}</option>)}
-      </select>
+      </Select>
     )
   }
 
   if (source?.control === 'checkbox') {
     return (
-      <select className="form-input" value={value} onChange={e => onChange(e.target.value)}>
+      <Select className="form-input" value={value} onChange={e => onChange(e.target.value)}>
         <option value="true">{t('yes')}</option>
         <option value="false">{t('no')}</option>
-      </select>
+      </Select>
     )
   }
 
@@ -282,9 +283,9 @@ function FormLayoutDesigner({ schema, value, onSave, onClose, onSchemaChange = n
                               <input className="form-input" value={section.title ?? ''} onChange={e => setLayout(l => update(l, [s, sec], { title: e.target.value }))} placeholder={t('sectionTitle')} maxLength={200} aria-label={t('sectionTitle')} />
                               <label className="fld-prop">
                                 <span>{t('columns')}</span>
-                                <select className="form-input" value={section.columns ?? 1} onChange={e => setLayout(l => update(l, [s, sec], { columns: Number(e.target.value) }))}>
+                                <Select className="form-input" value={section.columns ?? 1} onChange={e => setLayout(l => update(l, [s, sec], { columns: Number(e.target.value) }))}>
                                   {Array.from({ length: MAX_COLUMNS }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
-                                </select>
+                                </Select>
                               </label>
                               <button type="button" className="fld-icon-btn" onClick={() => setLayout(l => shift(l, [s, sec], -1))} disabled={sec === 0} aria-label={t('moveUp')}><Icon name="arrow_upward" size={16} /></button>
                               <button type="button" className="fld-icon-btn" onClick={() => setLayout(l => shift(l, [s, sec], 1))} disabled={sec === step.sections.length - 1} aria-label={t('moveDown')}><Icon name="arrow_downward" size={16} /></button>

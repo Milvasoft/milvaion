@@ -48,5 +48,9 @@
   },
   "sql": {
     "noConnection": "选择 Worker 的连接"
+  },
+  "codeCatalog": {
+    "label": "代码",
+    "description": "运行您自己的代码：JavaScript、TypeScript、Python、Go、Rust、C#、Java、PHP、Ruby、Bash 等，每次都在独立的容器中运行。"
   }
 }

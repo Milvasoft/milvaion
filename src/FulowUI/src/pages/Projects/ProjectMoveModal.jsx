@@ -191,7 +191,7 @@ function ProjectMoveModal({ projects, onClose, onMoved }) {
         </fieldset>
       </div>
 
-      <label className="projects-check">
+      <label className="projects-check mv-switch">
         <input type="checkbox" checked={copy} onChange={(e) => setCopy(e.target.checked)} />
         <span>{t('move.copyMissing')}</span>
       </label>

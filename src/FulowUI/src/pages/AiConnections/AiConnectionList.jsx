@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useTranslation, Trans } from 'react-i18next'
 import aiConnectionService from '../../services/aiConnectionService'
 import secretService from '../../services/secretService'
+import ModelList from './ModelList'
 import SecretPicker from '../../components/SecretPicker'
 import Icon from '../../components/Icon'
 import InfoTip from '../../components/InfoTip'
@@ -44,7 +45,7 @@ const triState = (value) => (value === true ? 'true' : value === false ? 'false'
 const fromTriState = (value) => (value === 'true' ? true : value === 'false' ? false : null)
 
 const emptyForm = () => ({
-  name: '', description: '', provider: 0, baseUrl: '', defaultModel: '', models: '', secretName: '',
+  name: '', description: '', provider: 0, baseUrl: '', defaultModel: '', models: [], isDefault: false, secretName: '',
   inputPricePerMillion: '', outputPricePerMillion: '', cachedInputPricePerMillion: '', cacheWritePricePerMillion: '', isEnabled: true, allowPrivateAddress: false,
   contextWindow: '', maxTools: '', smallModel: '', jsonToolCalls: '', useForQuickSteps: false
 })
@@ -129,7 +130,8 @@ function AiConnectionList() {
       provider: Number(connection.provider),
       baseUrl: connection.baseUrl || '',
       defaultModel: connection.defaultModel || '',
-      models: (connection.models || []).join('\n'),
+      models: connection.models || [],
+      isDefault: !!connection.isDefault,
       secretName: connection.secretName || '',
       inputPricePerMillion: connection.inputPricePerMillion ?? '',
       outputPricePerMillion: connection.outputPricePerMillion ?? '',
@@ -146,6 +148,16 @@ function AiConnectionList() {
     setFormError('')
     setShowFormModal(true)
     loadSecretNames()
+  }
+
+  const handleSetDefault = async (connection) => {
+    try {
+      const response = await aiConnectionService.setDefault(connection.id)
+      if (response?.isSuccess === false) throw new Error(getApiErrorMessage(response, t('connections.default.failed')))
+      setConnections(list => list.map(c => ({ ...c, isDefault: c.id === connection.id })))
+    } catch (err) {
+      await showError(getApiErrorMessage(err, t('connections.default.failed')))
+    }
   }
 
   const handleTest = async (connection) => {
@@ -241,7 +253,7 @@ function AiConnectionList() {
       provider: Number(formData.provider),
       baseUrl: formData.baseUrl.trim() || null,
       defaultModel: formData.defaultModel.trim(),
-      models: formData.models.split(/[\n,]/).map(m => m.trim()).filter(Boolean),
+      models: formData.models.filter(m => m !== formData.defaultModel),
       secretName: formData.secretName.trim() || null,
       inputPricePerMillion: toNumber(formData.inputPricePerMillion),
       outputPricePerMillion: toNumber(formData.outputPricePerMillion),
@@ -264,6 +276,12 @@ function AiConnectionList() {
       if (response?.isSuccess === false) {
         setFormError(response.messages?.map(m => m.message).join(' ') || t('connections.errors.save'))
         return
+      }
+
+      if (formData.isDefault && formData.isEnabled && !editing?.isDefault) {
+        const made = await aiConnectionService.setDefault(editing ? editing.id : response?.data?.id ?? response?.data)
+
+        if (made?.isSuccess === false) await showError(getApiErrorMessage(made, t('connections.default.failed')))
       }
 
       reportToTour('ai connection saved')
@@ -335,7 +353,7 @@ function AiConnectionList() {
                 {connections.map(connection => (
                   <tr key={connection.id} className="mv-table-row is-clickable" onClick={() => openEdit(connection)}>
                     <td>
-                      <span className="mv-table-primary">{connection.name}</span>
+                      <span className="mv-table-primary">{connection.name}{connection.isDefault && <span className="ai-connection-default" title={t('connections.default.hint')}><Icon name="star" size={13} filled />{t('connections.default.badge')}</span>}</span>
                       {connection.description && <span className="mv-table-muted">{connection.description}</span>}
                       {!connection.isEnabled && <span className="mv-table-muted ai-connection-disabled">{t('common:values.disabled')}</span>}
                     </td>
@@ -350,6 +368,15 @@ function AiConnectionList() {
                     <td>{connection.secretName || '—'}</td>
                     <td className="mv-table-actions">
                       <TableActions>
+                        {!connection.isDefault && connection.isEnabled && (
+                          <ActionButton
+                            intent="primary"
+                            icon="star"
+                            title={t('connections.default.set')}
+                            data-tour="ai-connections.default"
+                            onClick={() => handleSetDefault(connection)}
+                          />
+                        )}
                         <ActionButton
                           intent="primary"
                           icon={testingId === connection.id ? 'progress_activity' : 'network_check'}
@@ -435,7 +462,7 @@ function AiConnectionList() {
 
                   {canAllowPrivateAddress && (
                     <div className="form-group">
-                      <label className="ai-connection-check">
+                      <label className="ai-connection-check mv-switch">
                         <input type="checkbox" checked={formData.allowPrivateAddress} onChange={(e) => setField('allowPrivateAddress', e.target.checked)} />
                         <InfoTip text={t('connections.form.allowPrivateHint')} />
                         <span>{t('connections.form.allowPrivate')}</span>
@@ -456,13 +483,16 @@ function AiConnectionList() {
               )}
 
               <div className="form-group">
-                <label htmlFor="aiDefaultModel">{t('connections.form.defaultModel')} *</label>
-                <input id="aiDefaultModel" type="text" className="form-input" value={formData.defaultModel} onChange={(e) => setField('defaultModel', e.target.value)} placeholder={t('connections.form.defaultModelPlaceholder')} autoComplete="off" spellCheck={false} />
+                <label htmlFor="aiModelAdd"><InfoTip text={t('connections.models.hint')} />{t('connections.models.title')} *</label>
+                <ModelList defaultModel={formData.defaultModel} models={formData.models} onChange={(next) => setFormData(prev => ({ ...prev, ...next }))} />
               </div>
 
               <div className="form-group">
-                <label htmlFor="aiModels">{t('connections.form.otherModels')}</label>
-                <textarea id="aiModels" className="form-input" rows={3} value={formData.models} onChange={(e) => setField('models', e.target.value)} placeholder={t('connections.form.otherModelsPlaceholder')} spellCheck={false} />
+                <label className="ai-connection-check mv-switch">
+                  <input type="checkbox" checked={formData.isDefault} disabled={!formData.isEnabled || editing?.isDefault} onChange={(e) => setField('isDefault', e.target.checked)} />
+                  <InfoTip text={t('connections.models.projectDefaultHint')} />
+                  <span>{formData.defaultModel ? t('connections.models.projectDefaultNamed', { model: formData.defaultModel }) : t('connections.models.projectDefault')}</span>
+                </label>
               </div>
 
               <div className="ai-connection-row">
@@ -502,22 +532,22 @@ function AiConnectionList() {
                 <div className="ai-connection-row">
                   <div className="form-group">
                     <label htmlFor="aiSmallModel"><InfoTip text={t('connections.profile.smallModelHint')} />{t('connections.profile.smallModel')}</label>
-                    <select id="aiSmallModel" className="form-input" value={formData.smallModel} onChange={(e) => setField('smallModel', e.target.value)}>
+                    <Select id="aiSmallModel" className="form-input" value={formData.smallModel} onChange={(e) => setField('smallModel', e.target.value)}>
                       <option value="">{t('connections.profile.auto', { value: editing?.profile ? (editing.profile.smallModel ? t('common:values.yes') : t('common:values.no')) : '' })}</option>
                       <option value="true">{t('common:values.yes')}</option>
                       <option value="false">{t('common:values.no')}</option>
-                    </select>
+                    </Select>
                   </div>
                   <div className="form-group">
                     <label htmlFor="aiJsonTools"><InfoTip text={t('connections.profile.jsonToolCallsHint')} />{t('connections.profile.jsonToolCalls')}</label>
-                    <select id="aiJsonTools" className="form-input" value={formData.jsonToolCalls} onChange={(e) => setField('jsonToolCalls', e.target.value)}>
+                    <Select id="aiJsonTools" className="form-input" value={formData.jsonToolCalls} onChange={(e) => setField('jsonToolCalls', e.target.value)}>
                       <option value="">{t('connections.profile.auto', { value: editing?.profile ? (editing.profile.jsonToolCalls ? t('common:values.yes') : t('common:values.no')) : '' })}</option>
                       <option value="true">{t('common:values.yes')}</option>
                       <option value="false">{t('common:values.no')}</option>
-                    </select>
+                    </Select>
                   </div>
                 </div>
-                <label className="ai-connection-check">
+                <label className="ai-connection-check mv-switch">
                   <input type="checkbox" checked={formData.useForQuickSteps} onChange={(e) => setField('useForQuickSteps', e.target.checked)} />
                   <InfoTip text={t('connections.profile.quickStepsHint')} />
                   <span>{t('connections.profile.quickSteps')}</span>
@@ -525,7 +555,7 @@ function AiConnectionList() {
               </details>
 
               <div className="form-group">
-                <label className="ai-connection-check">
+                <label className="ai-connection-check mv-switch">
                   <input type="checkbox" checked={formData.isEnabled} onChange={(e) => setField('isEnabled', e.target.checked)} />
                   <InfoTip text={t('connections.form.enabledHint')} />
                   <span>{t('common:values.enabled')}</span>

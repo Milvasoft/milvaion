@@ -15,6 +15,8 @@ import { jobTypeOfStep } from './inlineTasks'
 import NodeDataColumn from './NodeDataColumn'
 import ColumnResizer from './ColumnResizer'
 import StepDataView from './StepDataView'
+import CodeRunPanel from './CodeRunPanel'
+import { CodeRunContext } from '../../../components/CodeEditor/CodeRunContext'
 import { FieldsContext, stepFields } from './stepFields'
 import ConditionBuilder from './ConditionBuilder'
 import { FILE_DATA_NODE_TYPE } from './fileDataNode'
@@ -198,6 +200,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         ))}
       </NodeDataColumn>
 
+      <CodeRunContext.Provider value={<CodeRunPanel onTest={onTest} testing={testing} stepRun={sample.results.get(step.tempId)} sampleState={sample.state} resultFields={jobSchema?.resultFields} />}>
       <FieldsContext.Provider value={pickable}>
       {/* The guided tour also lists the fields without a tag of their own, such as those a job or an app brings. */}
       <div className="wfb-node-col wfb-node-col--params" data-tour-scope="step.params">
@@ -410,6 +413,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
       </FieldDropZone>
       </div>
       </FieldsContext.Provider>
+      </CodeRunContext.Provider>
 
       <NodeDataColumn
         title={t('panel.output')}

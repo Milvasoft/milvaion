@@ -195,7 +195,15 @@ function AiEvalDataset() {
     setFormError('')
     setShowForm(true)
     aiConnectionService.getAll()
-      .then(response => setConnections(response?.data?.data || response?.data || []))
+      .then(response => {
+        const list = response?.data?.data || response?.data || []
+        const fallback = list.find(c => c.isDefault)?.id
+
+        setConnections(list)
+
+        // The project's default connection, for the variants nobody chose one for yet.
+        if (fallback) setForm(prev => ({ ...prev, variants: prev.variants.map(v => (v.connectionId ? v : { ...v, connectionId: fallback })) }))
+      })
       .catch(() => setConnections([]))
   }
 
@@ -365,7 +373,7 @@ function AiEvalDataset() {
                   <label>{t('evals.run.prompt', { token: '{{input}}' })}<textarea className="form-input" rows={4} value={variant.prompt} onChange={(e) => setVariant(i, 'prompt', e.target.value)} /></label>
                 </div>
               ))}
-              {form.variants.length < MAX_VARIANTS && <button className="btn-cancel" data-tour="ai-evals.add-variant" onClick={() => setForm(prev => ({ ...prev, variants: [...prev.variants, emptyVariant(prev.variants.length + 1)] }))}>{t('evals.run.addVariant')}</button>}
+              {form.variants.length < MAX_VARIANTS && <button className="btn-cancel" data-tour="ai-evals.add-variant" onClick={() => setForm(prev => ({ ...prev, variants: [...prev.variants, { ...emptyVariant(prev.variants.length + 1), connectionId: connections.find(c => c.isDefault)?.id ?? '' }] }))}>{t('evals.run.addVariant')}</button>}
             </div>
 
             <div className="form-modal-footer">

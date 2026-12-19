@@ -474,7 +474,8 @@
   font-size: .8rem;
 }
 
-.wsx .wsx-logs-bar select {
+.wsx .wsx-logs-bar .wsx-logs-step {
+  min-height: 0;
   padding: 4px 8px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm, 6px);

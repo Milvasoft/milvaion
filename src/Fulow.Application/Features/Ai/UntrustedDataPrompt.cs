@@ -32,6 +32,25 @@ public sealed record UntrustedDataPrompt(string Instructions, string Prompt, boo
     /// <param name="answerRule">What the answer looks like; plain text when null.</param>
     public static UntrustedDataPrompt Build(string task, string question, IReadOnlyList<(string Name, string Text, int MaxLength, bool KeepEnd)> sections, string answerRule = null)
     {
+        var (clipped, truncated) = Clip(sections);
+        var id = Boundary(clipped);
+        var prompt = new StringBuilder();
+
+        prompt.Append("Data block id: ").Append(id).Append('\n');
+
+        foreach (var (name, text) in clipped)
+            prompt.Append("\nBEGIN DATA ").Append(id).Append(' ').Append(name).Append('\n').Append(text).Append("\nEND DATA ").Append(id).Append(' ').Append(name).Append('\n');
+
+        prompt.Append('\n').Append(question);
+
+        return new UntrustedDataPrompt($"{task.ReplaceLineEndings("\n")}\n{_dataRules.ReplaceLineEndings("\n")}\n\n{(answerRule ?? PlainTextAnswer).ReplaceLineEndings("\n")}", prompt.ToString(), truncated);
+    }
+
+    /// <summary>
+    /// The sections that hold something, each cut to its longest length, and whether any was cut.
+    /// </summary>
+    public static (List<(string Name, string Text)> Sections, bool Truncated) Clip(IReadOnlyList<(string Name, string Text, int MaxLength, bool KeepEnd)> sections)
+    {
         var truncated = false;
         var clipped = new List<(string Name, string Text)>();
 
@@ -45,17 +64,7 @@ public sealed record UntrustedDataPrompt(string Instructions, string Prompt, boo
             clipped.Add((name, text.Length <= maxLength ? text : keepEnd ? "[start left out]\n" + text[^maxLength..] : text[..maxLength] + "\n[rest left out]"));
         }
 
-        var id = Boundary(clipped);
-        var prompt = new StringBuilder();
-
-        prompt.Append("Data block id: ").Append(id).Append('\n');
-
-        foreach (var (name, text) in clipped)
-            prompt.Append("\nBEGIN DATA ").Append(id).Append(' ').Append(name).Append('\n').Append(text).Append("\nEND DATA ").Append(id).Append(' ').Append(name).Append('\n');
-
-        prompt.Append('\n').Append(question);
-
-        return new UntrustedDataPrompt($"{task.ReplaceLineEndings("\n")}\n{_dataRules.ReplaceLineEndings("\n")}\n\n{(answerRule ?? PlainTextAnswer).ReplaceLineEndings("\n")}", prompt.ToString(), truncated);
+        return (clipped, truncated);
     }
 
     /// <summary>

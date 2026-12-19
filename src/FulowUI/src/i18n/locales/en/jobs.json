@@ -272,7 +272,9 @@
       "autoDisable": "Automatically disable job after consecutive failures",
       "threshold": "Number of consecutive failures before auto-disable (default: 5)",
       "failureWindow": "Time window for counting consecutive failures. Older failures are ignored (default: 60 min)"
-    }
+    },
+    "leaveTitle": "Leave without saving?",
+    "leave": "Leave"
   },
   "tips": {
     "title": "Tips",

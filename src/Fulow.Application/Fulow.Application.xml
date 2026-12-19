@@ -2394,8 +2394,35 @@
         <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantMessageRequest.Attachments">
             <summary>Images, PDFs and text files the user attached, at most <see cref="!:AssistantAttachments.MaxCount"/>.</summary>
         </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantMessageRequest.Subject">
+            <summary>What the message is about, when it was asked from a page's AI button. The server collects its data.</summary>
+        </member>
         <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantMessageRequest.Approval">
             <summary>Which changes wait for the user: <c>ask</c> (all, the default), <c>auto</c> (only deleting) or <c>all</c> (none).</summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantSubjectRequest">
+            <summary>
+            A report, logs or a failed execution a message is about. Its data is read and masked by the server, kept with the
+            message and shown as a card.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantSubjectRequest.Kind">
+            <summary><c>report</c>, <c>logs</c> (of the last 24 hours) or <c>execution</c> (one that failed).</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantSubjectRequest.Title">
+            <summary>Title of its card.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantSubjectRequest.Id">
+            <summary>The report or the execution.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantSubjectRequest.JobId">
+            <summary>Only logs of this job.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantSubjectRequest.Level">
+            <summary>Only logs of this level.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiAssistantDtos.AssistantSubjectRequest.SearchTerm">
+            <summary>Only logs with this text.</summary>
         </member>
         <member name="T:Fulow.Application.Dtos.AiAssistantDtos.AssistantAttachmentRequest">
             <summary>
@@ -2801,6 +2828,9 @@
         <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionListDto.UseForQuickSteps">
             <summary>Whether the assistant uses this connection for its quick steps.</summary>
         </member>
+        <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionListDto.IsDefault">
+            <summary>Whether it is the project's default connection.</summary>
+        </member>
         <member name="P:Fulow.Application.Dtos.AiConnectionDtos.AiConnectionListDto.Profile">
             <summary>What the default model can do, with the overrides applied.</summary>
         </member>
@@ -3109,6 +3139,9 @@
         </member>
         <member name="P:Fulow.Application.Dtos.AiFailureAnalysisDtos.AiConnectionOptionDto.DefaultModel">
             <summary>The model that will answer.</summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AiFailureAnalysisDtos.AiConnectionOptionDto.IsDefault">
+            <summary>Whether it is the project's default connection. It comes first in the list.</summary>
         </member>
         <member name="T:Fulow.Application.Dtos.AiFailureAnalysisDtos.AiFailureAnalysisDto">
             <summary>
@@ -11536,6 +11569,9 @@
             characters. Null for anything else.
             </summary>
         </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.GoesAsText(System.String)">
+            <summary>Whether a stored file goes to the model as text: a text file, or what a question is about.</summary>
+        </member>
         <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantAttachments.TextBlock(System.String,System.String)">
             <summary>
             What the model gets for a text file: its content, marked as data the user attached.
@@ -11927,6 +11963,49 @@
         </member>
         <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantSkill.Read(System.String)">
             <summary>A reference by topic, or null when there is no such topic.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantSubjects">
+            <summary>
+            What a question asked from a page is about: a report, logs or a failed execution. It is kept with the message like an
+            attached text file, under a media type only the server gives, and the panel shows it as a card.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantSubjects.ReportType">
+            <summary>A metric report.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantSubjects.LogsType">
+            <summary>Log lines of a time range.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Ai.Assistant.AssistantSubjects.ExecutionType">
+            <summary>A failed execution.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantSubjects.IsSubject(System.String)">
+            <summary>Whether a stored file is a subject and not a file of the user.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantSubjects.Content(System.Collections.Generic.IReadOnlyList{System.ValueTuple{System.String,System.String,System.Int32,System.Boolean}})">
+            <summary>
+            The text that is kept and shown: every section under its name.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantSubjects.Block(System.String,System.String,System.String)">
+            <summary>
+            What the model gets: what to look for, and the content between lines it cannot contain itself.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantSubjectSource">
+            <summary>
+            Collects and masks the subject of a message.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantSubjectSource.#ctor(Fulow.Application.Features.Ai.Summaries.SummarySource,Fulow.Application.Features.Ai.FailureAnalysis.FailureAnalysisSource,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Collects and masks the subject of a message.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Assistant.AssistantSubjectSource.CollectAsync(Fulow.Application.Dtos.AiAssistantDtos.AssistantSubjectRequest,System.Threading.CancellationToken)">
+            <summary>
+            The subject as a file of the message, or the problem to show when there is none.
+            </summary>
         </member>
         <member name="T:Fulow.Application.Features.Ai.Assistant.AssistantToolArguments">
             <summary>
@@ -12505,6 +12584,36 @@
             </summary>
         </member>
         <member name="M:Fulow.Application.Features.Ai.Connections.GetAiConnectionSettingsQueryHandler.Handle(Fulow.Application.Features.Ai.Connections.GetAiConnectionSettingsQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Connections.SetDefaultAiConnectionCommand">
+            <summary>
+            Makes a connection the project's default: the one picked where the user has not chosen another. The previous default
+            stops being it.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Ai.Connections.SetDefaultAiConnectionCommand.ConnectionId">
+            <summary>Id of the connection.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Connections.SetDefaultAiConnectionCommandValidator">
+            <summary>
+            Default connection validations.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Connections.SetDefaultAiConnectionCommandValidator.#ctor">
+            <inheritdoc cref="T:Fulow.Application.Features.Ai.Connections.SetDefaultAiConnectionCommandValidator"/>
+        </member>
+        <member name="T:Fulow.Application.Features.Ai.Connections.SetDefaultAiConnectionCommandHandler">
+            <summary>
+            Handles the choice of the default connection.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Connections.SetDefaultAiConnectionCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.AiConnection})">
+            <summary>
+            Handles the choice of the default connection.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.Connections.SetDefaultAiConnectionCommandHandler.Handle(Fulow.Application.Features.Ai.Connections.SetDefaultAiConnectionCommand,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:Fulow.Application.Features.Ai.Connections.TestAiConnectionCommand">
@@ -13256,6 +13365,11 @@
             The text to send, or null when there is nothing to summarize.
             </summary>
         </member>
+        <member name="M:Fulow.Application.Features.Ai.Summaries.SummarySource.CollectSectionsAsync(Fulow.Application.Features.Ai.Summaries.AiSummaryRequest,System.Threading.CancellationToken)">
+            <summary>
+            The masked sections of what is to be summarized, or null when there is nothing. Logs need a start and an end.
+            </summary>
+        </member>
         <member name="T:Fulow.Application.Features.Ai.UntrustedDataPrompt">
             <summary>
             The text of a call about data of a project.
@@ -13286,6 +13400,11 @@
             <param name="question">The question at the end.</param>
             <param name="sections">Name, text, longest length, and whether the end of the text matters more than its start.</param>
             <param name="answerRule">What the answer looks like; plain text when null.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Ai.UntrustedDataPrompt.Clip(System.Collections.Generic.IReadOnlyList{System.ValueTuple{System.String,System.String,System.Int32,System.Boolean}})">
+            <summary>
+            The sections that hold something, each cut to its longest length, and whether any was cut.
+            </summary>
         </member>
         <member name="P:Fulow.Application.Features.Ai.UntrustedDataPrompt.Hash">
             <summary>
@@ -13879,6 +13998,9 @@
             The components. Each sits where its <c>x</c> and <c>y</c> put it; without them (pages made before placement) they
             follow each other in this order, in rows of 12 columns.
             </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Apps.AppDefinition.FullPage">
+            <summary>Whether the published page takes the whole window: without the app's name, frames and margins.</summary>
         </member>
         <member name="M:Fulow.Application.Features.Apps.AppDefinition.Find(System.String)">
             <summary>The component of an id.</summary>

@@ -87,6 +87,7 @@ ai-evals.new-run | New Run | page /ai-evals/:id | open AI Evaluations (nav.ai-ev
 ai-evals.add-variant | Add variant | page /ai-evals/:id | open AI Evaluations (nav.ai-evals) > New Run (ai-evals.new-run) | Add another prompt or model to compare in the run | needs: a dataset opened from the list; at most 6 variants
 notification-channels.test | Send a test message | page /settings/notification-channels | open Settings (nav.settings) > Notification channels (settings.notification-channels) | Try a channel: send a test alert | needs: a channel in the list
 ai-connections.test | Test the connection | page /settings/ai-connections | open Settings (nav.settings) > AI connections (settings.ai-connections) | Check that the AI provider and key work | needs: a connection in the list
+ai-connections.default | Make it the default | page /settings/ai-connections | open Settings (nav.settings) > AI connections (settings.ai-connections) | Choose the default AI connection or model the assistant starts with | needs: an enabled connection that is not the default yet
 kb.open | Open | page /settings/knowledge-bases | open Settings (nav.settings) > Knowledge bases (settings.knowledge-bases) | Open a knowledge base to add or search documents | needs: a knowledge base in the list
 connectors.connect | Create Connection | page /settings/connectors | open Settings (nav.settings) > Connectors (settings.connectors) | Connect an app or service (Slack, Jira, API) with its credentials | needs: permission to update secrets
 connectors.import | Import OpenAPI | page /settings/connectors | open Settings (nav.settings) > Connectors (settings.connectors) | Add your own connector from an OpenAPI or Swagger file or address | needs: permission to update secrets
@@ -153,6 +154,7 @@ jobs.delete | Delete job | page /jobs | open Jobs (nav.jobs) | Remove a job | ne
 jobs.runs | Runs | page /jobs/:id | open Jobs (nav.jobs) | Execution history of one job | needs: open a job first
 jobs.versions | versions | page /jobs/:id | open Jobs (nav.jobs) | Earlier versions of a job, what changed | needs: open a job first; it must have been changed before
 executions.run-again | Run again | page /occurrences/:id | open Executions (nav.executions) | Retry, repeat a finished execution of a job | needs: open a finished execution first
+occurrence.analyze | Analyze with AI | page /occurrences/:id | open Executions (nav.executions) | AI explanation of why an execution failed, opens in the assistant | needs: open a failed execution first; an AI connection
 executions.cancel | Cancel | page /occurrences/:id | open Executions (nav.executions) | Stop, abort a running or queued execution | needs: open a running or queued execution first; not external
 executions.delete | Delete execution | page /occurrences/:id | open Executions (nav.executions) | Remove one execution from the history | needs: open a finished execution first
 executions.logs | Logs | page /occurrences/:id | open Executions (nav.executions) | Log lines of one execution | needs: open an execution first
@@ -166,11 +168,13 @@ failed.open-execution | Open execution | page /failed-executions/:id | open Fail
 failed.delete | Delete | page /failed-executions/:id | open Failed Executions (nav.failed-executions) > View details (failed.open) | Remove a failure from the list | needs: open a failure first
 logs.live | Live | page /logs | open Logs (nav.logs) | Pause or resume live, streaming log updates
 logs.group | Group by occurrence | page /logs | open Logs (nav.logs) | Group log lines by execution
+logs.summarize | Summarize with AI | page /logs | open Logs (nav.logs) | AI summary of the last 24 hours of logs, opens in the assistant | needs: logs in the list and an AI connection
 logs.show-data | Show data | page /logs | open Logs (nav.logs) | Show structured field values in log lines
 upcoming.not-scheduled | Show only these | page /upcoming | open Upcoming Executions (nav.upcoming) | Jobs and workflows that should run but have no next run | needs: something is not scheduled
 apps.new | New app | page /apps | open Apps (nav.apps) | Build a page, panel, form or dashboard for others
 apps.add-component | Components | page /apps/:id | open Apps (nav.apps) > Edit (apps.edit) | Add a text, form, button, table, chart, value, run list or code
 apps.settings | Settings | page /apps/:id | open Apps (nav.apps) > Edit (apps.edit) | Publish, name, who can open the app, roles, address, embedding
+apps.publish | Publish | page /apps/:id | open Apps (nav.apps) > Edit (apps.edit) | Put an app live on its address and get the link to share | needs: an app that is not published yet
 apps.copy-address | Copy | page /apps/:id | open Apps (nav.apps) > Edit (apps.edit) > Settings (apps.settings) | Copy the link of the app to share it
 apps.copy-embed | Copy embed code | page /apps/:id | open Apps (nav.apps) > Edit (apps.edit) > Settings (apps.settings) | Iframe code to put the app in another site
 apps.new-address | New address | page /apps/:id | open Apps (nav.apps) > Edit (apps.edit) > Settings (apps.settings) | Replace the link of the app; the old one stops working
@@ -178,6 +182,7 @@ apps.open | Open app | page /apps/:id | open Apps (nav.apps) > Edit (apps.edit) 
 reports.open | View details | page /reports | open Reports (nav.reports) | Open a report: failure rate, durations, slow jobs, workers, cron accuracy, health, workflows | needs: the report has been generated
 reports.cleanup | Cleanup | page /reports | open Reports (nav.reports) | Delete old reports by age
 reports.delete | Delete | page /reports/:type | open Reports (nav.reports) > View details (reports.open) | Remove one generated report
+reports.summarize | Summarize with AI | page /reports/:type | open Reports (nav.reports) > View details (reports.open) | AI summary of a report, opens in the assistant | needs: a generated report and an AI connection
 workflows.new | Create Workflow | page /workflows | open Workflows (nav.workflows) | New automation of several steps; opens the builder
 workflows.templates | Start from a template | page /workflows | open Workflows (nav.workflows) | Template gallery: ready-made, example, sample workflows to start from | needs: permission to create workflows
 templates.use | Use template | page /workflows/templates | open Workflows (nav.workflows) > Start from a template (workflows.templates) | Creates the workflow of that card, paused, and opens it in the builder | needs: permission to create workflows

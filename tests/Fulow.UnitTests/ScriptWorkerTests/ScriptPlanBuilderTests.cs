@@ -43,6 +43,19 @@ public class ScriptPlanBuilderTests
     [InlineData(ScriptLanguage.Bash, "main.sh", "bash")]
     [InlineData(ScriptLanguage.Sh, "main.sh", "sh")]
     [InlineData(ScriptLanguage.CSharp, "main.cs", "dotnet")]
+    [InlineData(ScriptLanguage.TypeScript, "main.ts", "bun")]
+    [InlineData(ScriptLanguage.Deno, "main.ts", "deno")]
+    [InlineData(ScriptLanguage.Java, "main.java", "java")]
+    [InlineData(ScriptLanguage.Groovy, "main.groovy", "groovy")]
+    [InlineData(ScriptLanguage.Ruby, "main.rb", "ruby")]
+    [InlineData(ScriptLanguage.Php, "main.php", "php")]
+    [InlineData(ScriptLanguage.Perl, "main.pl", "perl")]
+    [InlineData(ScriptLanguage.Lua, "main.lua", "lua")]
+    [InlineData(ScriptLanguage.R, "main.R", "Rscript")]
+    [InlineData(ScriptLanguage.Julia, "main.jl", "julia")]
+    [InlineData(ScriptLanguage.Elixir, "main.exs", "elixir")]
+    [InlineData(ScriptLanguage.Nushell, "main.nu", "nu")]
+    [InlineData(ScriptLanguage.Ansible, "main.yml", "ansible-playbook")]
     public void Build_ShouldStartEachLanguageWithItsInterpreter(ScriptLanguage language, string mainFile, string tool)
     {
         var plan = Build(new ScriptJobData { Language = language, Code = "x", Arguments = ["a b"] });
@@ -89,6 +102,41 @@ public class ScriptPlanBuilderTests
         plan.Steps.Should().ContainSingle();
         plan.Steps[0].Arguments.Should().Equal("run", "main.cs", "--");
         plan.Environment["DOTNET_CLI_HOME"].Should().Be("/work/.fulow/home");
+    }
+
+    [Theory]
+    [InlineData(ScriptLanguage.Go, "go", "main.go")]
+    [InlineData(ScriptLanguage.Rust, "rustc", "main.rs")]
+    public void Build_CompiledLanguage_ShouldBuildThenStartTheProgramWithTheArguments(ScriptLanguage language, string compiler, string mainFile)
+    {
+        var plan = Build(new ScriptJobData { Language = language, Code = "x", Arguments = ["b.go"] });
+
+        plan.Steps.Should().HaveCount(2);
+        plan.Steps[0].Tool.Should().Be(compiler);
+        plan.Steps[0].Arguments.Should().EndWith([ScriptPlanBuilder.BuiltProgram, mainFile]);
+        plan.Steps[1].Tool.Should().Be(ScriptPlanBuilder.BuiltProgram);
+        plan.Steps[1].Arguments.Should().Equal("b.go");
+    }
+
+    [Fact]
+    public void Build_Rust_ShouldWriteItsCratesIntoAManifest()
+    {
+        var plan = Build(new ScriptJobData { Language = ScriptLanguage.Rust, Code = "x", Dependencies = ["serde_json@1", "rand"] });
+
+        plan.Files["Cargo.toml"].Should().Contain("serde_json = \"1\"").And.Contain("rand = \"*\"");
+        plan.Steps.Select(s => s.Tool).Should().Equal("cargo", "./target/debug/main");
+    }
+
+    [Fact]
+    public void EveryLanguage_ShouldHaveAMainFileAndAnImage()
+    {
+        var images = new DockerRunnerOptions().Images;
+
+        foreach (var language in Enum.GetValues<ScriptLanguage>())
+        {
+            ScriptPlanBuilder.MainFileOf(language).Should().StartWith("main.");
+            images.Should().ContainKey(language);
+        }
     }
 
     [Theory]

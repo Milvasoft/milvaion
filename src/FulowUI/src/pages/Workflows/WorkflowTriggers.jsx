@@ -21,6 +21,7 @@ import PageTriggerFields from './PageTriggerFields'
 import EndpointTriggerFields from './EndpointTriggerFields'
 import { defaultEndpointForm, endpointFormFromTrigger, endpointSource, endpointTriggerPayload, openApiFileName, openApiUrl, projectSlug } from './endpointTriggers'
 import { defaultPageForm, embedSnippet, isPageKind, pageFormFromTrigger, pageSource, pageTriggerPayload, pageUrl } from './pageTriggers'
+import useDataChanged from '../../hooks/useDataChanged'
 
 const emptyWebhookForm = () => ({ kind: 'Webhook', name: '', secretName: '', responseTimeoutSeconds: '', rateLimitPerMinute: '60', isEnabled: true, ...presetFormOf(null) })
 
@@ -214,6 +215,8 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
       setError(getApiErrorMessage(err, t('triggers.loadFailed')))
     }
   }, [workflowId, t])
+
+  useDataChanged(() => load())
 
   useEffect(() => { load() }, [load])
 
@@ -577,7 +580,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
                 <EventTriggerFields form={form} set={set} secretNames={secretNames} workflowId={workflowId} />
               )}
 
-              <label className="wft-check"><input type="checkbox" checked={form.isEnabled} onChange={e => set('isEnabled', e.target.checked)} /> {t('common:values.enabled')}</label>
+              <label className="wft-check mv-switch"><input type="checkbox" checked={form.isEnabled} onChange={e => set('isEnabled', e.target.checked)} /> {t('common:values.enabled')}</label>
               {!editing && hasAddress(form.kind) && <span className="wft-hint">{t('triggers.addressOnce')}</span>}
             </div>
             <div className="modal-footer">

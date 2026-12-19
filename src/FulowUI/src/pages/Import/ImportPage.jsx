@@ -37,6 +37,7 @@ import {
   zipBlob,
 } from './importWizard'
 import { webhookUrl } from '../Workflows/webhookTrigger'
+import useDataChanged from '../../hooks/useDataChanged'
 import './ImportPage.css'
 
 const PORTED = ['Hangfire', 'Quartz', 'Temporal']
@@ -72,6 +73,8 @@ function ImportPage() {
       setHistory([])
     }
   }, [canList])
+
+  useDataChanged(() => loadHistory())
 
   useEffect(() => { loadHistory() }, [loadHistory])
 

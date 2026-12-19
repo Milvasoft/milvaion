@@ -9,7 +9,7 @@ namespace ScriptWorker.Services;
 /// <summary>
 /// One step of a run: a program with its arguments, or a shell line from the job's Commands.
 /// </summary>
-/// <param name="Tool">Tool key (<c>python</c>, <c>node</c>, <c>npm</c>, <c>pwsh</c>, <c>bash</c>, <c>sh</c>, <c>dotnet</c>); null for a shell line.</param>
+/// <param name="Tool">Tool key (<c>python</c>, <c>node</c>, <c>npm</c>, <c>go</c>...), or <see cref="ScriptPlanBuilder.BuiltProgram"/>; null for a shell line.</param>
 /// <param name="Arguments">Arguments of the tool, one item per argument.</param>
 /// <param name="ShellLine">A shell line, run as written.</param>
 public sealed record ScriptStep(string Tool, IReadOnlyList<string> Arguments, string ShellLine)
@@ -102,6 +102,16 @@ public static partial class ScriptPlanBuilder
     /// </summary>
     public const string HomeFolder = InternalFolder + "/home";
 
+    /// <summary>
+    /// The program a compiled language's code is built into, relative to the working folder.
+    /// </summary>
+    public const string BuiltProgram = "./" + InternalFolder + "/main";
+
+    // Installs the packages named in the arguments and fails when one is missing, which install.packages only warns about.
+    private const string _installRPackages = "p <- commandArgs(TRUE); install.packages(p, lib = Sys.getenv('R_LIBS'), quiet = TRUE); m <- setdiff(p, rownames(installed.packages(Sys.getenv('R_LIBS')))); if (length(m)) stop('Not installed: ', paste(m, collapse = ', '))";
+
+    private const string _installJuliaPackages = "import Pkg; Pkg.add([(p = split(a, '@'); length(p) > 1 ? Pkg.PackageSpec(name = String(p[1]), version = String(p[2])) : Pkg.PackageSpec(name = String(p[1]))) for a in ARGS]; io = devnull)";
+
     private const int _maxDependencies = 100;
     private const int _maxArguments = 1000;
     private const int _maxCommands = 200;
@@ -131,13 +141,30 @@ public static partial class ScriptPlanBuilder
         ScriptLanguage.Bash => "main.sh",
         ScriptLanguage.Sh => "main.sh",
         ScriptLanguage.CSharp => "main.cs",
+        ScriptLanguage.TypeScript => "main.ts",
+        ScriptLanguage.Deno => "main.ts",
+        ScriptLanguage.Go => "main.go",
+        ScriptLanguage.Rust => "main.rs",
+        ScriptLanguage.Java => "main.java",
+        ScriptLanguage.Groovy => "main.groovy",
+        ScriptLanguage.Ruby => "main.rb",
+        ScriptLanguage.Php => "main.php",
+        ScriptLanguage.Perl => "main.pl",
+        ScriptLanguage.Lua => "main.lua",
+        ScriptLanguage.R => "main.R",
+        ScriptLanguage.Julia => "main.jl",
+        ScriptLanguage.Elixir => "main.exs",
+        ScriptLanguage.Nushell => "main.nu",
+        ScriptLanguage.Ansible => "main.yml",
         _ => throw new PermanentJobException($"Language '{language}' is not supported.")
     };
 
     /// <summary>
     /// Whether packages can be installed for <paramref name="language"/>.
     /// </summary>
-    public static bool SupportsDependencies(ScriptLanguage language) => language is ScriptLanguage.Python or ScriptLanguage.Node or ScriptLanguage.CSharp;
+    public static bool SupportsDependencies(ScriptLanguage language) => language is ScriptLanguage.Python or ScriptLanguage.Node or ScriptLanguage.CSharp
+                                                                                            or ScriptLanguage.TypeScript or ScriptLanguage.Go or ScriptLanguage.Rust
+                                                                                            or ScriptLanguage.Ruby or ScriptLanguage.R or ScriptLanguage.Julia;
 
     /// <summary>
     /// Builds the plan of a run in <paramref name="workDir"/>.
@@ -224,9 +251,39 @@ public static partial class ScriptPlanBuilder
             case ScriptLanguage.Python when dependencies.Count > 0:
                 steps.Add(new ScriptStep("python", ["-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--no-input", "--target", Combine(workDir, DependencyFolder, posix), "--", .. dependencies], null));
                 break;
+            case ScriptLanguage.TypeScript when dependencies.Count > 0:
+                steps.Add(new ScriptStep("bun", ["add", "--silent", .. dependencies], null));
+                break;
+            case ScriptLanguage.Ruby when dependencies.Count > 0:
+                steps.Add(new ScriptStep("gem", ["install", "--silent", "--no-document", .. dependencies.Select(d => d.Replace('@', ':'))], null));
+                break;
+            case ScriptLanguage.R when dependencies.Count > 0:
+                steps.Add(new ScriptStep("Rscript", ["-e", _installRPackages, .. dependencies], null));
+                break;
+            case ScriptLanguage.Julia when dependencies.Count > 0:
+                steps.Add(new ScriptStep("julia", ["-e", _installJuliaPackages, .. dependencies], null));
+                break;
+            case ScriptLanguage.Go when dependencies.Count > 0:
+                steps.Add(new ScriptStep("go", ["mod", "init", "main"], null));
+                steps.Add(new ScriptStep("go", ["get", .. dependencies], null));
+                break;
             case ScriptLanguage.Node when dependencies.Count > 0:
                 steps.Add(new ScriptStep("npm", ["install", "--no-audit", "--no-fund", "--no-save", "--loglevel=error", "--prefix", workDir, "--", .. dependencies], null));
                 break;
+        }
+
+        // Compiled languages are built once, then started like the others; Commands may start the built program too.
+        if (hasCode && language == ScriptLanguage.Go)
+            steps.Add(new ScriptStep("go", ["build", "-o", BuiltProgram, mainFile], null));
+        else if (hasCode && language == ScriptLanguage.Rust)
+        {
+            if (dependencies.Count > 0)
+            {
+                files["Cargo.toml"] = CargoManifest(dependencies);
+                steps.Add(new ScriptStep("cargo", ["build", "--quiet"], null));
+            }
+            else
+                steps.Add(new ScriptStep("rustc", ["--edition", "2024", "-o", BuiltProgram, mainFile], null));
         }
 
         if (commands.Count > 0)
@@ -245,6 +302,21 @@ public static partial class ScriptPlanBuilder
                 ScriptLanguage.Bash => new ScriptStep("bash", [mainFile, .. arguments], null),
                 ScriptLanguage.Sh => new ScriptStep("sh", [mainFile, .. arguments], null),
                 ScriptLanguage.CSharp => new ScriptStep("dotnet", ["run", mainFile, "--", .. arguments], null),
+                ScriptLanguage.TypeScript => new ScriptStep("bun", [mainFile, .. arguments], null),
+                ScriptLanguage.Deno => new ScriptStep("deno", ["run", "--quiet", "--allow-all", mainFile, .. arguments], null),
+                ScriptLanguage.Go => new ScriptStep(BuiltProgram, [.. arguments], null),
+                ScriptLanguage.Rust => new ScriptStep(dependencies.Count > 0 ? "./target/debug/main" : BuiltProgram, [.. arguments], null),
+                ScriptLanguage.Java => new ScriptStep("java", [mainFile, .. arguments], null),
+                ScriptLanguage.Groovy => new ScriptStep("groovy", [mainFile, .. arguments], null),
+                ScriptLanguage.Ruby => new ScriptStep("ruby", [mainFile, .. arguments], null),
+                ScriptLanguage.Php => new ScriptStep("php", [mainFile, .. arguments], null),
+                ScriptLanguage.Perl => new ScriptStep("perl", [mainFile, .. arguments], null),
+                ScriptLanguage.Lua => new ScriptStep("lua", [mainFile, .. arguments], null),
+                ScriptLanguage.R => new ScriptStep("Rscript", [mainFile, .. arguments], null),
+                ScriptLanguage.Julia => new ScriptStep("julia", [mainFile, .. arguments], null),
+                ScriptLanguage.Elixir => new ScriptStep("elixir", [mainFile, .. arguments], null),
+                ScriptLanguage.Nushell => new ScriptStep("nu", [mainFile, .. arguments], null),
+                ScriptLanguage.Ansible => new ScriptStep("ansible-playbook", ["-i", "localhost,", "-c", "local", mainFile, .. arguments], null),
                 _ => throw new PermanentJobException($"Language '{language}' is not supported.")
             });
         }
@@ -308,6 +380,20 @@ public static partial class ScriptPlanBuilder
         return script.ToString();
     }
 
+    /// <summary>The manifest of a Rust script with crates; a crate without a version takes the newest.</summary>
+    private static string CargoManifest(List<string> crates)
+    {
+        var manifest = new StringBuilder("[package]\nname = \"main\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[[bin]]\nname = \"main\"\npath = \"main.rs\"\n\n[dependencies]\n");
+
+        foreach (var crate in crates)
+        {
+            var at = crate.IndexOf('@');
+            manifest.Append(at < 0 ? crate : crate[..at]).Append(" = \"").Append(at < 0 ? "*" : crate[(at + 1)..]).Append("\"\n");
+        }
+
+        return manifest.ToString();
+    }
+
     private static List<string> ValidateDependencies(ScriptJobData data, ScriptWorkerOptions options, ScriptLanguage language)
     {
         var dependencies = (data.Dependencies ?? []).Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d.Trim()).ToList();
@@ -319,19 +405,20 @@ public static partial class ScriptPlanBuilder
             throw new PermanentJobException("This worker does not allow installing dependencies (Script:AllowDependencies is off).");
 
         if (!SupportsDependencies(language))
-            throw new PermanentJobException($"Dependencies are supported for Python, Node and CSharp, not {language}. Install tools in a custom image instead.");
+            throw new PermanentJobException($"Dependencies are supported for Python, Node, TypeScript, CSharp, Go, Rust, Ruby, R and Julia, not {language}. Install tools in a custom image instead.");
 
         if (dependencies.Count > _maxDependencies)
             throw new PermanentJobException($"At most {_maxDependencies} dependencies are allowed.");
 
-        var pattern = language == ScriptLanguage.CSharp ? NuGetSpecRegex() : PackageSpecRegex();
+        var named = language is ScriptLanguage.CSharp or ScriptLanguage.Rust or ScriptLanguage.Ruby or ScriptLanguage.R or ScriptLanguage.Julia;
+        var pattern = named ? NuGetSpecRegex() : PackageSpecRegex();
 
         foreach (var dependency in dependencies)
         {
             if (!pattern.IsMatch(dependency))
             {
-                throw new PermanentJobException(language == ScriptLanguage.CSharp
-                    ? $"Dependency '{dependency}' is not a NuGet package as Id or Id@Version."
+                throw new PermanentJobException(named
+                    ? $"Dependency '{dependency}' is not a {(language == ScriptLanguage.CSharp ? "NuGet package as Id or Id@Version" : "package as name or name@version")}."
                     : $"Dependency '{dependency}' is not allowed: it may not start with '-' or contain spaces.");
             }
         }
@@ -420,6 +507,49 @@ public static partial class ScriptPlanBuilder
             case ScriptLanguage.Node:
                 environment["NO_UPDATE_NOTIFIER"] = "1";
                 environment["npm_config_update_notifier"] = "false";
+                break;
+            case ScriptLanguage.TypeScript:
+                environment["DO_NOT_TRACK"] = "1";
+                break;
+            case ScriptLanguage.Deno:
+                environment["DENO_NO_UPDATE_CHECK"] = "1";
+
+                if (isContainer)
+                    environment["DENO_DIR"] = Combine(workDir, HomeFolder + "/deno", posix);
+
+                break;
+            case ScriptLanguage.Go:
+                environment["GOFLAGS"] = "-mod=mod";
+                environment["GOTOOLCHAIN"] = "local";
+
+                if (isContainer)
+                    environment["GOPATH"] = Combine(workDir, HomeFolder + "/go", posix);
+
+                break;
+            case ScriptLanguage.Rust:
+                if (isContainer)
+                    environment["CARGO_HOME"] = Combine(workDir, HomeFolder + "/cargo", posix);
+
+                break;
+            case ScriptLanguage.Ruby:
+                environment["GEM_HOME"] = Combine(workDir, DependencyFolder, posix);
+                break;
+            case ScriptLanguage.R:
+                environment["R_LIBS"] = Combine(workDir, DependencyFolder, posix);
+                break;
+            case ScriptLanguage.Julia:
+                // The empty entry keeps Julia's own depots, with the compiled standard library.
+                if (isContainer)
+                    environment["JULIA_DEPOT_PATH"] = Combine(workDir, HomeFolder + "/julia", posix) + ":";
+
+                break;
+            case ScriptLanguage.Elixir:
+                environment["ELIXIR_ERL_OPTIONS"] = "+fnu";
+                break;
+            case ScriptLanguage.Ansible:
+                environment["ANSIBLE_LOCALHOST_WARNING"] = "False";
+                environment["ANSIBLE_NOCOLOR"] = "1";
+                environment["ANSIBLE_PYTHON_INTERPRETER"] = "auto_silent";
                 break;
             case ScriptLanguage.PowerShell:
                 environment["POWERSHELL_TELEMETRY_OPTOUT"] = "1";

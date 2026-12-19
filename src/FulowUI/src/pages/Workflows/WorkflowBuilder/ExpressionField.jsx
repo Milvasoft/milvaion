@@ -1,10 +1,11 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
 import Select from '../../../components/Select'
 import { TemplatePreview } from './ExpressionPreview'
 import FieldTextarea from './FieldTextarea'
 import { insertReference, isSingleExpression, appendRule, ruleText } from './expressions'
+import SuggestInput from '../../../components/SuggestInput'
 
 /** A text that may hold expressions: fields can be put into it, and it is previewed below. `tour` names its box for guided tours. */
 export function TemplateInput({ value, onChange, context, rows = 1, placeholder, ariaLabel, tour }) {
@@ -28,7 +29,6 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
   const [field, setField] = useState('')
   const [operator, setOperator] = useState('==')
   const [value, setValue] = useState('Completed')
-  const listId = useId()
 
   if (steps.length === 0) return null
 
@@ -70,7 +70,7 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
       <div className="wfb-rule-row">
         {kind === 'field' && (
           <>
-            <input
+            <SuggestInput
               data-tour="expression.field"
               data-field-drop="off"
               className="wfb-input"
@@ -78,11 +78,8 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
               onChange={e => setField(e.target.value)}
               placeholder={t('rule.fieldPlaceholder')}
               aria-label={t('rule.field')}
-              list={listId}
+              options={fieldsOf(step).map(f => ({ value: f.name }))}
             />
-            <datalist id={listId}>
-              {fieldsOf(step).map(f => <option key={f.name} value={f.name} />)}
-            </datalist>
           </>
         )}
         <Select data-tour="expression.operator" className="wfb-select" value={operator} onChange={e => setOperator(e.target.value)} aria-label={t('rule.operator')}>

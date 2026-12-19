@@ -38,26 +38,6 @@
     "lastModifiedBy": "最終更新者",
     "lastModifiedAt": "最終更新日時"
   },
-  "aiSummary": {
-    "reportTitle": "このレポートの要約",
-    "logsTitle": "過去 24 時間の要約",
-    "action": "AI で要約"
-  },
-  "aiSend": {
-    "prepareFailed": "送信内容を準備できませんでした。",
-    "callFailed": "呼び出しに失敗しました。",
-    "refresh": "送信内容を更新",
-    "answerNote": "{{model}} · 入力 {{input}}、出力 {{output}} トークン。AI の回答は誤っている可能性があります。データと照らし合わせて確認してください。",
-    "answerNoteCutOff": "{{model}} · 入力 {{input}}、出力 {{output}} トークン。回答はトークン上限で途切れました。AI の回答は誤っている可能性があります。データと照らし合わせて確認してください。",
-    "previewNote": "これがプロバイダーに送信される内容のすべてです。既知のシークレットは名前に置き換えられます。ログやジョブデータのそれ以外の内容はそのまま送信されます。この呼び出しはプロバイダーにより課金される場合があります。",
-    "previewNoteTruncated": "これがプロバイダーに送信される内容のすべてです。既知のシークレットは名前に置き換えられます。ログやジョブデータのそれ以外の内容はそのまま送信されます。長い部分は省略されています。この呼び出しはプロバイダーにより課金される場合があります。",
-    "sentText": "送信されるテキスト",
-    "connection": "AI 接続",
-    "chooseConnection": "接続を選択",
-    "working": "処理中…",
-    "send": "送信",
-    "noConnection": "このプロジェクトには有効な AI 接続がありません。"
-  },
   "cron": {
     "oneTime": "1 回限りのジョブ",
     "invalid": "無効な cron 式",
@@ -146,7 +126,9 @@
     "format": "整形",
     "formatHint": "整形 (Shift+Alt+F)",
     "expand": "全画面で開く",
-    "collapse": "全画面を閉じる"
+    "collapse": "全画面を閉じる",
+    "openBig": "大きなエディターで開く",
+    "openWithTest": "大きなエディターで開いてテスト"
   },
   "jobSelect": {
     "placeholder": "ジョブを選択...",
@@ -329,5 +311,14 @@
     "remove": "フィルターを削除",
     "clearCount_other": "{{count}} 件のフィルターをクリア",
     "clearSearch": "検索をクリア"
+  },
+  "filePicker": {
+    "choose": "ファイルを選択",
+    "none": "ファイルが選択されていません"
+  },
+  "changed": {
+    "text": "未保存の変更がある間に、アシスタントがこれを変更しました。",
+    "load": "アシスタントの版を読み込む",
+    "keep": "自分の版を残す"
   }
 }

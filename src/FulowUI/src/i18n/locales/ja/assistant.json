@@ -99,5 +99,32 @@
     "timeout": "しばらく操作がありません。画面をもう一度読み取りますか？"
   },
   "interrupted": "サーバーの再起動などで回答が中断されました。",
-  "sendAgain": "再送信"
+  "sendAgain": "再送信",
+  "subject": {
+    "summarize": "AI で要約",
+    "analyze": "AI で分析",
+    "reportTitle": "{{name}} の要約",
+    "reportAsk": "{{name}} レポートを要約してください。",
+    "logsTitle": "過去 24 時間のログの要約",
+    "logsAsk": "過去 24 時間のログを要約してください。",
+    "jobLogsTitle": "{{name}} のログの要約 (過去 24 時間)",
+    "jobLogsAsk": "{{name}} の過去 24 時間のログを要約してください。",
+    "executionTitle": "{{name}} の失敗分析",
+    "executionAsk": "{{name}} はなぜ失敗しましたか?",
+    "show": "内容を表示",
+    "hide": "内容を隠す",
+    "loadFailed": "内容を読み込めませんでした。",
+    "sections": {
+      "report": "レポート",
+      "values": "値",
+      "range": "期間",
+      "counts": "件数",
+      "latest_lines": "最新のログ行",
+      "execution": "実行",
+      "exception": "エラー",
+      "job_data": "ジョブデータ",
+      "result": "結果",
+      "logs": "ログ"
+    }
+  }
 }

@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Fulow.Ai;
 using Fulow.Application;
 using Fulow.Application.Features.Ai;
+using Fulow.Application.Features.Ai.Assistant;
 using Fulow.Application.Features.Ai.FailureAnalysis;
 using Fulow.Application.Features.Ai.Summaries;
 using Fulow.Application.Interfaces;
@@ -240,6 +241,7 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<ProjectSecretMasking>();
         services.AddScoped<FailureAnalysisSource>();
         services.AddScoped<SummarySource>();
+        services.AddScoped<AssistantSubjectSource>();
         services.AddScoped<IAssistantService, AssistantService>();
         services.AddScoped<IAssistantTourService, AssistantTourService>();
         services.AddScoped<IAssistantMemory, AssistantMemory>();

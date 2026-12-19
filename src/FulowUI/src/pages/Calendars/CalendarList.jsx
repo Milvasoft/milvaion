@@ -16,6 +16,7 @@ import { TableFooter } from '../../components/TableParts'
 import { ListHeader, ListToolbar, ListSearch } from '../../components/ListPage'
 import { WEEKDAYS, weekdayShortName } from '../../utils/timeZones'
 import { t as translate } from '../../i18n'
+import useDataChanged from '../../hooks/useDataChanged'
 // Shared list-page styling (header, table, form modal) lives in RoleList.css, scoped under .role-list.
 import '../UserManagement/RoleList.css'
 import './CalendarList.css'
@@ -66,6 +67,8 @@ function CalendarList() {
       if (showLoading) setLoading(false)
     }
   }, [debouncedSearchTerm])
+
+  useDataChanged(() => loadCalendars())
 
   useEffect(() => {
     loadCalendars(true)

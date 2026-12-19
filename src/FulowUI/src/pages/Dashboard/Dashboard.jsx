@@ -8,6 +8,7 @@ import { SkeletonDashboard } from '../../components/Skeleton'
 import { t as translate } from '../../i18n'
 import { formatList, formatNumber } from '../../i18n/format'
 import SystemMap from './SystemMap'
+import useDataChanged from '../../hooks/useDataChanged'
 import './Dashboard.css'
 
  
@@ -257,6 +258,8 @@ function Dashboard() {
     lastLoadAt.current = Date.now()
     setLastRefresh(new Date())
   }, [])
+
+  useDataChanged(() => load())
 
   useEffect(() => {
     let cancelled = false

@@ -28,6 +28,7 @@ import '../AiConnections/AiConnectionList.css'
 import './ConnectorList.css'
 import { PageHeader } from '../Settings/SettingsHubParts'
 import { userCan } from '../../utils/permissions'
+import FilePicker from '../../components/FilePicker'
 
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/
 const KEY_PATTERN = /^[a-z0-9][a-z0-9._-]{0,99}$/
@@ -584,7 +585,7 @@ function ConnectorList() {
               )}
 
               <div className="form-group">
-                <label className="ai-connection-check">
+                <label className="ai-connection-check mv-switch">
                   <input type="checkbox" checked={formData.isEnabled} onChange={(e) => setField('isEnabled', e.target.checked)} />
                   <InfoTip text={t('form.disabledHint')} />
                   <span>{t('common:values.enabled')}</span>
@@ -625,7 +626,7 @@ function ConnectorList() {
               </div>
               <div className="form-group">
                 <label htmlFor="importFile">{t('import.file')}</label>
-                <input id="importFile" type="file" accept=".json,.yaml,.yml,application/json,application/yaml" className="form-input" onChange={(e) => handleFile(e.target.files?.[0])} />
+                <FilePicker id="importFile" accept=".json,.yaml,.yml,application/json,application/yaml" onPick={handleFile} />
               </div>
               <div className="form-group">
                 <label htmlFor="importUrl"><InfoTip text={t('import.urlHint')} />{t('import.url')}</label>

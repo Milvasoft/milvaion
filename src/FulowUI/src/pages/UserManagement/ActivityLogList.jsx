@@ -17,6 +17,7 @@ import { OUTCOMES, keyOf, actorKey } from '../AuditForwarders/auditForwarders'
 import { activityName, activityStyle } from './activityNames'
 import './ActivityLogList.css'
 import { PageHeader } from '../Settings/SettingsHubParts'
+import useDataChanged from '../../hooks/useDataChanged'
 
 // The keys of the activity types under users:activity.types; the verb prefix also picks the colour.
 const activityKeys = {
@@ -150,6 +151,8 @@ function ActivityLogList() {
       if (showLoading) setLoading(false)
     }
   }, [currentPage, pageSize, debouncedSearchTerm, outcomeFilter])
+
+  useDataChanged(() => loadLogs())
 
   // Only the first load swaps the page for a skeleton; a search or page change refreshes in
   // place so the search box keeps its focus while typing.

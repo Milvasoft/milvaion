@@ -32,6 +32,11 @@ export const aiConnectionService = {
     return api.delete('/aiconnections/connection', { params: { connectionId } })
   },
 
+  // The connection picked where the user has not chosen another.
+  setDefault: async (connectionId) => {
+    return api.put('/aiconnections/connection/default', { connectionId })
+  },
+
   // Calls the provider. Run it only when the user asks for it.
   test: async (connectionId) => {
     return api.post('/aiconnections/connection/test', { connectionId })

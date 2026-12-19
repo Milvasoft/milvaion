@@ -377,7 +377,7 @@ function AuditForwarderList() {
               </div>
 
               <div className="form-group">
-                <label className="provider-check">
+                <label className="provider-check mv-switch">
                   <input type="checkbox" checked={formData.enabled} onChange={(e) => setFormData(prev => ({ ...prev, enabled: e.target.checked }))} />
                   <span>{t('common:values.enabled')}</span>
                 </label>
@@ -385,7 +385,7 @@ function AuditForwarderList() {
 
               {!editing && (
                 <div className="form-group">
-                  <label className="provider-check">
+                  <label className="provider-check mv-switch">
                     <input type="checkbox" checked={formData.sendExistingLogs} onChange={(e) => setFormData(prev => ({ ...prev, sendExistingLogs: e.target.checked }))} />
                     <InfoTip text={t('form.sendExistingHint')} />
                     <span>{t('form.sendExisting', { count: lastChainIndex })}</span>

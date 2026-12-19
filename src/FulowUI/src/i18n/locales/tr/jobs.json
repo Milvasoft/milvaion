@@ -272,7 +272,9 @@
       "autoDisable": "Art arda hatalardan sonra işi otomatik olarak devre dışı bırak",
       "threshold": "Otomatik devre dışı bırakmadan önceki art arda hata sayısı (varsayılan: 5)",
       "failureWindow": "Art arda hataların sayıldığı zaman aralığı. Daha eski hatalar yok sayılır (varsayılan: 60 dk)"
-    }
+    },
+    "leaveTitle": "Kaydetmeden çıkılsın mı?",
+    "leave": "Çık"
   },
   "tips": {
     "title": "İpuçları",

@@ -36,6 +36,7 @@ import './WorkflowRunDetail.css'
 import './WorkflowView.css'
 import { SkeletonDetail } from '../../components/Skeleton'
 import FileList from '../../components/FileList/FileList'
+import useDataChanged from '../../hooks/useDataChanged'
 
 
 const EMPTY_GUID = '00000000-0000-0000-0000-000000000000'
@@ -261,6 +262,8 @@ function WorkflowRunDetail({ embedded = false }) {
       if (showSpinner) setLoading(false)
     }
   }, [runId])
+
+  useDataChanged(() => loadRun())
 
   // Several steps often change together; they share one reload.
   const reloadSoon = useCallback(() => {

@@ -765,7 +765,8 @@
       "failed": "The test run failed.",
       "cancelled": "The test run was cancelled.",
       "partial": "The test run partly completed."
-    }
+    },
+    "openLogs": "Open its logs"
   },
   "cond": {
     "label": "Condition",

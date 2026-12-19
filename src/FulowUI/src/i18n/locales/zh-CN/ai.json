@@ -94,6 +94,25 @@
       "toolsNative": "工具调用：模型自己调用工具。",
       "toolsJson": "工具调用：仅支持 JSON。请为此连接开启“以 JSON 调用工具”。",
       "toolsNone": "工具调用：模型没有调用测试工具，助手无法很好地使用该模型。"
+    },
+    "default": {
+      "badge": "默认",
+      "hint": "未选择其他连接时使用，例如在助手中。",
+      "set": "设为默认",
+      "failed": "无法更改默认连接。"
+    },
+    "models": {
+      "title": "模型",
+      "hint": "此连接提供的模型。未选择模型时使用默认模型。",
+      "default": "默认",
+      "makeDefault": "设为默认",
+      "makeDefaultNamed": "将 {{model}} 设为默认",
+      "remove": "移除 {{model}}",
+      "placeholder": "模型名称，例如 claude-opus-5-5",
+      "add": "添加",
+      "projectDefault": "整个项目的默认项",
+      "projectDefaultNamed": "整个项目的默认项：{{model}}",
+      "projectDefaultHint": "凡是未另行选择的地方都使用此连接及其默认模型：助手、摘要、新的智能体步骤。"
     }
   },
   "metrics": {

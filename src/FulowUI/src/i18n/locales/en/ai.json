@@ -94,6 +94,25 @@
       "toolsNative": "Tool calls: the model calls tools itself.",
       "toolsJson": "Tool calls: only as JSON. Turn on \"Tool calls as JSON\" for this connection.",
       "toolsNone": "Tool calls: the model did not call the test tool, so the assistant will not work well with it."
+    },
+    "default": {
+      "badge": "Default",
+      "hint": "Picked where no other connection was chosen, for example in the assistant.",
+      "set": "Make it the default",
+      "failed": "The default connection could not be changed."
+    },
+    "models": {
+      "title": "Models",
+      "hint": "The models this connection offers. The default one is used where no model is chosen.",
+      "default": "Default",
+      "makeDefault": "Make default",
+      "makeDefaultNamed": "Make {{model}} the default",
+      "remove": "Remove {{model}}",
+      "placeholder": "Model name, e.g. claude-opus-5-5",
+      "add": "Add",
+      "projectDefault": "Default of the whole project",
+      "projectDefaultNamed": "Default of the whole project: {{model}}",
+      "projectDefaultHint": "This connection and its default model are picked everywhere no other was chosen: the assistant, summaries, new agent steps."
     }
   },
   "metrics": {

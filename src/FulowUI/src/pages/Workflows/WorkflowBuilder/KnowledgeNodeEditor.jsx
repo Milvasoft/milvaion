@@ -122,7 +122,7 @@ function KnowledgeNodeEditor({ step, onChange, context }) {
             )}
           </div>
 
-          <label className="wfb-check">
+          <label className="wfb-check mv-switch">
             <input data-tour="knowledge-step.replace" type="checkbox" checked={config.replace !== false} onChange={e => set({ replace: e.target.checked })} />
             <InfoTip text={t('node.replaceHint')} />
             <span>{t('node.replace')}</span>

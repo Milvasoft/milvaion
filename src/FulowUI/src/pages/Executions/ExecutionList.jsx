@@ -14,6 +14,7 @@ import { OCCURRENCE_STATUS_FILTERS } from '../../utils/occurrenceStatus'
 import { useTranslation } from 'react-i18next'
 import { formatNumber } from '../../i18n/format'
 import { t as translate } from '../../i18n'
+import useDataChanged from '../../hooks/useDataChanged'
 
 // Compact count for the header, e.g. 24467843 -> "24M", 4200 -> "4.2K". The full number is on
 // the title tooltip.
@@ -98,6 +99,8 @@ function ExecutionList() {
       setLoading(false)
     }
   }, [paginationState.cursor, pageSize, debouncedSearchTerm, filterStatus])
+
+  useDataChanged(() => loadOccurrences())
 
   useEffect(() => {
     loadOccurrences(true)

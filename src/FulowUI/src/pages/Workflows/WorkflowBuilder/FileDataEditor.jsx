@@ -99,7 +99,7 @@ function FileDataEditor({ step, onChange, context }) {
             </Select>
           </div>
 
-          <label className="wfb-check">
+          <label className="wfb-check mv-switch">
             <input data-tour="file-step.has-header" type="checkbox" checked={config.hasHeader !== false} onChange={e => set({ hasHeader: e.target.checked })} />
             <span>{t('hasHeader')}</span>
           </label>
@@ -128,7 +128,7 @@ function FileDataEditor({ step, onChange, context }) {
             <input data-tour="file-step.max-rows" className="wfb-input" value={config.maxRows ?? ''} placeholder={String(DEFAULT_MAX_ROWS)} aria-label={t('maxRows')} onChange={e => set({ maxRows: numberOrText(e.target.value) })} />
           </div>
 
-          <label className="wfb-check">
+          <label className="wfb-check mv-switch">
             <input data-tour="file-step.detect-types" type="checkbox" checked={config.inferTypes !== false} onChange={e => set({ inferTypes: e.target.checked })} />
             <span>{t('inferTypes')}</span>
           </label>

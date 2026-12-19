@@ -19,6 +19,7 @@ import '../IdentityProviders/IdentityProviderList.css'
 import { PageHeader } from '../Settings/SettingsHubParts'
 import ConfiguredChannelsTable from './ConfiguredChannelsTable'
 import { configuredChannelRows, emptyMessage } from './configuredChannels'
+import useDataChanged from '../../hooks/useDataChanged'
 
 const EMAIL = 0
 const TELEGRAM = 3
@@ -84,6 +85,8 @@ function NotificationChannelList() {
       setLoading(false)
     }
   }, [t])
+
+  useDataChanged(() => loadChannels())
 
   useEffect(() => {
     loadChannels()
@@ -219,7 +222,7 @@ function NotificationChannelList() {
               {field('displayName', t('form.displayName'))}
             </div>
             <div className="form-group">
-              <label className="provider-check">
+              <label className="provider-check mv-switch">
                 <input type="checkbox" checked={formData.settings.useSsl} onChange={(e) => setSetting('useSsl', e.target.checked)} />
                 <span>{t('form.useSsl')}</span>
               </label>
@@ -395,7 +398,7 @@ function NotificationChannelList() {
               </div>
 
               <div className="form-group">
-                <label className="provider-check">
+                <label className="provider-check mv-switch">
                   <input type="checkbox" checked={formData.enabled} onChange={(e) => setFormData(prev => ({ ...prev, enabled: e.target.checked }))} />
                   <span>{t('common:values.enabled')}</span>
                 </label>

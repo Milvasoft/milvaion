@@ -48,7 +48,7 @@ export function workflowOf(template, { name, description, workers, connections, 
     if (app) app.connection = (connections ?? []).find(c => c.connectorKey === app.connection && c.isEnabled !== false)?.name ?? app.connection
 
     if (step.nodeType === NODE_TYPE.agent) {
-      const ai = (aiConnections ?? []).find(c => c.isEnabled !== false)
+      const ai = (aiConnections ?? []).find(c => c.isDefault && c.isEnabled !== false) ?? (aiConnections ?? []).find(c => c.isEnabled !== false)
 
       if (ai) step.config.connection = ai.name
     }

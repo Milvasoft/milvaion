@@ -41,26 +41,6 @@
     "lastModifiedBy": "Son değiştiren",
     "lastModifiedAt": "Son değişiklik"
   },
-  "aiSummary": {
-    "reportTitle": "Bu raporun özeti",
-    "logsTitle": "Son 24 saatin özeti",
-    "action": "AI ile özetle"
-  },
-  "aiSend": {
-    "prepareFailed": "Gönderilecek bir şey hazırlanamadı.",
-    "callFailed": "Çağrı başarısız oldu.",
-    "refresh": "Gönderilecekleri yenile",
-    "answerNote": "{{model}} · {{input}} girdi, {{output}} çıktı token'ı. AI yanıtı yanlış olabilir; verilerle karşılaştırın.",
-    "answerNoteCutOff": "{{model}} · {{input}} girdi, {{output}} çıktı token'ı. Yanıt token sınırında kesildi. AI yanıtı yanlış olabilir; verilerle karşılaştırın.",
-    "previewNote": "Sağlayıcıya gönderilecek her şey bu. Bilinen gizli değerlerin yerine adları yazılır; loglardaki veya iş verisindeki diğer her şey olduğu gibi gönderilir. Sağlayıcı bu çağrı için ücret alabilir.",
-    "previewNoteTruncated": "Sağlayıcıya gönderilecek her şey bu. Bilinen gizli değerlerin yerine adları yazılır; loglardaki veya iş verisindeki diğer her şey olduğu gibi gönderilir. Uzun bölümler kısaltıldı. Sağlayıcı bu çağrı için ücret alabilir.",
-    "sentText": "Gönderilecek metin",
-    "connection": "AI bağlantısı",
-    "chooseConnection": "Bağlantı seçin",
-    "working": "Çalışıyor…",
-    "send": "Gönder",
-    "noConnection": "Bu projede etkin bir AI bağlantısı yok."
-  },
   "cron": {
     "oneTime": "Tek seferlik iş",
     "invalid": "Geçersiz cron ifadesi",
@@ -154,7 +134,9 @@
     "format": "Biçimlendir",
     "formatHint": "Biçimlendir (Shift+Alt+F)",
     "expand": "Tam pencerede aç",
-    "collapse": "Tam pencereyi kapat"
+    "collapse": "Tam pencereyi kapat",
+    "openBig": "Büyük editörde aç",
+    "openWithTest": "Büyük editörde aç ve dene"
   },
   "jobSelect": {
     "placeholder": "Bir iş seçin...",
@@ -342,5 +324,14 @@
     "clearCount_one": "Filtreyi temizle",
     "clearCount_other": "{{count}} filtreyi temizle",
     "clearSearch": "Aramayı temizle"
+  },
+  "filePicker": {
+    "choose": "Dosya seç",
+    "none": "Dosya seçilmedi"
+  },
+  "changed": {
+    "text": "Kaydedilmemiş değişiklikleriniz varken asistan burayı değiştirdi.",
+    "load": "Asistanınkini yükle",
+    "keep": "Benimki kalsın"
   }
 }

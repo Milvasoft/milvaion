@@ -66,6 +66,9 @@ public record CreateAiConnectionCommandHandler(IFulowRepositoryBase<AiConnection
 
         request.ApplyTo(connection);
 
+        // The first connection of a project is its default until another is chosen.
+        connection.IsDefault = connection.IsEnabled && await ConnectionRepository.GetFirstOrDefaultAsync(projection: c => new AiConnection { Id = c.Id }, cancellationToken: cancellationToken) is null;
+
         await AiConnectionFields.KeepQuickStepsUniqueAsync(ConnectionRepository, connection, cancellationToken);
         await ConnectionRepository.AddAsync(connection, cancellationToken);
 

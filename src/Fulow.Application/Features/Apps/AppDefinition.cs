@@ -46,6 +46,9 @@ public sealed partial class AppDefinition
     /// </summary>
     public List<AppComponent> Components { get; set; } = [];
 
+    /// <summary>Whether the published page takes the whole window: without the app's name, frames and margins.</summary>
+    public bool? FullPage { get; set; }
+
     /// <summary>The component of an id.</summary>
     public AppComponent Find(string id) => Components.Find(c => c.Id == id);
 

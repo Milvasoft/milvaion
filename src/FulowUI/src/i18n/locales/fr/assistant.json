@@ -99,5 +99,32 @@
     "timeout": "Rien ne bouge depuis un moment. Je relis l'écran ?"
   },
   "interrupted": "La réponse a été interrompue, par exemple par un redémarrage du serveur.",
-  "sendAgain": "Renvoyer"
+  "sendAgain": "Renvoyer",
+  "subject": {
+    "summarize": "Résumer avec l'IA",
+    "analyze": "Analyser avec l'IA",
+    "reportTitle": "Résumé de {{name}}",
+    "reportAsk": "Résume le rapport {{name}}.",
+    "logsTitle": "Résumé des journaux des dernières 24 heures",
+    "logsAsk": "Résume les journaux des dernières 24 heures.",
+    "jobLogsTitle": "Résumé des journaux de {{name}} (dernières 24 heures)",
+    "jobLogsAsk": "Résume les journaux de {{name}} des dernières 24 heures.",
+    "executionTitle": "Analyse de l'échec de {{name}}",
+    "executionAsk": "Pourquoi {{name}} a-t-il échoué ?",
+    "show": "Afficher le contenu",
+    "hide": "Masquer le contenu",
+    "loadFailed": "Le contenu n'a pas pu être chargé.",
+    "sections": {
+      "report": "Rapport",
+      "values": "Valeurs",
+      "range": "Période",
+      "counts": "Décomptes",
+      "latest_lines": "Dernières lignes de journal",
+      "execution": "Exécution",
+      "exception": "Erreur",
+      "job_data": "Données de la tâche",
+      "result": "Résultat",
+      "logs": "Journaux"
+    }
+  }
 }

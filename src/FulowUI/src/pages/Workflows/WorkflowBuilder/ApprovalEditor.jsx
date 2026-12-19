@@ -9,6 +9,7 @@ import InputSchemaEditor from './InputSchemaEditor'
 import { MAX_EVENT_WAIT_SECONDS, approvalNobody } from './workflowDoc'
 import { addName, formFromText, formText, sameForm } from '../approvals'
 import { formatSpan } from '../workflowEvents'
+import SuggestInput from '../../../components/SuggestInput'
 
 // Loaded once per page: the lists rarely change while a workflow is edited. A user who may not
 // list them types the names.
@@ -42,7 +43,6 @@ const FORM_TOURS = {
 function NameList({ tours, id, label, names, options, placeholder, onChange, hint }) {
   const { t } = useTranslation('builder')
   const [draft, setDraft] = useState('')
-  const listId = `${id}-options`
 
   const add = () => {
     const next = addName(names, draft)
@@ -67,21 +67,18 @@ function NameList({ tours, id, label, names, options, placeholder, onChange, hin
         </div>
       )}
       <div className="wfb-name-add">
-        <input
+        <SuggestInput
           data-tour={tours.name}
           data-field-drop="off"
           id={id}
           className="wfb-input"
-          list={listId}
+          options={options.filter(o => !names.includes(o.name)).map(o => ({ value: o.name, note: o.note }))}
           value={draft}
           maxLength={100}
           placeholder={placeholder}
           onChange={e => setDraft(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add() } }}
         />
-        <datalist id={listId}>
-          {options.filter(o => !names.includes(o.name)).map(o => <option key={o.name} value={o.name}>{o.note}</option>)}
-        </datalist>
         <button type="button" data-tour={tours.add} className="wfb-btn-xs" onClick={add} disabled={!draft.trim()}>
           <Icon name="add" size={13} /> {t('common:actions.add')}
         </button>
@@ -185,7 +182,7 @@ export function ApprovalEditor({ step, onChange, context }) {
       />
 
       <div className="wfb-field">
-        <label className="wfb-check">
+        <label className="wfb-check mv-switch">
           <input data-tour="approval.allow-links" type="checkbox" checked={config.allowLinkDecision === true} onChange={e => set('allowLinkDecision', e.target.checked)} />
           {t('approval.allowLinks')}
         </label>
@@ -211,7 +208,7 @@ export function ApprovalEditor({ step, onChange, context }) {
       </div>
 
       <div className="wfb-field">
-        <label className="wfb-check">
+        <label className="wfb-check mv-switch">
           <input data-tour="approval.time-limit" type="checkbox" checked={timeout != null} onChange={e => set('timeoutSeconds', e.target.checked ? 172800 : null)} />
           {t('timeout.toggle')}
         </label>

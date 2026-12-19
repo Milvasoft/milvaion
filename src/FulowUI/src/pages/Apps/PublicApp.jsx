@@ -5,6 +5,7 @@ import Icon from '../../components/Icon'
 import { publicAppClient } from '../../services/publicAppService'
 import { isEmbed, pageErrorMessage } from '../PublicPages/publicPage'
 import AppView from './AppView'
+import useDataChanged from '../../hooks/useDataChanged'
 import '../PublicPages/PublicPages.css'
 import './AppView.css'
 
@@ -34,14 +35,22 @@ export default function PublicApp() {
     return () => controller.abort()
   }, [client])
 
+  // The assistant changed an app in this browser: an open page follows, without its loading state.
+  useDataChanged(() => client.describe().then(({ ok, data }) => {
+    if (ok && data) setState(prev => (JSON.stringify(prev.page) === JSON.stringify(data) ? prev : { page: data, error: '', signIn: false, loading: false }))
+  }).catch(() => { /* what is shown stays */ }))
+
   useEffect(() => {
     if (state.page?.name) document.title = state.page.name
   }, [state.page])
 
   const { page, error, signIn, loading } = state
 
+  // The author chose the whole window: no name above, no frames, the components reach the edges.
+  const fullPage = !!page?.definition?.fullPage
+
   return (
-    <div className={'pp-page av-page' + (embed ? ' pp-page--embed' : '')}>
+    <div className={'pp-page av-page' + (embed ? ' pp-page--embed' : '') + (fullPage ? ' av-page--full' : '')}>
       <main className="av-shell">
         {loading && <p className="pp-muted">{t('common:state.loading')}</p>}
 
@@ -55,7 +64,7 @@ export default function PublicApp() {
 
         {!loading && page && (
           <>
-            {!embed && (
+            {!embed && !fullPage && (
               <header className="av-page-header">
                 <h1>{page.name}</h1>
                 {page.description && <p className="pp-description">{page.description}</p>}

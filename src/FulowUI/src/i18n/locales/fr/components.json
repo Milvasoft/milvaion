@@ -44,26 +44,6 @@
     "lastModifiedBy": "Modifié par",
     "lastModifiedAt": "Modifié le"
   },
-  "aiSummary": {
-    "reportTitle": "Résumé de ce rapport",
-    "logsTitle": "Résumé des 24 dernières heures",
-    "action": "Résumer avec l'IA"
-  },
-  "aiSend": {
-    "prepareFailed": "Impossible de préparer le contenu.",
-    "callFailed": "L'appel a échoué.",
-    "refresh": "Actualiser le contenu qui sera envoyé",
-    "answerNote": "{{model}} · {{input}} jetons en entrée, {{output}} jetons en sortie. Une réponse de l'IA peut être erronée ; vérifiez-la par rapport aux données.",
-    "answerNoteCutOff": "{{model}} · {{input}} jetons en entrée, {{output}} jetons en sortie. La réponse a été coupée à la limite de jetons. Une réponse de l'IA peut être erronée ; vérifiez-la par rapport aux données.",
-    "previewNote": "Voici l'intégralité de ce qui sera envoyé au fournisseur. Les secrets connus sont remplacés par leur nom ; le reste des journaux ou des données de la tâche est envoyé tel quel. Le fournisseur peut facturer l'appel.",
-    "previewNoteTruncated": "Voici l'intégralité de ce qui sera envoyé au fournisseur. Les secrets connus sont remplacés par leur nom ; le reste des journaux ou des données de la tâche est envoyé tel quel. Les parties longues sont coupées. Le fournisseur peut facturer l'appel.",
-    "sentText": "Texte qui sera envoyé",
-    "connection": "Connexion IA",
-    "chooseConnection": "Choisissez une connexion",
-    "working": "En cours…",
-    "send": "Envoyer",
-    "noConnection": "Ce projet n'a aucune connexion IA activée."
-  },
   "cron": {
     "oneTime": "Tâche unique",
     "invalid": "Expression cron invalide",
@@ -162,7 +142,9 @@
     "format": "Formater",
     "formatHint": "Formater (Maj+Alt+F)",
     "expand": "Ouvrir en plein écran",
-    "collapse": "Fermer le plein écran"
+    "collapse": "Fermer le plein écran",
+    "openBig": "Ouvrir le grand éditeur",
+    "openWithTest": "Ouvrir le grand éditeur avec test"
   },
   "jobSelect": {
     "placeholder": "Sélectionnez une tâche...",
@@ -355,5 +337,14 @@
     "clearCount_many": "Effacer {{count}} filtres",
     "clearCount_other": "Effacer {{count}} filtres",
     "clearSearch": "Effacer la recherche"
+  },
+  "filePicker": {
+    "choose": "Choisir un fichier",
+    "none": "Aucun fichier choisi"
+  },
+  "changed": {
+    "text": "L'assistant a modifié ceci alors que vous avez des changements non enregistrés.",
+    "load": "Charger sa version",
+    "keep": "Garder la mienne"
   }
 }

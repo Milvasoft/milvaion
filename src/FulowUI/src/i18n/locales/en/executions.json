@@ -51,10 +51,6 @@
     "failed": "Failed to delete execution(s).",
     "failedRetry": "Failed to delete execution(s). Please try again."
   },
-  "analysis": {
-    "title": "Failure analysis",
-    "action": "Analyze with AI"
-  },
   "detail": {
     "notFound": "Occurrence not found",
     "loadFailed": "Failed to load occurrence details",

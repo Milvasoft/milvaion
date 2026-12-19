@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
 import {
@@ -86,6 +86,8 @@ import './WorkflowBuilder.css'
 import Select from '../../../components/Select'
 import InfoTip from '../../../components/InfoTip'
 import { reportToTour, setTourRequirements } from '../../../utils/tour'
+import useDataChanged from '../../../hooks/useDataChanged'
+import ChangedNotice from '../../../components/ChangedNotice'
 
 const nodeTypes = { flow: FlowNode, box: BoxFlowNode, note: NoteNode }
 const edgeTypes = { custom: CustomEdge }
@@ -537,12 +539,15 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     const onShow = (event) => {
       const { stepId, inSettings } = event.detail ?? {}
       if (stepId) selectStep(stepId)
-      if (inSettings) setShowSettings(true)
+      else if (inSettings) {
+        clearSelection()
+        setShowSettings(true)
+      }
     }
 
     window.addEventListener(SHOW_PROBLEM_EVENT, onShow)
     return () => window.removeEventListener(SHOW_PROBLEM_EVENT, onShow)
-  }, [embedded, selectStep])
+  }, [embedded, selectStep, clearSelection])
 
   // Escape closes the settings panel.
   useEffect(() => {
@@ -1007,7 +1012,11 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   // A problem that stops a save: its step or the settings are opened, and a missing name says where the name is.
   const showProblem = (problem) => {
     if (problem.stepId) selectStep(problem.stepId)
-    if (problem.inSettings || (problem.field === 'name' && embedded)) setShowSettings(true)
+    else if (problem.inSettings || (problem.field === 'name' && embedded)) {
+      // The settings and a step's panel share the right side.
+      clearSelection()
+      setShowSettings(true)
+    }
 
     if (problem.field !== 'name') {
       showError(problem.message)
@@ -1069,7 +1078,8 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       }
 
       const res = await workflowService.create(toPayload(current))
-      setSavedKey(docKey(current))
+      // At once: the guard against leaving with unsaved changes must be gone before the navigation below.
+      flushSync(() => setSavedKey(docKey(current)))
       reportToTour('workflow saved')
 
       // A test asked for before the first save starts on the saved workflow, without a message in between.
@@ -1211,15 +1221,43 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [test?.status, test?.runId])
 
-  const reloadWorkflow = async () => {
-    const d = (await workflowService.getById(id)).data
+  const takeOver = (d) => {
     const loaded = docFromApi(d)
 
+    // Jobs the saved version brings along are named on the canvas.
+    for (const step of (d.draft ?? d).steps ?? [])
+      if (step.jobId && step.jobDisplayName) rememberJob({ id: step.jobId, displayName: step.jobDisplayName, jobType: step.jobNameInWorker, workerId: step.workerId })
+
+    setChangedElsewhere(null)
     reset(loaded)
     setSavedKey(docKey(loaded))
     setHasDraft(!!d.draft)
     setPublishedVersion(d.version ?? null)
   }
+
+  const reloadWorkflow = async () => takeOver((await workflowService.getById(id)).data)
+
+  // The assistant saved this workflow: the canvas shows it at once, unless that would throw away unsaved edits.
+  const [changedElsewhere, setChangedElsewhere] = useState(null)
+
+  useDataChanged(() => {
+    if (!isEdit || loading || saving) return
+
+    workflowService.getById(id)
+      .then(r => {
+        const d = r.data
+
+        if (docKey(docFromApi(d)) === savedKey) {
+          setHasDraft(!!d.draft)
+          setPublishedVersion(d.version ?? null)
+        } else if (isDirty) setChangedElsewhere(d)
+        else {
+          takeOver(d)
+          setSelection(noSelection)
+        }
+      })
+      .catch(() => { /* the canvas stays as it is */ })
+  })
 
   // Saves what is unsaved, shows what publishing changes, and publishes on confirmation.
   const handlePublish = async () => {
@@ -1858,6 +1896,15 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 
           {canvasTop && (
             <Panel position="top-center" className="wfb-canvas-top">{canvasTop}</Panel>
+          )}
+
+          {changedElsewhere && (
+            <Panel position="top-center" className={canvasTop ? 'wfb-below-top' : ''}>
+              <ChangedNotice
+                onLoad={() => { takeOver(changedElsewhere); setSelection(noSelection); setChangedElsewhere(null) }}
+                onKeep={() => { setSavedKey(docKey(docFromApi(changedElsewhere))); setChangedElsewhere(null) }}
+              />
+            </Panel>
           )}
 
           {notice && (

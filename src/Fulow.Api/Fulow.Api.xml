@@ -937,6 +937,11 @@
             secret needs the SecretManagement.Update permission too.
             </summary>
         </member>
+        <member name="M:Fulow.Api.Controllers.AiConnectionsController.SetDefaultAiConnectionAsync(Fulow.Application.Features.Ai.Connections.SetDefaultAiConnectionCommand,System.Threading.CancellationToken)">
+            <summary>
+            Makes an AI connection the project's default: the one picked where the user has not chosen another.
+            </summary>
+        </member>
         <member name="M:Fulow.Api.Controllers.AiConnectionsController.RemoveAiConnectionAsync(Fulow.Application.Features.Ai.Connections.DeleteAiConnectionCommand,System.Threading.CancellationToken)">
             <summary>
             Deletes an AI connection. The secret that holds its key stays.
@@ -5577,6 +5582,15 @@
             <inheritdoc />
         </member>
         <member name="M:Fulow.Api.Migrations._20261219010000_TwoFactorSignIn.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Fulow.Api.Migrations._20261219020000_DefaultAiConnection">
+            <summary>The AI connection of a project that is picked by default.</summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261219020000_DefaultAiConnection.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261219020000_DefaultAiConnection.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Fulow.Api.Migrations.MigrationHostedService">

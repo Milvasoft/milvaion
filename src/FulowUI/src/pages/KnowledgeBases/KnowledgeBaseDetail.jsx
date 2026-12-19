@@ -355,7 +355,7 @@ function KnowledgeBaseDetail({ base, canUpdate, onBack, onEdit, onChanged }) {
               )}
 
               <div className="form-group">
-                <label className="knowledge-check">
+                <label className="knowledge-check mv-switch">
                   <input type="checkbox" checked={draft.replace} onChange={(e) => setField('replace', e.target.checked)} />
                   <InfoTip text={t('detail.add.replaceHint')} />
                   <span>{t('detail.add.replace')}</span>

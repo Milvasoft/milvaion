@@ -71,6 +71,16 @@ public class ProcessScriptRunner
                 fileName = options.ShellFileName;
                 arguments = [.. options.ShellArguments ?? [], step.ShellLine];
             }
+            else if (step.Tool.StartsWith("./", StringComparison.Ordinal))
+            {
+                // What an earlier step built, in the working folder; Windows compilers name it .exe.
+                fileName = plan.PathOf(step.Tool[2..]);
+
+                if (!File.Exists(fileName) && File.Exists(fileName + ".exe"))
+                    fileName += ".exe";
+
+                arguments = step.Arguments;
+            }
             else
             {
                 if (options.Executables == null || !options.Executables.TryGetValue(step.Tool, out fileName) || string.IsNullOrWhiteSpace(fileName))

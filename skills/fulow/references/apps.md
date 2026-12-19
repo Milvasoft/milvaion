@@ -22,6 +22,7 @@ An app is a page at its own address: forms and buttons that start workflows or j
 - `autoHeight: true` lets a component grow with its content.
 - Phones show one column in reading order (by `y`, then `x`).
 - At most 100 components.
+- `"fullPage": true` beside `components` opens the page without its name, frames and margins; a single component (a `code` page, say) fills the window.
 
 ## Component types
 

@@ -14,6 +14,8 @@ import { userCan } from '../../utils/permissions'
 import '../UserManagement/RoleList.css'
 import './GitSyncPage.css'
 import { PageHeader } from '../Settings/SettingsHubParts'
+import Select from '../../components/Select'
+import SuggestInput from '../../components/SuggestInput'
 import {
   AUTH_KINDS,
   CONFLICT_POLICIES,
@@ -332,15 +334,14 @@ function GitSyncPage() {
           <div className="git-sync-grid">
             <div className="form-group">
               <label htmlFor="gitAuth">{t('form.auth')}</label>
-              <select id="gitAuth" className="form-input" value={form.authKind} onChange={(e) => setForm(p => ({ ...p, authKind: e.target.value }))}>
+              <Select id="gitAuth" className="form-input" value={form.authKind} onChange={(e) => setForm(p => ({ ...p, authKind: e.target.value }))}>
                 {AUTH_KINDS.map(kind => <option key={kind} value={kind}>{t(`auth.${kind}`)}</option>)}
-              </select>
+              </Select>
             </div>
             {form.authKind !== 'None' && (
               <div className="form-group">
                 <label htmlFor="gitSecret"><InfoTip text={t(form.authKind === 'Token' ? 'form.secretHintToken' : 'form.secretHintSsh')} />{t('form.secret')} *</label>
-                <input id="gitSecret" className="form-input" list="gitSecrets" value={form.secretName} onChange={(e) => setForm(p => ({ ...p, secretName: e.target.value }))} spellCheck={false} autoComplete="off" />
-                <datalist id="gitSecrets">{secrets.map(name => <option key={name} value={name} />)}</datalist>
+                <SuggestInput id="gitSecret" className="form-input" options={secrets.map(name => ({ value: name }))} value={form.secretName} onChange={(e) => setForm(p => ({ ...p, secretName: e.target.value }))} spellCheck={false} autoComplete="off" />
               </div>
             )}
           </div>
@@ -354,17 +355,17 @@ function GitSyncPage() {
 
           <div className="form-group">
             <label htmlFor="gitPolicy"><InfoTip text={t(`policyHints.${form.conflictPolicy}`)} />{t('form.policy')}</label>
-            <select id="gitPolicy" className="form-input" value={form.conflictPolicy} onChange={(e) => setForm(p => ({ ...p, conflictPolicy: e.target.value }))}>
+            <Select id="gitPolicy" className="form-input" value={form.conflictPolicy} onChange={(e) => setForm(p => ({ ...p, conflictPolicy: e.target.value }))}>
               {CONFLICT_POLICIES.map(policy => <option key={policy} value={policy}>{t(`policies.${policy}`)}</option>)}
-            </select>
+            </Select>
           </div>
 
-          <label className="git-sync-check">
+          <label className="git-sync-check mv-switch">
             <input type="checkbox" checked={form.allowDeletes} onChange={(e) => setForm(p => ({ ...p, allowDeletes: e.target.checked }))} />
             <span>{t('form.allowDeletes')}</span>
           </label>
 
-          <label className="git-sync-check">
+          <label className="git-sync-check mv-switch">
             <input type="checkbox" checked={form.scheduledSyncEnabled} onChange={(e) => setForm(p => ({ ...p, scheduledSyncEnabled: e.target.checked }))} />
             <span>{t('form.schedule')}</span>
           </label>
@@ -375,7 +376,7 @@ function GitSyncPage() {
                 <label htmlFor="gitInterval">{t('form.interval')}</label>
                 <input id="gitInterval" type="number" min="5" max="10080" className="form-input" value={form.scheduledSyncIntervalMinutes} onChange={(e) => setForm(p => ({ ...p, scheduledSyncIntervalMinutes: e.target.value }))} />
               </div>
-              <label className="git-sync-check">
+              <label className="git-sync-check mv-switch">
                 <input type="checkbox" checked={form.scheduledSyncDryRun} onChange={(e) => setForm(p => ({ ...p, scheduledSyncDryRun: e.target.checked }))} />
                 <span>{t('form.dryRun')}</span>
               </label>

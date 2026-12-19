@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import settingsService from '../services/settingsService'
+import useDataChanged from '../hooks/useDataChanged'
 
 /**
  * App-wide branding (title, subtitle) sourced from the public settings endpoint.
@@ -33,6 +34,8 @@ export function BrandingProvider({ children }) {
       // Keep the defaults; branding is non-critical and must never block the app.
     }
   }, [])
+
+  useDataChanged(() => refresh())
 
   useEffect(() => {
     refresh()

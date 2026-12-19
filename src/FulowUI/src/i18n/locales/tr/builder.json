@@ -765,7 +765,8 @@
       "failed": "Test çalıştırması başarısız oldu.",
       "cancelled": "Test çalıştırması iptal edildi.",
       "partial": "Test çalıştırması kısmen tamamlandı."
-    }
+    },
+    "openLogs": "Loglarını aç"
   },
   "cond": {
     "label": "Koşul",

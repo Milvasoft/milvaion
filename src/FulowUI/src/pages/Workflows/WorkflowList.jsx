@@ -27,6 +27,7 @@ import ViewToggle from '../../components/ViewToggle'
 import ImportButton from '../../components/ImportButton'
 import { userCan } from '../../utils/permissions'
 import { ListHeader, ListToolbar, ListSearch, SegmentedFilter, ToolbarEnd } from '../../components/ListPage'
+import useDataChanged from '../../hooks/useDataChanged'
 
 const FAILURE_STRATEGIES = { 0: 'stopOnFirstFailure', 1: 'continueOnFailure', 2: 'retryThenStop', 3: 'retryThenContinue' }
 const STATE_FILTERS = ['all', 'active', 'failing', 'inactive']
@@ -138,9 +139,9 @@ function WorkflowList() {
 
   const searchParams = useCallback(() => searchTerm ? { searchTerm } : {}, [searchTerm])
 
-  const loadWorkflows = useCallback(async () => {
+  const loadWorkflows = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoading(true)
+      if (!silent) setLoading(true)
       const { items, total } = readList(await workflowService.getAll({ pageNumber: page, rowCount: pageSize, ...searchParams() }))
 
       setWorkflows(items)
@@ -177,6 +178,22 @@ function WorkflowList() {
       setLoadingMore(false)
     }
   }, [searchParams, t])
+
+  // The cards already loaded, read again without going back to the first page.
+  useDataChanged(() => {
+    if (viewMode === 'table') return loadWorkflows({ silent: true })
+
+    const rowCount = cardPage * cardPageSize
+
+    return workflowService.getAll({ pageNumber: 1, rowCount, ...searchParams() })
+      .then(readList)
+      .then(({ items, total }) => {
+        setCardWorkflows(items)
+        setTotalCount(total)
+        setCardHasMore(rowCount < total)
+      })
+      .catch(err => console.error(err))
+  })
 
   useEffect(() => {
     if (viewMode === 'table') loadWorkflows()

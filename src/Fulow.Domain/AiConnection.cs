@@ -126,4 +126,10 @@ public class AiConnection : AuditableEntity<Guid>, IProjectScoped
     /// One connection of a project at most.
     /// </summary>
     public bool UseForQuickSteps { get; set; }
+
+    /// <summary>
+    /// Whether this connection is the one picked where the user has not chosen another, for example in the assistant.
+    /// One connection of a project at most.
+    /// </summary>
+    public bool IsDefault { get; set; }
 }

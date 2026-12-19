@@ -15,6 +15,9 @@ import AssistantMarkdown from './AssistantMarkdown'
 import AssistantFiles from './AssistantFiles'
 import { ACCEPT, MAX_FILES, formatSize, limitFor, toBase64 } from '../utils/assistantFiles'
 import { startTour } from '../utils/tour'
+import AssistantSubject from './AssistantSubject'
+import { announceDataChange, isChangingTool } from '../utils/dataChanges'
+import { SUBJECT_TYPES, isSubject } from '../utils/assistantSubject'
 import './Assistant.css'
 
 // AiToolCallStatus on the API.
@@ -30,6 +33,10 @@ const STATUS = {
 }
 
 const AWAITING = 1
+const DONE = 3
+
+// How many changes a conversation has made.
+const changesIn = (messages) => messages.reduce((n, m) => n + (m.toolCalls || []).filter(c => c.status === DONE && isChangingTool(c.tool)).length, 0)
 
 // The events that end a stream.
 const STREAM_ENDS = ['done', 'stopped', 'error']
@@ -161,7 +168,7 @@ export const DOCK_MAX = 640
  * (`variant="page"`) it lists the conversations beside the open one. Answers are rendered as plain text: the model reads
  * untrusted data, so its output is never treated as markup and cannot load anything.
  */
-function Assistant({ variant = 'dock', conversationId: requestedId = null, onClose, width, onResize, onNavigate, editor = null, onDetachEditor, rememberKey = null }) {
+function Assistant({ variant = 'dock', conversationId: requestedId = null, onClose, width, onResize, onNavigate, editor = null, onDetachEditor, rememberKey = null, ask = null, onAsked }) {
   const { t } = useTranslation('assistant')
   const navigate = useNavigate()
   const isPage = variant === 'page'
@@ -234,6 +241,7 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
   const follow = useCallback((id) => {
     clearTimeout(followRef.current)
     setBusy(true)
+    let seen = -1
 
     const tick = async () => {
       try {
@@ -241,7 +249,12 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
         if (conversationIdRef.current !== id) return
 
         const data = response?.data
-        if (data) setMessages(data.messages || [])
+        if (data) {
+          const changes = changesIn(data.messages || [])
+          if (changes > seen && changes > 0) announceDataChange()
+          seen = changes
+          setMessages(data.messages || [])
+        }
         if (data?.busy) followRef.current = setTimeout(tick, 2000)
         else {
           followRef.current = null
@@ -403,6 +416,9 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
           : [...list, { role: 1, text: event.text, toolCalls: [] }]
       })
     } else if (event.type === 'tool' || event.type === 'confirm') {
+      // What the assistant changed shows on the open page at once.
+      if (event.call.status === DONE && isChangingTool(event.call.tool)) announceDataChange()
+
       setMessages(list => {
         const at = list.findIndex(m => m.toolCalls.some(c => c.id === event.call.id))
         if (at >= 0) return list.map((m, i) => (i === at ? { ...m, toolCalls: m.toolCalls.map(c => (c.id === event.call.id ? event.call : c)) } : m))
@@ -550,6 +566,27 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
     run(signal => assistantService.decide({ conversationId, connectionId, callId: call.id, hash: call.hash, approve, editorKind: editorRef.current?.kind ?? null, approval }, signal))
   }
 
+  // A question from a page's AI button starts a conversation of its own, once a connection is known.
+  const askedRef = useRef(null)
+  useEffect(() => {
+    if (!ask || !settings || askedRef.current === ask.id) return
+    askedRef.current = ask.id
+    onAsked?.()
+    leave()
+    sentContentRef.current = null
+    conversationIdRef.current = null
+    setConversationId(null)
+    setMessages([])
+    setShowHistory(false)
+    // Without a connection the panel says so below.
+    if (!connectionId) return
+
+    setMessages([{ role: 0, text: ask.text, toolCalls: [], attachments: [{ name: ask.subject.title, mediaType: SUBJECT_TYPES[ask.subject.kind], size: 0 }] }])
+    run(signal => assistantService.send({ conversationId: null, connectionId, text: ask.text, page: currentPage(), editor: null, attachments: [], approval, subject: ask.subject }, signal))
+    // Only a new question starts it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ask, settings, connectionId])
+
   const startNew = () => {
     leave()
     forget()
@@ -617,7 +654,7 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
   }, [requestedId, openConversation])
 
   // Otherwise the one open when the panel was closed, with what the assistant did meanwhile.
-  const restoreRef = useRef(!requestedId && !editor?.id ? rememberedId : null)
+  const restoreRef = useRef(!requestedId && !editor?.id && !ask ? rememberedId : null)
   useEffect(() => {
     const id = restoreRef.current
     restoreRef.current = null
@@ -710,8 +747,9 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
           )}
           {messages.map((message, index) => (
             <div key={index} className={`as-message is-${message.role === 0 ? 'user' : 'assistant'}`}>
-              {message.role === 0 && <AssistantFiles files={message.attachments} conversationId={conversationId} />}
-              {message.text && (message.role === 0 ? <div className="as-text">{message.text}</div> : <AssistantMarkdown text={message.text} />)}
+              {message.role === 0 && message.attachments?.filter(f => isSubject(f.mediaType)).map((file, k) => <AssistantSubject key={k} file={file} conversationId={conversationId} />)}
+              {message.role === 0 && <AssistantFiles files={message.attachments?.filter(f => !isSubject(f.mediaType))} conversationId={conversationId} />}
+              {message.text && !message.attachments?.some(f => isSubject(f.mediaType)) && (message.role === 0 ? <div className="as-text">{message.text}</div> : <AssistantMarkdown text={message.text} />)}
               {message.understood && (
                 <details className="as-understood" open={message.intent === 'build'}>
                   <summary>{t('understood')}</summary>
@@ -852,7 +890,9 @@ Assistant.propTypes = {
     onAccept: PropTypes.func.isRequired,
     onDiscard: PropTypes.func.isRequired,
   }),
-  onDetachEditor: PropTypes.func
+  onDetachEditor: PropTypes.func,
+  ask: PropTypes.shape({ id: PropTypes.string.isRequired, subject: PropTypes.object.isRequired, text: PropTypes.string.isRequired }),
+  onAsked: PropTypes.func
 }
 
 export default Assistant

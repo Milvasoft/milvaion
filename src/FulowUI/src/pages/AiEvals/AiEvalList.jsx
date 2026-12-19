@@ -282,7 +282,7 @@ function AiEvalList() {
                   </div>
                 )
               })}
-              <button className="btn-cancel" data-tour="ai-evals.add-metric" onClick={() => addItem('metrics', emptyMetric())}>{t('evals.form.addMetric')}</button>
+              <button className="btn-cancel" data-tour="ai-evals.add-metric" onClick={() => addItem('metrics', { ...emptyMetric(), connectionId: connections.find(c => c.isDefault)?.id ?? '' })}>{t('evals.form.addMetric')}</button>
             </div>
 
             <div className="form-modal-footer">

@@ -93,6 +93,7 @@ public static class AiDraftPrompt
         The app page format (JSON):
 
         { "components": [ <component>, ... ] }   (at most 100, placed on a grid of 12 columns and rows of 40 pixels)
+        "fullPage": true beside "components" opens the page without its name, frames and margins, like an app of its own; a single component then fills the window. Keep it as it is unless the user asks.
 
         Every component has "id" (a letter, then up to 39 letters, digits, '_' and '-'; unique), "type", an optional "title", "x" (the column it starts at, 0 to 11), "y" (the row it starts at, from 0), "width" (1 to 12 columns; x + width is at most 12), "height" (1 to 30 rows) and "autoHeight": true to let it grow with its content past its height. Components must not overlap: a component at y with height h ends before row y + h. By type:
         - text: "text" (required), "variant": heading | body | note.

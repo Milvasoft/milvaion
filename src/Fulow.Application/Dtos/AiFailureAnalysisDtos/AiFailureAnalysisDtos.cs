@@ -49,6 +49,9 @@ public class AiConnectionOptionDto
 
     /// <summary>The model that will answer.</summary>
     public string DefaultModel { get; set; }
+
+    /// <summary>Whether it is the project's default connection. It comes first in the list.</summary>
+    public bool IsDefault { get; set; }
 }
 
 /// <summary>

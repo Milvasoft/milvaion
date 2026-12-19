@@ -280,7 +280,9 @@
       "autoDisable": "Désactiver automatiquement la tâche après des échecs consécutifs",
       "threshold": "Nombre d'échecs consécutifs avant la désactivation automatique (par défaut : 5)",
       "failureWindow": "Période de comptage des échecs consécutifs. Les échecs plus anciens sont ignorés (par défaut : 60 min)"
-    }
+    },
+    "leaveTitle": "Quitter sans enregistrer ?",
+    "leave": "Quitter"
   },
   "tips": {
     "title": "Conseils",

@@ -179,7 +179,9 @@
     "addRole": "Add a role",
     "rolesLoading": "Loading roles…",
     "removeRole": "Remove {{role}}",
-    "noRoles": "No roles exist yet. Create them under User Management > Roles."
+    "noRoles": "No roles exist yet. Create them under User Management > Roles.",
+    "fullPage": "Use the whole window",
+    "fullPageHint": "The page opens without its name, frames and margins, like an app of its own. A single component fills the window; with several, they sit edge to edge."
   },
   "variants": {
     "heading": "Heading",
@@ -214,7 +216,9 @@
     "sizeHint": "Columns and rows. Drag the edges and corners to resize; with the component focused, the arrows move it and Shift with the arrows resizes it. + : grows with its content.",
     "deploy": "Deploy",
     "deploying": "Deploying…",
-    "deployHint": "Saves the app and puts the changes live on its address."
+    "deployHint": "Saves the app and puts the changes live on its address.",
+    "publish": "Publish",
+    "publishHint": "Saves the app and puts it live on its address. Who can open it: {{access}}. Change that in Settings."
   },
   "problems": {
     "workflow": "Choose a workflow or a job.",

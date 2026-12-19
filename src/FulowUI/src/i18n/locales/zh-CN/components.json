@@ -38,26 +38,6 @@
     "lastModifiedBy": "最后修改人",
     "lastModifiedAt": "最后修改时间"
   },
-  "aiSummary": {
-    "reportTitle": "本报表摘要",
-    "logsTitle": "过去 24 小时摘要",
-    "action": "使用 AI 总结"
-  },
-  "aiSend": {
-    "prepareFailed": "无法准备发送内容。",
-    "callFailed": "调用失败。",
-    "refresh": "刷新待发送内容",
-    "answerNote": "{{model}} · 输入 {{input}} 个 token，输出 {{output}} 个 token。AI 的回答可能有误，请与数据核对。",
-    "answerNoteCutOff": "{{model}} · 输入 {{input}} 个 token，输出 {{output}} 个 token。回答因达到 token 上限而被截断。AI 的回答可能有误，请与数据核对。",
-    "previewNote": "以下是将发送给提供商的全部内容。已知的机密会替换为其名称；日志或任务数据中的其他内容将按原样发送。提供商可能会对此次调用收费。",
-    "previewNoteTruncated": "以下是将发送给提供商的全部内容。已知的机密会替换为其名称；日志或任务数据中的其他内容将按原样发送。过长的部分已被截断。提供商可能会对此次调用收费。",
-    "sentText": "将发送的文本",
-    "connection": "AI 连接",
-    "chooseConnection": "选择连接",
-    "working": "处理中…",
-    "send": "发送",
-    "noConnection": "此项目没有已启用的 AI 连接。"
-  },
   "cron": {
     "oneTime": "一次性任务",
     "invalid": "无效的 cron 表达式",
@@ -146,7 +126,9 @@
     "format": "格式化",
     "formatHint": "格式化 (Shift+Alt+F)",
     "expand": "全屏打开",
-    "collapse": "关闭全屏"
+    "collapse": "关闭全屏",
+    "openBig": "在大编辑器中打开",
+    "openWithTest": "在大编辑器中打开并测试"
   },
   "jobSelect": {
     "placeholder": "选择任务...",
@@ -329,5 +311,14 @@
     "remove": "移除筛选",
     "clearCount_other": "清除 {{count}} 个筛选",
     "clearSearch": "清除搜索"
+  },
+  "filePicker": {
+    "choose": "选择文件",
+    "none": "未选择文件"
+  },
+  "changed": {
+    "text": "您有未保存的更改时，助手修改了此内容。",
+    "load": "加载助手的版本",
+    "keep": "保留我的"
   }
 }

@@ -99,5 +99,32 @@
     "timeout": "已有一段时间没有操作。要重新读取屏幕吗？"
   },
   "interrupted": "回答被中断，例如服务器重启。",
-  "sendAgain": "重新发送"
+  "sendAgain": "重新发送",
+  "subject": {
+    "summarize": "用 AI 总结",
+    "analyze": "用 AI 分析",
+    "reportTitle": "{{name}}的摘要",
+    "reportAsk": "总结“{{name}}”报告。",
+    "logsTitle": "最近 24 小时日志摘要",
+    "logsAsk": "总结最近 24 小时的日志。",
+    "jobLogsTitle": "{{name}} 的日志摘要（最近 24 小时）",
+    "jobLogsAsk": "总结 {{name}} 最近 24 小时的日志。",
+    "executionTitle": "{{name}} 的失败分析",
+    "executionAsk": "{{name}} 为什么失败？",
+    "show": "显示内容",
+    "hide": "隐藏内容",
+    "loadFailed": "无法加载内容。",
+    "sections": {
+      "report": "报告",
+      "values": "数值",
+      "range": "时间范围",
+      "counts": "计数",
+      "latest_lines": "最新日志行",
+      "execution": "执行",
+      "exception": "错误",
+      "job_data": "作业数据",
+      "result": "结果",
+      "logs": "日志"
+    }
+  }
 }

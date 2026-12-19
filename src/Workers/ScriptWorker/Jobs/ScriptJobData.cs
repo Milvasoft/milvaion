@@ -21,12 +21,12 @@ public class ScriptJobData
     /// </summary>
     [Required]
     [DefaultValue(ScriptLanguage.Python)]
-    [Description("Language of the code: Python, Node, PowerShell, Bash, Sh or CSharp")]
+    [Description("Language of the code. Node is JavaScript on Node.js, TypeScript runs on Bun")]
     public ScriptLanguage Language { get; set; } = ScriptLanguage.Python;
 
     /// <summary>
-    /// The code to run. It is saved as <c>main.py</c>, <c>main.js</c>, <c>main.ps1</c>, <c>main.sh</c> or <c>main.cs</c>
-    /// in the run's working folder and started with the language's interpreter.
+    /// The code to run. It is saved as <c>main</c> with the language's extension (<c>main.py</c>, <c>main.js</c>,
+    /// <c>main.go</c>) in the run's working folder, built if the language needs it, and started.
     /// </summary>
     [Description("Code to run. Print a line ::fulow-output::{\"key\": value} or write $FULOW_OUTPUTS_FILE (a JSON object) to return outputs.")]
     [CodeEditor(EditorKinds.Python, Selectable = true)]
@@ -41,9 +41,10 @@ public class ScriptJobData
 
     /// <summary>
     /// Packages installed before the code runs: pip requirement specifiers for Python (<c>requests==2.32.3</c>),
-    /// npm package specs for Node (<c>lodash@4</c>), NuGet <c>Id@Version</c> for C# (<c>Humanizer@2.14.1</c>).
+    /// npm package specs for Node and TypeScript (<c>lodash@4</c>), NuGet <c>Id@Version</c> for C# (<c>Humanizer@2.14.1</c>),
+    /// and <c>name@version</c> for Go modules, Rust crates, Ruby gems, R and Julia packages.
     /// </summary>
-    [Description("Packages to install first: pip specs for Python (requests==2.32.3), npm specs for Node (lodash@4), NuGet Id@Version for C#")]
+    [Description("Packages to install first: pip specs for Python (requests==2.32.3), npm specs for Node and TypeScript (lodash@4), name@version for C#, Go, Rust, Ruby and Julia, names for R")]
     public List<string> Dependencies { get; set; }
 
     /// <summary>
@@ -142,7 +143,82 @@ public enum ScriptLanguage
     /// <summary>
     /// C# file-based app, started with <c>dotnet run main.cs</c> (.NET 10 SDK or later).
     /// </summary>
-    CSharp
+    CSharp,
+
+    /// <summary>
+    /// TypeScript on Bun, started with <c>bun main.ts</c>.
+    /// </summary>
+    TypeScript,
+
+    /// <summary>
+    /// TypeScript or JavaScript on Deno, started with <c>deno run main.ts</c>.
+    /// </summary>
+    Deno,
+
+    /// <summary>
+    /// Go, built and started from <c>main.go</c>.
+    /// </summary>
+    Go,
+
+    /// <summary>
+    /// Rust, built and started from <c>main.rs</c>.
+    /// </summary>
+    Rust,
+
+    /// <summary>
+    /// Java, started with <c>java main.java</c>.
+    /// </summary>
+    Java,
+
+    /// <summary>
+    /// Groovy, started with <c>groovy main.groovy</c>.
+    /// </summary>
+    Groovy,
+
+    /// <summary>
+    /// Ruby, started with <c>ruby main.rb</c>.
+    /// </summary>
+    Ruby,
+
+    /// <summary>
+    /// PHP, started with <c>php main.php</c>.
+    /// </summary>
+    Php,
+
+    /// <summary>
+    /// Perl 5, started with <c>perl main.pl</c>.
+    /// </summary>
+    Perl,
+
+    /// <summary>
+    /// Lua 5.4, started with <c>lua main.lua</c>.
+    /// </summary>
+    Lua,
+
+    /// <summary>
+    /// R, started with <c>Rscript main.R</c>.
+    /// </summary>
+    R,
+
+    /// <summary>
+    /// Julia, started with <c>julia main.jl</c>.
+    /// </summary>
+    Julia,
+
+    /// <summary>
+    /// Elixir, started with <c>elixir main.exs</c>.
+    /// </summary>
+    Elixir,
+
+    /// <summary>
+    /// Nushell, started with <c>nu main.nu</c>.
+    /// </summary>
+    Nushell,
+
+    /// <summary>
+    /// An Ansible playbook, run on the container itself with <c>ansible-playbook main.yml</c>.
+    /// </summary>
+    Ansible
 }
 
 /// <summary>

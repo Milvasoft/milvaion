@@ -2,7 +2,7 @@ import { Fragment, useState, useEffect, useCallback, useRef, useMemo } from 'rea
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import logService from '../../services/logService'
-import AiSummary from '../../components/AiSummary'
+import AskAiButton from '../../components/AskAiButton'
 import Icon from '../../components/Icon'
 import JobSelect from '../../components/JobSelect'
 import { SkeletonTable } from '../../components/Skeleton'
@@ -359,6 +359,22 @@ function LogList() {
         <ClearFilters count={filterCount} onClear={clearFilters} />
 
         <ToolbarEnd>
+          {logs.length > 0 && (
+            <AskAiButton
+              className="log-toggle"
+              iconSize={16}
+              subject={{
+                kind: 'logs',
+                title: jobLabel ? t('assistant:subject.jobLogsTitle', { name: jobLabel }) : t('assistant:subject.logsTitle'),
+                jobId: jobId || undefined,
+                level: level || undefined,
+                searchTerm: debouncedSearch || undefined
+              }}
+              text={jobLabel ? t('assistant:subject.jobLogsAsk', { name: jobLabel }) : t('assistant:subject.logsAsk')}
+              label={t('assistant:subject.summarize')}
+              data-tour="logs.summarize"
+            />
+          )}
           <button
             type="button"
             className={`log-toggle ${groupByOccurrence ? 'is-active' : ''}`}
@@ -396,15 +412,6 @@ function LogList() {
           </button>
         </ToolbarEnd>
       </ListToolbar>
-
-      {logs.length > 0 && (
-        <div className="log-summary">
-          <AiSummary
-            key={`${jobId}|${level}|${debouncedSearch}`}
-            logFilter={{ jobId: jobId || undefined, level: level || undefined, searchTerm: debouncedSearch || undefined }}
-          />
-        </div>
-      )}
 
       {loading ? (
         <SkeletonTable rows={12} columns={4} />

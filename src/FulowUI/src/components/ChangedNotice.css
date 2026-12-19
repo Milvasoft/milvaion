@@ -1,0 +1,18 @@
+.mv-changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--warning-color) 45%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--warning-color) 10%, var(--bg-card));
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.mv-changed > span:nth-child(2) {
+  flex: 1;
+  min-width: 12rem;
+}

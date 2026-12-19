@@ -2717,7 +2717,7 @@
         <member name="T:Fulow.Infrastructure.Services.Ai.AssistantService">
             <inheritdoc cref="T:Fulow.Application.Interfaces.Ai.IAssistantService"/>
         </member>
-        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Interfaces.Ai.IAssistantTools,Fulow.Application.Interfaces.Ai.IAssistantMemory,Fulow.Application.Interfaces.Ai.IAiConnectionClient,Fulow.Application.Features.Ai.ProjectSecretMasking,Microsoft.Extensions.Options.IOptions{Fulow.Application.Utils.Models.Options.AssistantOptions},Microsoft.AspNetCore.Http.IHttpContextAccessor,Microsoft.Extensions.Logging.ILoggerFactory)">
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Fulow.Application.Interfaces.IProjectContext,Fulow.Application.Interfaces.Ai.IAssistantTools,Fulow.Application.Interfaces.Ai.IAssistantMemory,Fulow.Application.Features.Ai.Assistant.AssistantSubjectSource,Fulow.Application.Interfaces.Ai.IAiConnectionClient,Fulow.Application.Features.Ai.ProjectSecretMasking,Microsoft.Extensions.Options.IOptions{Fulow.Application.Utils.Models.Options.AssistantOptions},Microsoft.AspNetCore.Http.IHttpContextAccessor,Microsoft.Extensions.Logging.ILoggerFactory)">
             <inheritdoc cref="T:Fulow.Application.Interfaces.Ai.IAssistantService"/>
         </member>
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.ListAsync(System.Int32,System.Threading.CancellationToken)">

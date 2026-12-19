@@ -180,7 +180,9 @@
     "addRole": "Ajouter un rôle",
     "rolesLoading": "Chargement des rôles…",
     "removeRole": "Retirer {{role}}",
-    "noRoles": "Aucun rôle pour l'instant. Créez-en sous Gestion des utilisateurs > Rôles."
+    "noRoles": "Aucun rôle pour l'instant. Créez-en sous Gestion des utilisateurs > Rôles.",
+    "fullPage": "Utiliser toute la fenêtre",
+    "fullPageHint": "La page s'ouvre sans son nom, ses cadres ni ses marges, comme une application à part. Un composant seul remplit la fenêtre ; plusieurs se placent bord à bord."
   },
   "variants": {
     "heading": "Titre",
@@ -216,7 +218,9 @@
     "sizeHint": "Colonnes et lignes. Faites glisser les bords et les coins pour redimensionner ; composant sélectionné, les flèches le déplacent et Maj + flèches le redimensionnent. + : grandit avec son contenu.",
     "deploy": "Déployer",
     "deploying": "Déploiement…",
-    "deployHint": "Enregistre l'application et met les changements en ligne à son adresse."
+    "deployHint": "Enregistre l'application et met les changements en ligne à son adresse.",
+    "publish": "Publier",
+    "publishHint": "Enregistre l'application et la met en ligne à son adresse. Qui peut l'ouvrir : {{access}}. Modifiable dans les paramètres."
   },
   "problems": {
     "workflow": "Choisissez un workflow ou un job.",

@@ -6,6 +6,7 @@ import occurrenceService from '../../../services/occurrenceService'
 import { formatDate, parseApiInstant } from '../../../utils/dateUtils'
 import { formatTimeIntl } from '../../../i18n/format'
 import { logLevelRank, mergeStepLogs, stepEventLines } from './workspace'
+import Select from '../../../components/Select'
 
 const LEVELS = ['all', 'warning', 'error']
 
@@ -65,10 +66,10 @@ function RunLogsPanel({ run, detail, runPath }) {
   return (
     <div className="wsx-logs">
       <div className="wsx-logs-bar">
-        <select value={stepId} onChange={e => setStepId(e.target.value)} aria-label={t('workspace.dock.logsStep')}>
+        <Select className="wsx-logs-step" value={stepId} onChange={e => setStepId(e.target.value)} aria-label={t('workspace.dock.logsStep')}>
           <option value="">{t('workspace.dock.logsAllSteps')}</option>
           {state.steps.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
+        </Select>
         <div className="wsx-seg" role="group" aria-label={t('workspace.dock.logsLevel')}>
           {LEVELS.map(key => (
             <button key={key} type="button" className={level === key ? 'is-on' : ''} onClick={() => setLevel(key)}>

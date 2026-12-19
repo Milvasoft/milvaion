@@ -21,8 +21,9 @@ public static class AiPreviews
                                              .Set<AiConnection>()
                                              .AsNoTracking()
                                              .Where(c => c.IsEnabled)
-                                             .OrderBy(c => c.Name)
-                                             .Select(c => new AiConnectionOptionDto { Id = c.Id, Name = c.Name, Provider = c.Provider, DefaultModel = c.DefaultModel })
+                                             .OrderByDescending(c => c.IsDefault)
+                                             .ThenBy(c => c.Name)
+                                             .Select(c => new AiConnectionOptionDto { Id = c.Id, Name = c.Name, Provider = c.Provider, DefaultModel = c.DefaultModel, IsDefault = c.IsDefault })
                                              .ToListAsync(cancellationToken)
     };
 }

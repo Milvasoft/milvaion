@@ -90,6 +90,9 @@ public class AiConnectionListDto : FulowBaseDto<Guid>
     /// <summary>Whether the assistant uses this connection for its quick steps.</summary>
     public bool UseForQuickSteps { get; set; }
 
+    /// <summary>Whether it is the project's default connection.</summary>
+    public bool IsDefault { get; set; }
+
     /// <summary>What the default model can do, with the overrides applied.</summary>
     public AiModelProfileDto Profile { get; set; }
 
@@ -124,6 +127,7 @@ public class AiConnectionListDto : FulowBaseDto<Guid>
         SmallModel = c.SmallModel,
         JsonToolCalls = c.JsonToolCalls,
         UseForQuickSteps = c.UseForQuickSteps,
+        IsDefault = c.IsDefault,
         AuditInfo = new AuditDto<Guid>(c)
     };
 }

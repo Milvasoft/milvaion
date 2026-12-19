@@ -21,6 +21,7 @@ export function readAppDraft(draft, { components, workflows, jobs = [], t, ta })
 
   return {
     components: next,
+    fullPage: value?.fullPage === true,
     errors: [],
     summary: (
       <div className="ad-ai-summary">

@@ -48,10 +48,6 @@
     "failed": "无法删除执行记录。",
     "failedRetry": "无法删除执行记录，请重试。"
   },
-  "analysis": {
-    "title": "失败分析",
-    "action": "使用 AI 分析"
-  },
   "detail": {
     "notFound": "未找到执行",
     "loadFailed": "无法加载执行详情",

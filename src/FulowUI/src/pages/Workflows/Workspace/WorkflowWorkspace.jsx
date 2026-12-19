@@ -28,6 +28,7 @@ import RunPicker from './RunPicker'
 import { ADD_TRIGGER_EVENT, RUN_STARTED_EVENT, DOCK_CLAIM_EVENT } from '../WorkflowBuilder/nodeDrag'
 import ProblemsPanel from './ProblemsPanel'
 import RunLogsPanel from './RunLogsPanel'
+import useDataChanged from '../../../hooks/useDataChanged'
 import '../WorkflowDetail.css'
 import '../WorkflowView.css'
 import './WorkflowWorkspace.css'
@@ -199,6 +200,8 @@ function WorkflowWorkspace() {
       setRuns(prev => prev ?? [])
     }
   }, [id])
+
+  useDataChanged(() => { loadWorkflow(); loadRuns() })
 
   // A test the builder started shows up in the runs, and on the canvas while it goes on. The dock stays as it is,
   // so the step panel of a tested step stays open for its output.

@@ -16,6 +16,9 @@ import { TableToolbar, TableSearch, TableFooter } from '../../components/TablePa
 import '../UserManagement/RoleList.css'
 import './KvList.css'
 import { PageHeader } from '../Settings/SettingsHubParts'
+import Select from '../../components/Select'
+import SuggestInput from '../../components/SuggestInput'
+import useDataChanged from '../../hooks/useDataChanged'
 import {
   DEFAULT_NAMESPACE,
   TTL_UNITS,
@@ -75,6 +78,8 @@ function KvList() {
       if (showLoading) setLoading(false)
     }
   }, [debouncedSearchTerm, namespace, t])
+
+  useDataChanged(() => loadEntries())
 
   useEffect(() => {
     loadEntries(true)
@@ -215,10 +220,10 @@ function KvList() {
         <div className="mv-table-card">
           <TableToolbar>
             <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('search')} />
-            <select className="form-input kv-namespace-filter" value={namespace} onChange={(e) => setNamespace(e.target.value)} aria-label={t('columns.namespace')}>
+            <Select className="form-input kv-namespace-filter" value={namespace} onChange={(e) => setNamespace(e.target.value)} aria-label={t('columns.namespace')}>
               <option value="">{t('allNamespaces')}</option>
               {namespaces.map(ns => <option key={ns.namespace} value={ns.namespace}>{t('namespaceOption', { namespace: ns.namespace, count: ns.count })}</option>)}
-            </select>
+            </Select>
           </TableToolbar>
 
           <div className="mv-table-scroll">
@@ -294,20 +299,14 @@ function KvList() {
               <div className="kv-form-row">
                 <div className="form-group">
                   <label htmlFor="kvNamespace">{t('columns.namespace')}</label>
-                  <input
+                  <SuggestInput
                     id="kvNamespace"
-                    type="text"
                     className="form-input"
                     value={formData.namespace}
                     onChange={(e) => setFormData(prev => ({ ...prev, namespace: e.target.value }))}
                     disabled={!!editing}
-                    list="kvNamespaces"
-                    autoComplete="off"
-                    spellCheck={false}
+                    options={namespaces.map(ns => ({ value: ns.namespace, note: ns.count }))}
                   />
-                  <datalist id="kvNamespaces">
-                    {namespaces.map(ns => <option key={ns.namespace} value={ns.namespace} />)}
-                  </datalist>
                 </div>
 
                 <div className="form-group">
@@ -349,9 +348,9 @@ function KvList() {
                     onChange={(e) => setFormData(prev => ({ ...prev, ttlAmount: e.target.value }))}
                     disabled={formData.ttlUnit === 'never'}
                   />
-                  <select className="form-input" value={formData.ttlUnit} onChange={(e) => setFormData(prev => ({ ...prev, ttlUnit: e.target.value }))} aria-label={t('form.ttlUnit')}>
+                  <Select className="form-input" value={formData.ttlUnit} onChange={(e) => setFormData(prev => ({ ...prev, ttlUnit: e.target.value }))} aria-label={t('form.ttlUnit')}>
                     {Object.keys(TTL_UNITS).map(unit => <option key={unit} value={unit}>{t(`form.units.${unit}`)}</option>)}
-                  </select>
+                  </Select>
                 </div>
                 {editing?.expiresAt && (
                   <span className="field-hint">{t('form.ttlHintKeep', { at: formatDateTimeIntl(editing.expiresAt) })}</span>

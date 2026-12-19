@@ -35,6 +35,7 @@ import { reportToTour } from '../../utils/tour'
 import './WorkflowDetail.css'
 import './WorkflowView.css'
 import { SkeletonDetail } from '../../components/Skeleton'
+import useDataChanged from '../../hooks/useDataChanged'
 
 const FAILURE_STRATEGIES = { 0: 'stopOnFirstFailure', 1: 'continueOnFailure' }
 const OVERLAP_POLICIES = ['overlapAllow', 'overlapSkip', 'overlapQueue']
@@ -181,6 +182,8 @@ function WorkflowDetail() {
       setLastRefreshTime(new Date())
     }
   }, [id, currentPage])
+
+  useDataChanged(() => { loadWorkflow(); loadRuns(); refreshStats(id) })
 
   useEffect(() => {
     loadWorkflow(isInitialLoadRef.current)

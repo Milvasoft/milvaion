@@ -3368,3 +3368,46 @@ body.wfb-resizing .wfb-config-panel--node {
 
 .react-flow__edge.wfb-edge--ai-added path.react-flow__edge-path { stroke: var(--success-color) !important; stroke-width: 2.5 !important; }
 .react-flow__edge.wfb-edge--ai-removed path.react-flow__edge-path { stroke: var(--error-color) !important; stroke-dasharray: 6 4; opacity: 0.6; }
+
+/* The full-window editor of a step's code: its test and last output beside it. */
+.wfb-code-run {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.wfb-code-run-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-card);
+}
+
+.wfb-code-run-head strong,
+.wfb-code-run-head button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.wfb-code-run-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  padding: 0.75rem;
+  overflow: auto;
+}
+
+.wfb-code-run-error {
+  margin: 0;
+  color: var(--error-color);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -179,7 +179,9 @@
     "addRole": "Rol ekle",
     "rolesLoading": "Roller yükleniyor…",
     "removeRole": "{{role}} rolünü kaldır",
-    "noRoles": "Henüz rol yok. Kullanıcı Yönetimi > Roller altından oluştur."
+    "noRoles": "Henüz rol yok. Kullanıcı Yönetimi > Roller altından oluştur.",
+    "fullPage": "Tüm pencereyi kullan",
+    "fullPageHint": "Sayfa adı, çerçevesi ve kenar boşluğu olmadan, kendi başına bir uygulama gibi açılır. Tek bileşen pencereyi doldurur; birden fazlaysa kenar kenara dizilir."
   },
   "variants": {
     "heading": "Başlık",
@@ -214,7 +216,9 @@
     "sizeHint": "Sütun ve satır. Boyut için kenarları ve köşeleri sürükle; bileşen seçiliyken oklar taşır, Shift ile oklar boyutlandırır. + : içerikle büyür.",
     "deploy": "Yayına al",
     "deploying": "Yayına alınıyor…",
-    "deployHint": "Uygulamayı kaydeder ve değişiklikleri adresinde hemen yayına alır."
+    "deployHint": "Uygulamayı kaydeder ve değişiklikleri adresinde hemen yayına alır.",
+    "publish": "Yayınla",
+    "publishHint": "Uygulamayı kaydeder ve adresinde yayına alır. Kim açabilir: {{access}}. Bunu Ayarlar'dan değiştirebilirsiniz."
   },
   "problems": {
     "workflow": "Workflow veya job seçin.",

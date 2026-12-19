@@ -48,5 +48,9 @@
   },
   "sql": {
     "noConnection": "ワーカーの接続を選択"
+  },
+  "codeCatalog": {
+    "label": "コード",
+    "description": "自分のコードを実行します。JavaScript、TypeScript、Python、Go、Rust、C#、Java、PHP、Ruby、Bash などを、それぞれ専用のコンテナーで実行します。"
   }
 }

@@ -50,6 +50,13 @@ public class AiConnectionsController(IMediator mediator) : ControllerBase
     public Task<Response<Guid>> UpdateAiConnectionAsync(UpdateAiConnectionCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
+    /// Makes an AI connection the project's default: the one picked where the user has not chosen another.
+    /// </summary>
+    [Auth(PermissionCatalog.AiConnectionManagement.Update)]
+    [HttpPut("connection/default")]
+    public Task<Response<Guid>> SetDefaultAiConnectionAsync(SetDefaultAiConnectionCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
     /// Deletes an AI connection. The secret that holds its key stays.
     /// </summary>
     [Auth(PermissionCatalog.AiConnectionManagement.Delete)]

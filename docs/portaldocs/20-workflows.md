@@ -477,6 +477,7 @@ A Task step either runs a job made beforehand (**Existing job**) or defines its 
 - A job no definition, draft or version refers to any more is deleted. Deleting the workflow deletes its jobs.
 - **Promote to standalone job** (right-click the step) makes the job a job of its own: its data becomes the fixed part of the step input, and the step then runs it as an existing job (in the draft, when there is one, otherwise as a new published version). `POST /api/v1/workflows/workflow/steps/promote` `{ workflowId, stepId, jobName? }` answers the job's id.
 - **Convert to inline task** does the opposite in the builder: the job's worker, job type and data move into the step; the job itself stays.
+- **Script** tasks take code in the step itself, in Python, JavaScript, TypeScript, Go, Rust, C#, Java, Groovy, Ruby, PHP, Perl, Lua, R, Julia, Elixir, PowerShell, Nushell, Bash, sh or as an Ansible playbook; see the [Script worker](https://github.com/Milvasoft/fulow/blob/master/src/Workers/ScriptWorker/README.md). The button under the code opens it over the whole window, with **Test step** and the result beside it.
 - Importers (Kestra, n8n and the others) make a job that only one step of a workflow runs into an inline step. MCP `create_workflow` and `update_workflow` take `config.inline` the same way.
 
 ---

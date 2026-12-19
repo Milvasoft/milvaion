@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Fulow.Application.Features.Ai.Assistant;
 using Fulow.Application.Dtos.AiAssistantDtos;
 using Fulow.Application.Dtos.AiFailureAnalysisDtos;
 using Fulow.Application.Dtos.AiMemoryDtos;
@@ -40,8 +41,9 @@ public class AiAssistantController(IAssistantService assistant, IAssistantMemory
                                              .Set<AiConnection>()
                                              .AsNoTracking()
                                              .Where(c => c.IsEnabled)
-                                             .OrderBy(c => c.Name)
-                                             .Select(c => new AiConnectionOptionDto { Id = c.Id, Name = c.Name, Provider = c.Provider, DefaultModel = c.DefaultModel })
+                                             .OrderByDescending(c => c.IsDefault)
+                                             .ThenBy(c => c.Name)
+                                             .Select(c => new AiConnectionOptionDto { Id = c.Id, Name = c.Name, Provider = c.Provider, DefaultModel = c.DefaultModel, IsDefault = c.IsDefault })
                                              .ToListAsync(cancellation)
     });
 
@@ -86,7 +88,7 @@ public class AiAssistantController(IAssistantService assistant, IAssistantMemory
         Response.Headers.XContentTypeOptions = "nosniff";
         Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
 
-        return File(attachment.Data, attachment.MediaType == "text/plain" ? "text/plain; charset=utf-8" : attachment.MediaType, attachment.Name);
+        return File(attachment.Data, AssistantAttachments.GoesAsText(attachment.MediaType) ? "text/plain; charset=utf-8" : attachment.MediaType, attachment.Name);
     }
 
     /// <summary>

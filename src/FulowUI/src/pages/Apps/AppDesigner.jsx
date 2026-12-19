@@ -31,6 +31,8 @@ import '../UserManagement/ApiKeyList.css'
 import './AppDesigner.css'
 import { readAppDraft } from './appAiDraft'
 import useAssistantEditor from '../../hooks/useAssistantEditor'
+import useDataChanged from '../../hooks/useDataChanged'
+import ChangedNotice from '../../components/ChangedNotice'
 
 const NEW_TYPE = 'application/x-fulow-app-component'
 /** The gap between components in pixels, the same as on the page (1rem). */
@@ -306,7 +308,7 @@ function ComponentPanel({ component, components, targets, client, onChange, onRe
 
           {(waits || codeWaits) && (
             <>
-              <label className="ad-check">
+              <label className="ad-check mv-switch">
                 <input type="checkbox" aria-label={t('settings.wait')} checked={!!c.waitForResult} onChange={(e) => set({ waitForResult: e.target.checked })} />
                 <InfoTip text={t('settings.waitHint')} />{t('settings.wait')}
               </label>
@@ -419,7 +421,7 @@ function ComponentPanel({ component, components, targets, client, onChange, onRe
             <input id="appHeight" type="number" min={1} max={MAX_ROWS} className="form-input" value={c.height ?? ''}
               onChange={(e) => set({ height: clampRows(e.target.value) ?? 1 })} />
           </Field>
-          <label className="ad-check">
+          <label className="ad-check mv-switch">
             <input type="checkbox" checked={!!c.autoHeight} onChange={(e) => set({ autoHeight: e.target.checked || null })} />
             <InfoTip text={t('settings.autoHeightHint')} />
             {t('settings.autoHeight')}
@@ -495,9 +497,14 @@ function SettingsPanel({ app, path, published, onChange, onRotate, onClose }) {
             <textarea id="appDesc" className="form-input" rows={3} maxLength={1000} value={app.description ?? ''} onChange={(e) => onChange({ description: e.target.value })} />
           </Field>
 
-          <label className="ad-check">
+          <label className="ad-check mv-switch">
             <input type="checkbox" aria-label={t('settings.published')} checked={app.isPublished} onChange={(e) => onChange({ isPublished: e.target.checked })} />
             <InfoTip text={t('settings.publishedHint')} />{t('settings.published')}
+          </label>
+
+          <label className="ad-check mv-switch">
+            <input type="checkbox" aria-label={t('settings.fullPage')} checked={!!app.fullPage} onChange={(e) => onChange({ fullPage: e.target.checked })} />
+            <InfoTip text={t('settings.fullPageHint')} />{t('settings.fullPage')}
           </label>
 
           <Field id="appAccess" label={t('settings.access')} hint={t('settings.accessHint')}>
@@ -627,7 +634,14 @@ const fromDto = (dto) => ({
   isPublished: !!dto.isPublished,
   // Pages made before placement get their places here; they are saved with them.
   components: placeComponents(dto.definition?.components ?? []),
+  fullPage: !!dto.definition?.fullPage,
 })
+
+// What a save keeps of an app, to tell whether it was changed elsewhere.
+const appKey = (app) => JSON.stringify([app.name.trim(), app.description?.trim() ?? '', app.access, app.roles, app.allowedOrigins, app.isPublished, !!app.fullPage, cleanComponents(app.components)])
+
+/** The page as it is saved. */
+const definitionOf = (app) => ({ ...(app.fullPage ? { fullPage: true } : {}), components: cleanComponents(app.components) })
 
 /** The designer of an app: components dropped on a grid of twelve columns, their settings in a panel on the right. */
 export default function AppDesigner() {
@@ -645,7 +659,12 @@ export default function AppDesigner() {
   const [showSettings, setShowSettings] = useState(false)
   // The page the assistant proposed, until it is accepted or discarded in the conversation.
   const aiDraftRef = useRef(null)
+  const aiFullPageRef = useRef(false)
   const [address, setAddress] = useState(location.state?.address ?? null)
+  // The app as it was last read or saved, the version the assistant saved meanwhile, and the components that version changed.
+  const savedKeyRef = useRef(null)
+  const [changedDto, setChangedDto] = useState(null)
+  const [fresh, setFresh] = useState(() => new Set())
   // A result the assistant showed, to add to the page once it is loaded.
   const pinRef = useRef(location.state?.pin ?? null)
   // The address and whether the saved app is published; the address answers only for the saved state.
@@ -682,6 +701,7 @@ export default function AppDesigner() {
         const dto = r?.data ?? r
 
         const loaded = fromDto(dto)
+        savedKeyRef.current = appKey(loaded)
         const pin = pinRef.current
         pinRef.current = null
 
@@ -710,6 +730,44 @@ export default function AppDesigner() {
     return () => { active = false }
   }, [id, t])
 
+  // Takes over the app as it is saved now, and marks for a moment what is new on the page.
+  const takeOver = useCallback((dto) => {
+    const next = fromDto(dto)
+    const before = new Map((app?.components ?? []).map(c => [c.id, JSON.stringify(c)]))
+
+    savedKeyRef.current = appKey(next)
+    setChangedDto(null)
+    setApp(next)
+    setDirty(false)
+    setSaved(prev => ({ path: dto.path ?? prev.path, published: !!dto.isPublished }))
+    setRound(r => r + 1)
+    setSelected(current => (next.components.some(c => c.id === current) ? current : null))
+    setFresh(new Set(next.components.filter(c => before.get(c.id) !== JSON.stringify(c)).map(c => c.id)))
+  }, [app])
+
+  useEffect(() => {
+    if (fresh.size === 0) return undefined
+
+    document.querySelector('.ad-cell-live.is-fresh')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    const timer = setTimeout(() => setFresh(new Set()), 2500)
+
+    return () => clearTimeout(timer)
+  }, [fresh])
+
+  // The assistant saved this app: the page shows it at once, unless that would throw away unsaved edits.
+  useDataChanged(() => {
+    if (!app || saving) return
+
+    appService.getById(id)
+      .then(r => {
+        const dto = r?.data ?? r
+        if (appKey(fromDto(dto)) === savedKeyRef.current) return
+        if (dirty) setChangedDto(dto)
+        else takeOver(dto)
+      })
+      .catch(() => { /* the page stays as it is */ })
+  })
+
   const change = useCallback((patch) => {
     setApp(prev => ({ ...prev, ...patch }))
     setDirty(true)
@@ -721,15 +779,19 @@ export default function AppDesigner() {
   useAssistantEditor({
     kind: 'app',
     label: app?.name?.trim() || t('designer.untitled'),
-    getCurrent: () => (app?.components?.length > 0 ? JSON.stringify({ components: cleanComponents(app.components) }) : ''),
+    getCurrent: () => (app?.components?.length > 0 ? JSON.stringify(definitionOf(app)) : ''),
     onDraft: (draft) => {
       const read = readAppDraft(draft, { components: app?.components ?? [], workflows, jobs, t: (key, values) => t(`aiDraft:${key}`, values), ta: t })
       aiDraftRef.current = read.components
+      aiFullPageRef.current = read.fullPage
 
       return read
     },
     onAccept: () => {
-      if (aiDraftRef.current) setComponents(placeComponents(aiDraftRef.current))
+      if (aiDraftRef.current) {
+        setComponents(placeComponents(aiDraftRef.current))
+        setApp(prev => ({ ...prev, fullPage: aiFullPageRef.current }))
+      }
       aiDraftRef.current = null
       setSelected(null)
     },
@@ -793,7 +855,10 @@ export default function AppDesigner() {
     setComponents(settleComponents(updateComponent(app.components, c.id, patch), c.id))
   }
 
-  const save = async () => {
+  // Publishing is a save that also turns the app on, and shows the address to share.
+  const save = async (publish = false) => {
+    const isPublished = app.isPublished || publish
+
     if (!app.name.trim()) return setError(t('form.nameRequired'))
     if (problems.length > 0) return setError(t('designer.fixProblems', { count: problems.length }))
 
@@ -804,17 +869,23 @@ export default function AppDesigner() {
       await appService.update(id, {
         name: app.name.trim(),
         description: app.description?.trim() || null,
-        definition: { components: cleanComponents(app.components) },
+        definition: definitionOf(app),
         access: app.access,
         roles: app.access === 'Roles' ? app.roles : [],
         allowedOrigins: app.allowedOrigins,
-        isPublished: app.isPublished,
+        isPublished,
       })
-      reportToTour(app.isPublished ? 'app published' : 'app saved')
+      reportToTour(isPublished ? 'app published' : 'app saved')
+      savedKeyRef.current = appKey({ ...app, isPublished })
+      setChangedDto(null)
       setDirty(false)
-      setSaved(prev => ({ ...prev, published: app.isPublished }))
+      setSaved(prev => ({ ...prev, published: isPublished }))
       setRound(r => r + 1)
       setJustSaved(true)
+      if (publish) {
+        setApp(prev => ({ ...prev, isPublished: true }))
+        if (saved.path) setAddress(saved.path)
+      }
     } catch (err) {
       setError(getApiErrorMessage(err, t('errors.save')))
     } finally {
@@ -910,7 +981,7 @@ export default function AppDesigner() {
         cells={cells.map(({ component: c, render }) => ({
           component: c,
           render: () => (
-            <div className={'ad-cell-live' + (selected === c.id ? ' is-selected' : '') + (problemOf(c.id) ? ' has-problem' : '')}
+            <div className={'ad-cell-live' + (selected === c.id ? ' is-selected' : '') + (fresh.has(c.id) ? ' is-fresh' : '') + (problemOf(c.id) ? ' has-problem' : '')}
               role="button" tabIndex={0} aria-label={`${t(`types.${c.type}`)} ${c.title || c.id}`}
               onClick={() => { if (!moving.current) setSelected(c.id) }}
               onKeyDown={(e) => keyMove(e, c)}>
@@ -940,18 +1011,24 @@ export default function AppDesigner() {
           <button type="button" className="dtl-btn" data-tour="apps.settings" onClick={() => setShowSettings(true)}><Icon name="tune" size={16} /> {t('designer.settings')}</button>
           {/* A published app goes live with the save, so the button says so. */}
           {app?.isPublished ? (
-            <button type="button" className="dtl-btn dtl-btn--primary" data-tour="apps.save" onClick={save} disabled={saving} title={t('designer.deployHint')}>
+            <button type="button" className="dtl-btn dtl-btn--primary" data-tour="apps.save" onClick={() => save()} disabled={saving} title={t('designer.deployHint')}>
               <Icon name="rocket_launch" size={16} /> {saving ? t('designer.deploying') : t('designer.deploy')}
             </button>
           ) : (
-            <button type="button" className="dtl-btn dtl-btn--primary" data-tour="apps.save" onClick={save} disabled={saving}>
-              <Icon name="save" size={16} /> {saving ? t('common:state.saving') : t('common:actions.save')}
-            </button>
+            <>
+              <button type="button" className="dtl-btn" data-tour="apps.save" onClick={() => save()} disabled={saving}>
+                <Icon name="save" size={16} /> {saving ? t('common:state.saving') : t('common:actions.save')}
+              </button>
+              <button type="button" className="dtl-btn dtl-btn--primary" data-tour="apps.publish" onClick={() => save(true)} disabled={saving} title={t('designer.publishHint', { access: t(`access.${app.access}`) })}>
+                <Icon name="rocket_launch" size={16} /> {t('designer.publish')}
+              </button>
+            </>
           )}
         </div>
       </header>
 
       {error && <div className="form-error ad-error" role="alert"><Icon name="error" size={16} /><span>{error}</span></div>}
+      {changedDto && <ChangedNotice onLoad={() => takeOver(changedDto)} onKeep={() => { savedKeyRef.current = appKey(fromDto(changedDto)); setChangedDto(null) }} />}
 
       <div className="ad-body">
         <aside className="ad-palette" aria-label={t('designer.palette')}>

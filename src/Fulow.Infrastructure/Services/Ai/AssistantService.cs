@@ -30,6 +30,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
                               IProjectContext projectContext,
                               IAssistantTools tools,
                               IAssistantMemory memory,
+                              AssistantSubjectSource subjects,
                               IAiConnectionClient client,
                               ProjectSecretMasking masking,
                               IOptions<AssistantOptions> options,
@@ -151,7 +152,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         if (fileProblem != null)
             throw new AssistantException(fileProblem);
 
-        if (text.Length == 0 && files.Count == 0)
+        if (text.Length == 0 && files.Count == 0 && request.Subject == null)
             throw new AssistantException("Write a message.");
 
         if (text.Length > _options.MaxMessageLength)
@@ -176,6 +177,13 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         // A text file is pasted text too: known secret values in it are replaced before it is stored or sent.
         files = [.. files.Select(f => f.IsText ? f with { Data = Encoding.UTF8.GetBytes(masking.Mask(Encoding.UTF8.GetString(f.Data))) } : f)];
+
+        if (request.Subject != null)
+        {
+            var (subject, subjectProblem) = await subjects.CollectAsync(request.Subject, cancellationToken);
+
+            files.Add(subject ?? throw new AssistantException(subjectProblem));
+        }
 
         if (request.ConversationId is { } conversationId)
             run.Conversation = await Conversations(run.Db, userId).FirstOrDefaultAsync(c => c.Id == conversationId, cancellationToken) ?? throw new AssistantException("Conversation not found.");
@@ -223,8 +231,8 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
                 await run.Events.WriteAsync(new AssistantEventDto { Type = "attachments", Text = JsonSerializer.Serialize(attached.Select(a => new AssistantAttachmentDto { Id = a.Id, Name = a.Name, MediaType = a.MediaType, Size = a.Size }), JsonSerializerOptions.Web) }, cancellationToken);
             }
 
-            // A small model always gets the request written out.
-            if ((_options.RefineRequests || run.Profile.Tier == AiModelTier.Small) && await RefineAsync(run, message, cancellationToken) is { Asks: true } refinement)
+            // A small model always gets the request written out. A question about a subject says what it wants by itself.
+            if (request.Subject == null && (_options.RefineRequests || run.Profile.Tier == AiModelTier.Small) && await RefineAsync(run, message, cancellationToken) is { Asks: true } refinement)
             {
                 // A question decides what is done: the main model is not asked until the user answers it.
                 var question = await AddMessageAsync(run, AiConversationRole.Assistant, refinement.Question, null, cancellationToken);
@@ -517,7 +525,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
                 Text = message.Role == AiConversationRole.User
                     ? $"{prefix}{AssistantPrompt.Context(message.CreatedAt, message.Page)}\n{message.Text}{(message.Understood == null ? string.Empty : $"\n\n{message.Understood}")}{(message.Editor == null ? string.Empty : $"\n\n{message.Editor}")}{TextFiles(files[message.Id])}"
                     : message.Text,
-                Attachments = [.. files[message.Id].Where(f => f.MediaType != AssistantAttachments.TextType).Select(f => new AiAttachment(f.Name, f.MediaType, f.Data))],
+                Attachments = [.. files[message.Id].Where(f => !AssistantAttachments.GoesAsText(f.MediaType)).Select(f => new AiAttachment(f.Name, f.MediaType, f.Data))],
                 ToolCalls = message.Role == AiConversationRole.Assistant ? [.. calls[message.Id].Select(c => new Fulow.Ai.AiToolCall(c.CallId, c.ToolName, c.Arguments))] : [],
                 ToolResults = message.Role == AiConversationRole.Tool ? [.. calls[lastAssistant].Select(c => new AiToolResult(c.CallId, c.ToolName, ResultFor(c), c.Status != AiToolCallStatus.Done))] : [],
                 ProviderContent = message.ProviderContent == null || message.ProviderContentType == null ? null : new AiProviderContent((AiProviderType)message.ProviderContentType, message.ProviderContent)
@@ -531,7 +539,9 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
     private static bool IsEmpty(AiConversationMessage message, ILookup<Guid, AiToolCall> calls) => message.Role == AiConversationRole.Assistant && string.IsNullOrWhiteSpace(message.Text) && !calls[message.Id].Any();
 
     private static string TextFiles(IEnumerable<AiConversationAttachment> files)
-        => string.Concat(files.Where(f => f.MediaType == AssistantAttachments.TextType).Select(f => $"\n\n{AssistantAttachments.TextBlock(f.Name, Encoding.UTF8.GetString(f.Data))}"));
+        => string.Concat(files.Where(f => AssistantAttachments.GoesAsText(f.MediaType))
+                              .Select(f => (f.MediaType, f.Name, Text: Encoding.UTF8.GetString(f.Data)))
+                              .Select(f => $"\n\n{(AssistantSubjects.IsSubject(f.MediaType) ? AssistantSubjects.Block(f.MediaType, f.Name, f.Text) : AssistantAttachments.TextBlock(f.Name, f.Text))}"));
 
     /// <summary>
     /// The latest summary, if any, and the messages the model gets: those after what the summary covers, without summaries.

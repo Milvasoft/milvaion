@@ -48,10 +48,6 @@
     "failed": "実行を削除できませんでした。",
     "failedRetry": "実行を削除できませんでした。もう一度お試しください。"
   },
-  "analysis": {
-    "title": "失敗の分析",
-    "action": "AI で分析"
-  },
   "detail": {
     "notFound": "実行が見つかりません",
     "loadFailed": "実行の詳細を読み込めませんでした",

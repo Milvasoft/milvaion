@@ -178,7 +178,9 @@
     "addRole": "添加角色",
     "rolesLoading": "正在加载角色…",
     "removeRole": "移除 {{role}}",
-    "noRoles": "还没有角色。请在 用户管理 > 角色 中创建。"
+    "noRoles": "还没有角色。请在 用户管理 > 角色 中创建。",
+    "fullPage": "使用整个窗口",
+    "fullPageHint": "页面打开时没有名称、边框和边距，就像独立应用。单个组件会填满窗口；多个组件则紧贴排列。"
   },
   "variants": {
     "heading": "标题",
@@ -212,7 +214,9 @@
     "sizeHint": "列和行。拖动边和角调整大小；选中组件时方向键移动它，Shift + 方向键调整大小。+：随内容增高。",
     "deploy": "部署",
     "deploying": "正在部署…",
-    "deployHint": "保存应用并将更改发布到其地址。"
+    "deployHint": "保存应用并将更改发布到其地址。",
+    "publish": "发布",
+    "publishHint": "保存应用并在其地址上线。谁可以打开：{{access}}。可在设置中更改。"
   },
   "problems": {
     "workflow": "请选择工作流或作业。",

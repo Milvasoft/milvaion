@@ -21,6 +21,7 @@ import { workerHealth, metaField, routingPatternList, formatBytes, formatCpu, re
 import { InstanceSquares, CapacityBar, HealthBadge, ConnectionBadge, StaleNote } from './WorkerParts'
 import { useLiveRefresh, useClock } from './useLiveRefresh'
 import { workerConnectionLabel } from './workerProjects'
+import useDataChanged from '../../hooks/useDataChanged'
 import './WorkerList.css'
 import './WorkerDetail.css'
 
@@ -82,6 +83,8 @@ function WorkerDetail() {
       setRefreshing(false)
     }
   }, [id])
+
+  useDataChanged(() => loadWorker())
 
   const loadJobs = useCallback(async () => {
     if (!canListJobs) return

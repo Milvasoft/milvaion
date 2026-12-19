@@ -40,7 +40,7 @@ function readOptions(children) {
  * and `disabled`, and calls onChange with an event-like object whose `target.value` is a string, as the browser
  * does. The list opens in a layer on top of the page, so it is not clipped by scrolling tables or modals.
  */
-function Select({ id, name, value, onChange, disabled = false, className = '', style, title, placeholder, children, 'aria-label': ariaLabel, 'data-tour': dataTour, onClick, menuWidth = 180 }) {
+function Select({ id, name, value, onChange, disabled = false, className = '', style, title, placeholder, children, 'aria-label': ariaLabel, 'data-tour': dataTour, 'aria-invalid': ariaInvalid, onClick, menuWidth = 180 }) {
   const { t } = useTranslation('components')
   const options = useMemo(() => readOptions(children), [children])
   const [open, setOpen] = useState(false)
@@ -179,6 +179,7 @@ function Select({ id, name, value, onChange, disabled = false, className = '', s
         title={title}
         aria-label={ariaLabel}
         data-tour={dataTour}
+        aria-invalid={ariaInvalid}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
@@ -255,6 +256,7 @@ Select.propTypes = {
   placeholder: PropTypes.string,
   children: PropTypes.node,
   'aria-label': PropTypes.string,
+  'aria-invalid': PropTypes.bool,
   onClick: PropTypes.func
 }
 

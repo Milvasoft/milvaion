@@ -11,19 +11,30 @@ export const EDITOR_HINT_KEYWORD = 'x-fulow-editor'
 /** Editor kinds the dashboard has a language for. Anything else is edited as plain text. */
 export const EDITOR_KINDS = [
   'sql', 'json', 'yaml', 'xml', 'toml', 'ini', 'markdown', 'html', 'css',
-  'javascript', 'typescript', 'python', 'shell', 'powershell', 'csharp', 'java', 'go', 'dockerfile', 'text',
+  'javascript', 'typescript', 'python', 'shell', 'powershell', 'csharp', 'java', 'go', 'dockerfile',
+  'rust', 'ruby', 'php', 'perl', 'lua', 'r', 'julia', 'elixir', 'groovy', 'text',
 ]
 
 // Names a worker gives a script language, by the editor kind that colours it.
 const LANGUAGE_KINDS = {
   python: 'python', py: 'python', python3: 'python',
-  node: 'javascript', nodejs: 'javascript', javascript: 'javascript', js: 'javascript', deno: 'javascript', bun: 'javascript',
+  node: 'javascript', nodejs: 'javascript', javascript: 'javascript', js: 'javascript', deno: 'typescript', bun: 'typescript',
   typescript: 'typescript', ts: 'typescript',
   powershell: 'powershell', pwsh: 'powershell',
   bash: 'shell', sh: 'shell', shell: 'shell', zsh: 'shell',
   csharp: 'csharp', 'c#': 'csharp', cs: 'csharp', dotnet: 'csharp',
   java: 'java', go: 'go', golang: 'go', sql: 'sql',
+  rust: 'rust', ruby: 'ruby', php: 'php', perl: 'perl', lua: 'lua', r: 'r', julia: 'julia', elixir: 'elixir', groovy: 'groovy',
+  nushell: 'shell', nu: 'shell', ansible: 'yaml',
 }
+
+// Names people know a script language by, where the worker's own name for it says less.
+const LANGUAGE_LABELS = {
+  Node: 'JavaScript (Node.js)', TypeScript: 'TypeScript (Bun)', Deno: 'TypeScript (Deno)', CSharp: 'C#', Php: 'PHP', Sh: 'Shell (sh)',
+}
+
+/** The name a script language is shown with. */
+export const languageLabel = (language) => LANGUAGE_LABELS[language] ?? language
 
 /** The editor kind of a language name such as `CSharp` or `Node`, or null when it names none. */
 export function kindOfLanguage(language) {

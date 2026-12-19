@@ -10,6 +10,8 @@ export const AssistantDockContext = createContext({
   continueInDock: () => {},
   attachEditor: () => {},
   detachEditor: () => {},
+  // Opens the dock with a new conversation about a report, logs or an execution: ({ subject, text }).
+  ask: () => {},
   editorId: null,
 })
 

@@ -16,6 +16,7 @@ import '../UserManagement/RoleList.css'
 import './LimitList.css'
 import { PageHeader } from '../Settings/SettingsHubParts'
 import { WINDOWS, groupProblem, level, normalizeName, rateLimitProblem, share } from './limitHelpers'
+import useDataChanged from '../../hooks/useDataChanged'
 
 const REFRESH_MS = 5000
 
@@ -73,6 +74,8 @@ function LimitList() {
       if (showLoading) setLoading(false)
     }
   }, [t])
+
+  useDataChanged(() => load())
 
   const loadUsage = useCallback(async () => {
     try {
@@ -354,7 +357,7 @@ function LimitList() {
                   </div>
 
                   <div className="form-group">
-                    <label className="limit-check">
+                    <label className="limit-check mv-switch">
                       <input type="checkbox" checked={panel.form.perKey} onChange={e => setField('perKey', e.target.checked)} />
                       <InfoTip text={t('limits.form.perKeyHint', { example: '{{input.customerId}}' })} />
                       <span>{t('limits.form.perKey')}</span>

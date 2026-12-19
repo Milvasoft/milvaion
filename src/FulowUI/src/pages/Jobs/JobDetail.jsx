@@ -29,6 +29,7 @@ import { occurrenceDurationMs, statusOf } from '../../utils/occurrenceStatus'
 import { useWorkerCoverage } from '../../hooks/useWorkerCoverage'
 import { unservedReason } from '../../utils/workerCoverage'
 import { UnservedWorkerBanner } from '../../components/UnservedWorkerBadge'
+import useDataChanged from '../../hooks/useDataChanged'
 
 const STRIP_SIZE = 60
 
@@ -153,6 +154,8 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
       console.error('Failed to load occurrences:', err)
     }
   }, [id, paginationState.cursor, pageSize, filterStatus])
+
+  useDataChanged(() => { loadJobDetails(); loadOccurrences() })
 
   const handleNextPage = () => {
     setPaginationState(prev => {
@@ -517,7 +520,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
               </p>
 
               <div className="trigger-option">
-                <label className="trigger-checkbox-label">
+                <label className="trigger-checkbox-label mv-switch">
                   <input
                     type="checkbox"
                     checked={useCustomData}

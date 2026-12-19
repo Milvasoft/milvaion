@@ -12,6 +12,7 @@ import { reportToTour } from '../../utils/tour'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableFooter } from '../../components/TableParts'
 import { ListHeader, ListToolbar, ListSearch } from '../../components/ListPage'
+import useDataChanged from '../../hooks/useDataChanged'
 // Shared list-page styling (header, table, form panel) lives in RoleList.css, scoped under .role-list.
 import '../UserManagement/RoleList.css'
 
@@ -36,9 +37,9 @@ export default function AppList() {
     return () => clearTimeout(timer)
   }, [search])
 
-  const load = useCallback(async () => {
+  const load = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoading(true)
+      if (!silent) setLoading(true)
       setError(null)
 
       const response = await appService.getAll(debounced ? { searchTerm: debounced } : {})
@@ -50,6 +51,8 @@ export default function AppList() {
       setLoading(false)
     }
   }, [debounced, t])
+
+  useDataChanged(() => load({ silent: true }))
 
   useEffect(() => {
     load()

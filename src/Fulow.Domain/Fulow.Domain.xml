@@ -236,6 +236,12 @@
             One connection of a project at most.
             </summary>
         </member>
+        <member name="P:Fulow.Domain.AiConnection.IsDefault">
+            <summary>
+            Whether this connection is the one picked where the user has not chosen another, for example in the assistant.
+            One connection of a project at most.
+            </summary>
+        </member>
         <member name="T:Fulow.Domain.AiConversation">
             <summary>
             A conversation of one user with the assistant, in one project. Nobody else can read or continue it.

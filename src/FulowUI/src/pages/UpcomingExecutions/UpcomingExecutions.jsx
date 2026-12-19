@@ -12,6 +12,7 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
 import './UpcomingExecutions.css'
 import Select from '../../components/Select'
 import { useTranslation } from 'react-i18next'
+import useDataChanged from '../../hooks/useDataChanged'
 
 /**
  * Enums arrive as either a name or an ordinal depending on serializer settings,
@@ -120,6 +121,8 @@ function UpcomingExecutions() {
       setLoading(false)
     }
   }, [withinHours, kind, debouncedSearch, onlyProblems, t])
+
+  useDataChanged(() => load())
 
   useEffect(() => {
     load()

@@ -12,6 +12,7 @@ import { userCan } from '../../utils/permissions'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { PageHeader } from '../Settings/SettingsHubParts'
 import { formatDateTime } from '../../utils/dateUtils'
+import useDataChanged from '../../hooks/useDataChanged'
 // Shared list-page styling (header, table, form modal) lives in RoleList.css, scoped under .role-list.
 import '../UserManagement/RoleList.css'
 import '../AiUsage/AiUsage.css'
@@ -49,6 +50,8 @@ function AiMemoryList() {
       setLoading(false)
     }
   }, [t])
+
+  useDataChanged(() => load())
 
   useEffect(() => {
     load()
@@ -193,7 +196,7 @@ function AiMemoryList() {
 
               {!editing && canManageProject && (
                 <div className="form-group">
-                  <label className="ai-usage-check">
+                  <label className="ai-usage-check mv-switch">
                     <input type="checkbox" checked={formData.forProject} onChange={(e) => setField('forProject', e.target.checked)} />
                     <InfoTip text={t('memory.form.forProjectHint')} />
                     <span>{t('memory.form.forProject')}</span>

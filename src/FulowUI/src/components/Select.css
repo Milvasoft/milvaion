@@ -191,3 +191,11 @@
   color: var(--text-secondary);
   white-space: normal;
 }
+
+/* A suggestion of SuggestInput with what it is. */
+.mv-select-option-note {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs, 0.72rem);
+  font-weight: 400;
+}

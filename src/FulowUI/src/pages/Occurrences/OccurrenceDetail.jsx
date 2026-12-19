@@ -13,7 +13,7 @@ import { SkeletonDetail } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { reportToTour } from '../../utils/tour'
-import FailureAnalysis from './FailureAnalysis'
+import AskAiButton from '../../components/AskAiButton'
 import DurableTimeline from './DurableTimeline'
 import FileList from '../../components/FileList/FileList'
 import './OccurrenceDetail.css'
@@ -862,6 +862,16 @@ const { modalProps, showModal } = useModal()
                   <Icon name={occurrence.status === 5 ? 'timer_off' : 'error'} size={18} filled />
                   <span>{exceptionHead || status.label}</span>
                 </h3>
+                {failed && (
+                  <AskAiButton
+                    className="dtl-btn dtl-btn--secondary ov-sm"
+                    iconSize={15}
+                    subject={{ kind: 'execution', title: t('assistant:subject.executionTitle', { name: jobTitle }), id: occurrence.id }}
+                    text={t('assistant:subject.executionAsk', { name: jobTitle })}
+                    label={t('assistant:subject.analyze')}
+                    data-tour="occurrence.analyze"
+                  />
+                )}
                 {occurrence.exception && (
                   <button type="button" className="dtl-btn dtl-btn--secondary ov-sm" onClick={() => copy('exception', occurrence.exception)}>
                     <Icon name={copiedKey === 'exception' ? 'check' : 'content_copy'} size={15} />
@@ -874,8 +884,6 @@ const { modalProps, showModal } = useModal()
                 : <p className="ov-card-b ov-muted">{t('occurrenceView:error.noException')}</p>}
             </section>
           )}
-
-          {failed && <FailureAnalysis key={occurrence.id} occurrenceId={occurrence.id} />}
 
           <DurableTimeline occurrenceId={occurrence.id} status={occurrence.status} onChanged={refreshOccurrence} />
 

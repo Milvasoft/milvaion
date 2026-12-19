@@ -64,7 +64,7 @@ function FormDesignFields({ form, set }) {
         </button>
       </div>
 
-      <label className="wft-check">
+      <label className="wft-check mv-switch">
         <input type="checkbox" checked={form.waitForResult === true} onChange={e => set('waitForResult', e.target.checked)} />
         <InfoTip text={t('hints.waitForResult')} />{t('waitForResult')}
       </label>

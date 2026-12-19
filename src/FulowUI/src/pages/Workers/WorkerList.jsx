@@ -19,6 +19,7 @@ import { canSeeAllWorkers } from './workerProjects'
 import { workerHealth, routingPatternList, formatBytes, formatCpu, responseTime, isDataStale, REFRESH_SECONDS } from './workerHealth'
 import { InstanceSquares, CapacityBar, HealthBadge, ConnectionBadge, StatusDot, StaleNote } from './WorkerParts'
 import { useLiveRefresh, useClock } from './useLiveRefresh'
+import useDataChanged from '../../hooks/useDataChanged'
 import './WorkerList.css'
 
 const MAX_ATTENTION = 3
@@ -92,6 +93,8 @@ function WorkerList() {
       setRefreshing(false)
     }
   }, [listAll])
+
+  useDataChanged(() => loadWorkers())
 
   useEffect(() => {
     loadWorkers()

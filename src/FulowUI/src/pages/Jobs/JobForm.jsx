@@ -93,6 +93,9 @@ import PropTypes from 'prop-types'
 import Select from '../../components/Select'
 import InfoTip from '../../components/InfoTip'
 import RateLimitUses from '../../components/RateLimitUses'
+import Modal from '../../components/Modal'
+import { useModal } from '../../hooks/useModal'
+import useDataChanged from '../../hooks/useDataChanged'
 
 function SchemaViewer({ schema }) {
   const { t } = useTranslation('jobs')
@@ -162,6 +165,7 @@ SchemaViewer.propTypes = {
 function JobForm() {
   const { t } = useTranslation('jobs')
   const { t: tx } = useTranslation('executionControl')
+  const { modalProps, showModal } = useModal()
   const { id } = useParams()
   const navigate = useNavigate()
   const isEditMode = !!id
@@ -282,9 +286,9 @@ function JobForm() {
     }
   }, [])
 
-  const loadJob = useCallback(async () => {
+  const loadJob = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoading(true)
+      if (!silent) setLoading(true)
       const response = await jobService.getById(id)
       const data = response.data
 
@@ -333,6 +337,8 @@ function JobForm() {
       setLoading(false)
     }
   }, [id])
+
+  useDataChanged(() => { if (isEditMode && !isDirty) loadJob({ silent: true }) })
 
   useEffect(() => {
     const initializeForm = async () => {
@@ -509,8 +515,8 @@ function JobForm() {
     }
   }
 
-  const handleCancel = () => {
-    if (isDirty && !window.confirm(t('form.leaveConfirm'))) return
+  const handleCancel = async () => {
+    if (isDirty && !await showModal({ type: 'warning', title: t('form.leaveTitle'), message: t('form.leaveConfirm'), confirmText: t('form.leave'), showCancel: true })) return
 
     navigate(isEditMode ? `/jobs/${id}` : '/jobs')
   }
@@ -594,6 +600,7 @@ function JobForm() {
   if (loading && isEditMode) {
     return (
       <div className="page job-form-container jf">
+      <Modal {...modalProps} />
         <div className="page-header">
           <h1><Icon name="edit" size={28} /> {t('form.editTitle')}</h1>
         </div>

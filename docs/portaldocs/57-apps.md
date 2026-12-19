@@ -21,7 +21,7 @@ The designer has three parts:
 - **The page** in the middle, shown as visitors see it, on a grid of **12 columns** and rows of 40 pixels. Drag a component anywhere: it stays where you drop it, empty space included, and the components in its way move down. Drag its **left, right or bottom edge** or a **bottom corner** to resize it. With a component focused, the arrow keys move it and **Shift** with the arrows resizes it; **Delete** removes it, as does the bin in its toolbar. On phones the components stack in reading order, top to bottom and left to right.
 - **Settings** on the right: click a component to open its settings in a panel.
 
-The page in the designer is the page visitors get, with the data of the saved app; forms and buttons take no input there, so open the published app with **Open app** to try them. **Settings** holds the name, who may open the app, whether it is published and its address. **Save** (shown as **Deploy** once the app is published, since the changes go live with it) checks the page: a component that is not ready (a form without a workflow, a chart without values) is marked and the save is refused until it is fixed.
+The page in the designer is the page visitors get, with the data of the saved app; forms and buttons take no input there, so open the published app with **Open app** to try them. **Settings** holds the name, who may open the app, whether it is published and its address. **Publish** saves a draft and opens it at its address. **Save** (shown as **Deploy** once the app is published, since the changes go live with it) checks the page: a component that is not ready (a form without a workflow, a chart without values) is marked and the save is refused until it is fixed.
 
 ## Components
 
@@ -107,7 +107,7 @@ The editor is the same in every code field of Fulow (scripts, SQL, JSON, HTML, Y
 | `Ctrl+/` | Comments out the lines. |
 | `Ctrl+D` | Selects the next match of the selection. |
 
-Syntax errors are underlined and marked in the gutter as you type, for JavaScript, TypeScript, JSON, CSS, YAML, Python, XML, Java, Go and C#. The corner button opens any code field over the whole window; `Escape` closes it.
+Syntax errors are underlined and marked in the gutter as you type, for JavaScript, TypeScript, JSON, CSS, YAML, Python, XML, Java, Go and C#. The corner button opens any code field over the whole window; `Escape` closes it. In a workflow step the big editor has the test beside the code: **Test step** runs it and shows its result, its error and a link to its logs.
 
 ## Publishing and Access
 
@@ -116,6 +116,7 @@ An app has its own address, `https://<fulow>/a/<token>`. The address is shown **
 | Setting | Meaning |
 |---|---|
 | **Published** | The address answers only while the app is published. A new app starts as a draft. |
+| **Use the whole window** | The page has no name on top, frames or margins, like an app of its own. A single component, such as a Code component with your own page, fills the window. In the definition: `"fullPage": true` beside `components`. |
 | **Who can open it** | **Anyone with the address**; **Signed-in users** of this Fulow; or **Users with a role**: one of the roles you list, held in the whole instance or in the app's project. |
 | **Sites that may embed it** | Up to 20 origins (such as `https://intranet.example.com`) that may show the app in a frame. Empty allows any site. |
 

@@ -130,8 +130,36 @@ public record AssistantMessageRequest
     /// <summary>Images, PDFs and text files the user attached, at most <see cref="AssistantAttachments.MaxCount"/>.</summary>
     public List<AssistantAttachmentRequest> Attachments { get; set; } = [];
 
+    /// <summary>What the message is about, when it was asked from a page's AI button. The server collects its data.</summary>
+    public AssistantSubjectRequest Subject { get; set; }
+
     /// <summary>Which changes wait for the user: <c>ask</c> (all, the default), <c>auto</c> (only deleting) or <c>all</c> (none).</summary>
     public string Approval { get; set; }
+}
+
+/// <summary>
+/// A report, logs or a failed execution a message is about. Its data is read and masked by the server, kept with the
+/// message and shown as a card.
+/// </summary>
+public record AssistantSubjectRequest
+{
+    /// <summary><c>report</c>, <c>logs</c> (of the last 24 hours) or <c>execution</c> (one that failed).</summary>
+    public string Kind { get; set; }
+
+    /// <summary>Title of its card.</summary>
+    public string Title { get; set; }
+
+    /// <summary>The report or the execution.</summary>
+    public Guid? Id { get; set; }
+
+    /// <summary>Only logs of this job.</summary>
+    public Guid? JobId { get; set; }
+
+    /// <summary>Only logs of this level.</summary>
+    public string Level { get; set; }
+
+    /// <summary>Only logs with this text.</summary>
+    public string SearchTerm { get; set; }
 }
 
 /// <summary>

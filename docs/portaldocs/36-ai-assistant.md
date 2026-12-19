@@ -75,6 +75,8 @@ Your messages and the results of the tools it uses go to the AI connection you c
 
 Conversations are stored per user and project. Nobody else can read, continue or delete yours. Deleting one removes everything in it; usage records stay. They are deleted with the user account.
 
+When the assistant changes something that is open on the screen (an app, a workflow, a list), the page shows the new state by itself. If you have unsaved changes there, a notice offers to load the new version instead.
+
 The assistant keeps working when you close the panel, go to another page or close the tab. The server finishes the answer and stores it in the conversation. When you open the panel again, it opens the conversation you left; while the assistant is still working on it, the panel shows that and adds each step as it is stored. Only **Stop** ends the work. A restart of the server also ends it: the panel then says that the answer was interrupted and offers **Send again**.
 
 ### Tools

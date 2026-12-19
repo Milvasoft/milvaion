@@ -725,3 +725,17 @@
   background: var(--bg-hover);
   color: var(--text-primary);
 }
+
+/* What the assistant just added or changed. */
+.ad-cell-live.is-fresh {
+  animation: ad-fresh 2.4s ease-out;
+}
+
+@keyframes ad-fresh {
+  0%, 35% { box-shadow: 0 0 0 3px var(--accent-color); }
+  100% { box-shadow: 0 0 0 3px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-cell-live.is-fresh { animation: none; outline: 2px solid var(--accent-color); }
+}

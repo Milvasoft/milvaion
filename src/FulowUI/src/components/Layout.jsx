@@ -168,13 +168,22 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
     setDock(true)
   }, [setDock])
 
+  // A page's AI button: the dock opens and asks about what the page shows, in a conversation of its own.
+  const [dockAsk, setDockAsk] = useState(null)
+  const ask = useCallback((question) => {
+    setDockAsk({ ...question, id: crypto.randomUUID?.() ?? String(Math.random()) })
+    setDock(true)
+  }, [setDock])
+  const clearAsk = useCallback(() => setDockAsk(null), [])
+
   const assistantDock = useMemo(() => ({
     available: canUseAssistant,
     continueInDock,
     attachEditor,
     detachEditor,
+    ask,
     editorId: editorTarget?.id ?? null,
-  }), [canUseAssistant, continueInDock, attachEditor, detachEditor, editorTarget])
+  }), [canUseAssistant, continueInDock, attachEditor, detachEditor, ask, editorTarget])
 
   // The signed-in user's preferences (theme, workflow view): asked once when the panel opens after sign-in.
   useEffect(() => {
@@ -551,6 +560,8 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
             conversationId={dockConversation?.id ?? null}
             rememberKey={`fulow.assistant.conversation.${projectSlug}`}
             onClose={closeDock}
+            ask={dockAsk}
+            onAsked={clearAsk}
             editor={editorTarget}
             onDetachEditor={() => editorTarget && detachEditor(editorTarget.id)}
             width={assistantWidth}

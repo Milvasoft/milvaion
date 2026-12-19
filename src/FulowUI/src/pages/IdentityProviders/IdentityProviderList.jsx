@@ -229,7 +229,7 @@ function IdentityProviderList() {
 
   const checkField = (checked, onChange, label, hint) => (
     <div className="form-group">
-      <label className="provider-check">
+      <label className="provider-check mv-switch">
         <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} disabled={readOnly} />
         {hint && <InfoTip text={hint} />}
         <span>{label}</span>

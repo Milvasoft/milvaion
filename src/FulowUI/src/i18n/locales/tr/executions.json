@@ -51,10 +51,6 @@
     "failed": "Çalıştırmalar silinemedi.",
     "failedRetry": "Çalıştırmalar silinemedi. Lütfen tekrar deneyin."
   },
-  "analysis": {
-    "title": "Hata analizi",
-    "action": "AI ile analiz et"
-  },
   "detail": {
     "notFound": "Çalıştırma bulunamadı",
     "loadFailed": "Çalıştırma ayrıntıları yüklenemedi",

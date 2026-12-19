@@ -1,0 +1,209 @@
+/*
+ * Check boxes, radio buttons, sliders and number inputs in the panel's own look, everywhere. The browser's own boxes
+ * ignored the padding, border and background that pages set on "input"; ours must not take them either, hence !important.
+ * Lists, suggestions, dates and files have components: Select, SuggestInput, DateTimePicker, FilePicker.
+ */
+
+:where(input[type='checkbox'], input[type='radio']) {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  margin: 0;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  appearance: none;
+  width: 17px !important;
+  min-width: 17px !important;
+  height: 17px !important;
+  min-height: 17px !important;
+  padding: 0 !important;
+  border: 1.5px solid color-mix(in srgb, var(--text-muted) 70%, transparent) !important;
+  border-radius: 5px !important;
+  background: var(--bg-secondary) !important;
+  box-shadow: none !important;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+input[type='radio'] {
+  border-radius: 50% !important;
+}
+
+input[type='checkbox']:hover:not(:disabled),
+input[type='radio']:hover:not(:disabled) {
+  border-color: var(--accent-color) !important;
+}
+
+input[type='checkbox']:is(:checked, :indeterminate),
+input[type='radio']:checked {
+  border-color: var(--accent-color) !important;
+  background: var(--accent-color) !important;
+}
+
+input[type='checkbox']:focus-visible,
+input[type='radio']:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+input[type='checkbox']:disabled,
+input[type='radio']:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+input[type='checkbox']::before,
+input[type='radio']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 10px;
+  height: 10px;
+  margin: auto;
+  background: var(--accent-contrast, #fff);
+  transform: scale(0);
+  transition: transform var(--transition-fast);
+}
+
+input[type='checkbox']::before {
+  clip-path: polygon(14% 47%, 4% 59%, 40% 92%, 97% 22%, 85% 11%, 39% 69%);
+}
+
+input[type='checkbox']:indeterminate::before {
+  clip-path: inset(40% 5% 40% 5%);
+}
+
+input[type='radio']::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+input[type='checkbox']:is(:checked, :indeterminate)::before,
+input[type='radio']:checked::before {
+  transform: scale(1);
+}
+
+/* The small arrows of number inputs; the arrow keys still step. */
+input[type='number'] {
+  appearance: textfield;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+input[type='range'] {
+  height: 18px;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  appearance: none;
+  cursor: pointer;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-light);
+}
+
+input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-light);
+}
+
+input[type='range']::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 2px solid var(--bg-card);
+  border-radius: 50%;
+  background: var(--accent-color);
+  appearance: none;
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--bg-card);
+  border-radius: 50%;
+  background: var(--accent-color);
+}
+
+input[type='range']:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/*
+ * A yes/no setting of a form: a row as wide as the fields around it, its name at the start and a switch at the end.
+ * Put "mv-switch" on the <label> that holds the checkbox. Items of a list to pick from keep the plain box.
+ */
+label.mv-switch {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  width: 100% !important;
+  min-height: 44px !important;
+  padding: 0.6rem 0.85rem !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: var(--radius-md, 8px) !important;
+  background: var(--bg-secondary) !important;
+  color: var(--text-primary) !important;
+  font-size: 0.875rem !important;
+  font-weight: 500 !important;
+  text-align: start;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: border-color var(--transition-fast);
+}
+
+label.mv-switch:hover:not(:has(input:disabled)) {
+  border-color: var(--accent-color) !important;
+}
+
+label.mv-switch:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+label.mv-switch > input[type='checkbox'] {
+  order: 9;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  margin: 0 0 0 auto;
+  border-radius: 20px !important;
+  background: var(--bg-tertiary) !important;
+}
+
+label.mv-switch > input[type='checkbox']:checked {
+  background: var(--accent-color) !important;
+}
+
+label.mv-switch > input[type='checkbox']::before {
+  inset: 50% auto auto 2px;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  border-radius: 50%;
+  clip-path: none;
+  background: var(--text-muted);
+  transform: translateY(-50%);
+}
+
+label.mv-switch > input[type='checkbox']:checked::before {
+  background: var(--accent-contrast, #fff);
+  transform: translate(16px, -50%);
+}

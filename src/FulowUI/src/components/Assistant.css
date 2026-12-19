@@ -830,3 +830,106 @@
   box-shadow: none;
   overflow-wrap: anywhere;
 }
+
+/* What a question from a page's AI button is about: a card that opens to show its data. */
+.as-message.is-user:has(.as-subject) {
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  background: none;
+}
+
+.as-subject {
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+
+.as-subject-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.as-subject-head:hover:not(:disabled) {
+  background: var(--bg-secondary);
+}
+
+.as-subject-head:disabled {
+  cursor: default;
+}
+
+.as-subject-icon {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--accent-glow);
+  color: var(--accent-text, var(--accent-color));
+  place-items: center;
+}
+
+.as-subject-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.as-subject-title b {
+  font-size: 0.86rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.as-subject-title small {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.as-subject-chevron {
+  color: var(--text-muted);
+  transition: transform 0.15s;
+}
+
+.as-subject.is-open .as-subject-chevron {
+  transform: rotate(180deg);
+}
+
+.as-subject-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  max-height: 360px;
+  padding: 0.7rem 0.75rem;
+  border-top: 1px solid var(--border-color);
+  overflow-y: auto;
+}
+
+.as-subject-body h4 {
+  margin: 0 0 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.as-subject-body pre {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

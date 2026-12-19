@@ -2,7 +2,7 @@ import { useId } from 'react'
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import Icon from '../Icon'
-import { editorKindIn, normalizeEditorHint } from '../../utils/editorHints'
+import { editorKindIn, languageLabel, normalizeEditorHint } from '../../utils/editorHints'
 import { FILE_HINT_KEYWORD, normalizeFileHint } from '../../utils/fileRefs'
 import FileField from './FileField'
 import { getAt, keyIn, labelOf, requiredOf, setAt, isEmptyValue } from './jobDataModel'
@@ -59,14 +59,16 @@ export function SchemaField({ name, prop, value, onChange, required = false, dis
   }
 
   if (Array.isArray(prop?.enum) && prop.enum.length > 0) {
+    const isLanguage = name.toLowerCase() === 'language'
+
     return (
       <Field label={title} required={required} hint={hint} htmlFor={id}>
         <ChoiceSelect
           id={id}
           value={value}
           onChange={onChange}
-          options={prop.enum}
-          placeholder={prop.default !== undefined ? t('defaultValue', { value: prop.default }) : undefined}
+          options={isLanguage ? prop.enum.map(value => ({ value, label: languageLabel(value) })) : prop.enum}
+          placeholder={prop.default !== undefined ? t('defaultValue', { value: isLanguage ? languageLabel(prop.default) : prop.default }) : undefined}
           disabled={disabled}
           ariaLabel={title}
         />
@@ -204,7 +206,8 @@ SchemaField.propTypes = {
 
 /**
  * The properties of an object schema as fields. `only` and `exclude` pick a subset, for forms that draw some fields
- * themselves and leave the rest to this. Required fields come first, then the rest in schema order.
+ * themselves and leave the rest to this. Required fields come first, then the rest in schema order. Code in a language
+ * the job lets you choose is what the job is about: it follows the required fields, before the optional ones.
  */
 export function SchemaFields({ schema, data, onChange, disabled = false, only, exclude, labels }) {
   const required = requiredOf(schema)
@@ -216,8 +219,12 @@ export function SchemaFields({ schema, data, onChange, disabled = false, only, e
     ...entries.filter(([name]) => !required.includes(name)),
   ]
 
-  const cells = ordered.filter(([, prop]) => !isBlock(prop))
-  const blocks = ordered.filter(([, prop]) => isBlock(prop))
+  const isMain = (prop) => !!normalizeEditorHint(prop?.['x-fulow-editor'])?.selectable
+  const main = ordered.filter(([, prop]) => isMain(prop))
+  const allCells = ordered.filter(([, prop]) => !isBlock(prop))
+  const first = main.length > 0 ? allCells.filter(([name]) => required.includes(name)) : allCells
+  const cells = allCells.filter(entry => !first.includes(entry))
+  const blocks = ordered.filter(([, prop]) => isBlock(prop) && !isMain(prop))
 
   const render = ([name, prop]) => (
     <SchemaField
@@ -235,6 +242,8 @@ export function SchemaFields({ schema, data, onChange, disabled = false, only, e
 
   return (
     <div className="jdf-fields">
+      {first.length > 0 && <FieldGrid>{first.map(render)}</FieldGrid>}
+      {main.map(render)}
       {cells.length > 0 && <FieldGrid>{cells.map(render)}</FieldGrid>}
       {blocks.map(render)}
     </div>

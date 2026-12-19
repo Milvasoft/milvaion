@@ -118,6 +118,9 @@ public static class AssistantAttachments
         return IsText(data) ? TextType : null;
     }
 
+    /// <summary>Whether a stored file goes to the model as text: a text file, or what a question is about.</summary>
+    public static bool GoesAsText(string mediaType) => mediaType == TextType || AssistantSubjects.IsSubject(mediaType);
+
     /// <summary>
     /// What the model gets for a text file: its content, marked as data the user attached.
     /// </summary>

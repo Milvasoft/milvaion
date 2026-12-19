@@ -17,6 +17,7 @@ import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableEmpty, TableFooter } from '../../components/TableParts'
 import { PageHeader } from '../Settings/SettingsHubParts'
 import KnowledgeBaseDetail from './KnowledgeBaseDetail'
+import SuggestInput from '../../components/SuggestInput'
 import {
   CHUNK_SIZE_RANGE, EMBEDDING_MODELS, MAX_DIMENSIONS,
   emptyKnowledgeBaseForm, knowledgeBaseForm, knowledgeBaseFormProblem, knowledgeBasePayload,
@@ -25,6 +26,8 @@ import {
 import '../UserManagement/RoleList.css'
 import '../Secrets/SecretList.css'
 import './KnowledgeBases.css'
+
+const MODEL_SUGGESTIONS = EMBEDDING_MODELS.map(m => ({ value: m.model, note: m.provider }))
 
 /**
  * Knowledge bases of the project: documents cut into chunks and embedded through an AI
@@ -203,10 +206,7 @@ function KnowledgeBaseList() {
             <div className="knowledge-base-row">
               <div className="form-group">
                 <label htmlFor="kbModel"><InfoTip text={embeddingLocked ? t('form.lockedHint') : t('form.embeddingModelHint')} />{t('form.embeddingModel')} *</label>
-                <input id="kbModel" type="text" className="form-input" list="kbModelSuggestions" value={formData.embeddingModel} onChange={(e) => setField('embeddingModel', e.target.value)} placeholder="text-embedding-3-small" disabled={embeddingLocked} autoComplete="off" spellCheck={false} />
-                <datalist id="kbModelSuggestions">
-                  {EMBEDDING_MODELS.map(m => <option key={m.model} value={m.model}>{m.provider}</option>)}
-                </datalist>
+                <SuggestInput id="kbModel" className="form-input" options={MODEL_SUGGESTIONS} value={formData.embeddingModel} onChange={(e) => setField('embeddingModel', e.target.value)} placeholder="text-embedding-3-small" disabled={embeddingLocked} />
               </div>
 
               <div className="form-group">

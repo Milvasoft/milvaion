@@ -240,7 +240,7 @@ function AiBudgetList() {
               </div>
 
               <div className="form-group">
-                <label className="ai-usage-check">
+                <label className="ai-usage-check mv-switch">
                   <input type="checkbox" checked={formData.isEnabled} onChange={(e) => setField('isEnabled', e.target.checked)} />
                   <span>{t('common:values.enabled')}</span>
                 </label>

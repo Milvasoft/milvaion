@@ -48,5 +48,9 @@
   },
   "sql": {
     "noConnection": "Worker'ın bağlantısını seçin"
+  },
+  "codeCatalog": {
+    "label": "Kod",
+    "description": "Kendi kodunu çalıştırır: JavaScript, TypeScript, Python, Go, Rust, C#, Java, PHP, Ruby, Bash ve diğerleri; her biri kendi konteynerinde."
   }
 }

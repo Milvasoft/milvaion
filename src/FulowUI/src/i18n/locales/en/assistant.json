@@ -99,5 +99,32 @@
     "timeout": "No move for a while. Shall I look at the screen again?"
   },
   "interrupted": "The answer was interrupted, for example by a server restart.",
-  "sendAgain": "Send again"
+  "sendAgain": "Send again",
+  "subject": {
+    "summarize": "Summarize with AI",
+    "analyze": "Analyze with AI",
+    "reportTitle": "Summary of {{name}}",
+    "reportAsk": "Summarize the {{name}} report.",
+    "logsTitle": "Summary of the last 24 hours of logs",
+    "logsAsk": "Summarize the logs of the last 24 hours.",
+    "jobLogsTitle": "Summary of the logs of {{name}} (last 24 hours)",
+    "jobLogsAsk": "Summarize the logs of {{name}} of the last 24 hours.",
+    "executionTitle": "Failure analysis of {{name}}",
+    "executionAsk": "Why did {{name}} fail?",
+    "show": "Show what it is based on",
+    "hide": "Hide",
+    "loadFailed": "Its content could not be loaded.",
+    "sections": {
+      "report": "Report",
+      "values": "Values",
+      "range": "Time range",
+      "counts": "Counts",
+      "latest_lines": "Latest log lines",
+      "execution": "Execution",
+      "exception": "Error",
+      "job_data": "Job data",
+      "result": "Result",
+      "logs": "Logs"
+    }
+  }
 }

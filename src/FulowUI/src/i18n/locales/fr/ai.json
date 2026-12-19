@@ -94,6 +94,25 @@
       "toolsNative": "Appels d'outils : le modèle appelle les outils lui-même.",
       "toolsJson": "Appels d'outils : seulement en JSON. Activez « Appels d'outils en JSON » pour cette connexion.",
       "toolsNone": "Appels d'outils : le modèle n'a pas appelé l'outil de test ; l'assistant fonctionnera mal avec lui."
+    },
+    "default": {
+      "badge": "Par défaut",
+      "hint": "Utilisée quand aucune autre connexion n'est choisie, par exemple dans l'assistant.",
+      "set": "Définir par défaut",
+      "failed": "La connexion par défaut n'a pas pu être modifiée."
+    },
+    "models": {
+      "title": "Modèles",
+      "hint": "Les modèles proposés par cette connexion. Celui par défaut sert quand aucun modèle n'est choisi.",
+      "default": "Par défaut",
+      "makeDefault": "Définir par défaut",
+      "makeDefaultNamed": "Définir {{model}} par défaut",
+      "remove": "Retirer {{model}}",
+      "placeholder": "Nom du modèle, p. ex. claude-opus-5-5",
+      "add": "Ajouter",
+      "projectDefault": "Par défaut pour tout le projet",
+      "projectDefaultNamed": "Par défaut pour tout le projet : {{model}}",
+      "projectDefaultHint": "Cette connexion et son modèle par défaut servent partout où rien d'autre n'est choisi : l'assistant, les résumés, les nouvelles étapes d'agent."
     }
   },
   "metrics": {

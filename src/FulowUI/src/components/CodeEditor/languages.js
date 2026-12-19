@@ -86,6 +86,26 @@ export async function loadLanguage(kind, dialect) {
       return legacy(import('@codemirror/legacy-modes/mode/dockerfile'), m => m.dockerFile)
     case 'csharp':
       return legacy(import('@codemirror/legacy-modes/mode/clike'), m => m.csharp)
+    case 'php': {
+      const mod = await import('@codemirror/lang-php')
+      return mod.php()
+    }
+    case 'rust':
+      return legacy(import('@codemirror/legacy-modes/mode/rust'), m => m.rust)
+    case 'ruby':
+      return legacy(import('@codemirror/legacy-modes/mode/ruby'), m => m.ruby)
+    case 'elixir':
+      return legacy(import('@codemirror/legacy-modes/mode/ruby'), m => m.ruby)
+    case 'perl':
+      return legacy(import('@codemirror/legacy-modes/mode/perl'), m => m.perl)
+    case 'lua':
+      return legacy(import('@codemirror/legacy-modes/mode/lua'), m => m.lua)
+    case 'r':
+      return legacy(import('@codemirror/legacy-modes/mode/r'), m => m.r)
+    case 'julia':
+      return legacy(import('@codemirror/legacy-modes/mode/julia'), m => m.julia)
+    case 'groovy':
+      return legacy(import('@codemirror/legacy-modes/mode/groovy'), m => m.groovy)
     default:
       return []
   }
@@ -107,7 +127,8 @@ export function sniffLanguage(text) {
   if (!first.startsWith('#!')) return null
   if (/python/.test(first)) return 'python'
   if (/pwsh|powershell/.test(first)) return 'powershell'
-  if (/\bnode\b|deno|bun/.test(first)) return 'javascript'
+  if (/deno|bun/.test(first)) return 'typescript'
+  if (/\bnode\b/.test(first)) return 'javascript'
   if (/\b(ba|z|k|da)?sh\b/.test(first)) return 'shell'
 
   return null

@@ -49,6 +49,18 @@ export const nodeCatalog = [
   node('task', 0, 'actions', 'step', 'work', 'job step run execute worker existing', ''),
   // A Task that picks its worker and job type itself; the server makes the job behind it.
   ownNode('inlineTasks', 'inlineTask', 0, 'actions', 'step', 'bolt', 'inline task new job worker type define without job', '', { inline: true }),
+  // A ready inline Task: the Script worker's ScriptJob, in JavaScript; the step's panel changes the language.
+  ownNode('inlineTasks', 'code', 0, 'actions', 'step', 'code', 'code script function run javascript js node nodejs typescript ts bun deno python py go golang rust csharp c# dotnet java groovy ruby php perl lua r julia elixir powershell nushell bash shell sh ansible playbook', 'Code', {
+    inline: true,
+    catalogKey: 'codeCatalog',
+    preset: {
+      jobType: 'ScriptJob',
+      input: {
+        Language: 'Node',
+        Code: "// What a line starting with ::fulow-output:: holds becomes the step's result.\nconst total = [1, 2, 3].reduce((sum, n) => sum + n, 0)\n\nconsole.log('::fulow-output::' + JSON.stringify({ total }))\n",
+      },
+    },
+  }),
   // A ready inline Task: the HTTP worker's WebScrapeJob with a starting input.
   ownNode('webScrape', 'webScrape', 0, 'actions', 'step', 'travel_explore', 'scrape scraping web page website crawl html css selector extract browser price product list', 'Web scrape', {
     inline: true,

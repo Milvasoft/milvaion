@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next'
 import { t as translate } from '../../i18n'
 import { issueTrackerService } from '../../services/issueTrackerService'
 import { JiraIssueAction } from './JiraIssues'
+import useDataChanged from '../../hooks/useDataChanged'
 
 // The value is stored with the resolution as it is; only the label is translated.
 const RESOLUTION_ACTIONS = [
@@ -48,9 +49,9 @@ function FailedOccurrenceDetail() {
 
   const { modalProps, showConfirm, showSuccess, showError, showModal } = useModal()
 
-  const loadJob = useCallback(async () => {
+  const loadJob = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoading(true)
+      if (!silent) setLoading(true)
       setError(null)
       const response = await failedOccurrenceService.getById(id)
       setJob(response.data)
@@ -62,12 +63,14 @@ function FailedOccurrenceDetail() {
     }
   }, [id])
 
+  useDataChanged(() => loadJob({ silent: true }))
+
   useEffect(() => {
     loadJob()
 
     // Auto-refresh every 30 seconds (seamless data refresh)
     const refreshInterval = setInterval(() => {
-      loadJob()
+      loadJob({ silent: true })
     }, 30000) // 30 seconds
 
     return () => clearInterval(refreshInterval)

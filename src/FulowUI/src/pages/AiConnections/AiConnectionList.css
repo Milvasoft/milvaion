@@ -56,3 +56,95 @@
 .ai-connection-list .ai-connection-profile[open] summary {
   margin-bottom: 0.75rem;
 }
+
+.ai-connection-default {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--accent-glow);
+  color: var(--accent-text, var(--accent-color));
+  font-size: 0.72rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+/* The models of a connection: a row each, the default one marked. */
+.ai-models {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ai-models-list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-secondary);
+  list-style: none;
+  overflow: hidden;
+}
+
+.ai-models-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  padding: 0.25rem 0.4rem 0.25rem 0.85rem;
+}
+
+.ai-models-list li + li {
+  border-top: 1px solid var(--border-color);
+}
+
+.ai-models-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-models-make,
+.ai-models-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.5rem;
+  border: none;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.ai-models-make:hover,
+.ai-models-remove:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.ai-models-add {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ai-models-add .form-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-models-add .btn-cancel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}

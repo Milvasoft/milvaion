@@ -224,7 +224,7 @@ export function WaitForEventEditor({ step, onChange, context }) {
       </div>
 
       <div className="wfb-field">
-        <label className="wfb-check">
+        <label className="wfb-check mv-switch">
           <input data-tour="event.time-limit" type="checkbox" checked={timeout != null} onChange={e => set('timeoutSeconds', e.target.checked ? 86400 : null)} />
           {t('timeout.toggle')}
         </label>
@@ -271,7 +271,7 @@ export function PolicyEditor({ policy, onChange }) {
 
   return (
     <div className="wfb-field">
-      <label className="wfb-check">
+      <label className="wfb-check mv-switch">
         <input data-tour="policy.retries" type="checkbox" checked={!!policy} onChange={e => onChange(e.target.checked ? newPolicy : null)} />
         <InfoTip text={policy ? t('policy.hintOn') : t('policy.hintOff')} />
         {t('policy.toggle')}

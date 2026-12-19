@@ -80,7 +80,7 @@ function KvNodeEditor({ step, onChange, context }) {
       )}
 
       {operation === 'get' && (
-        <label className="wfb-check">
+        <label className="wfb-check mv-switch">
           <input data-tour="kv-step.fail-if-missing" type="checkbox" checked={config.failIfMissing === true} onChange={e => set({ failIfMissing: e.target.checked || undefined })} />
           <span>{t('node.failIfMissing')}</span>
         </label>

@@ -43,7 +43,7 @@ function Choice({ id, label, value, onChange, options, hint }) {
 Choice.propTypes = { id: PropTypes.string.isRequired, label: PropTypes.string.isRequired, value: PropTypes.string, onChange: PropTypes.func.isRequired, options: PropTypes.array.isRequired, hint: PropTypes.string }
 
 function Check({ label, checked, onChange }) {
-  return <label className="wft-check"><input type="checkbox" checked={!!checked} onChange={e => onChange(e.target.checked)} /> {label}</label>
+  return <label className="wft-check mv-switch"><input type="checkbox" checked={!!checked} onChange={e => onChange(e.target.checked)} /> {label}</label>
 }
 
 Check.propTypes = { label: PropTypes.string.isRequired, checked: PropTypes.bool, onChange: PropTypes.func.isRequired }

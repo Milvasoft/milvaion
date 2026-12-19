@@ -1,11 +1,11 @@
 # Script Worker
 
-Built-in Fulow worker that runs inline code as a job, like Kestra's `scripts.*` tasks: Python, Node.js, PowerShell, Bash, POSIX sh and C#. You write the code in the job; the worker runs it in a fresh container, streams its output into the occurrence log and returns the values the code hands back as the job result, so workflow steps can use them.
+Built-in Fulow worker that runs inline code as a job, like Kestra's `scripts.*` tasks: Python, JavaScript, TypeScript, Go, Rust, C#, Java, Groovy, Ruby, PHP, Perl, Lua, R, Julia, Elixir, PowerShell, Nushell, Bash, POSIX sh and Ansible playbooks. You write the code in the job; the worker runs it in a fresh container, streams its output into the occurrence log and returns the values the code hands back as the job result, so workflow steps can use them.
 
 ### How it works
 
 - Each run gets a **new container** from the image configured for the language (the `Docker` runner, the default). The code, the input files and a small run script are copied into `/work` through the Docker API, so the worker can itself run in a container or talk to a remote Docker host without a shared folder.
-- **Dependencies** are installed first: `pip install --target` for Python, `npm install` for Node, `#:package` directives for C#.
+- **Dependencies** are installed first: `pip install --target` for Python, `npm install` for Node, `bun add` for TypeScript, `#:package` directives for C#, and the language's own package manager for Go, Rust, Ruby, R and Julia.
 - **C#** runs as a .NET file-based app (`dotnet run main.cs`). The worker puts `#:property PublishAot=false` at the top of the file, after a shebang if there is one, so reflection works as in a normal app: `JsonSerializer.Serialize(new { joined })` prints outputs without a source generator. A script that writes its own `#:property PublishAot=...` keeps it. Line numbers in a C# stack trace are one higher than in the code because of that line.
 - **Input files and environment values** may be filled by an expression that gives an object, array or number: the file gets its JSON text (`{{ steps.read_file.result.rows }}` becomes `[{"name":"Ada",...}]`).
 - Every **output line** goes to the occurrence log as it is written. Standard error lines are logged as warnings.
@@ -32,7 +32,7 @@ In the dashboard, pick the worker and the job `ScriptJob`.
 
 | Field | Default | Description |
 |---|---|---|
-| `language` | `Python` | `Python`, `Node`, `PowerShell`, `Bash`, `Sh` or `CSharp`. The code is saved as `main.py`, `main.js`, `main.ps1`, `main.sh` or `main.cs`. |
+| `language` | `Python` | One of the languages below. The code is saved as `main` with the language's extension. |
 | `code` | | The code to run. |
 | `commands` | | Shell lines run in order instead of starting the code directly, like Kestra's `Commands` tasks. `code`, if set, is still saved so a line can run it. |
 | `dependencies` | | Packages to install first: pip specifiers, npm specs or NuGet `Id@Version`. Not supported for shells and PowerShell. |
@@ -45,6 +45,34 @@ In the dashboard, pick the worker and the job `ScriptJob`.
 | `cpuLimit` | worker default | CPUs, e.g. `0.5`. |
 | `memoryLimit` | worker default | Memory, e.g. `256m` or `2g`. |
 | `timeoutSeconds` | `0` | Seconds before the run is stopped; `0` leaves only the job's execution timeout. |
+
+## Languages
+
+| `language` | Runs on | Image | `dependencies` |
+|---|---|---|---|
+| `Python` | Python 3 | `python:3.13-slim` | pip specs (`requests==2.32.3`) |
+| `Node` | JavaScript on Node.js | `node:24-slim` | npm specs (`lodash@4`) |
+| `TypeScript` | TypeScript on Bun | `oven/bun:1-slim` | npm specs (`zod@4`) |
+| `Deno` | TypeScript or JavaScript on Deno | `denoland/deno:debian` | import `npm:` or `jsr:` in the code |
+| `Go` | Go | `golang:1.26-alpine` | modules (`github.com/google/uuid@v1.6.0`) |
+| `Rust` | Rust | `rust:1-slim` | crates (`serde_json@1`) |
+| `Java` | Java | `eclipse-temurin:25-jdk` |  |
+| `Groovy` | Groovy | `groovy:jdk21` | `@Grab` in the code |
+| `Ruby` | Ruby | `ruby:3.4-slim` | gems (`rainbow@3.1.1`) |
+| `Php` | PHP | `php:8.5-cli-alpine` |  |
+| `Perl` | Perl | `perl:5-slim` |  |
+| `Lua` | Lua | `nickblah/lua:5.4-alpine` |  |
+| `R` | R | `rocker/r-ver:4` | CRAN names (`jsonlite`) |
+| `Julia` | Julia | `julia:1` | packages (`JSON@0.21`) |
+| `Elixir` | Elixir | `elixir:1.19-alpine` |  |
+| `Nushell` | Nushell | `ghcr.io/nushell/nushell:0.117.0-alpine` |  |
+| `Ansible` | A playbook, against the container itself | `alpine/ansible:latest` |  |
+| `CSharp` | C#, a file-based app | `mcr.microsoft.com/dotnet/sdk:10.0` | NuGet (`Humanizer@2.14.1`) |
+| `PowerShell` | PowerShell 7 | `mcr.microsoft.com/powershell:lts-ubuntu-22.04` |  |
+| `Bash` | Bash 5 | `bash:5` |  |
+| `Sh` | POSIX sh | `alpine:3.22` |  |
+
+Go and Rust are built before they start; large crates may need a higher `memoryLimit` than the default 512m. Packages with native parts need a compiler, which the slim images do not have: use a custom image for those.
 
 The code sees `FULOW_WORK_DIR` (its working folder) and `FULOW_OUTPUTS_FILE`.
 

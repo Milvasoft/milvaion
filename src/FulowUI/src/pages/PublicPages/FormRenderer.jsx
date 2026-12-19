@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 import InfoTip from '../../components/InfoTip'
 import { answersFromValues, arrangeFields, describeResult, fieldsFromSchema, fileAccepted, initialValues, resultText, visibility } from './publicPage'
+import Select from '../../components/Select'
+import DateTimePicker from '../../components/DateTimePicker'
 import './PublicPages.css'
 
 const formatSize = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
@@ -61,6 +63,9 @@ function FileField({ field, value, onChange, invalid, upload }) {
 
 FileField.propTypes = { field: PropTypes.object.isRequired, value: PropTypes.object, onChange: PropTypes.func.isRequired, invalid: PropTypes.bool, upload: PropTypes.func.isRequired }
 
+// Dates and times use our own picker, with the value format of the native input.
+const PICKER_MODES = { date: 'date', time: 'time', 'datetime-local': 'datetime' }
+
 /** One field of the form, drawn from its schema property. */
 export function FormField({ field, value, onChange, invalid, upload }) {
   const id = `pp-field-${field.name}`
@@ -70,7 +75,7 @@ export function FormField({ field, value, onChange, invalid, upload }) {
 
   if (field.control === 'checkbox') {
     return (
-      <label className="pp-check" htmlFor={id}>
+      <label className="pp-check mv-switch" htmlFor={id}>
         <input {...common} type="checkbox" checked={value === true} onChange={e => onChange(e.target.checked)} />
         <span><InfoTip text={field.description} />{field.label}{field.required && <span className="pp-required" aria-hidden="true"> *</span>}</span>
       </label>
@@ -81,10 +86,10 @@ export function FormField({ field, value, onChange, invalid, upload }) {
 
   if (field.control === 'select') {
     control = (
-      <select {...common} className="pp-input" value={value} onChange={e => onChange(e.target.value)}>
+      <Select id={id} name={field.name} aria-invalid={invalid || undefined} className="pp-input" value={value} onChange={e => onChange(e.target.value)}>
         <option value="">—</option>
         {field.options.map((option, index) => <option key={index} value={String(index)}>{String(option)}</option>)}
-      </select>
+      </Select>
     )
   } else if (field.control === 'textarea' || field.control === 'json') {
     control = (
@@ -113,6 +118,8 @@ export function FormField({ field, value, onChange, invalid, upload }) {
         placeholder={field.placeholder}
       />
     )
+  } else if (PICKER_MODES[field.inputType]) {
+    control = <DateTimePicker id={id} name={field.name} className="pp-input" mode={PICKER_MODES[field.inputType]} value={value} onChange={e => onChange(e.target.value)} aria-label={field.label} />
   } else {
     control = (
       <input

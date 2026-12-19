@@ -165,7 +165,7 @@ function JiraSettings() {
                 onChange={e => set({ labels: e.target.value })} />
             </div>
 
-            <label className="jira-check">
+            <label className="jira-check mv-switch">
               <input type="checkbox" checked={!!form.autoOpen} disabled={busy} onChange={e => set({ autoOpen: e.target.checked })} />
               <InfoTip text={t('failed.jira.autoOpenHint')} />
               {t('failed.jira.autoOpen')}

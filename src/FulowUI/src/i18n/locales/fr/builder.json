@@ -783,7 +783,8 @@
       "failed": "L'exécution de test a échoué.",
       "cancelled": "L'exécution de test a été annulée.",
       "partial": "L'exécution de test est partiellement terminée."
-    }
+    },
+    "openLogs": "Ouvrir ses journaux"
   },
   "cond": {
     "label": "Condition",

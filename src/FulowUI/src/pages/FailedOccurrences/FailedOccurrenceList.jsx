@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next'
 import { t as translate } from '../../i18n'
 import { issueTrackerService } from '../../services/issueTrackerService'
 import { JiraIssueBadge } from './JiraIssues'
+import useDataChanged from '../../hooks/useDataChanged'
 
 /** The one thing this page is read for: what is still outstanding. */
 const getResolvedFilters = () => [
@@ -153,6 +154,8 @@ function FailedOccurrenceList() {
       setLoading(false)
     }
   }, [filterResolved, filterFailureType, currentPage, pageSize, debouncedSearchTerm])
+
+  useDataChanged(() => loadJobs())
 
   useEffect(() => {
     loadJobs(true) // Always show loading on navigation

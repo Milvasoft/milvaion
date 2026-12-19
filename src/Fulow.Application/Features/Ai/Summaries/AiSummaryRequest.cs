@@ -17,7 +17,7 @@ public enum AiSummaryKind
 /// <summary>
 /// What to summarize, with the filters of the page it is asked from.
 /// </summary>
-public abstract record AiSummaryRequest
+public record AiSummaryRequest
 {
     /// <summary>Logs or a report.</summary>
     public AiSummaryKind Kind { get; set; }

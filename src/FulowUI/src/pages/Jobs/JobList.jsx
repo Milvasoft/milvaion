@@ -26,6 +26,7 @@ import { t as translate } from '../../i18n'
 import { useWorkerCoverage } from '../../hooks/useWorkerCoverage'
 import { unservedReason } from '../../utils/workerCoverage'
 import { UnservedWorkerBadge } from '../../components/UnservedWorkerBadge'
+import useDataChanged from '../../hooks/useDataChanged'
 import {
   isSelectable, toggleSelected, allOnPageSelected, toggleAllOnPage, pruneSelection,
   buildBulkRequest, confirmText, resultText,
@@ -362,6 +363,8 @@ function JobList() {
     }
   }, [buildRequestBody])
 
+  useDataChanged(() => (viewMode === 'table' ? loadJobs() : loadCardJobsRefresh(cardPage)))
+
   // Filter choices, loaded once. Workers know both their own id and the job types they can
   // run, which is the full set a job could legitimately be filtered by.
   useEffect(() => {
@@ -612,7 +615,7 @@ function JobList() {
               </p>
 
               <div className="trigger-option">
-                <label className="trigger-checkbox-label">
+                <label className="trigger-checkbox-label mv-switch">
                   <input
                     type="checkbox"
                     checked={useCustomData}

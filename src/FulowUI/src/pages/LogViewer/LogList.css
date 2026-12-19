@@ -369,7 +369,3 @@
   .log-job { max-width: 100px; }
   .log-line { flex-wrap: wrap; gap: 0.5rem; }
 }
-
-.log-list .log-summary {
-  margin-bottom: 1rem;
-}

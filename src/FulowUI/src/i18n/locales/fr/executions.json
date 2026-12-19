@@ -54,10 +54,6 @@
     "failed": "Échec de la suppression de la ou des exécutions.",
     "failedRetry": "Échec de la suppression de la ou des exécutions. Veuillez réessayer."
   },
-  "analysis": {
-    "title": "Analyse des échecs",
-    "action": "Analyser avec l'IA"
-  },
   "detail": {
     "notFound": "Exécution introuvable",
     "loadFailed": "Échec du chargement des détails de l'exécution",

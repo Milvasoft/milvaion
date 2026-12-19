@@ -48,5 +48,9 @@
   },
   "sql": {
     "noConnection": "Choisissez la connexion du worker"
+  },
+  "codeCatalog": {
+    "label": "Code",
+    "description": "Exécute votre propre code : JavaScript, TypeScript, Python, Go, Rust, C#, Java, PHP, Ruby, Bash et d’autres, chacun dans son propre conteneur."
   }
 }

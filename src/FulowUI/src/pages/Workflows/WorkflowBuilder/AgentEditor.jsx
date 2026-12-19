@@ -254,6 +254,16 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
   }, [])
 
   const setConfig = (next) => onChange({ config: next })
+
+  // A new step starts with the project's default connection.
+  const fallback = connections.find(c => c.isDefault && c.isEnabled)?.name
+
+  useEffect(() => {
+    if (fallback && !config.connection) setConfig({ ...config, connection: fallback })
+    // Once, when the list is there; a step keeps what was chosen for it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fallback])
+
   const set = (field, value) => {
     const next = { ...config, [field]: value }
 
@@ -390,11 +400,11 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
 
       <div className="wfb-field">
         <label><InfoTip text={t('agent.decisionsHint')} />{t('agent.decisions')}</label>
-        <label className="wfb-check">
+        <label className="wfb-check mv-switch">
           <input data-tour="agent.approve-every-call" type="radio" name={`approve-${step.tempId}`} checked={everyCall} onChange={() => { const next = { ...config }; delete next.approveTools; setConfig(next) }} />
           {t('agent.everyCall')}
         </label>
-        <label className="wfb-check">
+        <label className="wfb-check mv-switch">
           <input data-tour="agent.approve-marked-calls" type="radio" name={`approve-${step.tempId}`} checked={!everyCall} onChange={() => setConfig({ ...config, approveTools: tools.flatMap(toolNames) })} />
           {t('agent.markedCalls', { option: t('agent.askBefore') })}
         </label>
@@ -402,7 +412,7 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
       </div>
 
       <div className="wfb-field">
-        <label className="wfb-check">
+        <label className="wfb-check mv-switch">
           <input data-tour="agent.memory" type="checkbox" checked={!!memory} onChange={e => toggleMemory(e.target.checked)} />
           <InfoTip text={t('agent.memory.toggleHint')} />
           {t('agent.memory.toggle')}

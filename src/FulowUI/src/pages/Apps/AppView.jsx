@@ -459,7 +459,7 @@ export default function AppView({ page, client, onLog, design }) {
 
   if (design) return design.grid(components.map(c => ({ component: c, render: (tools) => cell(c, tools) })))
 
-  return <div className="av-grid">{components.map(c => cell(c))}</div>
+  return <div className={'av-grid' + (components.length === 1 ? ' av-grid--single' : '')}>{components.map(c => cell(c))}</div>
 }
 
 AppView.propTypes = {

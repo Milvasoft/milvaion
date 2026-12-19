@@ -11,6 +11,8 @@ import { reportToTour } from '../../utils/tour'
 import { userCan } from '../../utils/permissions'
 import { PageHeader } from '../Settings/SettingsHubParts'
 import { formatDateTime } from '../../utils/dateUtils'
+import Select from '../../components/Select'
+import useDataChanged from '../../hooks/useDataChanged'
 import '../UserManagement/RoleList.css'
 import '../AiUsage/AiUsage.css'
 import './AiAgentPage.css'
@@ -59,6 +61,8 @@ function AiAgentPage() {
     const response = await assistantService.getAgentTasks()
     setTasks(response?.data || [])
   }, [])
+
+  useDataChanged(() => loadTasks())
 
   const load = useCallback(async () => {
     try {
@@ -154,7 +158,7 @@ function AiAgentPage() {
           <p className="ai-agent-intro">{t('agent.intro')}</p>
 
           <div className="ai-agent-grid">
-            <label className="ai-usage-check">
+            <label className="ai-usage-check mv-switch">
               <input type="checkbox" checked={settings.isEnabled} disabled={!canManage} onChange={(e) => setField('isEnabled', e.target.checked)} />
               <InfoTip text={t('agent.form.enabledHint')} />
               <span>{t('agent.form.enabled')}</span>
@@ -162,10 +166,10 @@ function AiAgentPage() {
 
             <div className="form-group">
               <label htmlFor="agentConnection"><InfoTip text={t('agent.form.connectionHint')} />{t('agent.form.connection')}</label>
-              <select id="agentConnection" className="form-input" value={settings.connectionId || ''} disabled={!canManage} onChange={(e) => setField('connectionId', e.target.value || null)}>
+              <Select id="agentConnection" className="form-input" value={settings.connectionId || ''} disabled={!canManage} onChange={(e) => setField('connectionId', e.target.value || null)}>
                 <option value="">{t('agent.form.noConnection')}</option>
                 {connections.map(c => <option key={c.id} value={c.id}>{`${c.name} (${c.defaultModel})`}</option>)}
-              </select>
+              </Select>
             </div>
 
             <div className="form-group">
@@ -175,10 +179,10 @@ function AiAgentPage() {
 
             <div className="form-group">
               <label htmlFor="agentDigest"><InfoTip text={t('agent.form.digestHourHint')} />{t('agent.form.digestHour')}</label>
-              <select id="agentDigest" className="form-input" value={settings.digestHour ?? ''} disabled={!canManage} onChange={(e) => setField('digestHour', e.target.value)}>
+              <Select id="agentDigest" className="form-input" value={settings.digestHour ?? ''} disabled={!canManage} onChange={(e) => setField('digestHour', e.target.value)}>
                 <option value="">{t('agent.form.noDigest')}</option>
                 {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{`${String(h).padStart(2, '0')}:00 UTC`}</option>)}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -196,7 +200,7 @@ function AiAgentPage() {
                 {settings.watches.map(w => (
                   <tr key={w.event} className="mv-table-row">
                     <td>
-                      <label className="ai-usage-check">
+                      <label className="ai-usage-check mv-switch">
                         <input type="checkbox" checked={w.isEnabled} disabled={!canManage} onChange={(e) => setWatch(w.event, 'isEnabled', e.target.checked)} />
                         <span>{t(`agent.events.${EVENTS[w.event]}`)}</span>
                       </label>

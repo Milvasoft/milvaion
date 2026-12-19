@@ -445,6 +445,9 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(18, 6)
                     .HasColumnType("numeric(18,6)");
 
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("boolean");
+
                 b.Property<bool>("IsEnabled")
                     .HasColumnType("boolean");
 

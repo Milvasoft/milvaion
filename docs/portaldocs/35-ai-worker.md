@@ -25,9 +25,11 @@ You can configure several providers, and several accounts of the same provider, 
 The **Settings → AI connections** page of the dashboard keeps the providers of a project. Jobs use a connection by name, and the worker needs no provider settings of its own.
 
 1. Put the provider's key on the **Settings → Secrets** page.
-2. Create a connection: name, provider (`Anthropic`, `OpenAI`, `OpenAICompatible` or `Gemini`), default model and the name of that secret. An `OpenAICompatible` connection needs a base URL and may have no key.
+2. Create a connection: name, provider (`Anthropic`, `OpenAI`, `OpenAICompatible` or `Gemini`), the models you want to use from it and the name of that secret. **Make default** picks the one jobs and steps use when they name none. An `OpenAICompatible` connection needs a base URL and may have no key.
 3. Name it in the job data: `"connection": "claude"`.
 
+- **One connection, all models.** Add every model of a provider to one connection instead of making a connection for each; the pickers list them under it.
+- **Project default.** **Default of the whole project** makes the connection, with its default model, the one new AI steps, agents, evaluations and the assistant start with. A project has one; turning it on elsewhere moves it.
 - **Per project.** Only jobs of the project the connection was created in can use it. The name cannot change after creation.
 - **The key stays a secret.** The connection holds the name of the secret. The key is read when the job is sent to the worker, goes into that message only, and is never in the stored job data, the logs or an API response.
 - **Test** sends one short prompt to the provider, then checks whether the model calls a test tool by itself, and if not, whether it does through a JSON answer. The provider may charge for these three short calls. Nothing else on the page calls the provider.
@@ -81,17 +83,17 @@ A budget limits what the AI calls of a project, or of one of its workflows, cost
 
 ## Failure Analysis
 
-The page of a failed or timed out execution has an **Analyze with AI** button. It first shows, word for word, what would be sent; nothing leaves Fulow until you pick a connection and press Send. If the data changes in between, you are asked to review it again.
+The page of a failed or timed out execution has an **Analyze with AI** button. It opens the [assistant](./36-ai-assistant.md) with the execution as a card and starts at once; open the card to read, word for word, what was sent. Ask further questions in the same conversation.
 
 - **What is sent:** the execution's status and times, its exception, job data and result, and its last 200 log messages. Long parts are cut.
-- **Secrets are masked** before anything is shown or sent: the values of every secret of the project and of the secrets the job data refers to are replaced by their names. Values that were never stored as a secret, old values of a secret that was changed or deleted since, and secrets shorter than the mask's minimum length, cannot be recognised. Read the preview.
-- **Logs, results and job data are not trusted.** They go in as marked data that the model is told not to follow, the call has no tools, and the answer is shown as plain text. An answer can still be wrong or influenced by what a job wrote; check it against the logs.
-- The call counts as usage and is subject to budgets. It is in the activity log. The answer is not stored.
+- **Secrets are masked** before anything is shown or sent: the values of every secret of the project and of the secrets the job data refers to are replaced by their names. Values that were never stored as a secret, old values of a secret that was changed or deleted since, and secrets shorter than the mask's minimum length, cannot be recognised. The card shows what went out.
+- **Logs, results and job data are not trusted.** They go in as marked data that the model is told not to follow. The assistant has its usual tools in the conversation, under your permissions and its [approval mode](./36-ai-assistant.md#approval-mode). An answer can still be wrong or influenced by what a job wrote; check it against the logs.
+- The call counts as usage and is subject to budgets. The card and the answer are kept in the conversation, which only you can read.
 - Permissions: `AiAssistantManagement.Use` and `ScheduledJobManagement.Detail`.
 
 ## Summaries
 
-The **Logs** page and every report have a **Summarize with AI** button. It works like failure analysis: it shows word for word what would be sent, you pick a connection and press Send, secrets are masked, the data is marked as untrusted, the call has no tools and the answer is plain text.
+The **Logs** page and every report have a **Summarize with AI** button. It works like failure analysis: the assistant opens with the logs or the report as a card that you can open to read what was sent, secrets are masked and the data is marked as untrusted.
 
 - **Logs:** counts over the last 24 hours and the latest 200 lines, with the filters of the page.
 - **Reports:** the values of the selected report.

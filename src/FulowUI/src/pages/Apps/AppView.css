@@ -282,3 +282,57 @@
 .av-cell--fixed.av-cell--code > .av-cell-content {
   overflow: hidden;
 }
+
+/* A page over the whole window: no frames and no gaps; a single component is as tall as the window. */
+.pp-page.av-page--full {
+  align-items: stretch;
+  padding: 0;
+}
+
+.pp-page.av-page--full .av-shell {
+  max-width: none;
+  padding: 0;
+}
+
+.av-page--full .av-grid {
+  gap: 0;
+}
+
+.av-page--full .av-cell {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.av-page--full .av-cell--fixed {
+  height: calc(var(--av-rows, 1) * 40px);
+}
+
+.av-page--full .av-cell--code {
+  padding: 0;
+}
+
+.av-page--full .av-grid--single {
+  display: block;
+}
+
+.av-page--full .av-grid--single > .av-cell {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.av-page--full .av-grid--single > .av-cell--code {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.av-page--full .av-grid--single > .av-cell--code > .av-cell-content {
+  flex: 1;
+  min-height: 0;
+}
+
+.av-page--full .av-grid--single > .av-cell--code .av-code-frame {
+  height: 100% !important;
+}

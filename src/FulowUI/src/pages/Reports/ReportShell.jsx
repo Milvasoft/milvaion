@@ -7,7 +7,7 @@ import Icon from '../../components/Icon'
 import { reportToTour } from '../../utils/tour'
 import Modal from '../../components/Modal'
 import Select from '../../components/Select'
-import AiSummary from '../../components/AiSummary'
+import AskAiButton from '../../components/AskAiButton'
 import { SkeletonChart } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
 import { formatDateTime, formatDateShort } from '../../utils/dateUtils'
@@ -88,6 +88,14 @@ export default function ReportShell({ metricType, icon, tone = 'accent', descrip
 
   const actions = (
     <>
+      {report && data != null && (
+        <AskAiButton
+          subject={{ kind: 'report', title: t('assistant:subject.reportTitle', { name: title }), id: report.id }}
+          text={t('assistant:subject.reportAsk', { name: title })}
+          label={t('assistant:subject.summarize')}
+          data-tour="reports.summarize"
+        />
+      )}
       {reports.length > 1 && (
         <Select
           className="rp-version"
@@ -160,8 +168,6 @@ export default function ReportShell({ metricType, icon, tone = 'accent', descrip
       ) : (
         <div className="rp-body">{children(data, report)}</div>
       )}
-
-      {report && <AiSummary key={report.id} reportId={report.id} />}
 
       <Modal {...modalProps} />
     </div>

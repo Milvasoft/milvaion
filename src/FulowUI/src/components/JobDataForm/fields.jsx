@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import Icon from '../Icon'
 import Select from '../Select'
 import DateTimePicker from '../DateTimePicker'
 import LazyCodeEditor from '../CodeEditor'
+import { CodeRunContext } from '../CodeEditor/CodeRunContext'
 import { parseLoose } from './jobDataModel'
 
 /*
@@ -639,6 +640,9 @@ SuggestInput.propTypes = {
 
 /** Code editor field (SQL, HTML, Markdown...), lazy-loaded. */
 export function CodeField({ id, value, onChange, kind = 'text', dialect = '', disabled = false, ariaLabel, minHeight }) {
+  const { t } = useTranslation('components')
+  const aside = useContext(CodeRunContext)
+
   return (
     <div className="jdf-code" style={minHeight ? { '--jdf-code-min': `${minHeight}px` } : undefined}>
       <LazyCodeEditor
@@ -649,6 +653,9 @@ export function CodeField({ id, value, onChange, kind = 'text', dialect = '', di
         dialect={dialect}
         readOnly={disabled}
         ariaLabel={ariaLabel}
+        title={ariaLabel}
+        expandLabel={t(aside ? 'codeEditor.openWithTest' : 'codeEditor.openBig')}
+        aside={aside}
       />
     </div>
   )

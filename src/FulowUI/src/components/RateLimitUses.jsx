@@ -3,6 +3,7 @@ import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import limitService from '../services/limitService'
 import Icon from './Icon'
+import SuggestInput from './SuggestInput'
 import './RateLimitUses.css'
 
 /**
@@ -28,6 +29,8 @@ function RateLimitUses({ value, onChange, disabled = false }) {
   const remove = (index) => onChange(uses.filter((_, i) => i !== index))
   const add = () => onChange([...uses, { name: limits[0]?.name ?? '', key: '', units: 1 }])
 
+  const suggestions = limits.map(l => ({ value: l.name, note: t('limits.perWindow', { limit: l.limit, window: t(`limits.windows.${['second', 'minute', 'hour', 'day'][l.window]}`) }) }))
+
   return (
     <div className="rl-uses">
       {uses.map((use, index) => {
@@ -35,7 +38,7 @@ function RateLimitUses({ value, onChange, disabled = false }) {
 
         return (
           <div className="rl-use" key={index}>
-            <input type="text" list="rlUseNames" className="rl-use-name" value={use.name} disabled={disabled} placeholder="erp-api"
+            <SuggestInput options={suggestions} className="rl-use-name" value={use.name} disabled={disabled} placeholder="erp-api"
               aria-label={t('rateUses.limit')} onChange={e => update(index, { name: e.target.value })} />
             <input type="text" className="rl-use-key" value={use.key ?? ''} disabled={disabled || (limit && !limit.perKey)}
               placeholder={limit && !limit.perKey ? t('rateUses.noKey') : '{{input.customerId}}'} aria-label={t('rateUses.key')}
@@ -49,10 +52,6 @@ function RateLimitUses({ value, onChange, disabled = false }) {
           </div>
         )
       })}
-
-      <datalist id="rlUseNames">
-        {limits.map(l => <option key={l.id} value={l.name}>{t('limits.perWindow', { limit: l.limit, window: t(`limits.windows.${['second', 'minute', 'hour', 'day'][l.window]}`) })}</option>)}
-      </datalist>
 
       <button type="button" className="rl-use-add" onClick={add} disabled={disabled}>
         <Icon name="add" size={16} />

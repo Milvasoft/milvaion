@@ -94,6 +94,25 @@
       "toolsNative": "Araç çağrıları: model araçları kendisi çağırıyor.",
       "toolsJson": "Araç çağrıları: yalnızca JSON ile. Bu bağlantıda \"Araç çağrıları JSON ile\" seçeneğini açın.",
       "toolsNone": "Araç çağrıları: model test aracını çağırmadı; asistan bu modelle iyi çalışmaz."
+    },
+    "default": {
+      "badge": "Varsayılan",
+      "hint": "Başka bir bağlantı seçilmediğinde bu kullanılır, örneğin asistanda.",
+      "set": "Varsayılan yap",
+      "failed": "Varsayılan bağlantı değiştirilemedi."
+    },
+    "models": {
+      "title": "Modeller",
+      "hint": "Bu bağlantının sunduğu modeller. Model seçilmeyen yerde varsayılan olan kullanılır.",
+      "default": "Varsayılan",
+      "makeDefault": "Varsayılan yap",
+      "makeDefaultNamed": "{{model}} varsayılan olsun",
+      "remove": "{{model}} modelini kaldır",
+      "placeholder": "Model adı, ör. claude-opus-5-5",
+      "add": "Ekle",
+      "projectDefault": "Tüm projenin varsayılanı",
+      "projectDefaultNamed": "Tüm projenin varsayılanı: {{model}}",
+      "projectDefaultHint": "Başka seçim yapılmayan her yerde bu bağlantı ve varsayılan modeli kullanılır: asistan, özetler, yeni agent adımları."
     }
   },
   "metrics": {

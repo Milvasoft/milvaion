@@ -99,5 +99,32 @@
     "timeout": "Bir süredir hareket yok. Ekrana yeniden bakayım mı?"
   },
   "interrupted": "Yanıt yarıda kaldı, örneğin sunucu yeniden başlatıldı.",
-  "sendAgain": "Yeniden gönder"
+  "sendAgain": "Yeniden gönder",
+  "subject": {
+    "summarize": "AI ile özetle",
+    "analyze": "AI ile analiz et",
+    "reportTitle": "{{name}} raporunun özeti",
+    "reportAsk": "{{name}} raporunu özetle.",
+    "logsTitle": "Son 24 saatin log özeti",
+    "logsAsk": "Son 24 saatin loglarını özetle.",
+    "jobLogsTitle": "{{name}} loglarının özeti (son 24 saat)",
+    "jobLogsAsk": "{{name}} işinin son 24 saatteki loglarını özetle.",
+    "executionTitle": "{{name}} hata analizi",
+    "executionAsk": "{{name}} neden başarısız oldu?",
+    "show": "İçeriği göster",
+    "hide": "İçeriği gizle",
+    "loadFailed": "İçerik yüklenemedi.",
+    "sections": {
+      "report": "Rapor",
+      "values": "Değerler",
+      "range": "Zaman aralığı",
+      "counts": "Sayılar",
+      "latest_lines": "Son log satırları",
+      "execution": "Çalışma",
+      "exception": "Hata",
+      "job_data": "İş verisi",
+      "result": "Sonuç",
+      "logs": "Loglar"
+    }
+  }
 }

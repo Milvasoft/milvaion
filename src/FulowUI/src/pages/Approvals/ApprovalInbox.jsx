@@ -10,6 +10,7 @@ import ApprovalDecision from './ApprovalDecision'
 import { notifyApprovalsChanged } from './approvalCount'
 import { t as translate } from '../../i18n'
 import { ListHeader } from '../../components/ListPage'
+import useDataChanged from '../../hooks/useDataChanged'
 import './Approvals.css'
 
 const REFRESH_MS = 30000
@@ -41,6 +42,8 @@ export default function ApprovalInbox() {
       setError(getApiErrorMessage(err, translate('approvals:inbox.loadFailed')))
     }
   }, [])
+
+  useDataChanged(() => load())
 
   useEffect(() => {
     load()
