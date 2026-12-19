@@ -25,6 +25,8 @@ public class CronScheduleVsActualReportJob(IOptions<ReporterOptions> options) : 
         await using var connection = new NpgsqlConnection(_options.DatabaseConnectionString);
         await connection.OpenAsync(context.CancellationToken);
 
+        // Not the steps of a workflow: their rows are written when the run starts, so the time they wait for the steps
+        // before them would be counted as a late schedule.
         var sql = @"
             SELECT 
                 jo.""Id"" as occurrence_id,
@@ -38,6 +40,7 @@ public class CronScheduleVsActualReportJob(IOptions<ReporterOptions> options) : 
             WHERE jo.""StartTime"" >= @PeriodStart
                 AND jo.""StartTime"" < @PeriodEnd
                 AND sj.""CronExpression"" IS NOT NULL
+                AND jo.""WorkflowRunId"" IS NULL
                 AND jo.""Status"" IN (2, 3)
             ORDER BY ABS(EXTRACT(EPOCH FROM (jo.""StartTime"" - jo.""CreatedAt""))) DESC
             LIMIT @TopN";

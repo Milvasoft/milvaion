@@ -16,6 +16,7 @@ using Fulow.Infrastructure.Persistence.Context;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Fulow.Sdk.Utils;
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -241,6 +242,10 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
                 return;
             }
+
+            // Its text comes from a button, so it does not show the language the user writes in.
+            if (request.Subject != null)
+                await KeepUnderstoodAsync(run, message, AssistantRefiner.AnswerIn(await UsersLanguageAsync(run, userId, cancellationToken)), cancellationToken);
 
             await ContinueAsync(run, cancellationToken);
         }, cancellationToken);
@@ -519,11 +524,15 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             // The summary stands before the first message the model still gets, which is always one of the user's.
             var prefix = summary != null && messages.Count == 0 ? AssistantCompaction.Prefix(summary.Text) : string.Empty;
 
+            // Next to the data of a subject the language of the answer comes last: small models lose it before a long English text.
+            var understood = message.Understood == null ? null : $"\n\n{message.Understood}";
+            var aboutSubject = files[message.Id].Any(f => AssistantSubjects.IsSubject(f.MediaType));
+
             messages.Add(new AiMessage
             {
                 Role = (AiMessageRole)message.Role,
                 Text = message.Role == AiConversationRole.User
-                    ? $"{prefix}{AssistantPrompt.Context(message.CreatedAt, message.Page)}\n{message.Text}{(message.Understood == null ? string.Empty : $"\n\n{message.Understood}")}{(message.Editor == null ? string.Empty : $"\n\n{message.Editor}")}{TextFiles(files[message.Id])}"
+                    ? $"{prefix}{AssistantPrompt.Context(message.CreatedAt, message.Page)}\n{message.Text}{(aboutSubject ? string.Empty : understood)}{(message.Editor == null ? string.Empty : $"\n\n{message.Editor}")}{TextFiles(files[message.Id])}{(aboutSubject ? understood : string.Empty)}"
                     : message.Text,
                 Attachments = [.. files[message.Id].Where(f => !AssistantAttachments.GoesAsText(f.MediaType)).Select(f => new AiAttachment(f.Name, f.MediaType, f.Data))],
                 ToolCalls = message.Role == AiConversationRole.Assistant ? [.. calls[message.Id].Select(c => new Fulow.Ai.AiToolCall(c.CallId, c.ToolName, c.Arguments))] : [],
@@ -713,6 +722,23 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         if (AssistantRefiner.LanguageOf(earlier) is { } language)
             await KeepUnderstoodAsync(run, message, AssistantRefiner.AnswerIn(language), cancellationToken);
+    }
+
+    /// <summary>
+    /// The language the user last wrote to the assistant in, else the language of the panel.
+    /// </summary>
+    private async Task<string> UsersLanguageAsync(Run run, int userId, CancellationToken cancellationToken)
+    {
+        var last = await Conversations(run.Db, userId).AsNoTracking()
+                        .SelectMany(c => run.Db.AiConversationMessages.Where(m => m.ConversationId == c.Id && m.Role == AiConversationRole.User && m.Understood != null))
+                        .Where(m => !run.Db.AiConversationAttachments.Any(a => a.MessageId == m.Id && (a.MediaType == AssistantSubjects.ReportType || a.MediaType == AssistantSubjects.LogsType || a.MediaType == AssistantSubjects.ExecutionType)))
+                        .OrderByDescending(m => m.CreatedAt)
+                        .Select(m => m.Understood)
+                        .Take(5)
+                        .ToListAsync(cancellationToken);
+
+        return last.Select(AssistantRefiner.LanguageOf).FirstOrDefault(l => l != null)
+               ?? CultureInfo.GetCultureInfo(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName).EnglishName;
     }
 
     private static async Task KeepUnderstoodAsync(Run run, AiConversationMessage message, string understood, CancellationToken cancellationToken)

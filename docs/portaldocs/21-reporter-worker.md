@@ -230,6 +230,8 @@ Hourly utilization percentage per worker (capped at 100%).
 
 Deviation between cron-scheduled and actual execution times, sorted by largest deviation.
 
+The deviation is the time between the creation of the execution and its start: how long it waited for a free or connected worker. Executions that piled up while a worker was offline show the whole time it was away. Steps of a workflow are not in this report, because they wait for the steps before them by design; see `WorkflowStepBottleneck` for those.
+
 ```json
 {
   "jobs": [

@@ -200,7 +200,7 @@ services:
       start_period: 30s
 
   api:
-    image: milvasoft/fulow-api:${FULOW_VERSION:-2.12.0}
+    image: milvasoft/fulow-api:${FULOW_VERSION:-2.12.1}
     entrypoint: ["sh", "-c", "set -a; . /run/fulow/api.env; set +a; exec dotnet Fulow.Api.dll"]
     environment:
       ASPNETCORE_ENVIRONMENT: Production
@@ -264,7 +264,7 @@ services:
 
   reporter-worker:
     <<: *worker
-    image: milvasoft/fulow-reporter-worker:${FULOW_WORKER_VERSION:-2.8.0}
+    image: milvasoft/fulow-reporter-worker:${FULOW_REPORTER_WORKER_VERSION:-2.8.1}
     entrypoint: ["sh", "-c", "set -a; . /run/fulow/worker.env; set +a; exec dotnet ReporterWorker.dll"]
     volumes:
       - secrets_worker_db:/run/fulow:ro

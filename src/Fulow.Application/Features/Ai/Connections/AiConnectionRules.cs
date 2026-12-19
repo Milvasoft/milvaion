@@ -114,7 +114,7 @@ public abstract record AiConnectionFields
         if (!connection.UseForQuickSteps)
             return;
 
-        foreach (var other in await repository.GetAllAsync<AiConnection>(condition: c => c.UseForQuickSteps && c.Id != connection.Id, projection: null, cancellationToken: cancellationToken))
+        foreach (var other in await repository.GetAllAsync(c => c.UseForQuickSteps && c.Id != connection.Id, cancellationToken: cancellationToken))
         {
             other.UseForQuickSteps = false;
             await repository.UpdateAsync(other, cancellationToken);

@@ -2779,6 +2779,11 @@
             The pre-layer gave nothing for a message: its answer stays in the language of the messages before it.
             </summary>
         </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.UsersLanguageAsync(Fulow.Infrastructure.Services.Ai.AssistantService.Run,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            The language the user last wrote to the assistant in, else the language of the panel.
+            </summary>
+        </member>
         <member name="M:Fulow.Infrastructure.Services.Ai.AssistantService.RefineAsync(Fulow.Infrastructure.Services.Ai.AssistantService.Run,Fulow.Domain.AiConversationMessage,System.Threading.CancellationToken)">
             <summary>
             The pre-layer: writes the user's message out with the end of the conversation, loads the tools it names and keeps the

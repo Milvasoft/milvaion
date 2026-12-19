@@ -96,6 +96,37 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         await base.DisposeAsync();
     }
 
+    #region Connections
+
+    [Fact]
+    public async Task DefaultAndQuickStepConnection_ShouldMoveToTheOneChosenLast()
+    {
+        await SeedUserAsync("connie", 410, PermissionCatalog.AiConnectionManagement.List, PermissionCatalog.AiConnectionManagement.Update, PermissionCatalog.SecretManagement.Update);
+        var connie = await _factory.CreateClient().LoginAsync("connie");
+
+        var second = new AiConnection { Id = Guid.CreateVersion7(), ProjectId = ProjectDefaults.DefaultProjectId, Name = "second", Provider = AiConnectionProvider.Anthropic, DefaultModel = "test-model", SecretName = "assistant-key" };
+        var db = GetDbContext();
+        db.Add(second);
+        await db.SaveChangesAsync();
+
+        foreach (var chosen in new[] { _connectionId, second.Id, _connectionId })
+        {
+            var answer = await connie.PutAsJsonAsync($"{GlobalConstant.RoutePrefix}/v1.0/aiconnections/connection/default", new { ConnectionId = chosen });
+            answer.StatusCode.Should().Be(HttpStatusCode.OK, await answer.Content.ReadAsStringAsync());
+
+            (await GetDbContext().AiConnections.AsNoTracking().Where(c => c.IsDefault).Select(c => c.Id).ToListAsync()).Should().Equal(chosen);
+
+            var update = await connie.PutAsJsonAsync($"{GlobalConstant.RoutePrefix}/v1.0/aiconnections/connection", new { Id = chosen, Provider = AiConnectionProvider.Anthropic, DefaultModel = "test-model", SecretName = "assistant-key", IsEnabled = true, UseForQuickSteps = true });
+            update.StatusCode.Should().Be(HttpStatusCode.OK, await update.Content.ReadAsStringAsync());
+
+            var rows = await GetDbContext().AiConnections.AsNoTracking().ToListAsync();
+            rows.Where(c => c.UseForQuickSteps).Select(c => c.Id).Should().Equal(chosen);
+            rows.Where(c => c.IsDefault).Select(c => c.Id).Should().Equal([chosen], "saving a connection keeps it the default");
+        }
+    }
+
+    #endregion
+
     #region Tour
 
     [Fact]
@@ -1048,6 +1079,39 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
 
         Refined.Last().Prompt.Should().Contain("Which job: nightly-sync or nightly-report?");
         seen.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task QuestionFromAPage_ShouldBeAnsweredInTheUsersLanguage()
+    {
+        await SeedUserAsync("suna", 690, PermissionCatalog.AiAssistantManagement.Use, PermissionCatalog.ScheduledJobManagement.Detail);
+        var suna = await _factory.CreateClient().LoginAsync("suna");
+
+        var run = new JobOccurrence { Id = Guid.CreateVersion7(), ProjectId = ProjectDefaults.DefaultProjectId, JobId = _jobId, JobName = "Invoices", CorrelationId = Guid.CreateVersion7(), Status = JobOccurrenceStatus.Failed, Exception = "Connection refused", CreatedAt = DateTime.UtcNow };
+        var db = GetDbContext();
+        db.JobOccurrences.Add(run);
+        await db.SaveChangesAsync();
+
+        var seen = Script(_ => Text("1"), _ => Text("2"), _ => Text("3"), _ => Text("4"));
+
+        async Task<string> AskAsync(string culture)
+        {
+            suna.DefaultRequestHeaders.AcceptLanguage.Clear();
+            suna.DefaultRequestHeaders.AcceptLanguage.ParseAdd(culture);
+
+            await PostAsync(suna, "messages", new { ConnectionId = _connectionId, Text = "Why did Invoices fail?", Subject = new { Kind = "execution", Title = "Invoices", run.Id } });
+
+            return seen[^1].Messages[^1].Text;
+        }
+
+        // Nothing written yet: the language of the panel, and what a button asked before does not count as written.
+        (await AskAsync("fr-FR")).Should().Contain("Connection refused").And.EndWith("Answer in French.");
+        (await AskAsync("en-US")).Should().EndWith("Answer in English.");
+
+        _refinerAnswer = """{"language":"Turkish","intent":"question","task":"Say hello","risk":"read","toolGroups":[],"question":null,"options":[]}""";
+        await SendAsync(suna, "selam");
+
+        (await AskAsync("en-US")).Should().EndWith("Answer in Turkish.", "the user writes Turkish in an English panel");
     }
 
     [Fact]

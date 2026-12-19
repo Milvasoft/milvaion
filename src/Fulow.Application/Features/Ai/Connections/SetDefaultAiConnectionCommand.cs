@@ -43,7 +43,7 @@ public record SetDefaultAiConnectionCommandHandler(IFulowRepositoryBase<AiConnec
         if (!connection.IsEnabled)
             return Response<Guid>.Error(request.ConnectionId, "A disabled connection cannot be the default. Enable it first.");
 
-        foreach (var other in await ConnectionRepository.GetAllAsync<AiConnection>(condition: c => c.IsDefault && c.Id != connection.Id, projection: null, cancellationToken: cancellationToken))
+        foreach (var other in await ConnectionRepository.GetAllAsync(c => c.IsDefault && c.Id != connection.Id, cancellationToken: cancellationToken))
         {
             other.IsDefault = false;
             await ConnectionRepository.UpdateAsync(other, cancellationToken);
